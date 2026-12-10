@@ -17,6 +17,10 @@ regrade of saved predictions. Each PR used its own set of systems, so the counts
 
 - Up on text tests whose gold ends in a full stop before a leader run, on codes with an invisible character inside, on golds that leave a bracket open around a number list, on `\surd` equations with spacing, on `verbatim` regions that write a superscript as inline math, on `blank_after` labels with a numbered field, on Persian text that an output writes with Arabic yeh or kaf in the same-glyph positions, and on `heading_levels` tests over numbered headings. No verdict goes down on these. Up on `no_excess_repeats` outputs that write a figure's text both as `<p class="img-text">` and in the body. No other verdict changes. The published leaderboard was not regraded.
 
+### Documentation
+
+- `no_excess_repeats`: the docs state the rule used to build the cut for born-digital text layers (at least 150 words, segmented script, garbled or incomplete layers excluded), its known risk and its measured pass rate. No code or verdict change.
+
 ### Fixed
 
 - A leader run after the text's own full stop no longer swallows it: a gold `Alpha.` or `(52) U.S. Cl.` is found in `Alpha. ......` and `(52) U.S. Cl. ..... 705/41` (a full stop glued to the word, then a blank, then the run). A run glued to the word (`Alpha.......7`) is still one leader. See docs/scoring/chain.md. Relations M428 and M429 state it.
