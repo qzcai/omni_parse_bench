@@ -1,5 +1,5 @@
 # ruff: noqa: E501
-"""Mutation check: each relation of M126 to M144, M150 to M159, M160 to M167, M170 to M173, M174 to M177 and M196 to M198 and M407 to M416 and M454 to M457, M428 and M458 to M467 must FAIL when the scorer rule it pins is removed or changed.
+"""Mutation check: each relation of M126 to M144, M150 to M159, M160 to M167, M170 to M173, M174 to M177 and M196 to M198 and M407 to M416 and M454 to M457, M428 and M458 to M478 must FAIL when the scorer rule it pins is removed or changed.
 
 Not a test file (pytest does not collect it). From the repository root:
 
@@ -198,13 +198,13 @@ MUTATIONS: list[tuple[str, str, str, str]] = [
      'run.insert(0, table.text[label])',
      'run = [table.text[label]]'),
     ('M133', 'tables/reads.py',
-     'if run and any(x is not None and table.text[x].strip() for x in table.grid[r]): break',
+     'if run and has_text: break',
      'continue'),
     ('M133', 'scorers/unit_tests/table_cells.py',
      'groups += [table.text[first]] if first is not None and first != rc else []',
      'pass'),
     ('M133', 'scorers/unit_tests/table_cells.py',
-     'runs = [run, tables.section(table, rc, repeated=lambda x: _located(want, x, thr, t.section))]',
+     'runs = [run, tables.section(\n            table, rc, repeated=lambda x: _located(want, x, thr, t.section),\n            key=(want, float(thr), thr.k, t.section),\n        )]',
      'runs = [run]'),
     ('M133', 'scorers/unit_tests/table_cells.py',
      'if not in_run and not any(_located(want, g, thr, t.section) for g in groups):',
@@ -213,8 +213,8 @@ MUTATIONS: list[tuple[str, str, str, str]] = [
      'if len(across) == 1 and (x := next(iter(across)))[0] == r and table.text[x].strip() and width > 1:',
      'if False:'),
     ('M134', 'scorers/unit_tests/table_cells.py',
-     'if t.row_groups and not _in_order(t.row_groups, left, t.max_diffs):',
-     'if False:'),
+     'if t.row_groups and not _in_order(t.row_groups, [table.text[c] for c in tables.beside(table, rc)],',
+     'if False and not _in_order(t.row_groups, [table.text[c] for c in tables.beside(table, rc)],'),
     ('M134', 'scorers/unit_tests/table_cells.py',
      'return _greedy(want, got, max_diffs, False) or _greedy(want, got, max_diffs, True)',
      'return all(any(_one_of(_fold_cell(w), g, _cell_threshold(_fold_cell(w), max_diffs)) for g in got) for w in want)'),
@@ -222,8 +222,8 @@ MUTATIONS: list[tuple[str, str, str, str]] = [
      'x = _filled(table, ((i, c) for i in range(r - 1, -1, -1)), stop=table.headings)',
      'x = None'),
     ('M134', 'tables/reads.py',
-     'if x is not None and x not in out: out.append(x)\n    return out\n\n\ndef _empty',
-     'if x is not None and x not in out: out.insert(0, x)\n    return out\n\n\ndef _empty'),
+     '                seen.add(x)\n                out.append(x)\n    return out\n\n\ndef _empty',
+     '                seen.add(x)\n                out.insert(0, x)\n    return out\n\n\ndef _empty'),
     ('M135', 'tables/reads.py',
      'if c != cell and c in table.headings and table.text.get(c, "").strip(): headings.add(c)',
      'if c != cell and table.text.get(c, "").strip(): headings.add(c)'),
