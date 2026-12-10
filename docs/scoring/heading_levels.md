@@ -56,7 +56,11 @@ role only (`<div role="heading">`) is not a heading (cases hl-plain, hl-bold, hl
 output did not mark it. A heading the page hides is not read (case hl-hidden).
 
 **A text found twice.** A text written as the heading more than once may be any of its copies: the test passes when
-some choice of one copy for each gold heading satisfies the law (case hl-copy). Two gold texts never share one
+some choice of one copy for each gold heading satisfies the law (case hl-copy). The choices are tried in one fixed
+order: each gold heading's copies in reading order, the last gold heading's copy changing fastest, and at most the
+first 20,000 choices are tried. A page where the copies make more choices than that (every one of 15 or more gold
+headings written twice or more: 2^15 is 32,768) is judged on those first 20,000 only, so a choice that fits further
+along is not found and the test fails with the reason of the first choice tried. Two gold texts never share one
 heading of the output (case hl-one-heading).
 
 **Order.** The test reads levels, not order: headings written in another order pass when their levels relate as
