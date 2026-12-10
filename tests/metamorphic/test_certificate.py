@@ -8,11 +8,9 @@ import sys
 
 import pytest
 
-from metamorphic.common import (CELL, CELL_DIGIT, CHECKS, DEVIATION_STATUS, DEVIATIONS, HOLDS, LAYOUT, LIVE,
-                                NO_INVENTED, NUMBER, ORDER, ORDER_DIGIT)
-from metamorphic.common import (of, DATASET_REVISION, MANIFEST_SHA256, POOLS, REAL, RELATIONS, REPEAT,
-                                REPEAT_NUMBER, RUN_IN_CI,
-                               TEXT, manifest_sha256, text_strings)
+from metamorphic.common import (CHECKS, DEVIATION_STATUS, DEVIATIONS, HOLDS, LIVE)
+from metamorphic.common import (DATASET_REVISION, MANIFEST_SHA256, POOLS, REAL, RELATIONS, RUN_IN_CI,
+                               manifest_sha256)
 from metamorphic.render_certificate import (COMMAND, HERE, MODULES, ROOT, compare, examples_drawn,
                                            load_every_test_file, render)
 
@@ -113,34 +111,10 @@ def test_what_a_deviation_quotes_is_in_the_files_it_cites():
 
 @pytest.mark.skipif(not LIVE, reason="needs the dataset: set OPB_DATASET to its root")
 def test_the_certificate_counts_the_real_tests_it_says():
-    if manifest_sha256(os.environ["OPB_DATASET"]) != MANIFEST_SHA256:
-        pytest.skip(f"REAL holds the counts of revision {DATASET_REVISION[:7]}; OPB_DATASET is "
-                    "another dataset (a candidate release), whose own counts the real-test checks print")
-    from metamorphic.test_fold_and_case import EXACT, TESTS
-    from omni_parse_bench.scorers.unit_tests import text_claims
-    from omni_parse_bench.scorers.unit_tests.verbatim import Verbatim
-    from metamorphic.test_equivalences import LATEX
-    from metamorphic.test_tables_and_layout import SIDED
-    from metamorphic.test_text_matching import DIGIT_EDGED, FUZZY_NUMBERED, NUMBERED, VULGAR
-    from omni_parse_bench.scorers.unit_tests import format_structure, headings, table_shape
-    sizes = {"number": len(NUMBER), "order": len(ORDER), "exact text": len(EXACT),
-             "digit-edged text": len(DIGIT_EDGED["present"]),
-             "digit-edged repeat": len(DIGIT_EDGED["repeat"]),
-             "digit-edged order": len(DIGIT_EDGED["order"]),
-             "text strings": sum(len(text_strings(t.params)) for t in TESTS),
-             "text tests": len([*TEXT, *ORDER, *REPEAT, *CELL]), "latex tests": len(LATEX),
-             "fuzzy numbered text": len(FUZZY_NUMBERED), "numbered text": len(NUMBERED),
-             "table sides": len(SIDED), "table tests": len(CELL),
-             "present tests": len([t for t in TESTS if isinstance(t.params, text_claims.Present)]),
-             "no_invented_text tests": len(NO_INVENTED), "repeat number": len(REPEAT_NUMBER),
-             "verbatim tests": len(of(Verbatim)),
-             "heading tests": len(of(headings.HeadingLevels)),
-             "list tests": len(of(format_structure.ListMarkers)),
-             "table-shape tests": len(of(table_shape.MaxTables, table_shape.EmptyCellRatio,
-                                         table_shape.NoBlockInCell)),
-             "fraction text": sum(any(VULGAR.search(x) for x in text_strings(t.params))
-                                  for t in TEXT + ORDER + REPEAT + CELL)}
-    assert sizes == {k: n for k, (_, n) in REAL.items()}, "update REAL in common.py, then " + COMMAND
+    assert manifest_sha256(os.environ["OPB_DATASET"]) == MANIFEST_SHA256, \
+        f"OPB_DATASET is not revision {DATASET_REVISION[:7]} of the dataset: its manifest differs"
+    from metamorphic.freeze import real_sizes
+    assert real_sizes() == {k: n for k, (_, n) in REAL.items()}, "update REAL in common.py, then " + COMMAND
 
 
 def test_every_mutation_names_a_relation_and_a_scorer_text_that_exists():
@@ -156,17 +130,8 @@ def test_every_mutation_names_a_relation_and_a_scorer_text_that_exists():
 
 def test_the_certificate_pools_are_the_loaded_tests():
     """The pool sizes the certificate prints are those loaded: the fixtures in CI, the dataset when set."""
-    from metamorphic.test_fold_and_case import EXACT
-    from metamorphic.test_equivalences import LATEX
-    from metamorphic.test_text_matching import DIGIT_EDGED
-    sizes = {"text, order, table_cell": len(TEXT + ORDER + CELL), "repeat": len(REPEAT),
-             "repeat number": len(REPEAT_NUMBER),
-             "text, number": len(TEXT + NUMBER), "layout": len(LAYOUT), "number": len(NUMBER),
-             "digit-edged text, repeat": len(DIGIT_EDGED["present"]) + len(DIGIT_EDGED["repeat"]),
-             "exact text": len(EXACT), "text, order, repeat, table_cell": len(TEXT + ORDER + REPEAT + CELL),
-             "batch": len(TEXT + NUMBER + ORDER + REPEAT + REPEAT_NUMBER + CELL), "latex": len(LATEX),
-             "order digit": len(ORDER_DIGIT), "table_cell digit": len(CELL_DIGIT)}
-    assert sizes == {k: v[2 if LIVE else 1] for k, v in POOLS.items()}, "update POOLS in common.py"
+    from metamorphic.freeze import pool_sizes
+    assert pool_sizes() == {k: v[2 if LIVE else 1] for k, v in POOLS.items()}, "update POOLS in common.py"
 
 
 def test_the_run_report_flags_a_mismatch(tmp_path, monkeypatch):
