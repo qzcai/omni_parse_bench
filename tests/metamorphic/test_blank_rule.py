@@ -7,7 +7,9 @@ from __future__ import annotations
 from hypothesis import given
 from hypothesis import strategies as st
 
-from metamorphic.common import HOLDS, relation
+import pytest
+
+from metamorphic.common import HOLDS, LIVE, more_evidence, relation
 from omni_parse_bench import score
 from omni_parse_bench.scorers.unit_tests import tests as gold
 
@@ -103,3 +105,46 @@ def test_a_page_near_empty_test_and_the_blank_marker_give_the_same_verdicts(kind
     by_test = verdicts({"tests": tests + [NEAR]}, pred)
     by_flag = verdicts({"tests": tests, "blank": True}, pred)
     assert {k: v for k, v in by_test.items() if k != "near"} == by_flag
+
+
+def _pages():
+    """The loaded tests of each page that has a layout test, by page id."""
+    import collections
+
+    from support.answers import TESTS
+    by_page = collections.defaultdict(list)
+    for t in TESTS:
+        by_page[t.page_id].append(t)
+    return {p: ts for p, ts in by_page.items() if any(t.output_type == "blocks" for t in ts)}
+
+
+@more_evidence()
+@pytest.mark.skipif(not LIVE, reason="needs the dataset: set OPB_DATASET to its root")
+def test_every_real_page_reads_a_missing_blocks_output_by_its_blank_marker():
+    """On every real page that has a layout test, a blank page (a `page_near_empty` test, or `"blank": true`) gives an
+    output with no `blocks` the verdicts of one with an empty list, a page that is not blank fails each layout test
+    with `no blocks output`, the same page without its blank marker fails them, and `"blank": true` gives the verdicts
+    of a `page_near_empty` test. [M454, M455, M456, M457]
+    Why it matters for a score: over the dataset's own pages."""
+    bad = {"M454": [], "M455": [], "M456": [], "M457": []}
+    for pid, ts in _pages().items():
+        near = any(t.test_type == "page_near_empty" for t in ts)
+        flagged = [t for t in ts if t.test_type != "page_near_empty"]
+        flagged = [t._replace(blank=True) for t in flagged]
+        plain = [t._replace(blank=False) for t in ts if t.test_type != "page_near_empty"]
+        blocks = [t.id for t in ts if t.output_type == "blocks"]
+        for html in ("", "<p>some text here</p>"):
+            def run(page, pred):
+                return {v.id: (v.result, v.why) for v in score(pred, page)}
+            missing, empty = run(ts, {"html": html}), run(ts, {"html": html, "blocks": []})
+            if (near or any(t.blank for t in ts)) and missing != empty:
+                bad["M454"].append(pid)
+            if not (near or any(t.blank for t in ts)) and any(missing[i] != ("fail", "no blocks output") for i in blocks):
+                bad["M455"].append(pid)
+            if near:
+                if any(run(plain, {"html": html})[i] != ("fail", "no blocks output") for i in blocks):
+                    bad["M456"].append(pid)
+                a, b = run(ts, {"html": html}), run(flagged, {"html": html})
+                if any(a[k] != b[k] for k in b):
+                    bad["M457"].append(pid)
+    assert not any(bad.values()), {k: (len(set(v)), sorted(set(v))[:3]) for k, v in bad.items() if v}

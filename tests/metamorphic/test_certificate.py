@@ -113,14 +113,16 @@ def test_what_a_deviation_quotes_is_in_the_files_it_cites():
 
 @pytest.mark.skipif(not LIVE, reason="needs the dataset: set OPB_DATASET to its root")
 def test_the_certificate_counts_the_real_tests_it_says():
-    assert manifest_sha256(os.environ["OPB_DATASET"]) == MANIFEST_SHA256, \
-        f"OPB_DATASET is not revision {DATASET_REVISION[:7]} of the dataset: its manifest differs"
+    if manifest_sha256(os.environ["OPB_DATASET"]) != MANIFEST_SHA256:
+        pytest.skip(f"REAL holds the counts of revision {DATASET_REVISION[:7]}; OPB_DATASET is "
+                    "another dataset (a candidate release), whose own counts the real-test checks print")
     from metamorphic.test_fold_and_case import EXACT, TESTS
     from omni_parse_bench.scorers.unit_tests import text_claims
     from omni_parse_bench.scorers.unit_tests.verbatim import Verbatim
     from metamorphic.test_equivalences import LATEX
     from metamorphic.test_tables_and_layout import SIDED
     from metamorphic.test_text_matching import DIGIT_EDGED, FUZZY_NUMBERED, NUMBERED, VULGAR
+    from omni_parse_bench.scorers.unit_tests import format_structure, headings, table_shape
     sizes = {"number": len(NUMBER), "order": len(ORDER), "exact text": len(EXACT),
              "digit-edged text": len(DIGIT_EDGED["present"]),
              "digit-edged repeat": len(DIGIT_EDGED["repeat"]),
@@ -132,6 +134,10 @@ def test_the_certificate_counts_the_real_tests_it_says():
              "present tests": len([t for t in TESTS if isinstance(t.params, text_claims.Present)]),
              "no_invented_text tests": len(NO_INVENTED), "repeat number": len(REPEAT_NUMBER),
              "verbatim tests": len(of(Verbatim)),
+             "heading tests": len(of(headings.HeadingLevels)),
+             "list tests": len(of(format_structure.ListMarkers)),
+             "table-shape tests": len(of(table_shape.MaxTables, table_shape.EmptyCellRatio,
+                                         table_shape.NoBlockInCell)),
              "fraction text": sum(any(VULGAR.search(x) for x in text_strings(t.params))
                                   for t in TEXT + ORDER + REPEAT + CELL)}
     assert sizes == {k: n for k, (_, n) in REAL.items()}, "update REAL in common.py, then " + COMMAND
