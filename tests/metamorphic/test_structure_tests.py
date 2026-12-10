@@ -123,7 +123,8 @@ def test_a_numbered_list_passes_in_markdown_html_ol_or_paragraphs_and_loses_it_w
     """A numbered list passes `list_markers` written as markdown (which the harness turns into one paragraph with
     a newline between the items), as an `<ol>`, as one paragraph per item and as one paragraph with newlines;
     the same list with a bullet before each item (`- a`), or with its markers removed, fails in each of those
-    forms. [M338]
+    forms except `<ol>`, where the nearest list decides: the items stay numbered with a bullet written in
+    them, and the list fails as a `<ul>`. [M338]
     Why it matters for a score: a markdown system is graded like an HTML one, and a numbered list collapsed to
     bullets or plain lines is caught whichever way it is written."""
     numbered = [style.format(n=i + 1, t=t) for i, t in enumerate(items)]

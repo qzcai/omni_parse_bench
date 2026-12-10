@@ -58,12 +58,12 @@ def gold_of(words: list[str], times: int = 1) -> no_excess.NoExcessRepeats:
 
 
 @relation(HOLDS, domain="pages of 16 to 80 distinct words x 1 to 5 blocks x every order of the blocks x 7 layouts; "
-                        "and each with any of its blocks left out")
+                        "and each with some of its blocks left out (at least one kept)")
 @given(a_page(), st.randoms(use_true_random=False), LAYOUT, st.data())
 def test_a_page_written_as_printed_passes_in_any_order_and_layout_and_with_text_left_out(page, rnd, layout, data):
     """The page's text, cut into blocks, written in any order of the blocks, as paragraphs, as one paragraph, as
     a heading and a list, as lines of one block, in upper case, as rows of a table or of a markdown table,
-    passes; so does the same with any blocks left out. [M160]
+    passes; so does the same with some blocks left out, as long as one is left (a page with no block fails, M196). [M160]
     Why it matters for a score: the test counts words, not their order or markup, so a faithful output in
     another reading order, and one that drops text, never fail it (other tests see dropped text)."""
     words, bs = page

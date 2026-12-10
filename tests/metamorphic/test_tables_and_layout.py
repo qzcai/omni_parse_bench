@@ -165,7 +165,8 @@ def test_a_block_covering_exactly_half_a_place_holds_it_at_every_scale(place, ki
 @given(WIDE_BOX, LABELS, LABELS)
 def test_of_two_blocks_with_one_box_the_first_listed_decides_a_layout_verdict(place, first, second):
     """Of two blocks with the same box over a place, the first listed holds it: a test of its label passes
-    and a test of the other label fails, whichever order they come in. [M16]
+    whichever order they come in, and a test of the other label fails, unless the first one's label passes
+    that test anyway (a `list` or `form` holder also passes a `text` test). [M16]
     Why it matters for a score: the docs choose the first listed of two blocks of equal area (case lay-tie),
     so for such an output the verdict follows the order the system lists its blocks in."""
     # Given two blocks of different labels with the place's own box; When listed in either order
