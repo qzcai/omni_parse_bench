@@ -17,6 +17,10 @@ regrade of saved predictions. Each PR used its own set of systems, so the counts
 
 - Up on text tests whose gold ends in a full stop before a leader run, on codes with an invisible character inside, on golds that leave a bracket open around a number list, on `\surd` equations with spacing, on `verbatim` regions that write a superscript as inline math, on `blank_after` labels with a numbered field, on Persian text that an output writes with Arabic yeh or kaf in the same-glyph positions, and on `heading_levels` tests over numbered headings. No verdict goes down on these. Up on `no_excess_repeats` outputs that write a figure's text both as `<p class="img-text">` and in the body. No other verdict changes. The published leaderboard was not regraded.
 
+### Performance
+
+- Grading a long page is about 2.4 times faster where the page has a symbol before a break and a number but no currency or sign there: the currency and sign joins are read only where the page has a place for them (`join_sites`), not as two further searches of the whole page. Verdicts are identical on 52 pages (1,402 tests) before and after.
+
 ### Documentation
 
 - `no_excess_repeats`: the docs state the rule used to build the cut for born-digital text layers (at least 150 words, segmented script, garbled or incomplete layers excluded), its known risk and its measured pass rate. No code or verdict change.

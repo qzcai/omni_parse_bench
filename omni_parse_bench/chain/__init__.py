@@ -44,6 +44,7 @@ from ..reading.reader.case_fractions import case_fractions
 from .cell_build.raised import math_degree_with_unit, wholly_raised_as_baseline
 from .cell_build import cells as _cells
 from .cell_build import lists
+from .cell_build.quantities import join_sites
 # test-facing names: caches cleared and seams priced by name
 from .cell_build.spacing import _seams  # noqa: F401
 from .cell_build.roles import _is_code_text, _norm_read, _roles_differ  # noqa: F401
@@ -160,6 +161,20 @@ def cells(tokens, point, *, gold, rules=None, keep_marks=False, free_marks=False
     return result
 
 
+def _join_sites(out: list[Token]) -> frozenset[str]:
+    """The joins of `_windows_read` that have a place to act in the output (`join_sites`), read once per page.
+    A join with none builds the cells of the plain reading, so its search finds the windows already found
+    and is not run."""
+    page = _PAGE_RUN.get()
+    key = ("join_sites", id(out))
+    if page is not None and (cached := page.get(key)) is not None and cached[0] is out:
+        return cached[1]
+    found = join_sites(out)
+    if page is not None:
+        page[key] = (out, found)
+    return found
+
+
 def _windows_read(
     gold: list[Token],
     out: list[Token],
@@ -175,9 +190,9 @@ def _windows_read(
     rules = rules_now() if rules is None else frozenset(rules)
     joins = frozenset({"currency_join", "sign_join"})
     found = _windows_read_base(gold, out, point, k, whole=whole, rules=rules - joins)
-    has_sign = any(t.cls == SYM and len(t.text) == 1 for t in out)
+    sites = _join_sites(out)
     for join in ("currency_join", "sign_join"):
-        if join not in rules or not has_sign:
+        if join not in rules or join not in sites:
             continue
         more = _windows_read_base(gold, out, point, k, whole=whole, rules=(rules - joins) | {join})
         if whole:
