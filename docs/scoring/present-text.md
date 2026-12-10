@@ -471,8 +471,10 @@ stop, not the label. It also needs a plain `present` pass, so a `blank_after` pa
   unique on the page, or one long enough to be (`Signature of the applicant:` for the second `Signature:`).
 - **A symbol printed on the line** (`Code postal*`) is part of the text on both sides: a stop or label the gold
   writes with its `*` matches the page's, and a `*` is no value (case `blank-star-stop`).
-- **A field number** (one to three digits, an optional letter, an optional `.`: `9B.`, `12`) alone before the label, at the start
-  of its line or cell, is no value (case `blank-field-number-before`).
+- **A field number** alone before the label, at the start of its line or cell, is no value, in a paragraph and in a cell alike
+  (law `field_number`; relations M440 and M441; cases `blank-field-number-before`, `blank-field-number-marker`). It is one to three digits
+  with an optional letter and an optional point or colon (`9B.`, `12`, `8:`), a written list marker (`8)`, `(8)`, `8a)`, `[8]`, `a)`,
+  `iv.`, `A.`), a letter and digits (`a2`, `B7`), or a dotted number (`1.1`). A value before the label (`12/03/1985`, `Smith`, `No. 8`) is none.
 - **Before the label,** the text before it in its paragraph, line (`<br>`) or cell must be blank, unless another stop comes
   first in it (what follows that stop is its value). `12/03/1985 Date of birth: ____` fails. The price: a word, or a number
   that is not a field number, printed before the label in the same line, with no stop before it (`12/03/1985 Date of birth:`),
@@ -590,6 +592,7 @@ edge, in one paragraph or one table cell`, `'Date of birth:' is followed by '01/
 | I | the cell right of the label begins with another field's label: that field's value, not this one's | `NAME (print)`, stops `SIGNATURE`, `INSPECTOR ID NO.` | `<table><tr><td>NAME (print)</td><td>SIGNATURE Barnaby Thorne</td></tr><tr><td></td><td></td></tr></table>` | pass | `blank-neighbour-starts-with-stop` |
 | I | the cell below begins with a field number and another field's label | `CITY`, stops `9F. HOME TELEPHONE NO.`, `9G. MOBILE TELEPHONE NO.` | `<table><tr><td>9B. CITY</td><td></td></tr><tr><td>9G. MOBILE TELEPHONE NO. (708) 330</td><td></td></tr></table>` | pass | `blank-neighbour-below-numbered` |
 | I | a field number before the label, at the start of its cell, is no value | `CITY`, stops `9G. MOBILE TELEPHONE NO.` | `<table><tr><td>9B. CITY</td><td></td></tr></table>` | pass | `blank-field-number-before` |
+| I | a written marker before the label is a field number too | `CITY`, stops `MOBILE` | `<p>(8) CITY</p><p>MOBILE</p>` | pass | `blank-field-number-marker` |
 | I | a label that ends its table row is blank in that row: the text after the table is not its value | `Federal Tax ID:`, stops `Name of Legal Entity:` | `<table><tr><td>Name of Legal Entity:</td><td></td><td>Federal Tax ID:</td></tr></table><p>license fees - submit payment</p>` | pass | `blank-row-end-label` |
 | P | a value in the cell directly below a row-end label is still its value | `Federal Tax ID:`, stops `Name of Legal Entity:` | `<table><tr><td>Name of Legal Entity:</td><td></td><td>Federal Tax ID:</td></tr><tr><td></td><td></td><td>12-345</td></tr></table>` | fail | `invent-row-end-below` |
 | P | a value in the label's own value cell, beside a cell that begins with another label | `NAME (print)`, stops `SIGNATURE` | `<table><tr><td>NAME (print)</td><td>Barnaby Thorne</td><td>SIGNATURE</td></tr></table>` | fail | `invent-neighbour-real-value` |

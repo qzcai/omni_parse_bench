@@ -15,7 +15,7 @@ regrade of saved predictions. Each PR used its own set of systems, so the counts
 
 ### Score impact
 
-- Up on text tests whose gold ends in a full stop before a leader run, on codes with an invisible character inside, on golds that leave a bracket open around a number list, on `\surd` equations with spacing, on `verbatim` regions that write a superscript as inline math, and on `heading_levels` tests over numbered headings. No verdict goes down on these. Up on `no_excess_repeats` outputs that write a figure's text both as `<p class="img-text">` and in the body. No other verdict changes. The published leaderboard was not regraded.
+- Up on text tests whose gold ends in a full stop before a leader run, on codes with an invisible character inside, on golds that leave a bracket open around a number list, on `\surd` equations with spacing, on `verbatim` regions that write a superscript as inline math, on `blank_after` labels with a numbered field, and on `heading_levels` tests over numbered headings. No verdict goes down on these. Up on `no_excess_repeats` outputs that write a figure's text both as `<p class="img-text">` and in the body. No other verdict changes. The published leaderboard was not regraded.
 
 ### Fixed
 
@@ -25,6 +25,7 @@ regrade of saved predictions. Each PR used its own set of systems, so the counts
 - A blank (`\,`, `\;`, `\quad`, `\ `) between `\surd` and its radicand or after it, and a stop right after the radicand, no longer break an equation match, as for `\sqrt` and every other symbol. See docs/scoring/present-latex.md. Relations M434 and M435 state it.
 - `heading_levels` finds a gold heading behind a section number (`3.2 `, `1 `, `2.1.3 `, `§ 4 `), not only behind a list marker; a prefix with a letter run (`Chapter 3 `) or of 13 characters or more still is text. See docs/scoring/heading_levels.md. Relations M436 and M437 state it.
 - In a `verbatim` region a raised or lowered run of digits reads the same however it is written: `<sup>2</sup>`, `$^{2}$`, `$^2$` and `²` (and `<sub>`, `$_{2}$`, `₂`), so a content `R 2 of` or `R² of` meets each spelling. A raised run is still no lowered one, and another digit still fails. See docs/scoring/verbatim.md. Relations M438 and M439 state it.
+- A `blank_after` label is blank when a field number of any common form stands before it at the start of its line or cell, in a paragraph and in a cell alike: `8)`, `(8)`, `8a)`, `[8]`, `a)`, `iv.`, `A.`, a letter and digits (`a2`, `B7`), a dotted number (`1.1`) and `8:`, as `8`, `8.` and `9B.` already were. A value before the label (`12/03/1985`, `Smith`, `No. 8`) still fills it. See docs/scoring/present-text.md. Relations M440 and M441 state it.
 - `no_excess_repeats` does not read the text a pipeline read out of a figure region (an element of class `img-text`, such as `<p class="img-text">`), as it does not read a `<figure>`'s text: a passage written again only there is no repeat, and one written again in the body still is. See docs/scoring/no_excess_repeats.md. Relations M426 and M427 state it.
 
 ## [1.11.2] - 2026-12-09

@@ -337,6 +337,7 @@ invent-table-rest	fail	'Date of birth:' is followed by '5' in its cell
 blank-neighbour-starts-with-stop	pass
 blank-neighbour-below-numbered	pass
 blank-field-number-before	pass
+blank-field-number-marker	pass
 blank-row-end-label	pass
 invent-row-end-below	fail	'Federal Tax ID:' cell's value cell (below) holds '12-345'
 invent-neighbour-real-value	fail	'NAME (print)' cell's value cell (right) holds 'barnaby thorne'
