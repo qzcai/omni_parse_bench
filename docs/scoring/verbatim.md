@@ -99,7 +99,10 @@ not `We study parsing.`). With no edits to spend, nothing that changes the text 
 
 A footnote mark in the region is content, not ignored: the text view writes a superscript as a word of its own
 (`parsing.<sup>1</sup>` reads `parsing. 1`), so a content that holds the mark writes it so, and a content that does
-not write it fails the region (case vb-footnote). A bracketed or starred mark (`[1]`, `*`) the content does not
+not write it fails the region (case vb-footnote). A raised or lowered run of digits is one script however it is spelt
+(law `script_spellings`, relations M438 and M439): `<sup>2</sup>`, `$^{2}$`, `$^2$` and `²` read alike, as do
+`<sub>2</sub>`, `$_{2}$`, `$_2$` and `₂`, so a content `R 2 of` (a text layer's word) or `R² of` meets each of them (case
+vb-script-spelling); a raised run is never a lowered one, and another digit still fails. A bracketed or starred mark (`[1]`, `*`) the content does not
 write is text that fails the region as well.
 
 ## Rules
@@ -185,6 +188,7 @@ What it penalizes:
 | P | an underscore run at the end of a name dropped | page start … page end: `set token____` | `set token` | fail: `the page holds 'set token' where the gold has 'set token____' (max_diffs 0)` | `vb-underscore-run` |
 | P | a decimal point written as a comma, within the budget | page start … page end: `Rate 1.25` (md 2) | `Rate 1,25` | fail | `vb-decimal` |
 | P | the start inside a longer label opens a region too: a start must be unique on the page | `Date of birth:` … `Place of birth:`: nothing | `<p>Date of birth:</p><p>Place of birth: Paris</p><p>Mother's Date of birth: 1960</p><p>Mother's Place of birth: Rome</p>` | fail: `copy 2 of 2: between 'Date of birth:' and 'Place of birth:' holds "1960 Mother's" where the gold has nothing (max_diffs 0)` | `vb-longer-label` |
+| I | a raised digit written as inline math, against a content that spells it as a word | `Results` … `Done`: `R 2 of the model` | `<p>Results</p><p>R$^{2}$ of the model</p><p>Done</p>` | pass | `vb-script-spelling` |
 | P | a footnote marker the content does not hold | `Abstract` … `Introduction`: `We study parsing.` | `<p>Abstract</p><p>We study parsing.<sup>1</sup></p><p>Introduction</p>` | fail | `vb-footnote` |
 | P | no anchors: a line added to the page | page start … page end: `Page intentionally left blank` | `<p>Page intentionally left blank</p><p>This page is empty.</p>` | fail: `the page holds 'Page intentionally left blank This page is empty.' where the gold has 'Page intentionally left blank' (max_diffs 0)` | `vb-whole-page-extra` |
 | P | a date's hyphens written as slashes: a date is one quantity, matched whole (law: qty_atomic) | page start … page end: `Issued 12-05-2021` (md 2) | `Issued 12/05/2021` | fail | `vb-range` |

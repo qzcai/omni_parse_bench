@@ -73,6 +73,7 @@ TABLES = [
         verbatim("vb-underscore-run", "P", "an underscore run at the end of a name dropped", None, None, "set token____", "set token", why=True),
         verbatim("vb-decimal", "P", "a decimal point written as a comma, within the budget", None, None, "Rate 1.25", "Rate 1,25", md=2),
         verbatim("vb-longer-label", "P", "the start inside a longer label opens a region too: a start must be unique on the page", D, P, None, "<p>Date of birth:</p><p>Place of birth: Paris</p><p>Mother's Date of birth: 1960</p><p>Mother's Place of birth: Rome</p>", why=True),
+        verbatim("vb-script-spelling", "I", "a raised digit written as inline math, against a content that spells it as a word", "Results", "Done", "R 2 of the model", "<p>Results</p><p>R$^{2}$ of the model</p><p>Done</p>"),
         verbatim("vb-footnote", "P", "a footnote marker the content does not hold", "Abstract", "Introduction", "We study parsing.", "<p>Abstract</p><p>We study parsing.<sup>1</sup></p><p>Introduction</p>"),
         verbatim("vb-whole-page-extra", "P", "no anchors: a line added to the page", None, None, "Page intentionally left blank", "<p>Page intentionally left blank</p><p>This page is empty.</p>", why=True),
         verbatim("vb-range", "P", "a date's hyphens written as slashes: a date is one quantity, matched whole (law: qty_atomic)", None, None, "Issued 12-05-2021", "Issued 12/05/2021", md=2),
