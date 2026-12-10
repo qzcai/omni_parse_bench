@@ -437,17 +437,29 @@ def _walk_run(kids: list[ET.Element]) -> list[str]:
     r"""The symbols of siblings, with `\surd` and its radicand read as `\sqrt`: when the radicand is one
     braced group, or one symbol that no operand follows (`\surd 2 + 1`, not `\surd 2x`)."""
     out, i = [], 0
+    # Note: law `spacing_is_free`: a blank (`\\,`, `\\;`, `\\quad`, `\\ `) between the sign, its radicand and what
+    # follows is no operand; it is looked past, as `\\sqrt` and every other symbol look past it
+    kept = [x for x, k in enumerate(kids) if not _blank(k)]
     while i < len(kids):
-        k, nxt = kids[i], kids[i + 1] if i + 1 < len(kids) else None
-        after = kids[i + 2] if i + 2 < len(kids) else None
+        k = kids[i]
+        at = kept.index(i) if i in kept else -1
+        nxt = kids[kept[at + 1]] if at >= 0 and at + 1 < len(kept) else None
+        after = kids[kept[at + 2]] if at >= 0 and at + 2 < len(kept) else None
         kind = nxt.tag.removeprefix(_NS) if nxt is not None else ""
         if _is_surd(k) and (kind == "mrow" or kind in ("mi", "mn") and not _continues(after)):
             out += ["sqrt(", *_walk(nxt), ")"]
-            i += 2
+            i = kept[at + 1] + 1
         else:
             out += _walk(k)
             i += 1
     return out
+
+
+def _blank(e: ET.Element) -> bool:
+    """Whether `e` is only spacing: an <mspace> without a row mark, or a <mtext> of white space."""
+    tag = e.tag.removeprefix(_NS)
+    return (tag == "mspace" and e.get("data-row") != "true") or (
+        tag == "mtext" and not len(e) and all(ch in _INVISIBLE or ch.isspace() for ch in e.text or ""))
 
 
 def _is_surd(e: ET.Element) -> bool:
@@ -458,6 +470,7 @@ def _continues(e: ET.Element | None) -> bool:
     """Whether `e` goes on with an operand (a symbol, a number, a group, a fence opening, a script)."""
     if e is None: return False
     tag = e.tag.removeprefix(_NS)
+    if tag in ("mi", "mo") and not len(e) and (e.text or "") in {".", ",", ";", ":"}: return False  # a stop
     return tag != "mo" or (e.text or "") in {"(", "[", "{", "⟨", "|", "⌊", "⌈", "‖"}
 
 

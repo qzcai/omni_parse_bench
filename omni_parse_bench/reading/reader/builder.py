@@ -26,6 +26,9 @@ _TYPOGRAPHIC_SPACING = frozenset(
 )
 
 
+_SPLITTING_INVISIBLE = re.compile("[\u00ad\u200e\u200f\u2060\ufeff]")
+
+
 class _Tag:
     """A marker in the markup of a segment that no page can write: markup names are strings, a tag is not."""
 
@@ -168,6 +171,10 @@ class _Builder:
         if "quantity_spec" in self.rules:
             # controls are deleted
             s = "".join(c for c in s if c in "\t\n\r" or unicodedata.category(c) != "Cc")
+            if _SPLITTING_INVISIBLE.search(s):
+                # law `invisible_inside_token`: a soft hyphen, a left-to-right or right-to-left mark, a word joiner
+                # or a BOM is no text and splits no token (the fold drops them; so does the reading of a token)
+                s = _SPLITTING_INVISIBLE.sub("", s)
             if "\\" in s and ("\\$" in s or "\\%" in s):
                 s = mathread.escaped_plain(s)
             s = s.translate(_UNIT_CHARACTERS).replace("\\%", "%")  # `\%` and `\$` read plain

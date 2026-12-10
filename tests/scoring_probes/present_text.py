@@ -15,6 +15,7 @@ TABLES = [
         text("text-ligature", "I", "ligature", "final", "ﬁnal"),
         text("text-fullwidth", "I", "full-width digits", "12", "１２"),
         text("text-zero-width", "I", "zero-width space", "ab", "a\u200bb", show="`a` U+200B `b`"),
+        text("text-invisible-in-code", "I", "a soft hyphen inside a letter-digit code", "10AUG23", "10A\u00adUG23", show="`10A` U+00AD `UG23`"),
         # one form: a combining overlay is the plain letter
         text("text-overlay-strike", "I", "combining strike overlay on each letter (U+0336)", "the total due", "<p>the t\u0336o\u0336t\u0336a\u0336l\u0336 due</p>", show="`the total due` with U+0336 after each letter of `total`"),
         text("text-overlay-short-strike", "I", "combining short stroke overlay (U+0335)", "the total due", "<p>the t\u0335o\u0335t\u0335a\u0335l\u0335 due</p>", show="`the total due` with U+0335 after each letter of `total`"),
@@ -237,6 +238,8 @@ TABLES = [
         text("comb-mixed-groups", "P", "one single character beside groups is no comb", "1 85 05", "18505"),
         text("comb-two-singles", "P", "two single characters are no comb", "1 2", "12"),
         text("seg-date", "I", "a date written with spaces round its printed slashes", "12/03/1980", "12 / 03 / 1980"),
+        text("leader-after-period", "I", "a leader run after the text's own full stop", "(52) U.S. Cl.", "(52) U.S. Cl. ..... 705/41"),
+        text("bracket-list-open", "I", "a number list the gold leaves in an open bracket", "(7, 8", "(7, 8)"),
         text("seg-fraction-spaced", "I", "blanks round the slash of a fraction", "97/100", "97 / 100"),
         text("seg-fraction-spaced-gold", "I", "a gold with blanks round the slash of a fraction", "3.5 / 5", "3.5/5"),
         text("seg-date-boxes", "I", "a date one digit per box with printed slashes", "12/03/1980", "1 2 / 0 3 / 1 9 8 0"),

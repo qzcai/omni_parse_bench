@@ -34,10 +34,17 @@ def read(html: str) -> list[tuple[int, str]]:
     return out
 
 
+# A section number before a heading's text (law `heading_number`): `3.2 `, `1 `, `2.1.3 `, `1.`, `§ 4 `: digit groups
+# joined by points, a closing point allowed, a section sign allowed before. A number with a letter in it (`Chapter 3 `)
+# is text.
+_SECTION_NUMBER = re.compile(r"\s*(?:[§\u00a7]\s*)?\d{1,3}(?:\.\d{1,3})*\.?\s*")
+
+
 def _starts(text: str, want: str) -> bool:
     """Whether `text` begins with `want` after folding, behind at most `MARKER_ROOM` characters that are no
     text: nothing, a symbol, or a written number (`3.2 `)."""
-    return any(format_structure._opens(text[:i]) and marks.fold(text[i:]).startswith(want)
+    return any((format_structure._opens(text[:i]) or _SECTION_NUMBER.fullmatch(text[:i]))
+               and marks.fold(text[i:]).startswith(want)
                for i in range(min(format_structure.MARKER_ROOM, len(text)) + 1))
 
 

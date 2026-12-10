@@ -1214,6 +1214,21 @@ def _comma_numbers(toks: list[Token]) -> set[int]:
     }
 
 
+def _list_commas(toks: list[Token], closed: bool) -> set[int]:
+    """The comma tokens of a number list (a `,` beside a number, a blank allowed) that stand inside a closed
+    bracket (`closed`) or outside every closed bracket (law `bracket_decimal`, as the quantity `a,b` is)."""
+    inside = lists.bracket_context(toks)
+    out = set()
+    for i, t in enumerate(toks):
+        if t.cls != SYM or t.text != "," or inside[i] is not closed:
+            continue
+        before = next((u for u in reversed(toks[:i]) if u.cls != SPACE), None)
+        after = next((u for u in toks[i + 1:] if u.cls != SPACE), None)
+        if (before is not None and before.cls == QTY) or (after is not None and after.cls == QTY):
+            out.add(i)
+    return out
+
+
 def _windows_under(
     gold: list[Token], out: list[Token], point: str, k: int, whole: bool, rules: frozenset[str]
 ) -> list[Window]:
@@ -1222,21 +1237,29 @@ def _windows_under(
     list where the window holds such a number of the output, which the bracket splits (law
     `bracket_decimal`)."""
     found = _windows_once(gold, out, point, k, whole, rules)
-    if whole or "quantity_spec" not in rules or point == TEXT or not _comma_numbers(gold):
+    if whole or "quantity_spec" not in rules or point == TEXT:
         return found
-    commas = _comma_numbers(out)
-    if not commas:
-        return found
+    # two readings of the page's closed bracket, each with its own gold: a number written `a,b` (`47,5`), and a
+    # number list written with blanks (`7, 8`) that the gold leaves outside a closed bracket (a bracket the gold
+    # leaves open, or closes unmatched): `(7, 8` is found in `(7, 8)`
     inside = lists.bracket_context(out)
-    split = {i for i in commas if inside[i]}
-    if not split:
+    kinds = []
+    for gold_commas, page_commas in (
+        (_comma_numbers(gold), _comma_numbers(out)), (_list_commas(gold, False), _list_commas(out, True)),
+    ):
+        split = {i for i in page_commas if inside[i]}
+        if gold_commas and split:
+            kinds.append((page_commas, split))
+    if not kinds:
         return found
     seen = {(w.first, w.last, w.lo, w.hi): w for w in found}
     for w in _windows_once(gold, out, point, k, whole, rules, lists_anywhere=True):
         key = (w.first, w.last, w.lo, w.hi)
-        held = [i for i in commas if w.first <= i <= w.last]
-        if held and all(i in split for i in held) and (key not in seen or w.cost < seen[key].cost):
-            seen[key] = w
+        for commas, split in kinds:
+            held = [i for i in commas if w.first <= i <= w.last]
+            if held and all(i in split for i in held) and (key not in seen or w.cost < seen[key].cost):
+                seen[key] = w
+                break
     return sorted(seen.values(), key=lambda w: (w.first, -w.last))
 
 

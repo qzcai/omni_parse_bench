@@ -62,7 +62,7 @@ bars compare as a double bar, so `||x||` and `\lVert x\rVert` match. This also f
   `\overset` is not a stack.
 - `\surd` before one symbol or one braced group is `\sqrt` of it: `\surd 2` and `\surd{x+1}` match `\sqrt{2}` and
   `\sqrt{x+1}` (case tex-surd). One symbol followed by another operand, or by a script, is not: `\surd 2x` is not
-  `\sqrt{2x}` (case tex-surd-run). `\overset{\circ}{A}` and `\overset{\circ}A` are the ring `\mathring{A}`
+  `\sqrt{2x}` (case tex-surd-run). A blank between the sign, its radicand and what follows (`\,`, `\;`, `\quad`, `\ `), or a full stop, comma, semicolon or colon right after the radicand, is no operand: `a \surd 2 \, = 0` matches `a \surd 2 = 0` and `x \surd q .` matches `x \surd q`, as for every other symbol (relations M436 and M437). `\overset{\circ}{A}` and `\overset{\circ}A` are the ring `\mathring{A}`
   (case tex-ring), over the whole base: `\overset{\circ}{AB}` is not `\mathring{A}B` (case tex-ring-product), and a
   degree sign `A^\circ` is not a ring.
 - A display is also read as its top-level pieces, and a gold that is one whole piece, or a run of consecutive whole

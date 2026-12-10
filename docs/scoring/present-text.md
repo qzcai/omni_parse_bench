@@ -48,6 +48,7 @@ What the test ignores:
 | I | ligature | `final` | `ﬁnal` | pass | `text-ligature` |
 | I | full-width digits | `12` | `１２` | pass | `text-fullwidth` |
 | I | zero-width space | `ab` | `a` U+200B `b` | pass | `text-zero-width` |
+| I | a soft hyphen inside a letter-digit code | `10AUG23` | `10A` U+00AD `UG23` | pass | `text-invisible-in-code` |
 | I | combining strike overlay on each letter (U+0336) | `the total due` | `the total due` with U+0336 after each letter of `total` | pass | `text-overlay-strike` |
 | I | combining short stroke overlay (U+0335) | `the total due` | `the total due` with U+0335 after each letter of `total` | pass | `text-overlay-short-strike` |
 | I | combining low line (U+0332) | `the total due` | `the total due` with U+0332 after each letter of `total` | pass | `text-overlay-underline` |
@@ -140,6 +141,8 @@ What the test ignores:
 | I | a footnote mark the gold does not write stays free | `a. Au` | `<p>a. <sup>2</sup> Au</p>` | pass | `text-sup-unwritten-mark` |
 | I | two letters swapped, within 1 edit | `Total` (md 1) | `Toatl` | pass | `text-transposition` |
 <!-- /cases -->
+
+A soft hyphen, a left-to-right or right-to-left mark, a word joiner or a byte order mark is no text wherever it stands, inside a code that mixes letters and digits (`10AUG23`, `A12B`) as inside a word (law `invisible_inside_token`; relations M432 and M433): the gold `10AUG23` is found in `10A<SHY>UG23`, and the gold that holds one is found in the page without it; another character still fails.
 
 What it does not look at, so a wrong output passes:
 
@@ -418,6 +421,8 @@ The full rule is in [reader.md](reader.md#a-filled-comb-rule-comb_runs). The cas
 | P | one single character beside groups is no comb | `1 85 05` | `18505` | fail | `comb-mixed-groups` |
 | P | two single characters are no comb | `1 2` | `12` | fail | `comb-two-singles` |
 | I | a date written with spaces round its printed slashes | `12/03/1980` | `12 / 03 / 1980` | pass | `seg-date` |
+| I | a leader run after the text's own full stop | `(52) U.S. Cl.` | `(52) U.S. Cl. ..... 705/41` | pass | `leader-after-period` |
+| I | a number list the gold leaves in an open bracket | `(7, 8` | `(7, 8)` | pass | `bracket-list-open` |
 | I | blanks round the slash of a fraction | `97/100` | `97 / 100` | pass | `seg-fraction-spaced` |
 | I | a gold with blanks round the slash of a fraction | `3.5 / 5` | `3.5/5` | pass | `seg-fraction-spaced-gold` |
 | I | a date one digit per box with printed slashes | `12/03/1980` | `1 2 / 0 3 / 1 9 8 0` | pass | `seg-date-boxes` |

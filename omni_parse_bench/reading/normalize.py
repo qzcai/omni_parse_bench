@@ -121,9 +121,22 @@ _NUMBER_AHEAD = re.compile(r"[-+\u2212(]?\s?\d")
 
 def _leader_run_sp(m: re.Match) -> str:
     run, s = m[0], m.string
+    if (
+        run[0] == "." and len(run) > 1 and run[1].isspace() and m.start() > 0 and not s[m.start() - 1].isspace()
+        and s[m.start() - 1] != "\u2029"
+    ):
+        # law `leader_after_period`: a full stop glued to the word before, then a blank, is the text's own;
+        # a leader run only starts after it (`Alpha. ......` is `Alpha.` and a leader, as `Alpha 7. ... 5`)
+        return ". " if _leader_run_sp_at(m, run[1:].lstrip(), m.end()) == " " else run
+    return _leader_run_sp_at(m, run, m.end())
+
+
+def _leader_run_sp_at(m: re.Match, run: str, end: int) -> str:
+    """`run`, a leader candidate ending at `end` in the match's string: a space when it is a leader there."""
+    s = m.string
     weight = sum(3 if ch == "…" else 1 for ch in run if not ch.isspace())
     dashes = sum(1 for ch in run if ch == "-" or _DASH.match(ch))
-    rest = s[m.end():]
+    rest = s[end:]
     if (weight >= 4 or dashes >= 3) and (not rest or rest[0] in "\u2029\n" or _NUMBER_AHEAD.match(rest)):
         return " "
     return run
