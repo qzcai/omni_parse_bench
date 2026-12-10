@@ -90,7 +90,10 @@ FOLD: tuple[FoldOp, ...] = (
     FoldOp(ID_TEXT, "greek", _greek, True, "a Greek look-alike inside a Latin word is the Latin letter"),
     FoldOp(ID_TEXT, "wingdings", _wingdings, True, "Wingdings check boxes (private use) are boxes"),
     FoldOp(ID_TEXT, "chillu", normalize.chillu, False, "a chillu is one letter however encoded"),
-    FoldOp(ID_TEXT, "arabic_joining", normalize.arabic_joining, True, "Arabic and Persian yeh and kaf that draw one glyph are one letter"),
+    FoldOp(
+        ID_TEXT, "arabic_joining", normalize.arabic_joining, True,
+        "Arabic and Persian yeh and kaf that draw one glyph are one letter",
+    ),
     FoldOp(ID_TEXT, "invisible", _invisible, False, "invisible, private-use and bidi-control characters"),
     FoldOp(ID_TEXT, "boxes", _boxes, True, "checkbox glyphs and bracket boxes"),
     FoldOp(ID_TEXT, "bullets", _bullets, True, "a bullet glyph starting a line"),

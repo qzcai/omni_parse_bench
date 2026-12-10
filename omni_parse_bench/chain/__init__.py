@@ -1254,9 +1254,9 @@ def _windows_under(
     found = _windows_once(gold, out, point, k, whole, rules)
     if whole or "quantity_spec" not in rules or point == TEXT:
         return found
-    # two readings of the page's closed bracket, each with its own gold: a number written `a,b` (`47,5`), and a
-    # number list written with blanks (`7, 8`) that the gold leaves outside a closed bracket (a bracket the gold
-    # leaves open, or closes unmatched): `(7, 8` is found in `(7, 8)`
+    # two readings of the page's closed bracket, each with its own gold: a number written `a,b` (`47,5`), and
+    # a number list written with blanks (`7, 8`) that the gold leaves outside a closed bracket (a bracket the
+    # gold leaves open, or closes unmatched): `(7, 8` is found in `(7, 8)`
     inside = lists.bracket_context(out)
     kinds = []
     for gold_commas, page_commas in (

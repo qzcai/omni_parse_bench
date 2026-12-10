@@ -405,20 +405,28 @@ _SIGN_NUMBER = regex.compile(r"\d+(?:[.,]\d+)*")
 
 
 def join_sites(tokens: list[Token]) -> frozenset[str]:
-    """The joins (`currency_join`, `sign_join`) that have a place to act in the output `tokens`: three tokens in
-    a row, a one-character symbol, a break and a plain number, the symbol a currency sign (or one that a
-    fold of the cell's letter makes one) for the first join, a sign of `sign_break_number` for the second.
-    Each pass below reads nothing else, so a join without such a place builds the cells of the plain reading."""
+    """The joins (`currency_join`, `sign_join`) that have a place to act in the output `tokens`: three
+    tokens in a row, a one-character symbol, a break and a plain number, the symbol a currency sign (or one
+    that a fold of the cell's letter makes one) for the first join, a sign of `sign_break_number` for the
+    second. Each pass below reads nothing else, so a join without such a place builds the cells of the plain
+    reading."""
     found: set[str] = set()
-    for a, b, c in zip(tokens, itertools.islice(tokens, 1, None), itertools.islice(tokens, 2, None)):
+    for a, b, c in zip(
+        tokens, itertools.islice(tokens, 1, None), itertools.islice(tokens, 2, None), strict=False
+    ):
         if not (a.cls == SYM and len(a.text) == 1 and b.cls == BREAK and c.cls == QTY):
             continue
         ch = a.text
         if "currency_join" not in found and _CURRENCY_NUMBER.fullmatch(c.canon) and any(
-            unicodedata.category(x) == "Sc" for x in {ch, unicodedata.normalize("NFKC", ch), ch.lower(), ch.casefold()}
+            unicodedata.category(x) == "Sc"
+            for x in {ch, unicodedata.normalize("NFKC", ch), ch.lower(), ch.casefold()}
         ):
             found.add("currency_join")
-        if "sign_join" not in found and (ch in _SIGN_ALWAYS or ch in _SIGN_IN_CELL) and _SIGN_NUMBER.fullmatch(c.canon):
+        if (
+            "sign_join" not in found
+            and (ch in _SIGN_ALWAYS or ch in _SIGN_IN_CELL)
+            and _SIGN_NUMBER.fullmatch(c.canon)
+        ):
             found.add("sign_join")
         if len(found) == 2:
             break

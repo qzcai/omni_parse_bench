@@ -437,8 +437,8 @@ def _walk_run(kids: list[ET.Element]) -> list[str]:
     r"""The symbols of siblings, with `\surd` and its radicand read as `\sqrt`: when the radicand is one
     braced group, or one symbol that no operand follows (`\surd 2 + 1`, not `\surd 2x`)."""
     out, i = [], 0
-    # Note: law `spacing_is_free`: a blank (`\\,`, `\\;`, `\\quad`, `\\ `) between the sign, its radicand and what
-    # follows is no operand; it is looked past, as `\\sqrt` and every other symbol look past it
+    # Note: law `spacing_is_free`: a blank (`\\,`, `\\;`, `\\quad`, `\\ `) between the sign, its radicand
+    # and what follows is no operand; it is looked past, as `\\sqrt` and every other symbol look past it
     kept = [x for x, k in enumerate(kids) if not _blank(k)]
     while i < len(kids):
         k = kids[i]

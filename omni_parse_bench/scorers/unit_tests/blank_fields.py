@@ -322,10 +322,13 @@ def _rest(t: Present, region: str) -> str:
     return "" if _is_blank(region) else region.strip()
 
 
-# A field number (law `field_number`): one to three digits with an optional letter, an optional point or a colon (`9B.`,
-# `12`, `8:`), a written list marker (`8)`, `(8)`, `8a)`, `[8]`, `a)`, `iv.`, `A.`), a letter and digits (`a2`, `B7`), or a dotted
-# number (`1.1`). A value (`12/03/1985`, `Smith`, `No. 8`) is none.
-_NUMBER = (rf"(?:{format_structure.MARKER.pattern}|\(?\d{{1,3}}[a-z]\)|\d{{1,3}}[a-z]?[.:]?|[a-z]\d{{1,3}}|\d{{1,3}}(?:\.\d{{1,3}})+\.?)")
+# A field number (law `field_number`): one to three digits with an optional letter, an optional point or a
+# colon (`9B.`, `12`, `8:`), a written list marker (`8)`, `(8)`, `8a)`, `[8]`, `a)`, `iv.`, `A.`), a letter
+# and digits (`a2`, `B7`), or a dotted number (`1.1`). A value (`12/03/1985`, `Smith`, `No. 8`) is none.
+_NUMBER = (
+    rf"(?:{format_structure.MARKER.pattern}|\(?\d{{1,3}}[a-z]\)|\d{{1,3}}[a-z]?[.:]?|[a-z]\d{{1,3}}"
+    rf"|\d{{1,3}}(?:\.\d{{1,3}})+\.?)"
+)
 _FIELD_NUMBER_ONLY = re.compile(rf"\s*{_NUMBER}\s*", re.I)    # a field's number alone before its label
 _FIELD_NUMBER = re.compile(rf"\s*{_NUMBER}(?=\s|$)", re.I)
 

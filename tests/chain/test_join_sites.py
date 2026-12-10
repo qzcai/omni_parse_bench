@@ -32,8 +32,8 @@ def test_gated_joins_find_the_windows_of_every_join_read_everywhere():
     for (sign, brk, num), gold in itertools.product(itertools.product(PIECES, BREAKS, NUMBERS), golds):
         page = _page(sign, brk, num)
         for point in (chain.CASED, chain.WORDS):
-            assert _windows(page, gold, point, chain._join_sites) == _windows(page, gold, point, lambda t: BOTH), (
-                page, gold, point)
+            both = _windows(page, gold, point, lambda t: BOTH)
+            assert _windows(page, gold, point, chain._join_sites) == both, (page, gold, point)
 
 
 def test_a_join_still_reads_where_the_output_has_its_place():

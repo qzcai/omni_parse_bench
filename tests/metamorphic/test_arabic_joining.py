@@ -52,6 +52,9 @@ def test_letters_that_draw_one_glyph_at_a_position_are_one_letter_there(before, 
     for gold, page in ((a, b), (b, a)) if swap else ((a, b),):
         assert verdicts(gold, f"x {page} y")[:2] == [True, True], (gold, page)
         assert verdicts(gold, page)[2], (gold, page)
+    # a ZWNJ is no text: it never moves the position, so Persian text reads the same with and without it
+    assert verdicts(before + YEH + "\u200c" + after, before + YEH + after)[0]
+    assert verdicts(before + ARABIC_YEH + "\u200c" + after, before + YEH + after)[0]
     # initial: nothing joins before it
     ini = ARABIC_YEH + after
     assert verdicts(ini, YEH + after)[0] and verdicts(YEH + after, ini)[0]
@@ -59,12 +62,11 @@ def test_letters_that_draw_one_glyph_at_a_position_are_one_letter_there(before, 
     assert verdicts(RIGHT[0] + ARABIC_KAF + after, RIGHT[0] + KAF + after)[0]
 
 
-@relation(HOLDS, domain="the same words; yeh and kaf at the end of a word or alone (two dots, an inner mark), ي against ى, a changed neighbour letter, a ZWNJ before the letter, a space between the letters; present tests", pool=None)
-@given(LETTERS, LETTERS, st.sampled_from(["yeh-final", "yeh-alone", "kaf-final", "kaf-alone", "yeh-maksura", "zwnj", "neighbour"]))
+@relation(HOLDS, domain="the same words; yeh and kaf at the end of a word or alone (two dots, an inner mark), ي against ى, a changed neighbour letter, a space between the letters; present tests", pool=None)
+@given(LETTERS, LETTERS, st.sampled_from(["yeh-final", "yeh-alone", "kaf-final", "kaf-alone", "yeh-maksura", "neighbour"]))
 def test_letters_that_draw_differently_stay_two_letters(before, after, kind):
     """The same test fails the page that writes the Persian letter for the Arabic one at the end of a word or alone (ي and ی, ك and ک
-    differ there), ي for ى, a letter changed beside the yeh, and the same Persian letter after a ZWNJ where the Arabic one
-    would be final. [M443]
+    differ there), ي for ى, and a letter changed beside the yeh. [M443]
     Why it matters for a score: where the glyphs differ, the dots or the mark are what the page prints, and the test keeps them."""
     def present(g: str, p: str) -> bool:
         return passes(text_claims.Present(text_claims.Text(g, 0)), f"<p>x {p} y</p>")
@@ -74,7 +76,6 @@ def test_letters_that_draw_differently_stay_two_letters(before, after, kind):
         "kaf-final": (before + ARABIC_KAF, before + KAF),
         "kaf-alone": (ARABIC_KAF, KAF),
         "yeh-maksura": (before + ARABIC_YEH, before + MAKSURA),
-        "zwnj": (before + ARABIC_YEH + "‌" + after, before + YEH + "‌" + after),
         "neighbour": (before + ARABIC_YEH + after, before + YEH + after[:-1] + ("ب" if after[-1] != "ب" else "ت")),
     }
     gold, page = pairs[kind]

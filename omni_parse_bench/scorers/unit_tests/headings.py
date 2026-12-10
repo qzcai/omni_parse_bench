@@ -34,9 +34,9 @@ def read(html: str) -> list[tuple[int, str]]:
     return out
 
 
-# A section number before a heading's text (law `heading_number`): `3.2 `, `1 `, `2.1.3 `, `1.`, `§ 4 `: digit groups
-# joined by points, a closing point allowed, a section sign allowed before. A number with a letter in it (`Chapter 3 `)
-# is text.
+# A section number before a heading's text (law `heading_number`): `3.2 `, `1 `, `2.1.3 `, `1.`, `§ 4 `:
+# digit groups joined by points, a closing point allowed, a section sign allowed before. A number with a
+# letter in it (`Chapter 3 `) is text.
 _SECTION_NUMBER = re.compile(r"\s*(?:[§\u00a7]\s*)?\d{1,3}(?:\.\d{1,3})*\.?\s*")
 
 

@@ -48,10 +48,11 @@ def verbatim(t: Verbatim, v: views.Html) -> Mark:
     `end` after it
     (or to the page end); without a `start`, one region opens at the page start.
 
-    Law `script_spellings`: a raised or lowered run of digits is one script however it is spelt, `<sup>2</sup>`,
-    `$^{2}$`, `$^2$` or the glyph `²` (and `<sub>`, `$_{2}$`, `$_2$`, `₂`), so the page is also read with each
-    script written as its glyph and as its element: a content that writes the script as a word of its own
-    (`R 2`) or as the glyph (`R²`) meets every spelling. A raised run is never a lowered one."""
+    Law `script_spellings`: a raised or lowered run of digits is one script however it is spelt,
+    `<sup>2</sup>`, `$^{2}$`, `$^2$` or the glyph `²` (and `<sub>`, `$_{2}$`, `$_2$`, `₂`), so the page is
+    also read with each script written as its glyph and as its element: a content that writes the script as
+    a word of its own (`R 2`) or as the glyph (`R²`) meets every spelling. A raised run is never a
+    lowered one."""
     mark = _chain_verbatim(t, v)
     if mark[0] or not _SCRIPTS.search(v.html):
         return mark
@@ -61,10 +62,17 @@ def verbatim(t: Verbatim, v: views.Html) -> Mark:
     return mark
 
 
-_RAISED, _LOWERED = "\u2070\u00b9\u00b2\u00b3\u2074\u2075\u2076\u2077\u2078\u2079", "\u2080\u2081\u2082\u2083\u2084\u2085\u2086\u2087\u2088\u2089"
+_RAISED = "\u2070\u00b9\u00b2\u00b3\u2074\u2075\u2076\u2077\u2078\u2079"
+_LOWERED = "\u2080\u2081\u2082\u2083\u2084\u2085\u2086\u2087\u2088\u2089"
 _SCRIPT_FORMS = {
-    "sup": (re.compile(r"<sup>(\d{1,3})</sup>"), re.compile(r"\$\^(?:\{(\d{1,3})\}|(\d))\$"), re.compile(f"[{_RAISED}]+"), _RAISED),
-    "sub": (re.compile(r"<sub>(\d{1,3})</sub>"), re.compile(r"\$_(?:\{(\d{1,3})\}|(\d))\$"), re.compile(f"[{_LOWERED}]+"), _LOWERED),
+    "sup": (
+        re.compile(r"<sup>(\d{1,3})</sup>"), re.compile(r"\$\^(?:\{(\d{1,3})\}|(\d))\$"),
+        re.compile(f"[{_RAISED}]+"), _RAISED,
+    ),
+    "sub": (
+        re.compile(r"<sub>(\d{1,3})</sub>"), re.compile(r"\$_(?:\{(\d{1,3})\}|(\d))\$"),
+        re.compile(f"[{_LOWERED}]+"), _LOWERED,
+    ),
 }
 _SCRIPTS = re.compile(rf"<su[pb]>\d|\$[\^_]|[{_RAISED}{_LOWERED}]")
 
@@ -75,10 +83,13 @@ def _script_readings(html: str) -> list[str]:
     for kind, (el, math, run, glyphs) in _SCRIPT_FORMS.items():
         table = str.maketrans("0123456789", glyphs)
         digits = {c: str(d) for d, c in enumerate(glyphs)}
-        glyph = el.sub(lambda m: m[1].translate(table), glyph)
-        glyph = math.sub(lambda m: (m[1] or m[2]).translate(table), glyph)
-        element = math.sub(lambda m: f"<{kind}>{m[1] or m[2]}</{kind}>", element)
-        element = run.sub(lambda m: f"<{kind}>{''.join(digits[c] for c in m[0])}</{kind}>", element)
+        glyph = el.sub(lambda m, table=table: m[1].translate(table), glyph)
+        glyph = math.sub(lambda m, table=table: (m[1] or m[2]).translate(table), glyph)
+        element = math.sub(lambda m, kind=kind: f"<{kind}>{m[1] or m[2]}</{kind}>", element)
+        element = run.sub(
+            lambda m, kind=kind, digits=digits: f"<{kind}>{''.join(digits[c] for c in m[0])}</{kind}>",
+            element,
+        )
     return [glyph, element]
 
 
