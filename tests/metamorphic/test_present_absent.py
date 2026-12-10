@@ -64,8 +64,14 @@ _MD_INLINE = re.compile(r"([*_`])")
 _MD_ENTITY = {ord("["): "&#91;", ord("]"): "&#93;", ord("<"): "&lt;", ord(">"): "&gt;", ord("&"): "&amp;"}
 
 
+_MD_MATH = re.compile(r"(\$[^$\n]*\$)")
+
+
 def md_escaped(x: str) -> str:
-    return _MD_BLOCK.sub(r"\1\\\2", _MD_INLINE.sub(r"\\\1", x.translate(_MD_ENTITY)))
+    # markdown leaves a `$..$` math span as written, so a writer escapes no `_` or `*` inside one (`$X_3$` is not `$X\_3$`)
+    escaped_inline = "".join(part if i % 2 else _MD_INLINE.sub(r"\\\1", part)
+                             for i, part in enumerate(_MD_MATH.split(x.translate(_MD_ENTITY))))
+    return _MD_BLOCK.sub(r"\1\\\2", escaped_inline)
 
 
 def page_of(place: str, x: str) -> str:

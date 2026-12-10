@@ -350,7 +350,9 @@ def test_every_real_text_string_as_a_bold_span_passes_when_bold_and_fails_when_p
     bad, n = [], 0
     for t in TESTS:
         for x in text_strings(t.params):
-            if not marks.fold(x):
+            # a script inside `$..$` is the sub/sup mark on that text with the base plain (format.md:83-90), so `<b>$L^1$</b>`
+            # is not a bold `$L^1$`: such a string is outside the promise
+            if not marks.fold(x) or "$" in x:
                 continue
             n += 1
             p = layout_format.Format(None, x, None, 0, ("bold",), ())

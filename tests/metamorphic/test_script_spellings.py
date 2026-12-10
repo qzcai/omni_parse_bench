@@ -26,8 +26,12 @@ def spellings(kind: str, d: str) -> list[str]:
     return [f"<{kind}>{d}</{kind}>", f"${mark}{{{d}}}$", *([f"${mark}{d}$"] if len(d) == 1 else []), glyphs(kind, d)]
 
 
+# region markers no real string holds (the letters S and E occur in `U.S.C.` and open or close the region twice)
+START, END = "ZQXS", "ZQXE"
+
+
 def region(content: str, html: str) -> bool:
-    return verbatim.verbatim(verbatim.Verbatim("S", "E", " " + content, 0), views.html(f"<p>S {html} E</p>"))[0]
+    return verbatim.verbatim(verbatim.Verbatim(START, END, " " + content, 0), views.html(f"<p>{START} {html} {END}</p>"))[0]
 
 
 @relation(HOLDS, domain="5 bases, 4 digit runs, 3 tails, raised and lowered; a content written with a space before a raised run, or with the glyph; each of the 3 or 4 spellings of the script in the page", pool=None)
@@ -73,6 +77,11 @@ def test_every_real_word_digit_pair_meets_each_spelling_of_a_raised_digit():
         for x in text_strings(t.params):
             m = pattern.search(x)
             if not m or "\n" in x or any(c in x for c in "$<>&\\") or len(x) > 80:
+                continue
+            # a digit in a comb (`0 0 0 6`: one raised digit breaks the comb), a percent (`8 %`) or beside a single-letter unit
+            # (`2 F 4 M`) is not a raised digit of a word; the law reads a run of digits after a word (verbatim.md)
+            tail = x[m.end():]
+            if re.match(r" \d(?: |$)", tail) or re.match(r" (?:%|[A-Z](?: |$))", tail) or re.search(r"(?:^|\s)\d [A-Za-z]$", x[:m.start() + 1]):
                 continue
             n += 1
             d = m[1]

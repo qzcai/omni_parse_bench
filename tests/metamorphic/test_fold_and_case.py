@@ -7,7 +7,7 @@ import re
 import string
 import unicodedata
 
-from hypothesis import assume, example, given
+from hypothesis import HealthCheck, assume, example, given, settings
 from hypothesis import strategies as st
 from support.answers import TESTS
 
@@ -145,7 +145,7 @@ def test_only_a_bullet_that_starts_the_text_is_removed_and_a_second_fold_removes
 BULLETS = "[•‣◦▪▶∙●]"    # the glyphs fold removes at a line start
 # What a real string that folds differently twice shows, by relation: the shape of M1a to M1e.
 FOLD_TWICE_SHAPE = {"M1a": re.compile(r"[^\W\d_][-\u2010\u2011]\s+[^\W\d_]"),   # hyphen, space, letter
-                    "M1b": re.compile(r"[\u2013\u2014]\s+[^\W\d_]"),               # dash, space, letter
+                    "M1b": re.compile(r"[\u2012\u2013\u2014\u2212]\s+[^\W\d_]"),   # dash (fold reads U+2212 as `-` too), space, letter
                     # Checkbox rules: `[x...]` leaves `[x ]`, a box once a blank may sit inside the brackets
                     "M1c": re.compile(r"\[[\s.\u2026]*[xXvV*_]?[\s.\u2026]*\]"),   # brackets round dots
                     "M1d": re.compile("['\u2018\u2019`]{2}"),                     # two single quotes
@@ -340,6 +340,8 @@ def deletions(t) -> tuple[collections.Counter, list[tuple[int, str]]]:
     for i in range(len(text)):
         if why := why_a_deletion_cannot_count(text, i):
             skipped[why] += 1
+        elif getattr(t.params, "absent", False):
+            continue    # an absent test passes a page that lost a character (the reading is no longer found): nothing to check
         elif passes(t.params, f"<p>{escaped(gone := text[:i] + text[i + 1:])}</p>"):
             still_pass.append((i, gone))
     return skipped, still_pass
@@ -369,7 +371,7 @@ def test_deleting_a_character_of_an_exact_text_fails_its_test(t):
     # Then the test fails, unless fold's documented rules drop that character (white space, a leader, ...)
     assert not (bad := deletions(t)[1]), bad[:3]
     # And the text undeleted passes, so the failures are the deletions' doing
-    assert passes(t.params, f"<p>{escaped(t.params.content.text)}</p>")
+    assert getattr(t.params, "absent", False) or passes(t.params, f"<p>{escaped(t.params.content.text)}</p>")
 
 
 @every_real_test("exact text", note=SKIPPED_NOTE)
@@ -513,18 +515,26 @@ def exact(text: str, edits: int = 0) -> text_claims.Present:
 
 def flipped(s: str, i: int) -> str:
     """`s` with the case of its letter number `i` (counting only cased single-character letters) swapped."""
+    # a letter inside `$..$` is not flipped: `\mathbb` -> `\Mathbb` is an unknown command that the scorer reads without (equations.py)
+    maths = [m.span() for m in re.finditer(r"\$[^$]*\$", s)]
     spots = [k for k, c in enumerate(s) if c.swapcase() != c and len(c.swapcase()) == 1
-             and c.swapcase().swapcase() == c]
+             and c.swapcase().swapcase() == c and not any(a <= k < b for a, b in maths)]
+    if not spots:
+        return s
     k = spots[i % len(spots)]
     return s[:k] + s[k].swapcase() + s[k + 1:]
 
 
 def has_cased_letter(s: str) -> bool:
-    return any(c.swapcase() != c and len(c.swapcase()) == 1 and c.swapcase().swapcase() == c for c in s)
+    """Whether `flipped` has a letter to swap: one outside any `$..$`."""
+    return flipped(s, 0) != s
 
 
 @relation(HOLDS, domain="words (ASCII letters, digits and éüñàçöå), '&' words and the marks . , - (x) 50% "
                         "1,000, in the case written; the loaded exact_case tests")
+# every example also replays all loaded exact_case tests, so with the dataset one example costs seconds: hypothesis'
+# too_slow health check (and its flaky re-run) judges the harness, not the scorer
+@settings(suppress_health_check=[HealthCheck.too_slow, HealthCheck.data_too_large], deadline=None)
 @given(PROSE)
 def test_a_text_passes_on_its_own_case_with_exact_case(s):
     """A text test whose arg sets exact_case passes on a page that writes its text in the case it has, for

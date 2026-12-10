@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import html as _html
 import os
+import re
 from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
@@ -41,7 +42,9 @@ def answer(t: gold.Test) -> dict[str, Any]:
             html = "".join(f"<p>{e(x)}</p>" for _ in range(p.expected_count))
         case empty_page.PageNearEmpty(): html = f"<p>{'x' * p.max_chars}</p>"     # as much as it allows
         case verbatim.Verbatim():
-            html = "".join(f"<p>{e(x)}</p>" for x in (p.start, p.content, p.end) if x is not None)
+            # a raw newline is a space in HTML: a hyphen-newline ending a word joins it, any other is a <br>
+            wrap = lambda x: re.sub(r"\n", "<br>", re.sub(r"(?<=\S)([-\u2010])\n", r"\1", e(x)))  # noqa: E731
+            html = "".join(f"<p>{wrap(x)}</p>" for x in (p.start, p.content, p.end) if x is not None)
         case no_excess.NoExcessRepeats(): html = f"<p>{e(p.content)}</p>"
         case no_invented.NoInventedText(): html = f"<p>{e(p.content)}</p>"
         case table_cells.TableCell(): html = table(p)
@@ -95,10 +98,12 @@ def table(p: table_cells.TableCell) -> str:
     if "top_heading" in r: rows.append(over(r["top_heading"]))
     if p.section: rows.append(f"<tr><td colspan='{width}'>{_html.escape(p.section)}</td></tr>")
     if "up" in r: rows.append(row([None] * at + [r["up"], *pad]))
+    elif p.shapes.get("up") == "empty": rows.append(row([None] * width))     # the blank cell above
     th = ((len(p.row_groups) + 1,) if "left_heading" in r else ()) \
         + ((width - 1,) if "right_heading" in r else ())
     rows.append(row(cols, th=th))
     if "down" in r: rows.append(row([None] * at + [r["down"], *pad]))
+    elif p.shapes.get("down") == "empty": rows.append(row([None] * width))     # the blank cell below
     return "<table>" + "".join(rows) + "</table>"
 
 

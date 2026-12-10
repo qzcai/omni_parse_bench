@@ -295,7 +295,7 @@ NOT_SIZED = "".join(
 )
 # The relations the scorer reads in a sum's or product's lower limit to make Σ and ∑ one symbol:
 # `=`, `\neq`, `\in`, `\notin`, `\not\in`, `\leq`, `\geq` (docs/scoring/present-latex.md).
-RELATION = r"(?:=|\\(?:neq|ne|in|notin|not|leq|le|geq|ge)(?![A-Za-z]))"
+RELATION = r"(?:=|\\(?:neq|ne|in|notin|not|leq|le|geq|ge|leqslant|geqslant|leqq|geqq)(?![A-Za-z]))"
 # Not a relation to the scorer, but one to a reader (`<`, `\sim`, `\subset`): left out of the rewrites that
 # turn a sum with no relation into Σ, since the verdict there is the scorer's to give.
 OTHER_RELATION = (

@@ -135,10 +135,14 @@ def nfkc(s: str) -> str:
     return unicodedata.normalize("NFKC", s)
 
 
+INVISIBLE = "\u00ad\u200b\u200c\u200d\u200e\u200f\u2060\ufeff"
+
+
 def written(s: str) -> str:
     """The text as the reader keeps it: a control character (U+0007) is deleted (spec O1, builder.text)
-    and a tab, a line feed and a carriage return stay."""
-    return "".join(c for c in s if c in "\t\n\r" or unicodedata.category(c) != "Cc")
+    and a tab, a line feed and a carriage return stay; an invisible format character (soft hyphen, zero-width space, joiners,
+    word joiner, byte order mark) is no text wherever it stands (law `invisible_inside_token`, present-text.md:149)."""
+    return "".join(c for c in s if (c in "\t\n\r" or unicodedata.category(c) != "Cc") and c not in INVISIBLE)
 
 
 @relation(HOLDS, domain="every loaded text string x the same string as gold and as the text of a page",
@@ -212,14 +216,17 @@ def test_every_real_text_string_is_hidden_by_markup_and_is_covered_by_its_tokens
     """Every real text string, hidden in `display:none` markup, fails its `present` test and passes its `absent` test;
     tokenized, it is covered by its tokens. [M199, M203]
     Why it matters for a score: as for M199 and M203, over the dataset's own strings."""
-    n = 0
+    n, bad = 0, []
     for x in sorted({x for t in TESTS for x in text_strings(t.params)}):
         if not x.strip() or RESERVED.search(x): continue
         toks = reader.tokenize(x, rules=KEEPS_THE_TEXT)
-        assert nfkc(re.sub(r"\s+", "", "".join(t.text for t in toks))) == nfkc(re.sub(r"\s+", "", re.sub(
-            r"(?<=[぀-ヿ一-鿿])\s+(?=[぀-ヿ一-鿿])", "", written(x)))), x
+        if nfkc(re.sub(r"\s+", "", "".join(t.text for t in toks))) != nfkc(re.sub(r"\s+", "", re.sub(
+                r"(?<=[぀-ヿ一-鿿])\s+(?=[぀-ヿ一-鿿])", "", written(x)))):
+            bad.append((x, "tokens"))
         if len(normalize.fold(x)) >= text_claims.ABSENT_MIN_CHARS and loadable("absent", x):
             hidden = f'<p>Other text on the page.</p><span style="display:none">{escaped(x)}</span>'
-            assert not passes("present", x, hidden) and passes("absent", x, hidden), x
+            if not (not passes("present", x, hidden) and passes("absent", x, hidden)):
+                bad.append((x, "hidden"))
             n += 1
     assert n, "no real string: the check is empty"
+    assert not bad, f"{len(bad)} of {n} strings break, e.g. {bad[:5]}"

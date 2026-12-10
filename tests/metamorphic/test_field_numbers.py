@@ -59,6 +59,10 @@ def test_every_real_label_ignores_a_field_number_and_reads_a_value():
             continue
         if not blank(text, page("", text, "paragraph")):
             continue
+        # a label that starts with its own marker or sign (`[8] Ibukun ...`, `±10 ppm`) is no bare label: `8) [8]` is two
+        # markers, not "a field number alone" (present-text.md:479), and `12 ±10` reads as one quantity
+        if text[0].isdigit() or text[0] in "[(+-±−–—#" or text[0] in "([{":
+            continue
         n += 1
         for number in ("8) ", "a2 "):
             if not blank(text, page(number, text, "paragraph")):
