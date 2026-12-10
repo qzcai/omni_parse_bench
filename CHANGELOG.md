@@ -19,6 +19,7 @@ regrade of saved predictions. Each PR used its own set of systems, so the counts
 
 ### Performance
 
+- An output over a cap (1,000,000 raw characters, 200,000 characters of read text, nesting deeper than 200, or 60,000 table cells) is degenerate and fails every test of its page with `degenerate output: <cap>`, before any reading of it (law `bounded_pages`). No output of the published runs but loops is over a cap.
 - A window takes in at most 64 free cells (blanks, breaks, raised marks) in a row and opens on at most 3 before its first matched cell (law `free_run`): grading a page that is a wall of raised marks no longer takes hours and gigabytes. A claim is no longer found across a run of a hundred or more raised marks.
 - A claim that asks only whether a text is on the page (`present`, `absent` and the anchors of the other tests) stops searching at the first window that costs nothing and stands, and reads no further reading of the page once one has a window: the verdict is the same, and a page whose output is a wall of raised digits grades in minutes, not hours.
 - Grading a long page is about 2.4 times faster where the page has a symbol before a break and a number but no currency or sign there: the currency and sign joins are read only where the page has a place for them (`join_sites`), not as two further searches of the whole page. Verdicts are identical on 52 pages (1,402 tests) before and after.

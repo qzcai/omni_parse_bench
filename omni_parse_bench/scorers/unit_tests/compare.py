@@ -15,7 +15,7 @@ from omni_parse_bench import chain
 from omni_parse_bench.chain import equiv
 from omni_parse_bench.reading import views
 
-from . import runners
+from . import degenerate, runners
 from . import tests as _tests
 
 log = logging.getLogger("omni_parse_bench.scorer")
@@ -77,6 +77,8 @@ def _score_page(pred: Mapping[str, Any], gold: Sequence[_tests.Test]) -> list[Ve
 def _view(output_type: str, value: Any) -> Any:
     """The output's view; or, when it is of the wrong shape (the provider's fault), the `fail` each of its
     tests gets. Building it raising otherwise is a bug of ours, raised."""
+    if (over := degenerate.check(value)) is not None:
+        return Verdict("", "fail", f"degenerate output: {over}")
     try:
         return VIEWS[output_type](value)
     except views.MalformedOutput as e:

@@ -193,6 +193,10 @@ the page to be blank). Each type's page gives its cases. The reason such a failu
 | `no output: a test of what the page does not hold passes only an output that writes something, unless the page is blank (a page_near_empty test)` | [Empty output](#empty-output) | `rx-empty`, `ab-empty`, `ab-image-only`, `la-no-blocks`, `mt-no-output` (+2 more) |
 <!-- /why -->
 
+## Degenerate output
+
+Law `bounded_pages`: grading a page costs a bounded amount whatever the output holds. An output is *degenerate* when its raw text is over 1,000,000 characters, its read text (the output without its tags and comments) is over 200,000 characters, its elements nest deeper than 200, or it holds more than 60,000 table cells (`td` and `th`). A degenerate output fails every test of its page, tests that ask for absence and guards included, with the reason `degenerate output: <the cap>`. The check is one linear scan of the raw text, run before any reading of the page, so it costs the same for any output. The caps sit above every page of the published runs (the largest has 129K characters of text, nesting of 43, 46K cells and 503K raw characters): only loops reach them. Writing the right words into a degenerate output does not rescue it (relations M479 to M481).
+
 ## Not covered
 
 These pages do not show:

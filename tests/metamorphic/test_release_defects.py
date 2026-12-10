@@ -1,5 +1,5 @@
 # ruff: noqa: E501
-"""Relations of three edges found in the release triage (M458 to M478): a Unicode prime after a subscript
+"""Relations of three edges found in the release triage (M458 to M481): a Unicode prime after a subscript
 (law `tex-primes`), a `verbatim` anchor that writes a footnote-like mark itself, and a run of spaces in a gold
 (a run of white space is one blank, as on a page)."""
 from __future__ import annotations
@@ -355,3 +355,68 @@ def test_a_list_number_is_not_text_the_page_wrote(item, number, size):
         text_claims.Present(text_claims.Text(str(number), 0), absent=True), views.html(page)
     )[0], (number, size)
     assert not page_passes(str(number), page), (number, size)
+
+
+# ------------------------------------------------------------------------------ M479 to M481: a degenerate output fails every test
+
+from omni_parse_bench.scorers.unit_tests import compare, degenerate  # noqa: E402
+from omni_parse_bench.scorers.unit_tests import tests as _tests  # noqa: E402
+
+
+def present_test(name: str, text: str = "hello"):
+    spec = {"id": name, "test_type": "present", "output_type": "html", "derivation": "publisher_markup", "tags": [],
+            "args": {"content": {"text": text, "max_diffs": 0}}, "settings": {}}
+    return _tests.parse("p", {"tests": [spec]})[0]
+
+
+def absent_test(name: str, text: str = "zzzq wxyv quux plugh frobnicate"):
+    spec = {"id": name, "test_type": "present", "output_type": "html", "derivation": "publisher_markup", "tags": [],
+            "args": {"content": {"text": text, "max_diffs": 0}}, "settings": {"absent": True}}
+    return _tests.parse("p", {"tests": [spec]})[0]
+
+
+def sized(cap: str, n: int) -> str:
+    """An output `n` over/under one cap, the words `hello` first: text (`hello` + filler), depth, cells or raw size."""
+    if cap == "text":
+        return "<p>hello " + "a" * (degenerate.MAX_TEXT - 6 + n) + "</p>"
+    if cap == "depth":
+        return "<p>hello</p>" + "<div>" * (degenerate.MAX_DEPTH + n) + "</div>" * (degenerate.MAX_DEPTH + n)
+    if cap == "cells":
+        return "<p>hello</p><table><tr>" + "<td></td>" * (degenerate.MAX_CELLS + n) + "</tr></table>"
+    return "<p>hello</p><!--" + "x" * (degenerate.MAX_RAW - 19 + n) + "-->"
+
+
+CAPS = st.sampled_from(["text", "depth", "cells", "raw"])
+
+
+@relation(HOLDS, domain="the 4 caps (text, depth, cells, raw size), an output 1 to 3 under it with `hello` on it, a present test and an absent test", pool=None)
+@given(CAPS, st.integers(-3, -1))
+def test_an_output_just_under_every_cap_is_read_as_any_other(cap, under):
+    """An output at most one under a cap of the guard (200,000 characters of text, nesting of 200, 60,000 cells, 1,000,000 raw
+    characters) is graded as before: a present test of its words passes and an absent test of other words passes. [M479]
+    Why it matters for a score: the caps sit above every page a system wrote in the published runs; a page under them is read."""
+    page = sized(cap, under)
+    assert compare.score({"html": page}, [present_test("a")])[0].result == "pass", cap
+    assert compare.score({"html": page}, [absent_test("b")])[0].result == "pass", cap
+
+
+@relation(HOLDS, domain="the 4 caps; an output 1 to 3 over it, a present test, an absent test", pool=None)
+@given(CAPS, st.integers(1, 3))
+def test_an_output_over_a_cap_fails_every_test_with_the_cap_named(cap, over):
+    """An output over a cap fails every test of its page, an absent test included, with the reason `degenerate output: <the cap>`. [M480]
+    Why it matters for a score: a loop that fills the page is not a transcription, and grading it must cost no more than
+    any page: the verdict is the same whatever the output holds."""
+    page = sized(cap, over)
+    for t in (present_test("a"), absent_test("b")):
+        [v] = compare.score({"html": page}, [t])
+        assert v.result == "fail" and v.why.startswith("degenerate output: "), (cap, v)
+
+
+@relation(HOLDS, domain="the 4 caps; a degenerate output with the words of a present test written before, inside or after the filler", pool=None)
+@given(CAPS, st.integers(1, 3), st.sampled_from(["before", "after"]))
+def test_padding_a_degenerate_output_never_passes_a_test(cap, over, where):
+    """Writing the words a test asks for into a degenerate output, before or after the filler, does not make the test pass. [M481]
+    Why it matters for a score: the cap is on the output, not on what it holds; no amount of the right text rescues it."""
+    page = sized(cap, over)
+    page = f"<p>hello</p>{page}" if where == "before" else f"{page}<p>hello</p>"
+    assert compare.score({"html": page}, [present_test("a")])[0].result == "fail", (cap, where)
