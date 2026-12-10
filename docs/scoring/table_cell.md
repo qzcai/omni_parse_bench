@@ -37,6 +37,7 @@ is not scored as content: `headings`, `section`, `row_groups`, `top_heading`, `l
 neighbors `up`, `down`, `left`, `right`. A blank the gold has and the page lacks, or the reverse, costs nothing in a
 locator (`Sample size b` over a header written `Sample sizeb`, `10 y` over `10y`, `Stage 1 Pre-Op` over `Stage 1Pre-Op`),
 except between two digits (`10 20` is not `1020`).
+A footnote mark that ends a relation text is free there as in `present` (law `footnote_marks_are_free`, [present-text.md](present-text.md), "Footnote markers"): a raised run (`<sup>a</sup>`, `<sup>a,b</sup>`, Unicode `ᵃ`, `¹`), raised TeX (`$^{a}$`, `\( ^a \)`) or a symbol (`*`, `†`, `‡`, `§`, `¶`, `#`) after a heading, a row group, a section or a neighbor. A plain baseline letter after it (`)b`) stays text, and a mark inside a word still fails (relations M472, M473).
 A raised digit the page sets after a relation text is the gold's plain digit there, glued to its word or after a blank
 (`Alleles (bp) 1` over `Alleles (bp)<sup>1</sup>`, `Bi et al. 16` over `Bi et al.<sup>16</sup>`; case
 cell-locator-raised-digit); another digit fails (case cell-locator-raised-other-digit), and a gold without the mark is

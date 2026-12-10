@@ -89,7 +89,7 @@ bars compare as a double bar, so `||x||` and `\lVert x\rVert` match. This also f
 - The Unicode characters of LaTeX's fences match them in plain text, as in math: ⟨ ⟩ for `\langle \rangle`,
   ⌊ ⌋ for `\lfloor \rfloor`, ⌈ ⌉ for `\lceil \rceil`, ‖ for `\|` and `\lVert \rVert`, | for `\vert` and `\lvert \rvert`
   (case tex-unicode-fence). Parentheses are not angle fences (case tex-unicode-fence-parens).
-- Unicode prime marks ′, ″ and ‴ match one, two and three LaTeX primes. A raw `%` in math reads as `\%`
+- Unicode prime marks ′, ″ and ‴ match one, two and three LaTeX primes, before or after a subscript (`L_i′` is `L_i'`; relations M458, M459). A raw `%` in math reads as `\%`
   when that renders; otherwise the original TeX is tried.
 - ϱ/ρ and ϰ/κ match; ϖ (`\varpi`) is drawn differently from π and stays distinct. ∬ and ∭ match two and three consecutive ∫ symbols.
 - Top-level `\\` in display math marks a row, as in an aligned or gathered environment. Empty superscripts

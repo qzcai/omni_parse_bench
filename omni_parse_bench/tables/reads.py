@@ -35,6 +35,58 @@ def heading(table: Table, cell: Cell, direction: Direction) -> frozenset[Cell]:
     return frozenset((headings or ends) - {cell})
 
 
+# For a cell that covers one row (`left`, `right`) or one column (`up`) the walk of `heading` follows one
+# neighbor at a time (the slot beside it in that row, or above it in that column): a chain. These caches hold,
+# per table, direction and lane, the chain's next cell, and per test of a heading (`key`) what a walk finds.
+_CHAIN: dict = {"table": None, "next": {}, "found": {}}
+
+
+def _chain_next(table: Table, direction: Direction, lane: int, m: int, c: Cell) -> Cell | None | bool:
+    """The one cell the walk from `c` goes to in lane `m`; None at the chain's end; False if it forks."""
+    memo = _CHAIN["next"]
+    key = (direction, m, c)
+    if key not in memo:
+        found = [n for n in getattr(table, direction).get(c, ()) if m in table.covers[n][lane]]
+        memo[key] = found[0] if len(found) == 1 else (None if not found else False)
+    return memo[key]
+
+
+def heading_found(table: Table, cell: Cell, direction: Direction, pred, key) -> bool | None:
+    """Whether `pred` accepts a cell of `heading(table, cell, direction)`: one of its headings, or, when it
+    has none, one of the cells at the edge. Read once per cell of a chain (not once per walk) for a cell that
+    covers one row or column; None for a cell that covers several (read `heading` itself)."""
+    lane = 1 if direction == "up" else 0
+    lanes = table.covers[cell][lane]
+    if len(lanes) != 1:
+        return None
+    m = lanes[0] if isinstance(lanes, tuple) else next(iter(lanes))
+    if _CHAIN["table"] is not table:
+        _CHAIN.update(table=table, next={}, found={})
+    found = _CHAIN["found"]
+    path: list[Cell] = []
+    c = cell
+    while (direction, m, key, c) not in found:
+        nxt = _chain_next(table, direction, lane, m, c)
+        if nxt is False:
+            return None
+        path.append(c)
+        if nxt is None:
+            found[direction, m, key, c] = (False, False, c)    # (heading beyond, ok, edge)
+            path.pop()
+            break
+        c = nxt
+    for c in reversed(path):
+        n = _chain_next(table, direction, lane, m, c)
+        beyond_h, beyond_ok, edge = found[direction, m, key, n]
+        is_head = n in table.headings and table.text.get(n, "").strip()
+        ok = beyond_ok or (bool(is_head) and pred(n))
+        found[direction, m, key, c] = (beyond_h or bool(is_head), ok, edge)
+    has_head, ok, edge = found[direction, m, key, cell]
+    if has_head:
+        return ok
+    return edge != cell and pred(edge)
+
+
 def above(table: Table, cell: Cell, cols: tuple[int, ...] | None = None) -> list[Cell]:
     """The cells over `cell`'s columns (or over `cols`, some of them), top to bottom. An empty slot in a
     section row (`label_rows`) reads as the row's label: a section header written as its label and empty
@@ -44,12 +96,15 @@ def above(table: Table, cell: Cell, cols: tuple[int, ...] | None = None) -> list
     rows, own = table.covers[cell]
     cols = own if cols is None else cols
     out: list[Cell] = []
+    seen: set[Cell] = set()
     for r in range(min(rows)):
         for c in cols:
             x = table.grid[r][c]
             if _empty(table, x):
                 x = labels[r] if r in labels else _filled(table, ((r, j) for j in range(c - 1, -1, -1)))
-            if x is not None and x != cell and x not in out: out.append(x)
+            if x is not None and x != cell and x not in seen:
+                seen.add(x)
+                out.append(x)
     return out
 
 
@@ -67,12 +122,15 @@ def beside(table: Table, cell: Cell) -> list[Cell]:
     once, above empty cells, as a printed table shows a merged label."""
     rows, cols = table.covers[cell]
     out: list[Cell] = []
+    seen: set[Cell] = set()
     for c in range(min(cols)):
         for r in rows:
             x = table.grid[r][c]
             if _empty(table, x):
                 x = _filled(table, ((i, c) for i in range(r - 1, -1, -1)), stop=table.headings)
-            if x is not None and x not in out: out.append(x)
+            if x is not None and x not in seen:
+                seen.add(x)
+                out.append(x)
     return out
 
 
@@ -89,27 +147,51 @@ def _filled(table: Table, slots, stop: frozenset[Cell] = frozenset()) -> Cell | 
     return None
 
 
-def section(table: Table, cell: Cell, repeated: Callable[[str], bool] | None = None) -> list[str]:
+# The reading of each row of one table for `section`, kept while the same table is read: a row's label does
+# not depend on the cell asked about.
+_ROWS: dict = {"table": None, "rows": {}}
+
+
+def _row(table: Table, r: int, repeated: Callable[[str], bool] | None, key) -> tuple[Cell | None, bool]:
+    """The section label of row `r` (None when it has none) and whether the row holds any text."""
+    memo = None
+    if key is not None:
+        if _ROWS["table"] is not table:
+            _ROWS.update(table=table, rows={})
+        memo = _ROWS["rows"]
+        if (key, r) in memo:
+            return memo[key, r]
+    labels = table.labels
+    width = len(table.grid[0]) if table.grid else 0
+    label = labels.get(r)
+    if label is None:
+        across = {x for x in table.grid[r] if x is not None}
+        if len(across) == 1 and (x := next(iter(across)))[0] == r and table.text[x].strip() and width > 1:
+            label = x
+        elif repeated is not None:
+            label = repeated_label(table, r, repeated)
+        if label is None:
+            label = own_label(table, r)
+    has_text = label is None and any(x is not None and table.text[x].strip() for x in table.grid[r])
+    if memo is not None:
+        memo[key, r] = (label, has_text)
+    return label, has_text
+
+
+def section(
+    table: Table, cell: Cell, repeated: Callable[[str], bool] | None = None, key=None,
+) -> list[str]:
     """The labels of the section rows nearest above `cell`, top to bottom: the consecutive run of
     them closest to it ("1982" then "Age"), or [] when no section row is above it. A row's own
     cells may read as its label too (`own_label`). With `repeated` (a test of a label), a row that writes
-    one label that passes it in every cell (`repeated_label`) is one too."""
-    labels = table.labels
-    width = len(table.grid[0]) if table.grid else 0
+    one label that passes it in every cell (`repeated_label`) is one too. `key` names `repeated` (a hashable
+    that is equal for equal tests): the rows are then read once per table, not once per cell."""
     run: list[str] = []
     for r in range(min(table.covers[cell][0]) - 1, -1, -1):
-        label = labels.get(r)
-        if label is None:
-            across = {x for x in table.grid[r] if x is not None}
-            if len(across) == 1 and (x := next(iter(across)))[0] == r and table.text[x].strip() and width > 1:
-                label = x
-            elif repeated is not None:
-                label = repeated_label(table, r, repeated)
-            if label is None:
-                label = own_label(table, r)
+        label, has_text = _row(table, r, repeated, key)
         if label is None:
             # Note: a blank spacer row between two section rows doesn't end their run.
-            if run and any(x is not None and table.text[x].strip() for x in table.grid[r]): break
+            if run and has_text: break
             continue
         run.insert(0, table.text[label])
     return run

@@ -110,6 +110,7 @@ def _table_cell(t: TableCell, v: views.Html) -> Mark:
     ts = tables.parse(v.html)
     if not ts:
         return False, "no tables found"
+    _WHY["n"] = 0
     cell = _fold_cell(t.cell)
     thr = _cell_threshold(cell, t.max_diffs)
     expected = {k: _fold_cell(x) for k, x in t.relations.items() if x}
@@ -151,6 +152,12 @@ def _table_cell(t: TableCell, v: views.Html) -> Mark:
 
 
 def _fold_cell(s: str) -> str:
+    """`normalize.fold(s)`, read once per distinct text (it depends on the text and the math blank mode)."""
+    return _fold_cached(s, normalize.KEEP_BLANKS.get())
+
+
+@functools.lru_cache(maxsize=65536)
+def _fold_cached(s: str, keep_blanks: bool) -> str:
     return normalize.fold(s)
 
 
@@ -221,10 +228,32 @@ def _chain_cell_cached(want: str, got: str, k: int, markup: str = "", locator: b
     # read as they are
     bare_want, bare_got = _blanks_free(want), _blanks_free(got)
     bare_markup = _blanks_free(markup, tags=True) if markup else markup
-    return any(
+    if any(
         _chain_cell_under(bare_want, bare_got, k, bare_markup, rules)
         for rules in (None, policy.locator_rules(policy.RELATION))
-    )
+    ):
+        return True
+    # a footnote mark that ends the text is free, as `present` reads it (law `footnote_marks_are_free`): the
+    # text is read again without the marks that end it
+    bare, bare_markup = _marks_gone(got), _marks_gone(markup) if markup else markup
+    if (bare, bare_markup) != (got, markup):
+        return _chain_cell_cached(want, bare, k, bare_markup, True, declared)
+    return False
+
+
+# the footnote marks present reads as free at the end of a text (present-text.md, "Footnote markers"):
+# a raised run (`<sup>`, Unicode superscripts), raised TeX (`$^{a}$`) or a symbol mark; a letter is text
+_END_MARKS = re.compile(
+    r"(?:\s*(?:<sup>[^<>]{1,12}</sup>"
+    r"|[\u00b2\u00b3\u00b9\u2070-\u209f\u1d2c-\u1dbf\u02b0-\u02b8\u02e0-\u02e4]+"
+    r"|\$\s*\^\s*\{?[^$]{1,12}\}?\s*\$|\\\(\s*\^\s*\{?[^)\\]{1,12}\}?\s*\\\)"
+    r"|[*\u2020\u2021\u00a7\u00b6#]{1,3}))+\s*\Z")
+
+
+def _marks_gone(text: str) -> str:
+    """`text` without the footnote marks that end it (law `footnote_marks_are_free`)."""
+    m = _END_MARKS.search(text)
+    return text if m is None or m.start() == 0 else text[:m.start()]
 
 
 _TRAILING_LEADER = re.compile(r"(?:\s*(?:\.|\u2026))+(?=\s*(?:</[^>]+>\s*)*\Z)")
@@ -347,6 +376,11 @@ def _cell_ratio(a: str, b: str) -> float:
     return max(fuzz.ratio(a, b), fuzz.ratio(a2, b2)) / 100.0
 
 
+# how many reasons of one test name the closest heading (the walk that finds it is one per failing cell)
+WHY_LIMIT = 20
+_WHY = {"n": 0}
+
+
 def _relation(table: tables.Table, rc: tables.Cell, kind: str, want: str, max_diffs: int,
               raw: str = "", anchor: tuple[str, float, str] | None = None) -> str:
     """Why the cell at `rc` fails one relation, or "" when it holds. `raw` is the gold as written, for the
@@ -355,6 +389,20 @@ def _relation(table: tables.Table, rc: tables.Cell, kind: str, want: str, max_di
     thr = _cell_threshold(want, max_diffs)
     if kind.endswith("_heading"):
         walk = {"top_heading": "up", "left_heading": "left", "right_heading": "right"}
+        # a cell over one row or column reads its walk once for every cell of the chain, not once per cell
+        found = tables.heading_found(
+            table, rc, walk[kind],
+            lambda c: _one_of(want, table.text[c], thr, raw, lines=False, locator=True),
+            (want, float(thr), thr.k, raw),
+        )
+        if found:
+            return ""
+        if found is False:
+            # Note: the reason names the closest heading, which takes a walk of its own: only the first
+            # `WHY_LIMIT` reasons of a test are given in full (a diagnostic, not a verdict)
+            if _WHY["n"] >= WHY_LIMIT:
+                return f"{kind} cells don't match {want!r}"
+            _WHY["n"] += 1
         cells = tables.heading(table, rc, walk[kind])
     else:
         # Note: an empty neighbor stands for the value written over it, above for left and right,
@@ -544,11 +592,15 @@ def _in_order(want: Sequence[str], got: Sequence[str], max_diffs: int) -> bool:
 
 def _greedy(want: Sequence[str], got: Sequence[str], max_diffs: int, wrapped: bool) -> bool:
     i = 0
+    joins: dict[tuple[int, int], tuple[str, str, float]] = {}   # (start, count) -> joined, folded, ratio
     for g in got:
         for n in range(len(want) - i, 0, -1):
-            raw = " ".join(want[i:i + n])
-            joined = _fold_cell(raw)
-            if _one_of(joined, g, _cell_threshold(joined, max_diffs), raw if wrapped else "", locator=True):
+            if (i, n) not in joins:
+                raw = " ".join(want[i:i + n])
+                joined = _fold_cell(raw)
+                joins[i, n] = (raw, joined, _cell_threshold(joined, max_diffs))
+            raw, joined, thr = joins[i, n]
+            if _one_of(joined, g, thr, raw if wrapped else "", locator=True):
                 i += n
                 break
     return i == len(want)
@@ -593,11 +645,11 @@ def _structure(t: TableCell, table: tables.Table, rc: tables.Cell) -> list[str]:
     """Why the cell at `rc` isn't under `headings`, in `section` or in `row_groups`."""
     if not (t.headings or t.section or t.row_groups): return []
     out = []
-    left = [table.text[c] for c in tables.beside(table, rc)]
     if t.headings and not any(_in_order(t.headings, [table.text[c] for c in cells], t.max_diffs)
                               for cells in _heading_cells(t, table, rc)):
         out.append(f"not under the headings {' > '.join(t.headings)!r}")
-    if t.row_groups and not _in_order(t.row_groups, left, t.max_diffs):
+    if t.row_groups and not _in_order(t.row_groups, [table.text[c] for c in tables.beside(table, rc)],
+                                      t.max_diffs):
         out.append(f"not in the row groups {' > '.join(t.row_groups)!r}")
     if t.section:
         want = _fold_cell(t.section)
@@ -607,7 +659,10 @@ def _structure(t: TableCell, table: tables.Table, rc: tables.Cell) -> list[str]:
         # merge, in a second reading (the first still passes what it passed); another repeated row
         # (`Yes Yes`) is data. So a test that names `Yes` passes on a `Yes | Yes` row, which tests do not:
         # they name section labels.
-        runs = [run, tables.section(table, rc, repeated=lambda x: _located(want, x, thr, t.section))]
+        runs = [run, tables.section(
+            table, rc, repeated=lambda x: _located(want, x, thr, t.section),
+            key=(want, float(thr), thr.k, t.section),
+        )]
         groups = [table.text[c] for c in tables.beside(table, rc) if tables.spanning_rows(table, c)]
         # Note: a section label printed on its own line above its row may fairly be written as that row's
         # first cell instead ("ADH-I intron 5 | 851 (703) | 306"): a long label set on a line of its own

@@ -166,6 +166,26 @@ def _anchor_copies(out: list, located: Any, text: str, longer: str | None = None
 
 def _anchor_windows(gold, out, located, text):
     """Reuse raw anchor windows only for an identical page reading and matching rules."""
+    found = _anchor_windows_under(gold, out, located, text)
+    if not found and "marks_free" in located:
+        # an anchor that writes a mark itself (`b* c`, `Mean (SD)*`) is also read with the page's marks kept,
+        # as the region's content is (add-only: a mark the gold writes is the page's)
+        found = [_with_own_marks(w, gold, out) for w in
+                 _anchor_windows_under(gold, out, policy.locator_rules(policy.CONTENT), text)]
+    return found
+
+
+def _with_own_marks(w, gold, out):
+    """The window, ended on the page's marks that the gold's own last symbol writes (`b*`: the star after
+    the `b` is the anchor's, not the region's)."""
+    last = w.last
+    while (gold and gold[-1].cls == reader.SYM and last + 1 < len(out) and out[last + 1].cls == reader.MARK
+           and out[last + 1].text == gold[-1].text):
+        last += 1
+    return w if last == w.last else w._replace(last=last)
+
+
+def _anchor_windows_under(gold, out, located, text):
     from omni_parse_bench import chain
     from omni_parse_bench.chain import equiv
 

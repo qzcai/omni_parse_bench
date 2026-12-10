@@ -121,7 +121,35 @@ def prose(body: str) -> bool:
     return len(_PROSE_WORD.findall(body)) >= _PROSE_WORDS
 
 
+_TEXT_MODE = re.compile(r"\\(?:text|textbf|textit|textrm|textsf|texttt|textnormal|mbox)\s*\{")
+
+
+def _without_text(body: str) -> str:
+    """The body with the content of its text-mode groups taken out (`\\textbf{a b c}` -> `\\textbf{}`): that
+    content is prose, read as the words it renders, and does not count toward the span's limits."""
+    out, i = [], 0
+    while m := _TEXT_MODE.search(body, i):
+        depth, j = 1, m.end()
+        while j < len(body) and depth:
+            c = body[j]
+            if c == "\\":
+                j += 1
+            else:
+                depth += (c == "{") - (c == "}")
+            j += 1
+        out.append(body[i:m.end()])
+        if depth:    # an unclosed group: the rest is not a text group's
+            return "".join(out) + body[m.end():]
+        out.append("}")
+        i = j
+    return "".join(out) + body[i:]
+
+
 def too_long(body: str) -> bool:
+    """Whether a math span is more than we read: over `MAX_SPACES` rendered blanks or `MAX_LEN` characters,
+    counting its math mode only (law `text_groups_are_prose`: the content of `\\text`, `\\textbf`, `\\mbox`
+    and the like is words, as in the text around the span)."""
+    body = _without_text(body)
     return dense(body).count(" ") > MAX_SPACES or len(body) > MAX_LEN
 
 

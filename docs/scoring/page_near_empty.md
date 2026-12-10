@@ -22,8 +22,8 @@ The test counts every character of the text view that is not white space, withou
 when the count is at most `max_chars` (0 or more, set per test). Invisible format characters (a zero-width
 space, a byte-order mark, a soft hyphen) are not counted, and nor are the marks the text view writes for an element
 that holds nothing: an empty `<math>`, an `<li>` whose source holds only white-space characters and a hidden input (cases ne-invisible, ne-empty-math,
-ne-empty-item, ne-hidden-input). An ordered list item gets no number, as everywhere in the text view, so only its text counts
-(case ne-item-number). It has no gold text, no args and no edit budget.
+ne-empty-item, ne-hidden-input). An ordered list item gets no number in the text view, so only its text counts
+(case ne-item-number); the reader of `present` reads the number as a free token (law `ol_enumerators`, [present-text.md](present-text.md)), which this test does not: a list of empty numbered items is a page with no text. It has no gold text, no args and no edit budget.
 It does not fold: case, punctuation and symbols all count.
 
 ## Rules

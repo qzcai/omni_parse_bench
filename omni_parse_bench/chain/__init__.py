@@ -183,13 +183,16 @@ def _windows_read(
     *,
     whole: bool = False,
     rules: Iterable[str] | None = None,
+    first: bool = False,
 ) -> list[Window]:
     """`_windows_read_base` with the currency join (`currency_break_number`) and the sign join
     (`sign_break_number`) as add-only readings: the plain reading, a sign and its number apart, is always
     read; the windows of the joined reading are added to it, so a join only turns a fail into a pass."""
     rules = rules_now() if rules is None else frozenset(rules)
     joins = frozenset({"currency_join", "sign_join"})
-    found = _windows_read_base(gold, out, point, k, whole=whole, rules=rules - joins)
+    found = _windows_read_base(gold, out, point, k, whole=whole, rules=rules - joins, first=first)
+    if first and found:
+        return found
     sites = _join_sites(out)
     for join in ("currency_join", "sign_join"):
         if join not in rules or join not in sites:
@@ -213,12 +216,15 @@ def _windows_read_base(
     *,
     whole: bool = False,
     rules: Iterable[str] | None = None,
+    first: bool = False,
 ) -> list[Window]:
     """Every window of `out` within `k` edits of `gold`, read at `point`: the raw candidates. Identified by
     the content tokens they cover, the cheapest per identity. With `gold_glued_units` the gold is also read
     with the space between a number and its unit, `%` or currency sign taken out (`10 kg` as `10kg`)."""
     rules = rules_now() if rules is None else frozenset(rules)
-    found = _windows(gold, out, point, k, whole, rules)
+    found = _windows(gold, out, point, k, whole, rules, first)
+    if first and found:
+        return found
     alternatives = []
     if "gold_glued_units" in rules and point in (CASED, WORDS):
         alternatives.append(_glued_units(gold))
@@ -268,10 +274,13 @@ def _windows_paired(
     *,
     whole: bool = False,
     rules: Iterable[str] | None = None,
+    first: bool = False,
 ) -> list[Window]:
     """Every window of `out` within `k` edits of `gold`, read at `point`; for an output with paired math also
     the windows of its literal reading, placed on the paired tokens by their offsets (add-only,)."""
-    found = _windows_read(gold, out, point, k, whole=whole, rules=rules)
+    found = _windows_read(gold, out, point, k, whole=whole, rules=rules, first=first)
+    if first and found:
+        return found
     if not whole:
         found = _with_cuts(found, gold, out, point, k, rules)
     found = _with_set_apart(found, gold, out, point, k, whole, rules)
@@ -315,10 +324,17 @@ def windows(
     *,
     whole: bool = False,
     rules: Iterable[str] | None = None,
+    first: bool = False,
 ) -> list[Window]:
     """Every window of `out` within `k` edits of `gold`, read at `point`: the paired and literal readings
-    (`_windows_paired`), and for a gold with no math the output's math spans read as they render too."""
-    found = _windows_paired(gold, out, point, k, whole=whole, rules=rules)
+    (`_windows_paired`), and for a gold with no math the output's math spans read as they render too.
+
+    With `first` (a caller that asks only whether there is a window, as `match` does) the list may hold fewer
+    windows: it is empty exactly where the full list is. Every reading after the first only adds windows, so
+    the first reading that has one is enough, and `_collect_windows` stops at a cost-0 window that stands."""
+    found = _windows_paired(gold, out, point, k, whole=whole, rules=rules, first=first)
+    if first and found:
+        return found
     return _with_rendered_math(found, gold, out, point, k, whole, rules_now() if rules is None else rules)
 
 
@@ -602,6 +618,7 @@ def _leader_blanked(tokens: list[Token], keep: frozenset[int] = frozenset(),
     changed = False
     seen = 0
     i, n = 0, len(tokens)
+    first_text = next((x for x, t in enumerate(tokens) if t.cls != SPACE), n)    # first non-blank token
     while i < n:
         if _leader_weight(tokens[i]) == 0:
             out.append(tokens[i])
@@ -624,9 +641,8 @@ def _leader_blanked(tokens: list[Token], keep: frozenset[int] = frozenset(),
                 and sum(_leader_weight(t) for t in tokens[k:j]) >= 3
             ):
                 run_start = k
-        before = [t for t in tokens[:run_start] if t.cls != SPACE]
         interior = (
-            j < n and tokens[j].cls != BREAK and bool(before) and tokens[run_start - 1].cls != BREAK
+            j < n and tokens[j].cls != BREAK and first_text < run_start and tokens[run_start - 1].cls != BREAK
             if run_start > 0 else False
         )
         # a run beginning at a blank that follows a break, or ending before one, is no interior run; one that
@@ -1140,10 +1156,11 @@ def _reglue_quantity_tails(
 
 
 def _windows(
-    gold: list[Token], out: list[Token], point: str, k: int, whole: bool, rules: frozenset[str]
+    gold: list[Token], out: list[Token], point: str, k: int, whole: bool, rules: frozenset[str],
+    first: bool = False,
 ) -> list[Window]:
-    found = _windows_under(gold, out, point, k, whole, rules)
-    if whole or equiv.current() is None or not found:
+    found = _windows_under(gold, out, point, k, whole, rules, first=first)
+    if whole or equiv.current() is None or not found or first:
         return found
     # args.equiv never moves an existing window: a window is identified by its content tokens, and where
     # the page would give it without the declaration, its cell bounds are those (the declaration may make
@@ -1245,14 +1262,15 @@ def _list_commas(toks: list[Token], closed: bool) -> set[int]:
 
 
 def _windows_under(
-    gold: list[Token], out: list[Token], point: str, k: int, whole: bool, rules: frozenset[str]
+    gold: list[Token], out: list[Token], point: str, k: int, whole: bool, rules: frozenset[str],
+    first: bool = False,
 ) -> list[Window]:
     """The windows of the gold in the output. A number written `a,b` inside a closed bracket reads as the list
     `a`, `,`, `b` and as one number: a gold that writes it so (a decimal comma, `47,5`) is also read as the
     list where the window holds such a number of the output, which the bracket splits (law
     `bracket_decimal`)."""
-    found = _windows_once(gold, out, point, k, whole, rules)
-    if whole or "quantity_spec" not in rules or point == TEXT:
+    found = _windows_once(gold, out, point, k, whole, rules, first=first)
+    if whole or first and found or "quantity_spec" not in rules or point == TEXT:
         return found
     # two readings of the page's closed bracket, each with its own gold: a number written `a,b` (`47,5`), and
     # a number list written with blanks (`7, 8`) that the gold leaves outside a closed bracket (a bracket the
@@ -1280,7 +1298,7 @@ def _windows_under(
 
 def _windows_once(
     gold: list[Token], out: list[Token], point: str, k: int, whole: bool, rules: frozenset[str],
-    lists_anywhere: bool = False,
+    lists_anywhere: bool = False, first: bool = False,
 ) -> list[Window]:
     if point == CASED and k:
         raise ValueError(
@@ -1318,14 +1336,29 @@ def _windows_once(
         return found
     if not any(c.kind != "s" and c.kind != "b" for c in a):
         return []
-    found = chain_search._collect_windows(a, b, out, k, whole, rules)
+    spanning = _SPANNING.get()
+    marks = "marks_compared" in rules and not keep and RANK[point] >= RANK[CASED]
+
+    def stands(w: Window) -> bool:
+        return not _ends_on_enumerator(w, out) and (not spanning or _spans_output(w, b, out)) and (
+            not marks or mark_lattice.marks_agree(gold, out, w, k, point)
+        )
+
+    found = chain_search._collect_windows(a, b, out, k, whole, rules, stands if first else None)
     wins = sorted(found.values(), key=lambda w: (w.first, -w.last))
-    if _SPANNING.get():
+    wins = [w for w in wins if not _ends_on_enumerator(w, out)]
+    if spanning:
         wins = [w for w in wins if _spans_output(w, b, out)]
-    if "marks_compared" in rules and not keep and RANK[point] >= RANK[CASED]:
+    if marks:
         wins = [w for w in wins if mark_lattice.marks_agree(gold, out, w, k, point)]
     return wins
 
+
+
+def _ends_on_enumerator(w: Window, out: list[Token]) -> bool:
+    """Whether a window ends on the number an `<ol>` item is printed with (law `ol_enumerators`): that number
+    is free and may open a window (`2. X`), but a window never ends on a number the page did not write."""
+    return 0 <= w.last < len(out) and "enumerator" in out[w.last].markup
 
 
 def _spans_output(w: Window, b: list[Cell], out: list[Token]) -> bool:
@@ -1351,7 +1384,7 @@ def match(
     gold: list[Token], out: list[Token], point: str, k: int = 0, *, rules: Iterable[str] | None = None
 ) -> bool:
     """Whether some window of `out` is within `k` edits of `gold` at `point`."""
-    return bool(windows(gold, out, point, k, rules=rules))
+    return bool(windows(gold, out, point, k, rules=rules, first=True))
 
 
 def equal(

@@ -198,6 +198,7 @@ def _fold_records(
                 cut=i > 0,
                 printed=printed,
                 no_wrap=no_wrap,
+                before=before,
             )
             if tail:
                 # a token wholly inside the exponent is the record's own

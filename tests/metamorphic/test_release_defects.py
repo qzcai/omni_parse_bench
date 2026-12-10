@@ -1,0 +1,357 @@
+# ruff: noqa: E501
+"""Relations of three edges found in the release triage (M458 to M478): a Unicode prime after a subscript
+(law `tex-primes`), a `verbatim` anchor that writes a footnote-like mark itself, and a run of spaces in a gold
+(a run of white space is one blank, as on a page)."""
+from __future__ import annotations
+
+from hypothesis import given
+from hypothesis import strategies as st
+
+from metamorphic.common import HOLDS, passes, relation
+from omni_parse_bench.reading import views
+from omni_parse_bench.scorers.unit_tests import runners, table_cells, text_claims, verbatim
+
+# ------------------------------------------------------------------------------ M458: primes after a subscript
+
+BASES = st.sampled_from(["L", "g", "a", "x", "f"])
+SUBS = st.sampled_from(["i", "0", "j", "n"])
+PRIMES = st.sampled_from([("'", "′"), ("''", "″"), ("'''", "‴")])
+
+
+def equation(gold: str, page: str) -> bool:
+    return passes(text_claims.Present(text_claims.Latex(gold)), "<p>$$" + page + "$$</p>")
+
+
+@relation(HOLDS, domain="5 base letters, 4 subscripts, 1 to 3 primes, each written as LaTeX primes or as the Unicode marks, set before or after the subscript, braced or not", pool=None)
+@given(BASES, SUBS, PRIMES, st.booleans(), st.booleans())
+def test_a_unicode_prime_is_the_latex_prime_after_a_subscript_too(base, sub, primes, prime_first, braced):
+    """An equation test whose LaTeX writes primes (`L_i'`, `g_0''`) passes the page that writes them as the Unicode marks
+    (`L_i′`, `g_0″`), and the page that writes the marks passes the test the other way round, whether the primes come before or
+    after the subscript. [M458]
+    Why it matters for a score: `′` is a prime, so a system that writes the mark is not penalized for an equation it has right."""
+    tex, mark = primes
+    s = "{" + sub + "}" if braced else sub
+
+    def form(p):
+        return f"{base}{p}_{s}" if prime_first else f"{base}_{s}{p}"
+
+    assert equation(form(tex), form(tex))
+    assert equation(form(tex), form(mark)), (form(tex), form(mark))
+    assert equation(form(mark), form(tex)), (form(mark), form(tex))
+
+
+@relation(HOLDS, domain="the bases, subscripts and primes of M458; a prime added or taken away, or a different subscript", pool=None)
+@given(BASES, SUBS, PRIMES, st.integers(0, 2))
+def test_a_unicode_prime_is_no_other_equation(base, sub, primes, how):
+    """The same test fails the page with one prime more, one less (or none), and the page with another subscript, whether the
+    primes are written as LaTeX or as the Unicode marks. [M459]
+    Why it matters for a score: reading the mark as a prime must not make a different equation equal."""
+    tex, mark = primes
+    gold = f"{base}_{sub}{tex}"
+    other_sub = "k" if sub != "k" else "m"
+    page = {0: f"{base}_{sub}{mark}′", 1: f"{base}_{sub}", 2: f"{base}_{other_sub}{mark}"}[how]
+    assert not equation(gold, page), (gold, page)
+
+
+# ------------------------------------------------------------------------------ M459: a verbatim anchor with a mark
+
+ANCHORS = st.sampled_from([("a b*", "c"), ("Mean (SD)*", "d"), ("Table 3*", "e"), ("x y†", "z")])
+
+
+def region(start: str, page: str) -> bool:
+    return passes(verbatim.Verbatim(start, "END", "", 0), page)
+
+
+@relation(HOLDS, domain="4 anchors that end in a mark (`*`, a dagger), with and without a word after, on a page that writes the anchor as printed, in a paragraph before `END`", pool=None)
+@given(ANCHORS, st.booleans())
+def test_a_verbatim_anchor_that_writes_a_mark_is_found_as_printed(anchor, tailed):
+    """A verbatim test whose start writes a mark itself (`a b* c`, `Mean (SD)*`) passes the page that prints the start as written
+    and holds nothing between it and the end, whether a word follows the mark or not. [M460]
+    Why it matters for a score: an anchor is located by its text; a mark in it is text the page prints, and the region is not lost to it."""
+    start, word = anchor
+    text = f"{start} {word}" if tailed else start
+    assert region(text, f"<p>{text}</p><p>END</p>"), text
+    assert region(text, f"<p>{text}</p><p>END</p><p>more</p>"), text
+
+
+@relation(HOLDS, domain="the anchors of M460; the page without the mark, or with a letter added to the first word", pool=None)
+@given(ANCHORS, st.integers(0, 1))
+def test_a_verbatim_anchor_with_a_mark_is_not_found_without_it(anchor, how):
+    """The same test fails the page that leaves the mark out, and the page that changes a word of the anchor. [M461]
+    Why it matters for a score: reading the page's marks as the anchor's own must not find an anchor the page does not print."""
+    start, word = anchor
+    text = f"{start} {word}"
+    page_text = {0: text.replace(start[-1], "", 1), 1: "Q" + text}[how]
+    assert not region(text, f"<p>{page_text}</p><p>END</p>"), page_text
+
+
+# ------------------------------------------------------------------------------ M460: a run of spaces in a gold
+
+UNITS = st.sampled_from(["°C", "°F", "mm", "kg", "%", "m/s"])
+RUNS = st.sampled_from(["  ", "   ", "    "])
+LEADS = st.sampled_from(["x", "at", "Temp"])
+
+
+def present(gold: str, page: str) -> bool:
+    return passes(text_claims.Present(text_claims.Text(gold, 0)), f"<p>{page}</p>")
+
+
+@relation(HOLDS, domain="3 lead-ins, numbers 5 to 95, 6 units (degree units, a length, a mass, a percent sign, a speed), the gap before the unit and the gap after the lead-in written as 1 to 4 ASCII spaces in the gold, the page written with the run or with one space", pool=None)
+@given(LEADS, st.integers(5, 95), UNITS, RUNS, RUNS, st.booleans())
+def test_a_run_of_spaces_in_a_gold_is_one_blank(lead, n, unit, run1, run2, gap_in_page):
+    """A text test whose string holds a run of spaces (`x 20  °C y`) passes the page that writes the same run and the page
+    that writes one space, and the string with one space passes the page that writes the run. [M462]
+    Why it matters for a score: a run of white space is one blank on a page, and the gold's run reads as the page's does."""
+    gold = f"{lead}{run1}{n}{run2}{unit} y"
+    single = f"{lead} {n} {unit} y"
+    page = single if gap_in_page else gold
+    assert present(gold, page), (gold, page)
+    assert present(single, gold), (single, gold)
+    assert present(gold, single), (gold, single)
+
+
+@relation(HOLDS, domain="the leads, numbers, units and runs of M462; the number changed by one, or the unit changed", pool=None)
+@given(LEADS, st.integers(5, 95), UNITS, RUNS, st.integers(0, 1))
+def test_a_run_of_spaces_does_not_hide_a_changed_number_or_unit(lead, n, unit, run, how):
+    """The same test fails the page whose number is one more and the page with another unit, as the string with one space does. [M463]
+    Why it matters for a score: reading the gold's run as one blank must not make a different quantity equal."""
+    gold = f"{lead} {n}{run}{unit} y"
+    other_unit = "km" if unit != "km" else "mm"
+    page = {0: f"{lead} {n + 1} {unit} y", 1: f"{lead} {n} {other_unit} y"}[how]
+    assert not present(gold, page), (gold, page)
+    assert not present(f"{lead} {n} {unit} y", page), page
+
+
+# ------------------------------------------------------------------------------ M464, M465: a hyphen between a number and a fraction
+
+FRACTIONS = st.sampled_from([("¼", "1/4"), ("½", "1/2"), ("¾", "3/4"), ("⅓", "1/3"), ("⅛", "1/8")])
+WHOLES = st.sampled_from(["1974", "12", "7", "250"])
+HYPHENS = st.sampled_from(["-", "–"])
+GAPS = st.sampled_from(["{h}", " {h} ", "{h} "])
+
+
+@relation(HOLDS, domain="4 whole numbers, 5 vulgar fractions, 2 hyphens (hyphen-minus, en dash), the fraction written as a glyph or as digits with a slash, the hyphen glued or with a blank after it or on both sides, the string read against the page written either way", pool=None)
+@given(WHOLES, FRACTIONS, HYPHENS, GAPS, st.booleans())
+def test_a_fraction_after_a_hyphen_is_read_as_after_a_hyphen_between_numbers(whole, fraction, hyphen, gap, glyph_in_gold):
+    """A text test that writes a number, a hyphen glued to it and a fraction (`1974-¾`) passes the page that writes the fraction
+    as digits (`1974-3/4`, `1974 - 3/4`, `1974- 3/4`), and the test written with digits passes the page that writes the glyph, as the hyphen between two
+    whole numbers (`1974-5`) is read. [M464]
+    Why it matters for a score: a hyphen after a digit is the separator of a range or a date, never the sign of the fraction after it."""
+    glyph, digits = fraction
+    glued = f"{whole}{hyphen}"
+    gold = glued + (glyph if glyph_in_gold else digits)
+    page = whole + gap.format(h=hyphen) + (digits if glyph_in_gold else glyph)
+    assert present(gold, glued + (glyph if glyph_in_gold else digits)), gold
+    assert present(gold, page), (gold, page)
+    assert present(gold, glued + (digits if glyph_in_gold else glyph)), (gold, glued)
+
+
+@relation(HOLDS, domain="the wholes, fractions and hyphens of M464; the fraction changed, the whole number changed, or the hyphen left out", pool=None)
+@given(WHOLES, FRACTIONS, HYPHENS, st.integers(0, 2))
+def test_a_fraction_after_a_hyphen_is_no_other_quantity(whole, fraction, hyphen, how):
+    """The same test fails the page with another fraction, another whole number, and the page that leaves the hyphen out. [M465]
+    Why it matters for a score: reading the hyphen as a separator must not make a different quantity equal."""
+    glyph, digits = fraction
+    other = "7/8" if digits != "7/8" else "1/8"
+    gold = f"{whole}{hyphen}{glyph}"
+    page = {0: f"{whole}{hyphen}{other}", 1: f"{int(whole) + 1}{hyphen}{digits}", 2: f"{whole} {digits}"}[how]
+    assert not present(gold, page), (gold, page)
+
+
+# ------------------------------------------------------------------------------ M466, M467: a window takes in a bounded run of free cells
+
+FIRSTS = st.sampled_from(["alpha", "Total", "see", "Smith"])
+SECONDS = st.sampled_from(["beta", "due", "table", "Jones"])
+MARKS = st.sampled_from([" ¹", " <sup>1</sup>", "¹ "])
+
+
+@relation(HOLDS, domain="4 first words, 4 second words, 3 ways to write a raised mark (glyph, `<sup>`, mark then blank), 0 to 20 marks written in a row between the two words", pool=None)
+@given(FIRSTS, SECONDS, MARKS, st.integers(0, 20))
+def test_a_claim_is_found_across_a_short_run_of_raised_marks(first, second, mark, n):
+    """A text test of two words passes the page that writes them with up to twenty raised marks between them, as with none. [M466]
+    Why it matters for a score: a few footnote marks never hide the text they sit in; the run of free cells a window takes in is
+    bounded (`FREE_RUN`, 64 cells), far above any footnote list."""
+    gold = f"{first} {second}"
+    assert present(gold, f"{first}{mark * n} {second}"), (first, n)
+
+
+@relation(HOLDS, domain="the words and marks of M466; 100 to 150 marks in a row between the two words", pool=None)
+@given(FIRSTS, SECONDS, MARKS, st.integers(100, 150))
+def test_a_claim_is_not_found_across_a_wall_of_raised_marks(first, second, mark, n):
+    """The same test fails the page that writes a hundred or more raised marks in a row between the two words. [M467]
+    Why it matters for a score: a window that took in any number of free cells would cost time without bound on a page that
+    is nothing but marks; the bound is a rule, and a wall longer than it is not text the claim is found across."""
+    gold = f"{first} {second}"
+    assert not present(gold, f"{first}{mark * n} {second}"), (first, n)
+
+
+# ------------------------------------------------------------------------------ M468 to M471: text groups in a math span are prose
+
+TEXT_CMDS = st.sampled_from(["text", "textbf", "textit", "textrm", "mbox"])
+PHRASES = st.sampled_from([
+    "retain a copy of this request", "keep this notice for your own records", "return the form to the office by mail",
+])
+
+
+def page_passes(gold: str, html: str) -> bool:
+    return passes(text_claims.Present(text_claims.Text(gold, 0)), "<p>" + html + "</p>")
+
+
+@relation(HOLDS, domain="5 text-mode commands, 3 phrases of five or more words, written alone or under `\\underline`; a gold that runs from the words before the span into it", pool=None)
+@given(TEXT_CMDS, PHRASES, st.booleans())
+def test_a_text_group_in_math_is_read_as_words_however_long(cmd, phrase, under):
+    """A text test that runs from the words before a `$...$` span into the words of its `\\text`-style group passes, however many
+    blanks or characters the group holds. [M468]
+    Why it matters for a score: the group is words as printed, so a page that sets a phrase in a text group, as many models set
+    a bold line of a form, is not marked missing for the limits that apply to math."""
+    inner = f"\\{cmd}{{{phrase}}}"
+    span = f"$\\underline{{{inner}}}$" if under else f"${inner}$"
+    first = " ".join(phrase.split()[:2])
+    assert page_passes(f"please note {first}", f"please note {span}"), (cmd, phrase)
+    assert page_passes(f"please note {phrase}", f"please note {span}"), (cmd, phrase)
+
+
+@relation(HOLDS, domain="the phrases of M468, written in a text group with one of its words changed", pool=None)
+@given(TEXT_CMDS, PHRASES)
+def test_a_text_group_with_another_word_still_fails(cmd, phrase):
+    """The same test fails when the text group holds another word than the gold's. [M469]
+    Why it matters for a score: reading a text group as words must not make the page match what it does not say."""
+    words = phrase.split()
+    other = " ".join([*words[:-1], "unrelated"])
+    assert not page_passes(f"please note {phrase}", f"please note $\\{cmd}{{{other}}}$"), (cmd, phrase)
+
+
+@relation(HOLDS, domain="the phrases of M468 written as math (no text command), which has five or more rendered blanks", pool=None)
+@given(PHRASES)
+def test_a_long_math_span_is_still_left_as_written(phrase):
+    """A math-mode span of more than four rendered blanks, or more than 120 characters, stays as written, with its dollars: a
+    test that runs from the words before it into it fails. [M470]
+    Why it matters for a score: the limit keeps two prices (`$5 ... $6`) from being read as math; it still applies to math mode."""
+    assert not page_passes(f"please note {phrase}", f"please note ${phrase}$"), phrase
+    assert not page_passes("costs 5 dollars and then 6", "costs $5 dollars and then $6 more"), phrase
+
+
+@relation(HOLDS, domain="the text commands of M468 around a phrase of more than 120 characters", pool=None)
+@given(TEXT_CMDS)
+def test_a_text_group_past_the_character_limit_is_read_as_words(cmd):
+    """A text group of more than 120 characters is read as its words as well. [M471]
+    Why it matters for a score: the character limit, like the blank limit, counts math mode only."""
+    phrase = " ".join(["retain a copy of this request"] * 5)
+    assert page_passes(f"please note {phrase}", f"please note $\\{cmd}{{{phrase}}}$"), cmd
+
+
+# ------------------------------------------------------------------------------ M472, M473: a footnote mark ends a locator text
+
+END_MARKS = st.sampled_from(["<sup>a</sup>", "<sup>1</sup>", "<sup>a,b</sup>", "\u1d43", "\u00b9", "$^{a}$", "\\( ^a \\)", "*", "\u2020"])
+LABELS = st.sampled_from(["Men reporting sex with men (GBMSM)", "Total", "Age group", "Smoking status"])
+RELATIONS = st.sampled_from(["left_heading", "left", "top_heading"])
+
+
+def cell_test(relation_kind: str, label: str) -> table_cells.TableCell:
+    return table_cells.TableCell("0.513", {relation_kind: label}, 0, ("P value",), "", (), {})
+
+
+def label_page(relation_kind: str, label: str, mark: str) -> str:
+    if relation_kind == "top_heading":
+        return f"<table><tr><td>{label}{mark}</td></tr><tr><td>0.513</td></tr></table>"
+    return f"<table><tr><td></td><td>P value</td></tr><tr><td>{label}{mark}</td><td>0.513</td></tr></table>"
+
+
+@relation(HOLDS, domain="4 labels, 3 relations (a left heading, a left neighbor, a top heading), 9 ways to end the label's cell with a footnote mark", pool=None)
+@given(RELATIONS, LABELS, END_MARKS)
+def test_a_footnote_mark_ending_a_locator_cell_is_free(kind, label, mark):
+    """A `table_cell` test that names the label of a neighbor or heading in the gold passes the page whose cell writes a footnote
+    mark after the label (raised, Unicode raised, raised TeX, or a symbol), as it passes the page with none. [M472]
+    Why it matters for a score: `present` reads such a mark as free; a cell that locates a value is read the same way, so a system
+    that keeps the page's footnote marks is not marked wrong for finding the right cell."""
+    kind_gold = {"left": "left"}.get(kind, kind)
+    t = cell_test(kind_gold, label)
+    if kind == "top_heading":
+        t = table_cells.TableCell("0.513", {}, 0, (label,), "", (), {})
+    assert passes(t, label_page(kind, label, mark)), (kind, label, mark)
+
+
+@relation(HOLDS, domain="the labels and relations of M472; a baseline letter after the label, or a mark in the middle of it", pool=None)
+@given(RELATIONS, LABELS)
+def test_a_letter_or_a_mark_inside_a_locator_cell_still_fails(kind, label):
+    """The same test fails the page whose label cell ends in a plain baseline letter, and the page that writes a mark inside a word of
+    the label. [M473]
+    Why it matters for a score: only a footnote mark ending the text is free; a letter is a word, and a mark inside the text is
+    not at its end."""
+    t = table_cells.TableCell("0.513", {}, 0, (label,), "", (), {}) if kind == "top_heading" else cell_test(kind, label)
+    assert not passes(t, label_page(kind, label, "b")), (kind, label)
+    inside = label[:2] + "\u2020" + label[2:]
+    assert not passes(t, label_page(kind, inside, "")), (kind, label)
+
+
+# ------------------------------------------------------------------------------ M474 to M477: the number of an <ol> item
+
+ITEMS = st.sampled_from(["Two numbers differ", "Another item here", "Samples were washed twice", "Results follow"])
+ORDERS = st.sampled_from([("1", 1, ""), ("a", 1, ' type="a"'), ("A", 2, ' type="A"'), ("i", 3, ' type="i"'), ("3", 3, ' start="3"')])
+
+
+def ol(items: list[str], attrs: str = "") -> str:
+    return f"<ol{attrs}>" + "".join(f"<li>{x}</li>" for x in items) + "</ol>"
+
+
+def enumerator(kind: str, n: int) -> str:
+    return {"1": str(n), "a": "abcdefgh"[n - 1], "A": "ABCDEFGH"[n - 1], "i": ["i", "ii", "iii", "iv", "v"][n - 1]}[kind]
+
+
+@relation(HOLDS, domain="4 items; the numbering types 1, a, A, i and a start of 3; the item asked for among 1 to 3 items", pool=None)
+@given(ITEMS, ORDERS, st.integers(0, 2))
+def test_the_number_an_ol_item_is_drawn_with_is_found(item, order, before):
+    """A text test that writes the number of an `<ol>` item before its text (`2. X`, `b. X`, `iii. X`) passes the page whose list
+    draws that number (its type, its `start`, a `value` on the item). [M474]
+    Why it matters for a score: the number is part of what the page shows; a gold that transcribes it is right, whichever way the
+    page's markup draws it."""
+    kind, start, attrs = order
+    n_start = start if "start" in attrs else 1
+    items = ["Filler item one"] * before + [item]
+    number = enumerator(kind if kind in "1aAi" else "1", n_start + before)
+    gold = f"{number}. {item}"
+    assert page_passes(gold, ol(items, attrs)), (gold, attrs)
+    assert page_passes(f"7. {item}", f'<ol><li value="7">{item}</li></ol>'), item
+
+
+@relation(HOLDS, domain="the items and numberings of M474; a gold that writes a number the item is not drawn with", pool=None)
+@given(ITEMS, st.integers(0, 2))
+def test_a_wrong_ol_number_fails(item, before):
+    """The same test fails when the gold writes another number than the item is drawn with. [M475]
+    Why it matters for a score: the number is checked, not only the text beside it."""
+    items = ["Filler item one"] * before + [item]
+    assert not page_passes(f"{before + 2}. {item}", ol(items)), (item, before)
+
+
+@relation(HOLDS, domain="the items of M474, written in a gold with no number, or two items run together with no numbers between them", pool=None)
+@given(ITEMS, ITEMS, ORDERS)
+def test_a_gold_without_the_ol_number_is_free_of_it(first, second, order):
+    """A text test that writes no number passes the same page: the number is free where the gold does not write it, also between two
+    items. [M476]
+    Why it matters for a score: a gold transcribed without list numbers must keep the verdict it had before the page's numbers were read."""
+    _, _, attrs = order
+    assert page_passes(first, ol([first, second], attrs))
+    assert page_passes(f"{first} {second}", ol([first, second], attrs))
+
+
+@relation(HOLDS, domain="the items of M474 in a `<ul>`, and a gold that is only a list number", pool=None)
+@given(ITEMS)
+def test_a_bullet_list_has_no_number_and_a_number_alone_is_no_text(item):
+    """A `<ul>` item is drawn with no number, so a test that writes one fails it; and a test that is only the number of an `<ol>`
+    item (`1.`) is not found by the number the list draws. [M477]
+    Why it matters for a score: a bullet is no number, and a page of empty numbered items is no text the gold can find."""
+    assert not page_passes(f"1. {item}", f"<ul><li>{item}</li></ul>"), item
+    assert not page_passes("1.", "<ol><li></li><li></li></ol>"), item
+
+
+@relation(HOLDS, domain="the items of M474 in an `<ol>` of two to four items; the numbers 1 to 4 asked to be absent or counted once", pool=None)
+@given(ITEMS, st.integers(1, 4), st.integers(2, 4))
+def test_a_list_number_is_not_text_the_page_wrote(item, number, size):
+    """An absent test of a number (`3`) passes an `<ol>` page that writes it nowhere, and a text test that is only a number is not
+    found by a number the list draws, so it fails the page where it is found only as that number. [M478]
+    Why it matters for a score: a number the page did not write is not a hit for a test that counts or forbids it."""
+    page = ol([item] * size)
+    assert runners.present(
+        text_claims.Present(text_claims.Text(str(number), 0), absent=True), views.html(page)
+    )[0], (number, size)
+    assert not page_passes(str(number), page), (number, size)

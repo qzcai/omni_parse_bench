@@ -205,17 +205,20 @@ def _text(td, markup: str | None = None, wrapped: str = "") -> str:
 
 
 heading = tablereads.heading
+heading_found = tablereads.heading_found
 above = tablereads.above
 above_all = tablereads.above_all
 beside = tablereads.beside
 
 
-def section(table: Table, cell: Cell, repeated: Callable[[str], bool] | None = None) -> list[str]:
+def section(
+    table: Table, cell: Cell, repeated: Callable[[str], bool] | None = None, key=None,
+) -> list[str]:
     """The labels of the section rows nearest above `cell`, top to bottom: the consecutive run of
     them closest to it ("1982" then "Age"), or [] when no section row is above it. With `repeated` (a test
     of a label), a row that writes one label that passes it in every cell (`tablereads.repeated_label`) is one
     too, and so is a row's own cells (`own_label`)."""
-    return tablereads.section(table, cell, repeated)
+    return tablereads.section(table, cell, repeated, key if repeated is not None else "plain")
 
 
 def label_rows(table: Table) -> dict[int, Cell]:

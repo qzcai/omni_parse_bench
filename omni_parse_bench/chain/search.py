@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import bisect
 import re
+from collections.abc import Callable, Iterator
 
 from .. import work
 from . import equiv
@@ -31,6 +32,15 @@ def _gone(spec: bool, g: Cell) -> int:
     )
 
 
+# A window takes in at most this many free cells (blanks, breaks, raised marks) in a row between two cells it
+# matches or starts and ends on: a longer run is a wall the claim is not found across (law `free_run`).
+FREE_RUN = 64
+
+# A window that is not the whole unit starts on the cell it first matches or at most this many free cells
+# before it: a window that opens on more of them reads the same text (law `free_run`).
+LEADING_FREE = 3
+
+
 class _Rows:
     """The search's row transitions over the output's cells `b`: a relaxation (counted, the deterministic
     measure of the search's work) and the insertions of the output's cells along a row."""
@@ -45,13 +55,21 @@ class _Rows:
         if c < d.get(st, INF):
             d[st] = c
 
-    def close(self, row: Row) -> None:
-        """Insertions of the output's cells along the row."""
+    def close(self, row: Row, cap: int = 0) -> None:
+        """Insertions of the output's cells along the row; at most `cap` free in a row (`FREE_RUN` if 0)."""
+        cap = cap or FREE_RUN
         b, n, k, spec_ins = self.b, len(self.b), self.k, self.spec_ins
         for j0 in sorted(row):
             for st, c0 in list(row[j0].items()):
                 j, c = j0, c0
+                free = 0    # the free cells this insertion run has taken in a row
                 while j < n:
+                    if b[j].free:
+                        free += 1
+                        if free > cap:
+                            break
+                    else:
+                        free = 0
                     c += (
                         0 if b[j].free
                         else (
@@ -101,7 +119,7 @@ def _search(a: list[Cell], b: list[Cell], k: int, *, whole: bool, osa: bool, rul
                 row[j] = {j: 0}
     # each row before the page's insertions along it: a deleted word follows a match
     raw: list[Row] = [{j: dict(d) for j, d in row.items()}]
-    close(row)
+    close(row, FREE_RUN if whole else LEADING_FREE)
     prev2: Row = {}
 
     pending: dict[int, Row] = {}
@@ -323,11 +341,16 @@ def _ties(placed: list[tuple[tuple, Window]]) -> bool:
 
 def _collect_windows(
     a: list[Cell], b: list[Cell], out: list[Token], k: int, whole: bool, rules: frozenset[str],
+    ok: Callable[[Window], bool] | None = None,
 ) -> dict[tuple, Window]:
     """The cheapest window of each identity (the content tokens it covers; inside a word, also where its first
     and last letters sit), searched in each cell group of `b` alone. A long group may be read in slices
     (`_anchor_slices`), which finds the same windows; where the order they come in could then pick another
-    of two equal windows (`_ties`), the group is searched whole instead, so the result is the same."""
+    of two equal windows (`_ties`), the group is searched whole instead, so the result is the same.
+
+    With `ok` (a caller that needs to know only whether a window passes it) the search stops at the first
+    window of a group read whole that costs nothing (no window is cheaper) and passes `ok`: the dict then
+    holds that window, and the windows found before it."""
     found: dict[tuple[int, int], Window] = {}
     osa = "osa" in rules
     bounds = [0]
@@ -337,6 +360,14 @@ def _collect_windows(
     bounds.append(len(b))
     for lo, hi in zip(bounds, bounds[1:], strict=False):
         triples, sliced = _group_triples(a, b[lo:hi], k, osa, rules)
+        if ok is not None and not sliced:
+            for key, w in _place_iter(triples, lo, b, out):
+                old = found.get(key)
+                if old is None or w.cost < old.cost:
+                    found[key] = w
+                    if w.cost == 0 and ok(w):
+                        return found
+            continue
         placed = _place(triples, lo, b, out)
         if sliced and _ties(placed):
             placed = _place(_search(a, b[lo:hi], k, whole=False, osa=osa, rules=rules), lo, b, out)
@@ -352,11 +383,18 @@ def _place(
 ) -> list[tuple[tuple, Window]]:
     """Each (start, end, cost) of a group's search as its window and the identity it is kept under, in order;
     a window that holds no content is left out."""
-    placed = []
+    return list(_place_iter(triples, lo, b, out))
+
+
+def _place_iter(
+    triples: list[tuple[int, int, int]], lo: int, b: list[Cell], out: list[Token],
+) -> Iterator[tuple[tuple, Window]]:
+    """`_place`, one window at a time."""
     for s, e, cost in triples:
         toks = [b[x].tok for x in range(lo + s, lo + e) if out[b[x].tok].cls in CONTENT]
         toks = toks or [b[x].tok for x in range(lo + s, lo + e) if out[b[x].tok].cls == MARK]
-        if toks and all(b[x].free for x in range(lo + s, lo + e) if b[x].tok in toks):
+        have = frozenset(toks)
+        if toks and all(b[x].free for x in range(lo + s, lo + e) if b[x].tok in have):
             # the content of the window is free marks alone (a raised run) and it matches a Mark (a gold
             # `[25]`): the Mark is a token of it, else the run is counted beside the Mark
             marks = [
@@ -380,5 +418,4 @@ def _place(
             key = (w.first, w.last, body[0], body[-1])
         else:
             key = (w.first, w.last)
-        placed.append((key, w))
-    return placed
+        yield key, w

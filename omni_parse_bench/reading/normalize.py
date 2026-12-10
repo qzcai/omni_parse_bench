@@ -171,13 +171,15 @@ _STAR_LINE = re.compile(rf"^{_IN_BLOCK_SPACE}*(?:\*{_IN_BLOCK_SPACE}*){{3,}}$")
 _NUMBER_AHEAD = re.compile(r"[-+\u2212(]?\s?\d")
 
 
-def _leader_run_sp(m: re.Match) -> str:
+def _leader_run_sp(m: re.Match, *, token_before: bool = False) -> str:
+    """`token_before`: the stretch follows a token (it does not begin a line), so a dot that opens it is glued
+    to that token."""
     run, s = m[0], m.string
-    if (
-        run[0] == "." and len(run) > 1 and run[1].isspace() and m.start() > 0
-        and not s[m.start() - 1].isspace()
-        and s[m.start() - 1] != "\u2029"
-    ):
+    glued = (
+        m.start() == 0 and token_before
+        or m.start() > 0 and not s[m.start() - 1].isspace() and s[m.start() - 1] != "\u2029"
+    )
+    if run[0] == "." and len(run) > 1 and run[1].isspace() and glued:
         # law `leader_after_period`: a full stop glued to the word before, then a blank, is the text's own;
         # a leader run only starts after it (`Alpha. ......` is `Alpha.` and a leader, as `Alpha 7. ... 5`)
         return ". " if _leader_run_sp_at(m, run[1:].lstrip(), m.end()) == " " else run
@@ -210,7 +212,7 @@ def leaders_sp(s: str, *, at_start: bool = True) -> str:
     (`at_start`
     False: what follows a number the scan took) has no fill run of asterisks at its edge: `2.61***` keeps
     them."""
-    s = _LEADER_RUN.sub(_leader_run_sp, s)
+    s = _LEADER_RUN.sub(lambda m: _leader_run_sp(m, token_before=not at_start), s)
     s = _LEADER_UNDERSCORES.sub(_underscore_run_sp, s)
     s = _LEADER_EQUALS.sub(_leader_in_word, s)
     # a run of three or more asterisks sharing a line with text is content; only a line of nothing

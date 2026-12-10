@@ -87,8 +87,9 @@ class _LineScan:
     applied), the rules in force as flags, and the state the phases of the scan share (`mark_end`, `op_end`,
     `last_end`, `chain_to`, `last`, `neg_at`)."""
 
-    def __init__(self, u, emit, output, rules, cut, printed, no_wrap, mk=None) -> None:
+    def __init__(self, u, emit, output, rules, cut, printed, no_wrap, mk=None, before="") -> None:
         self.mk = mk
+        self.before = before   # the character just before a cut stretch (`cut`), else ""
         # (the dash variants, em dash too, are Code separators)
         self.em: frozenset[int] = frozenset()
         # an enclosed numeral is the plain number it writes to the scan (`58 ± ③` reads as `58 ± 3`): the line
@@ -441,6 +442,8 @@ class _LineScan:
                 j -= 1
             if j >= 0 and "quantity_spec" in rules:
                 sign_ok = _spec_sign_ok(u, j)
+            elif j < 0 and cut and self.before and "quantity_spec" in rules:
+                sign_ok = _spec_sign_ok(self.before, 0)  # a dash glued to a digit is no sign
             elif j >= 0:
                 p = u[j]
                 sign_ok = (
@@ -648,13 +651,14 @@ def _tokenize_line(
     rules: frozenset[str],
     cut: bool = False,
     printed: frozenset[int] = frozenset(),
-    no_wrap: frozenset[int] = frozenset()
+    no_wrap: frozenset[int] = frozenset(),
+    before: str = "",
 ) -> None:
     """Tokens of one line `u` (with `<sup>` runs wrapped in SUP_OPEN/SUP_CLOSE, source line breaks as
     SOFT_BREAK); `mk` is the markup of each character of `u`. `emit(cls, raw, canon, lo, hi, script)` is
     called for each token, `lo:hi` the stretch of `u` it stands for (sentinels included). `cut` says `u` is a
     stretch of a line cut out for a second reading: what stood before it is unknown."""
-    _LineScan(u, emit, output, rules, cut, printed, no_wrap, mk).run()
+    _LineScan(u, emit, output, rules, cut, printed, no_wrap, mk, before).run()
 
 
 def _cjk_punct(ch: str) -> bool:

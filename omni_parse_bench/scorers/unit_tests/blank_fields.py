@@ -3,6 +3,8 @@ but white space and placeholder characters. Text outside tables is read on the c
 judged by the cells the table reader (`tables.parse`) gives."""
 from __future__ import annotations
 
+import bisect
+import itertools
 import dataclasses
 import html as html_lib
 import re
@@ -135,9 +137,31 @@ def _chain_blank_flat(t: Present, html: str) -> tuple[int, list[str]]:
     reasons: list[str] = []
     printed = chain.tokens_of_gold(t.printed.text) if t.printed is not None else None
     label = t.content.text
-    for k, lw in enumerate(labels):
+    # what each block holds before a position, read once: its flat tokens in order, where the first
+    # one with text and the first with a letter, a digit or a checked box stand, and the text's running length
+    in_block: dict = {}
+    for i in flat:
+        in_block.setdefault(out[i].block, []).append(i)
+    facts: dict = {}
+
+    def block_facts(b):
+        if b not in facts:
+            idx = in_block.get(b, [])
+            texts = [" " if out[i].cls in ("Space", "Break") else out[i].text for i in idx]
+            first_text = next(
+                (n for n, i in enumerate(idx) if not _blank_token(out[i]) and out[i].text.strip()), len(idx))
+            first_alnum = next((n for n, x in enumerate(texts) if not _is_blank(x)), len(idx))
+            ends = list(itertools.accumulate(len(x) for x in texts))
+            facts[b] = (idx, texts, first_text, first_alnum, ends)
+        return facts[b]
+
+    first_last: dict = {}    # per block, the least `last` of a stop or a label already judged (or a stop)
+    for sw in stops:
+        b = out[sw.first].block
+        first_last[b] = min(first_last.get(b, sw.last), sw.last)
+    for lw in labels:
         cut = next((e for e in ends if e > lw.last), None)
-        region = [x for i, x in enumerate(out) if i > lw.last and (cut is None or i < cut)]
+        region = out[lw.last + 1:] if cut is None else out[lw.last + 1:max(cut, lw.last + 1)]
         if printed:
             for w in chain.windows(printed, region, chain.TEXT, 0, rules=free)[:1]:
                 keep = {id(x) for x in region[w.first : w.last + 1]}
@@ -146,14 +170,17 @@ def _chain_blank_flat(t: Present, html: str) -> tuple[int, list[str]]:
         if rest and not _is_blank(_text_of(region)):
             where = "before the next field" if cut is not None else "to the end of the page"
             reasons.append(f"{label[:60]!r} is followed by {rest[:60]!r} {where}")
-            continue
-        block = [out[i] for i in flat if out[i].block == out[lw.first].block and i < lw.first]
-        prior = "".join(x.text for x in block if not _blank_token(x)).strip()
-        if (prior and not _is_blank(_text_of(block))
-                and not _FIELD_NUMBER_ONLY.fullmatch(_text_of(block).strip())
-                and not any(s.last < lw.first and out[s.first].block == out[lw.first].block
-                            for s in [*stops, *labels[:k]])):
-            reasons.append(f"{label[:60]!r} has {prior[:60]!r} before it")
+        else:
+            b = out[lw.first].block
+            idx, texts, first_text, first_alnum, run = block_facts(b)
+            j = bisect.bisect_left(idx, lw.first)    # the block's flat tokens before the label
+            if (j > first_text and j > first_alnum
+                    and not (run[j - 1] <= 200 and _FIELD_NUMBER_ONLY.fullmatch("".join(texts[:j]).strip()))
+                    and not first_last.get(b, lw.first) < lw.first):
+                prior = "".join(x.text for x in (out[i] for i in idx[:j]) if not _blank_token(x)).strip()
+                reasons.append(f"{label[:60]!r} has {prior[:60]!r} before it")
+        b = out[lw.first].block
+        first_last[b] = min(first_last.get(b, lw.last), lw.last)
     return len(labels), reasons
 
 

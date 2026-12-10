@@ -51,7 +51,7 @@ not cut out of a longer number. Case is not compared, and a space of the anchor 
 found in `Dateofbirth:`). A hyphen a line broke after is free to keep or drop, but the halves of the word are
 one word: `Date of selfaware birth:` is found in `Date of self-<br>aware birth:`, and `Date of self aware
 birth:` is not. A copy inside a longer label is a copy (`Date of birth:` in `Mother's Date of birth:`, case
-vb-longer-label). A copy of `start` inside a copy of a longer `end` (`Table 3` in `Table 3 (continued)`) belongs
+vb-longer-label). An anchor that ends in a mark it writes itself (`Mean (SD)*`, `Table 3*`, `a b* c`) is found where the page prints it; the page's mark is the anchor's, not the region's (relations M460, M461). A copy of `start` inside a copy of a longer `end` (`Table 3` in `Table 3 (continued)`) belongs
 to the end. The loader refuses an anchor that holds a hyphen after a letter (`Self-aware systems`). The scorer finds such an
 anchor across a line break (`Self-<br>aware systems`), but an output that drops the hyphen and joins the word, as a
 transcription of a word broken at that hyphen may (`Selfaware systems`), or splits it (`Self aware systems`), loses

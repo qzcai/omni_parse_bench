@@ -226,6 +226,7 @@ STRUCK_MAX_WORDS = 2
 STRUCK_MAX_CHARS = 20
 
 
+@functools.lru_cache(maxsize=4096)
 def struck_run_dropped(text: str) -> bool:
     """Whether a struck run of this text is dropped from the page read without its struck text."""
     s = " ".join(text.split())
@@ -235,13 +236,26 @@ def struck_run_dropped(text: str) -> bool:
 _STRUCK_TAGS = frozenset(t for t, m in _MARKUP.items() if m == "s")
 
 
-def _struck_run_text(el, parent: dict) -> str:
+def _struck_run_text(el, parent: dict, memo: dict | None = None) -> str:
     """The text of the run of struck elements that `el` belongs to: the elements next to it, with only blanks
-    between them, joined with those blanks."""
-    sibs = list(parent[el]) if el in parent else [el]
-    i = next(k for k, x in enumerate(sibs) if x is el)
-    while i > 0 and sibs[i - 1].tag in _STRUCK_TAGS and not (sibs[i - 1].tail or "").strip():
-        i -= 1
+    between them, joined with those blanks. With `memo` (one per read) a run is joined once, however many
+    elements it holds."""
+    key = id(parent[el]) if el in parent else id(el)
+    entry = None if memo is None else memo.get(key)
+    if entry is None:
+        sibs = list(parent[el]) if el in parent else [el]
+        start, pos = [], {}
+        for k, x in enumerate(sibs):
+            pos[id(x)] = k
+            joined = k > 0 and sibs[k - 1].tag in _STRUCK_TAGS and not (sibs[k - 1].tail or "").strip()
+            start.append(start[k - 1] if joined else k)
+        entry = (sibs, pos, start, {})
+        if memo is not None:
+            memo[key] = entry
+    sibs, pos, start, runs = entry
+    i = start[pos[id(el)]]
+    if i in runs:
+        return runs[i]
     parts = [""]
     while True:
         parts.append("".join(sibs[i].itertext()))
@@ -250,7 +264,27 @@ def _struck_run_text(el, parent: dict) -> str:
             parts.append(gap)
             i += 1
         else:
-            return "".join(parts)
+            runs[start[pos[id(el)]]] = text = "".join(parts)
+            return text
+
+
+def _enumerator(n: int, kind: str) -> str:
+    """The number a browser draws for item `n` of an `<ol type=kind>`: `1`, `a`, `A`, `i`, `I`."""
+    if kind in ("a", "A") and n > 0:
+        out = ""
+        while n:
+            n, r = divmod(n - 1, 26)
+            out = chr(ord(kind) + r) + out
+        return out
+    if kind in ("i", "I") and 0 < n < 4000:
+        out = ""
+        for v, sym in ((1000, "m"), (900, "cm"), (500, "d"), (400, "cd"), (100, "c"), (90, "xc"), (50, "l"),
+                       (40, "xl"), (10, "x"), (9, "ix"), (5, "v"), (4, "iv"), (1, "i")):
+            while n >= v:
+                out += sym
+                n -= v
+        return out.upper() if kind == "I" else out
+    return str(n)
 
 
 def _traverse(
@@ -266,6 +300,7 @@ def _traverse(
     pre = 0
     strike_free = "strike_free" in rules
     parent = {c: p for p in root.iter() for c in p} if strike_free else {}
+    struck_memo: dict = {}
     kept: set[int] = set()  # the struck elements that stay text (a run longer than the cap)
     kept_depth = 0
     for event, x in _walk(root, hidden):
@@ -307,7 +342,7 @@ def _traverse(
         if event == "start":
             m = _MARKUP.get(tag)
             if strike_free and m == "s" and "s" not in markup[-1] and not struck_run_dropped(
-                _struck_run_text(el, parent)
+                _struck_run_text(el, parent, struck_memo)
             ):
                 kept.add(id(el))
                 kept_depth += 1
@@ -346,16 +381,18 @@ def _traverse(
                     [
                         tag == "ol",
                         int(el.attrib["start"]) if el.attrib.get("start", "").lstrip("-").isdigit() else 1,
+                        el.attrib.get("type", "1"),
                     ]
                 )
                 b.begin("text", cell_now[-1])
             elif tag == "li":
                 b.begin("li", cell_now[-1])
                 if lists and lists[-1][0]:
-                    # the number a browser draws is no printed text under space_charged (a gold '3. X'
-                    # must be printed)
-                    if "space_charged" not in rules:
-                        b.text(f"{lists[-1][1]}. ", markup[-1])
+                    if (value := el.attrib.get("value", "").strip()).lstrip("-").isdigit():
+                        lists[-1][1] = int(value)
+                    # Note: law `ol_enumerators`: the number a browser draws is printed text, read as a
+                    # footnote mark is: a gold that writes it must find it, a gold that does not is free of it
+                    b.text(f"{_enumerator(lists[-1][1], lists[-1][2])}. ", markup[-1] | {"enumerator"})
                     lists[-1][1] += 1
             elif tag in _BLOCK_TAGS or tag in ("figcaption",):
                 b.begin(_KIND.get(tag, "text"), cell_now[-1])

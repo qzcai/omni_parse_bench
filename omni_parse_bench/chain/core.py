@@ -12,6 +12,7 @@ record, and the imports form no cycle.
 from __future__ import annotations
 
 import functools
+import re
 from collections.abc import Sequence
 from typing import NamedTuple
 
@@ -226,10 +227,14 @@ _COMPOUND_SEPARATORS = (" ", "-")  # what separates the parts of a compound: a b
 _MATH_SIGNS = frozenset("-−－﹣+＋±⁻⁺")
 
 
+_BLANK_RUN = re.compile(" {2,}")
+
+
 @functools.lru_cache(maxsize=1024)
 def _read_gold(text: str, rules: frozenset[str]) -> tuple[Token, ...]:
     if "quantity_spec" in rules:
         text = text.replace("\u200b", "")  # grid1 L7: a zero-width space is invisible: no token, no break
+        text = _BLANK_RUN.sub(" ", text)  # a run of ASCII spaces is one blank, as a page's is
     toks = reader.tokenize(text, rules=rules)
     return tuple(case_fractions(toks) if "quantity_spec" in rules else toks)
 

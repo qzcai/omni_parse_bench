@@ -43,6 +43,9 @@ _ALIASES = str.maketrans({"⩽": "≤", "⩾": "≥", "∥": "‖", "−": "-", 
                           "∗": "*", "⋆": "*", "ϵ": "ε", "ϕ": "φ", "ϑ": "θ", "∶": ":",
                           "…": "⋯", "\\": "∖", "♯": "#", "≔": ":=", "≕": "=:", "≦": "≤", "≧": "≥",
                           "ϱ": "ρ", "ϰ": "κ", "〈": "⟨", "〉": "⟩", "〈": "⟨", "〉": "⟩"})
+# Unicode prime marks are the LaTeX primes they look like (law `tex-primes`): `L_i′` reads as `L_i'`,
+# whose prime TeX sets before the subscript, not after it.
+_PRIMES = str.maketrans({"′": "'", "″": "''", "‴": "'''"})
 # These folds apply to rendered math, not the plain-text fallback.
 _MATH_ALIASES = str.maketrans({"⟶": "→", "⟼": "↦", "⟵": "←", "⟹": "⇒", "⟸": "⇐", "⟺": "⇔", "⟷": "↔",
                                "⊲": "◃", "⊳": "▹", "⫋": "⊊", "⫌": "⊋", "⫅": "⊆", "⫆": "⊇"})
@@ -195,7 +198,7 @@ def _symbols(tex: str, display: bool, roles: bool) -> tuple[str, ...] | None:
 
     These stay differences: \setminus and a minus, one letter font for another, and a dropped blackboard
     font."""
-    mathml = _katex().mathml(_unitex(_spaced_columns(tex)), display)
+    mathml = _katex().mathml(_unitex(_spaced_columns(tex.translate(_PRIMES))), display)
     return None if mathml is None else _from_mathml(mathml, roles)
 
 
@@ -440,9 +443,10 @@ def _walk_run(kids: list[ET.Element]) -> list[str]:
     # Note: law `spacing_is_free`: a blank (`\\,`, `\\;`, `\\quad`, `\\ `) between the sign, its radicand
     # and what follows is no operand; it is looked past, as `\\sqrt` and every other symbol look past it
     kept = [x for x, k in enumerate(kids) if not _blank(k)]
+    where = {x: p for p, x in enumerate(kept)}
     while i < len(kids):
         k = kids[i]
-        at = kept.index(i) if i in kept else -1
+        at = where.get(i, -1)
         nxt = kids[kept[at + 1]] if at >= 0 and at + 1 < len(kept) else None
         after = kids[kept[at + 2]] if at >= 0 and at + 2 < len(kept) else None
         kind = nxt.tag.removeprefix(_NS) if nxt is not None else ""

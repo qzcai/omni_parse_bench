@@ -197,4 +197,8 @@ def cells(
                 fix_digit_gaps(out, {i for i, c in enumerate(out) if id(c) not in before}, tokens=tokens)
     if not gold and cased and "quantity_spec" in rules and "space_charged" in rules:
         math_unit_exponents(out, tokens)
+    if not gold and any("enumerator" in t.markup for t in tokens):
+        # law `ol_enumerators`: the number an `<ol>` item is printed with is free, as a footnote mark is:
+        # a gold that writes it meets it, a gold that does not leaves it out
+        out = [c._replace(free=True) if "enumerator" in tokens[c.tok].markup else c for c in out]
     return out

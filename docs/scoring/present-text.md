@@ -347,6 +347,16 @@ letter, a closing bracket or a CJK character the dot separates or multiplies and
 and `x)·2` stay distinct from `A.1`, `太原.2020`, `(a).1` and `x).2`. The same rule is in
 [reader.md](reader.md#a-decimal-point-written-raised).
 
+## Math spans and their limits
+
+A `$...$` span of math is read as the text it renders. A span that is more than we read stays as written, with its dollars, and a test that runs from the words before it into it fails: one with more than 4 rendered blanks (blanks a math mode renders as nothing, as in `2 . 5 5`, do not count), or more than 120 characters. The limits keep two prices (`$5 ... $6`) from being read as math.
+
+Law `text_groups_are_prose`: the limits count math mode only. The content of a text-mode group (`\text`, `\textbf`, `\textit`, `\textrm`, `\textsf`, `\texttt`, `\mbox`, also under `\underline`) is words: its blanks and characters do not count, and it is read as the words it renders. `please note $\textbf{retain a copy of this request}$` holds `please note retain a copy`; `please note $retain a copy of this request$` does not (relations M468 to M471).
+
+## Numbers of ordered lists
+
+Law `ol_enumerators`: the number a browser draws before each `<li>` of an `<ol>` is text the page shows, and the reader writes it (`1. `; `type` `a`, `A`, `i`, `I`; `start`; `<li value>`; CSS `list-style` is ignored, so decimal; an item of a `<ul>` has none). It is read as a footnote mark is: free where the gold does not write it, and found where the gold does. `2. X` holds on the second item of a list, `a. X` on an `<ol type="a">`, `X` on any of them, and `1. X 2. Y` and `X Y` both hold on a list of the two. A wrong number fails (`2. X` on the first item). A text found never ends on a number the page did not write, so `repeat` and `absent` count what they counted. The text view (`views.text`) still writes no number: `page_near_empty` counts the item's own text only (an `<ol>` of empty items is a page with no text, case ne-item-number), and `list_markers` reads the items itself (relations M474 to M477).
+
 ## Footnote markers
 
 A footnote marker is a `Mark` token. At Text it is kept; from Cased on (so at Words, where `present` reads) a

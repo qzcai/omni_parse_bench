@@ -1,5 +1,5 @@
 # ruff: noqa: E501
-"""Mutation check: each relation of M126 to M144, M150 to M159, M160 to M167, M170 to M173, M174 to M177 and M196 to M198 and M407 to M416 and M454 to M457 must FAIL when the scorer rule it pins is removed or changed.
+"""Mutation check: each relation of M126 to M144, M150 to M159, M160 to M167, M170 to M173, M174 to M177 and M196 to M198 and M407 to M416 and M454 to M457, M428 and M458 to M467 must FAIL when the scorer rule it pins is removed or changed.
 
 Not a test file (pytest does not collect it). From the repository root:
 
@@ -26,6 +26,42 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / "tests")]    # as pytest puts it: conftest, test_invariants, metamorphic
 # (relation label, file under omni_parse_bench, text to find, text to put there)
 MUTATIONS: list[tuple[str, str, str, str]] = [
+    ('M478', 'chain/__init__.py',
+     '    return 0 <= w.last < len(out) and "enumerator" in out[w.last].markup',
+     '    return False'),
+    ('M476', 'chain/cell_build/__init__.py',
+     '        out = [c._replace(free=True) if "enumerator" in tokens[c.tok].markup else c for c in out]',
+     '        pass'),
+    ('M472', 'scorers/unit_tests/table_cells.py',
+     '    if (bare, bare_markup) != (got, markup):',
+     '    if False:'),
+    ('M468', 'math/mathspans.py',
+     '    body = _without_text(body)\n    return dense',
+     '    return dense'),
+    ('M466', 'chain/search.py',
+     'FREE_RUN = 64',
+     'FREE_RUN = 4'),
+    ('M467', 'chain/search.py',
+     '                        if free > cap:',
+     '                        if False:'),
+    ('M458', 'math/equations.py',
+     'tex.translate(_PRIMES)',
+     'tex'),
+    ('M460', 'scorers/unit_tests/verbatim.py',
+     'if not found and "marks_free" in located:',
+     'if False:'),
+    ('M460', 'scorers/unit_tests/verbatim.py',
+     'while (gold and gold[-1].cls == reader.SYM',
+     'while (False and gold[-1].cls == reader.SYM'),
+    ('M464', 'reading/reader/foldmap.py',
+     '                before=before,\n            )',
+     '            )'),
+    ('M462', 'chain/core.py',
+     'text = _BLANK_RUN.sub(" ", text)',
+     'pass'),
+    ('M428', 'reading/normalize.py',
+     '        m.start() == 0 and token_before\n        or ',
+     '        m.start() == 0 and False\n        or '),
     ('M256', 'chain/core.py',
      '"z", "g", "k")',
      '"z", "g")'),

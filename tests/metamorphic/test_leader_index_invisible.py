@@ -11,7 +11,7 @@ from hypothesis import strategies as st
 from metamorphic.common import HOLDS, every_real_test, passes, relation
 from omni_parse_bench.scorers.unit_tests import text_claims
 
-WORD = st.sampled_from(["Alpha", "Cl", "Section", "Total", "Revenue", "Notes", "Index", "Smith"])
+WORD = st.sampled_from(["Alpha", "Cl", "Section", "Total", "Revenue", "Notes", "Index", "Smith", "12", "2016"])
 WORDS = st.lists(WORD, min_size=1, max_size=4)
 LEADERS = st.sampled_from(["......", "....", ".........", " ... ...", "---", "-----", "===", "\u2026\u2026"])
 AFTER = st.sampled_from(["", " 7", " 705/41", " 12"])
@@ -29,11 +29,11 @@ def raw(gold: str, html: str) -> bool:
 # ------------------------------------------------------------------------------ M428, M429: a leader after a full stop
 
 
-@relation(HOLDS, domain="1 to 4 words ending in a full stop, 3 lead-ins, 8 leader runs (dots, an ellipsis, dashes, equals signs; one spaced) set after a blank that follows the full stop, 4 tails (none, a page number, a classification, a number)", pool=None)
+@relation(HOLDS, domain="1 to 4 words (letters, or a number such as `12`, `2016`) ending in a full stop, 3 lead-ins, 8 leader runs (dots, an ellipsis, dashes, equals signs; one spaced) set after a blank that follows the full stop, 4 tails (none, a page number, a classification, a number)", pool=None)
 @given(LEAD, WORDS, LEADERS, AFTER)
 def test_a_leader_after_the_texts_own_full_stop_never_changes_the_verdict(lead, words, leader, after):
     """A present text test whose string ends in a full stop passes the page that writes the string, a blank and a leader run
-    (`Alpha. ......`, `(52) U.S. Cl. ..... 705/41`), whenever it passes the page that writes the string alone; so does the
+    (`Alpha. ......`, `Alpha 12. ......`, `(52) U.S. Cl. ..... 705/41`), whenever it passes the page that writes the string alone; so does the
     same string without its full stop. [M428]
     Why it matters for a score: the leader run is layout and the text's full stop is text, so the run does not swallow it."""
     gold = f"{lead}{' '.join(words)}."
@@ -65,7 +65,7 @@ def test_every_real_text_ending_in_a_full_stop_is_met_before_a_leader():
     bad, n = [], 0
     for t in EXACT:
         text = t.params.content.text
-        if not isinstance(t.params, text_claims.Present) or "\n" in text or not text.endswith(".") or text.endswith(".."):
+        if not isinstance(t.params, text_claims.Present) or "\n" in text or not text.endswith(".") or text.endswith("..") or text[-2:-1].isspace():
             continue
         if not present(text, text):
             continue

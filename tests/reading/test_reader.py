@@ -218,9 +218,10 @@ def test_a_math_element_is_a_math_token_with_its_source():
 
 def test_checkboxes_and_numbered_lists_are_read():
     html = "<input type=checkbox checked><input type=radio><ol start=3><li>a<li>b</ol>"
-    # the 1.9.0 reading: the number a browser draws is read as text
-    # restated: an <ol> number is not printed text
-    assert toks(html) == [("Sym", "☒"), ("Sym", "☐"), ("Word", "a"), ("Word", "b")]
+    # law `ol_enumerators` (1.11.3): the number a browser draws is read, as a token flagged `enumerator`
+    got = toks(html)
+    assert [t for t in got if t[1] not in "34."] == [("Sym", "☒"), ("Sym", "☐"), ("Word", "a"), ("Word", "b")]
+    assert [t[1] for t in got].count("3") == 1 and [t[1] for t in got].count("4") == 1
 
 
 # --------------------------------------------------------------------------------------------- marks
