@@ -982,3 +982,23 @@ def types_image():
             buf.write(b"png")
 
     return Img()
+
+
+def test_an_infinity_reply_that_is_a_list_of_elements_is_never_the_pages_text():
+    """A page of empty figures comes back from the SDK as its own JSON text; the elements' text is the page,
+    so a blank page is blank. A reply that is no JSON list (cut mid-string) stays as the SDK read it."""
+    from omni_parse_bench.harness.providers import infinity
+
+    request = infinity.Infinity().requests(frozenset({"html", "blocks"}))[0]
+    done = {"choices": [{"message": {"content": "..."}, "finish_reason": "stop"}]}
+    figures = '[{"bbox": [0, 0, 500, 100], "category": "figure", "text": ""}]'
+    outs, errs = infinity.parse({"completion": done, "json": figures, "markdown": figures}, request)
+    assert (outs["html"], len(outs["blocks"])) == ("", 1) and errs == {}
+    mixed = ('[{"bbox": [0, 0, 5, 1], "category": "figure", "text": ""}, '
+             '{"bbox": [0, 2, 5, 3], "category": "text", "text": "Whole"}, '
+             '{"bbox": [0, 4, 5, 5], "category": "text", "text": " Second "}]')
+    outs, _ = infinity.parse({"completion": done, "json": mixed, "markdown": mixed}, request)
+    assert views.text(outs["html"]).split() == ["Whole", "Second"]
+    broken = '[{"bbox": [0, 0, 5, 1], "category": "text", "text": "cut mid-str'
+    outs, errs = infinity.parse({"completion": done, "json": broken, "markdown": broken}, request)
+    assert "cut mid-str" in views.text(outs["html"]) and "blocks" in errs

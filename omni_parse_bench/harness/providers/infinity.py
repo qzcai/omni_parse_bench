@@ -58,7 +58,11 @@ class Infinity(Served):
       5. Mapping to opb outputs  html is that markdown through `markdown.to_html`; blocks are the
                               elements `{bbox, category, text}`, each label from LABELS, boxes on a 0-1000
                               grid, none when the reply is not a JSON list of elements. The prompt asks for
-                              a figure's text to be empty.
+                              a figure's text to be empty. A reply that is a JSON list of elements is always
+                              read as one: when the SDK hands such a reply back as the page's markdown (a
+                              page of empty figures), the markdown is the elements' text, so a blank page
+                              is blank. A reply that is no list (cut mid-string, an unescaped quote) is
+                              the SDK's reading, as it is.
 
     Differences from the vendor:
 
@@ -131,6 +135,17 @@ def _items(text: str) -> list[dict] | None:
     return [x for x in items if isinstance(x, dict)]
 
 
+def _markdown(raw: dict) -> str:
+    """The page's markdown: the SDK's, or, when a reply that is a JSON list of elements came back as its own
+    text (the SDK's `convert_json_to_markdown` hands the reply back when it makes nothing of it, as for
+    a list of empty figures), the elements' own text, in order, one block each: nothing for a list of empty
+    figures. A reply that is no list of elements stays as the SDK read it."""
+    markdown_ = raw["markdown"]
+    if (items := _items(markdown_)) is None:
+        return markdown_
+    return "\n\n".join(t for x in items if (t := str(x.get("text") or "").strip()))
+
+
 def parse(raw: dict, request: contract.Request, config: Infinity | None = None) -> tuple[dict, dict]:
     """The SDK's reading, headers and footers kept; the elements as blocks."""
     llm.content(raw["completion"])     # the reply finished, or was cut at its token limit
@@ -138,7 +153,7 @@ def parse(raw: dict, request: contract.Request, config: Infinity | None = None) 
         return llm.blank(request)
     outputs, errs = {}, {}
     if "html" in request.outputs:
-        outputs["html"] = markdown.to_html(raw["markdown"])
+        outputs["html"] = markdown.to_html(_markdown(raw))
     if "blocks" in request.outputs:
         items = _items(raw["json"])
         if items is None:
