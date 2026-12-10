@@ -1,5 +1,5 @@
 # ruff: noqa: E501
-"""Relations of three edges found in the release triage (M458 to M481): a Unicode prime after a subscript
+"""Relations of three edges found in the release triage (M458 to M485): a Unicode prime after a subscript
 (law `tex-primes`), a `verbatim` anchor that writes a footnote-like mark itself, and a run of spaces in a gold
 (a run of white space is one blank, as on a page)."""
 from __future__ import annotations
@@ -420,3 +420,60 @@ def test_padding_a_degenerate_output_never_passes_a_test(cap, over, where):
     page = sized(cap, over)
     page = f"<p>hello</p>{page}" if where == "before" else f"{page}<p>hello</p>"
     assert compare.score({"html": page}, [present_test("a")])[0].result == "fail", (cap, where)
+
+
+# ------------------------------------------------------------------------------ M482 to M485: the plain-text equation and CJK text
+
+EQUATIONS = st.sampled_from([("x^2+(2m-4)x<0", "x²+(2m-4)x&lt;0"), ("y^2=4ax", "y²=4ax"), ("a^2+b^2=c^2", "a²+b²=c²")])
+CJK_RUNS = st.text(alphabet=st.sampled_from("因为所以解得由此可故のこうしてカタカナ한국어수학"), min_size=1, max_size=3)
+
+
+def latex_page(gold: str, html: str) -> bool:
+    return passes(text_claims.Present(text_claims.Latex(gold)), f"<p>{html}</p>")
+
+
+@relation(HOLDS, domain="3 plain equations; a run of 1 to 3 CJK ideographs, kana or hangul glued before it, after it, or both", pool=None)
+@given(EQUATIONS, CJK_RUNS, CJK_RUNS)
+def test_a_cjk_character_is_a_word_edge_of_a_plain_equation(eq, before, after):
+    """An equation test passes the page that writes it as plain text with CJK characters glued to it on either side, as it passes
+    with a blank or nothing there. [M482]
+    Why it matters for a score: CJK text writes no blank between a sentence and its formula (`因为x²+...`); the formula is
+    there, and one character of it glued is read the same as three."""
+    gold, text = eq
+    assert latex_page(gold, text)
+    assert latex_page(gold, before + text), (gold, before)
+    assert latex_page(gold, text + after), (gold, after)
+    assert latex_page(gold, before + text + after), (gold, before, after)
+
+
+@relation(HOLDS, domain="the equations of M482; two Latin letters glued before it, a different exponent with CJK before", pool=None)
+@given(EQUATIONS)
+def test_a_latin_letter_or_another_symbol_still_fails(eq):
+    """The same test fails when Latin letters are glued before the equation, and when an exponent is another, whether or not CJK
+    characters stand before it. [M483]
+    Why it matters for a score: only a CJK character is an edge; a word, a different symbol or a longer number is another expression."""
+    gold, text = eq
+    assert not latex_page(gold, "ab" + text), gold
+    assert not latex_page(gold, "因为" + text.replace("²", "³", 1)), gold
+
+
+@relation(HOLDS, domain="the equations of M482 written with full-width forms (parentheses, signs, `＜`, `＝`, letters) for their ASCII", pool=None)
+@given(EQUATIONS, st.booleans())
+def test_full_width_forms_are_their_ascii_in_a_plain_equation(eq, cjk):
+    """An equation test passes the page that writes the equation with full-width forms (`（2m-4）`, `＜`, `＝`, `＋`, `ｘ`), as it
+    passes the ASCII. [M484]
+    Why it matters for a score: the text fold reads a full-width form as its ASCII; the plain-text equation is read as the text is."""
+    gold, text = eq
+    wide = "".join(chr(ord(c) + 0xFEE0) if c in "()=+<" or (c.isascii() and c.isalpha() and c in "xy") else c for c in text.replace("&lt;", "<"))
+    assert latex_page(gold, ("因为" if cjk else "") + wide.replace("<", "&lt;")), (gold, wide)
+
+
+@relation(HOLDS, domain="the equations of M482 with no raised exponent (digits on the line)", pool=None)
+@given(EQUATIONS)
+def test_a_cjk_edge_does_not_make_a_digit_exponent_pass(eq):
+    """An equation test whose gold has an exponent fails the page that writes the digit on the line (`x2`), with CJK characters
+    before it as without. [M485]
+    Why it matters for a score: the edge frees what stands beside the equation, never a change inside it."""
+    gold, text = eq
+    flat = text.replace("²", "2")
+    assert not latex_page(gold, "因为" + flat), gold

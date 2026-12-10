@@ -831,6 +831,18 @@ def _piece_run(want: tuple[str, ...], tex: str) -> bool:
     return False
 
 
+_CJK = re.compile(
+    "[\u2e80-\u2fdf\u3040-\u30ff\u3100-\u312f\u3130-\u318f\u31f0-\u31ff\u3400-\u4dbf"
+    "\u4e00-\u9fff\uac00-\ud7af\uf900-\ufaff\U00020000-\U0002ffff]")
+# the full-width forms (U+FF01..FF5E) and the ideographic space as the text fold writes them
+_WIDTH = {**{c: chr(c - 0xFEE0) for c in range(0xFF01, 0xFF5F)}, 0x3000: " "}
+
+
+def _cjk(t: str) -> bool:
+    """Whether the token is one CJK ideograph, kana or hangul character."""
+    return len(t) == 1 and _CJK.match(t) is not None
+
+
 def _search(want: tuple[str, ...], hay: list[str], words: bool = False, exact: bool = False) -> bool:
     """Whether `hay` holds `want` as a whole expression, across soft gaps; with `words`, also not inside
     a word; with `exact`, `hay` is nothing else."""
@@ -873,7 +885,9 @@ def _search(want: tuple[str, ...], hay: list[str], words: bool = False, exact: b
     # Note: a match is a whole expression: no digit continues a number it starts or ends with, no sign
     # before it negates its first term (one after an operand is a binary + or -), no script after it
     # raises its last; a letter beside it is a factor of a longer product, which a test may quote.
-    letters = "".join(c for t, c in code.items() if words and t[-1:].isalnum() and not t.startswith(_GAP))
+    # Note: law `cjk_word_edge`: a CJK ideograph, kana or hangul is a word edge on either side (no blank).
+    letters = "".join(c for t, c in code.items()
+                      if words and t[-1:].isalnum() and not t.startswith(_GAP) and not _cjk(t))
     # Note: a point between digits joins them (2.5, and 2\cdot 5 as a product), so no number ends at one.
     points = "".join(c for t, c in code.items() if t in ("·", "."))
     edges = [f"(?<![{letters}])" if want[0][-1:].isalnum() and letters else "",
@@ -913,6 +927,7 @@ def in_text(test_tex: str, html: str) -> bool:
     text read as symbols, each math span as what it renders ("ex$(n, C_5)$")."""
     want = symbols(_untag(test_tex), True)
     if not want: return False
+    html = html.translate(_WIDTH)    # full-width forms read as the ASCII they widen (law `cjk_word_edge`)
     s = _blocks(html)
     out, parts, end = [], {}, 0
     for tex, display, start, stop in _spans(html):
@@ -921,7 +936,8 @@ def in_text(test_tex: str, html: str) -> bool:
         end = stop
     script = lambda m: f"{'^' if m[1].lower() == 'sup' else '_'}{{{m[2]}}}"  # noqa: E731
     s = _HTML_SCRIPT.sub(script, "".join(out) + s[end:])
-    return _search(want, [_HARD, *_big_operators(_text_tokens(views.text(s), parts)), _HARD], words=True)
+    text = views.text(s)
+    return _search(want, [_HARD, *_big_operators(_text_tokens(text, parts)), _HARD], words=True)
 
 
 def _big_operators(xs: list[str]) -> list[str]:

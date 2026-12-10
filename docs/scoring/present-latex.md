@@ -126,6 +126,7 @@ Script, double-struck and fraktur letters, Greek and Latin lookalikes, check and
 3. **Plain text fallback.** When the gold uses only symbols plain text can write (Greek letters, operators,
    relations, simple scripts) and reads as at least 2 characters, its text reading may also appear in the page
    text: `α = 0.05` for `\alpha=0.05`.
+   Law `cjk_word_edge`: a CJK ideograph, kana or hangul character beside the equation is a word edge on either side (CJK text writes no blank: `因为x²+(2m-4)x<0`), and a full-width form (`（`, `）`, `＜`, `＝`, `＋`, `ｘ`) is the ASCII it widens, as the text fold reads it. Latin letters glued before it, a different exponent and a raised exponent written on the line (`x2`) still fail (relations M482 to M485).
 4. **Before rendering**, an unknown command in the output is dropped (up to four distinct ones per span), and so
    are equation tags and labels.
 
