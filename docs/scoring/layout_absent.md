@@ -3,7 +3,7 @@
 <!-- summary:layout-absent -->
 This test asks whether no block on the page has one of the listed labels; it is meant for a blank page.
 
-**Passes:** no blocks at all, on a page whose gold holds a `page_near_empty` test (case `la-none`).
+**Passes:** no blocks at all, on a page whose gold holds a `page_near_empty` test or declares `"blank": true` (case `la-none`).
 
 **Fails:** a `heading` block with text on the same page (case `la-heading`).
 
@@ -38,7 +38,7 @@ Family: layout. Reads: `blocks`. Tests in the dataset: <!-- count:type.layout_ab
 and passes otherwise. Labels are compared as written: the rule of `layout_kind` that a `list` or `form` block
 passes a `text` test is not applied, so a `list` block fails a test that forbids `list` (case la-list). A block's
 text and box are never read, beyond naming the block in the why. An empty block list is an output with nothing read: it fails (case la-no-blocks), unless the page is blank, when
-its gold holds a `page_near_empty` test, and an empty block list is the right answer (case la-none).
+its gold holds a `page_near_empty` test or declares `"blank": true`, and an empty block list is the right answer (case la-none).
 
 **The set for blank pages** forbids `heading`, `table`, `caption`, `equation`, `footnote`, `list` and `code`,
 and allows `text`, `figure`, `page_furniture` and `form`. A blank page's folio or running head is page
@@ -47,7 +47,9 @@ form (cases la-folio, la-figure, la-form). Page furniture is allowed because a f
 printed: a system that marks it as furniture reads the page right.
 
 **Without blocks.** A system that returns no `blocks` output fails every layout test with `no blocks output`,
-this one included (layout_kind.md), so it scores 0 on the layout family. A page is asked for the output types
+this one included (layout_kind.md), so it scores 0 on the layout family. The exception is a blank page (its gold holds a
+`page_near_empty` test or declares `"blank": true`): there a missing `blocks` output is read as no blocks, so this test
+passes and a `layout_kind` test, which needs a block, fails. A page with no output at all fails every test. A page is asked for the output types
 its tests read: a page with a `layout_absent` test is asked for `blocks`.
 
 ## Rules

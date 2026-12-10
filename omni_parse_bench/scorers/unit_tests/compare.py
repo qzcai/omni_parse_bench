@@ -43,7 +43,12 @@ def score(pred: Mapping[str, Any], gold: Sequence[_tests.Test]) -> list[Verdict]
 
 
 def _score_page(pred: Mapping[str, Any], gold: Sequence[_tests.Test]) -> list[Verdict]:
-    blank = None    # whether the page's gold says it is blank (a page_near_empty test), read when needed
+    # A page is blank when its gold holds a `page_near_empty` test or declares `"blank": true`. On one
+    # a missing blocks output is read as no blocks, when the page has another output (a failed page, with
+    # none, fails every test); see docs/scoring/README.md, "Empty output"
+    blank = any(g.blank or g.test_type == "page_near_empty" for g in gold)
+    if blank and pred.get("blocks") is None and any(v is not None for v in pred.values()):
+        pred = {**pred, "blocks": []}
     built: dict[str, Any] = {}   # output type -> its view, or the Verdict its tests all get
     out = []
     for t in gold:
@@ -55,8 +60,6 @@ def _score_page(pred: Mapping[str, Any], gold: Sequence[_tests.Test]) -> list[Ve
         if isinstance(v := built[t.output_type], Verdict):
             out.append(v._replace(id=t.id))
             continue
-        if blank is None:
-            blank = any(g.test_type == "page_near_empty" for g in gold)
         try:
             with equiv.using(t.equiv):  # the test's own letters, for this test only
                 passed, why = runners.run(t.test_type, t.params, v, blank)

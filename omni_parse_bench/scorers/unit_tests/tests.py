@@ -68,6 +68,7 @@ class Test(NamedTuple):
     tags: tuple[str, ...]
     args: Mapping[str, Any]
     settings: Mapping[str, Any]
+    blank: bool = False    # the page's gold declares `"blank": true`: blank, as a `page_near_empty` test says
 
     @property
     def equiv(self) -> equiv.Equiv | None:
@@ -106,12 +107,15 @@ def parse(page_id: str, doc: Mapping[str, Any]) -> tuple[Test, ...]:
     if not isinstance(doc, dict):
         raise ValueError(f"{page_id}: a gold file is an object, {{\"tests\": [...]}}, not a JSON "
                          f"{type(doc).__name__}")
-    if unknown := set(doc) - {"tests"}:
-        raise ValueError(f"{page_id}: unknown keys {sorted(unknown)}; a gold file holds only 'tests'")
+    if unknown := set(doc) - {"tests", "blank"}:
+        raise ValueError(f"{page_id}: unknown keys {sorted(unknown)}; a gold file holds only 'tests' and, "
+                         "for a blank page, 'blank'")
+    if "blank" in doc and doc["blank"] is not True:
+        raise ValueError(f"{page_id}: 'blank' is true or left out, not {doc['blank']!r:.40}")
     if not isinstance(doc.get("tests"), list):
         raise ValueError(f"{page_id}: a gold file holds 'tests', the list of the page's tests: "
                          '{"tests": [...]}')
-    return tuple(test(page_id, t) for t in doc["tests"])
+    return tuple(test(page_id, t)._replace(blank="blank" in doc) for t in doc["tests"])
 
 
 def by_page(tests: Iterable[Test]) -> dict[str, tuple[Test, ...]]:

@@ -178,8 +178,12 @@ A test that only says what the output must not hold (`present` with `{"absent": 
 descriptions (as `page_near_empty` counts), or no block at all. It is a floor, not a guard: one stray character, or
 one block with no text, is an output, and passes. A page with a `layout_absent` test needs no `page_near_empty`
 test, but without one its empty answer fails. Every other test
-type needs its text, cell, anchor or label and already fails an empty output. The exception is a blank page: when
-the page's gold holds a `page_near_empty` test, an empty output is the right answer and passes all of these. So an
+type needs its text, cell, anchor or label and already fails an empty output. The exception is a blank page: a page
+is blank when its gold holds a `page_near_empty` test or declares `"blank": true` (a field of the gold file, beside
+`tests`), and on it an empty output is the right answer and passes all of these. On a blank page an output with no
+`blocks` is read as no blocks, so the layout tests see an empty list (a system that returns only text is not failed for
+what it has no way to say about a page with nothing on it); a page with no output at all, a failed page, still fails every
+test. So an
 empty output, on a page that is not blank, passes no test but `page_near_empty` (and a `verbatim` test with no anchor and no content, which asks
 the page to be blank). Each type's page gives its cases. The reason such a failure records is:
 

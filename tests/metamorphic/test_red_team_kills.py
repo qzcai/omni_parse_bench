@@ -1,11 +1,11 @@
 # ruff: noqa: E501
-"""Relations that pin the high-severity survivors of the metamorphic red-team (M444 to M453): a failed claim does not
+"""Relations that pin the high-severity survivors of an adversarial review of the relations (M444 to M453): a failed claim does not
 change the next claim's verdict (README, "score each test independently"), the table-shape tests judge each table
 and read a zero-width cell as empty and an image as filled, an empty output fails the three table-shape tests unless the
 page is blank, heading_levels tries every copy of a heading, folds heading text, and reads an all-sibling hierarchy,
 list_markers reads its items in order and in numbered form, and page_near_empty counts digits and punctuation
 (docs/scoring/README.md, empty_cell_ratio.md, max_tables.md, no_block_in_cell.md, heading_levels.md, list_markers.md,
-page_near_empty.md). Each of M445 to M453 fails on the scorer change that the red-team found it for
+page_near_empty.md). Each of M445 to M453 fails on the scorer change that the review found it for
 (`contest/terra/patches`: A01, A02, A04, A06, A11, A13, A14, A17, A18, A24, A32, A40)."""
 from __future__ import annotations
 

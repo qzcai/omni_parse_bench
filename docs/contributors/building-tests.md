@@ -34,7 +34,7 @@ first.
 - page: one PDF page or one image. Its id is `<suite>-<name>-p<n>`;
 - suite: the collection a page belongs to (`tables_derived`, `olmo_arxiv_math`, ...). It records
   provenance only and is never evidence for a tag;
-- gold file: `gold/<page_id>.json`, which holds a page's tests under `tests`;
+- gold file: `gold/<page_id>.json`, which holds a page's tests under `tests` (and `"blank": true` on a blank page, one the tests do not say is blank with a `page_near_empty` test);
 - test: one fact checked about one page's output. It has seven keys: `id`, `test_type`,
   `output_type`, `derivation`, `tags`, `args` and `settings`;
 - test type: the check. One runner function per test type, in its family module under `scorers/unit_tests/` and registered in `runners.TYPES`. A new

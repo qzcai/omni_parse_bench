@@ -201,7 +201,7 @@ REAL = {
     "verbatim tests": ("real verbatim tests (none in the published dataset yet)", 0),
     "heading tests": ("real heading_levels tests (none in the published dataset yet)", 0),
     "list tests": ("real list_markers tests (none in the published dataset yet)", 0),
-    "table-shape tests": ("real max_tables, empty_cell_ratio and no_block_in_cell tests (none in the published dataset yet)", 0),
+    "table-shape tests": ("real max_tables, empty_cell_ratio and no_block_in_cell tests (none in the published dataset yet)", 0),  # noqa: E501
     "present text tests": ("real present tests with a text arg that are not absent", 3_684),
     "fraction text": ("real text, order, repeat and table_cell tests with a vulgar fraction", 5),
 }

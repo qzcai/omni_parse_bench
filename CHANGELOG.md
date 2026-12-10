@@ -15,11 +15,15 @@ regrade of saved predictions. Each PR used its own set of systems, so the counts
 
 ### Score impact
 
-- Up on text tests whose gold ends in a full stop before a leader run, on codes with an invisible character inside, on golds that leave a bracket open around a number list, on `\surd` equations with spacing, on `verbatim` regions that write a superscript as inline math, on `blank_after` labels with a numbered field, on Persian text that an output writes with Arabic yeh or kaf in the same-glyph positions, and on `heading_levels` tests over numbered headings. No verdict goes down on these. Up on `no_excess_repeats` outputs that write a figure's text both as `<p class="img-text">` and in the body. No other verdict changes. The published leaderboard was not regraded.
+- Up on text tests whose gold ends in a full stop before a leader run, on codes with an invisible character inside, on golds that leave a bracket open around a number list, on `\surd` equations with spacing, on `verbatim` regions that write a superscript as inline math, on `blank_after` labels with a numbered field, on Persian text that an output writes with Arabic yeh or kaf in the same-glyph positions, and on `heading_levels` tests over numbered headings. No verdict goes down on these. Up on `layout_absent` tests of a blank page whose system returned no `blocks` output: the missing blocks read as no blocks. A `layout_kind` test of such a page still fails. Up on `no_excess_repeats` outputs that write a figure's text both as `<p class="img-text">` and in the body. No other verdict changes. The published leaderboard was not regraded.
 
 ### Performance
 
 - Grading a long page is about 2.4 times faster where the page has a symbol before a break and a number but no currency or sign there: the currency and sign joins are read only where the page has a place for them (`join_sites`), not as two further searches of the whole page. Verdicts are identical on 52 pages (1,402 tests) before and after.
+
+### Added
+
+- A gold file may declare `"blank": true` beside `tests`: the page is blank, as when its gold holds a `page_near_empty` test. On a blank page a missing `blocks` output is read as no blocks (so `layout_absent` passes and a `layout_kind` test fails for want of a block, as it does on an empty list), instead of failing every layout test with `no blocks output`. A page that is not blank still fails them, and a page with no output at all (a failed page) fails every test. See docs/scoring/README.md ("Empty output") and docs/scoring/layout_absent.md. Relations M454 to M457 state it.
 
 ### Documentation
 

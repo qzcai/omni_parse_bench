@@ -1,5 +1,5 @@
 # ruff: noqa: E501
-"""Mutation check: each relation of M126 to M144, M150 to M159, M160 to M167, M170 to M173, M174 to M177 and M196 to M198 and M407 to M416 must FAIL when the scorer rule it pins is removed or changed.
+"""Mutation check: each relation of M126 to M144, M150 to M159, M160 to M167, M170 to M173, M174 to M177 and M196 to M198 and M407 to M416 and M454 to M457 must FAIL when the scorer rule it pins is removed or changed.
 
 Not a test file (pytest does not collect it). From the repository root:
 
@@ -414,8 +414,20 @@ MUTATIONS: list[tuple[str, str, str, str]] = [
      'if not blank and negative(params) and silent(view):',
      'if negative(params) and silent(view):'),
     ('M197', 'scorers/unit_tests/compare.py',
-     'blank = any(g.test_type == "page_near_empty" for g in gold)',
-     'blank = any(g.test_type == "page_near_empty" and g.settings.get("max_chars") == 0 for g in gold)'),
+     'blank = any(g.blank or g.test_type == "page_near_empty" for g in gold)',
+     'blank = any(g.blank or g.test_type == "page_near_empty" and g.settings.get("max_chars") == 0 for g in gold)'),
+    ('M454', 'scorers/unit_tests/compare.py',
+     'if blank and pred.get("blocks") is None and any(v is not None for v in pred.values()):',
+     'if False and pred.get("blocks") is None and any(v is not None for v in pred.values()):'),
+    ('M455', 'scorers/unit_tests/compare.py',
+     'if blank and pred.get("blocks") is None and any(v is not None for v in pred.values()):',
+     'if blank and pred.get("blocks") is None:'),
+    ('M456', 'scorers/unit_tests/compare.py',
+     'blank = any(g.blank or g.test_type == "page_near_empty" for g in gold)',
+     'blank = True'),
+    ('M457', 'scorers/unit_tests/compare.py',
+     'blank = any(g.blank or g.test_type == "page_near_empty" for g in gold)',
+     'blank = any(g.test_type == "page_near_empty" for g in gold)'),
     ('M198', 'scorers/unit_tests/runners.py',
      'return empty_page.characters(view) == 0 if isinstance(view, views.Html) else not view',
      'return True'),
@@ -423,7 +435,7 @@ MUTATIONS: list[tuple[str, str, str, str]] = [
      'return empty_page.characters(view) == 0 if isinstance(view, views.Html) else not view',
      'return empty_page.characters(view) < 30 if isinstance(view, views.Html) else not view'),
     ('M197', 'scorers/unit_tests/compare.py',
-     'blank = any(g.test_type == "page_near_empty" for g in gold)',
+     'blank = any(g.blank or g.test_type == "page_near_empty" for g in gold)',
      'blank = False'),
     ('M242', 'scorers/unit_tests/verbatim.py',
      'chain.equal(g, region, chain.TEXT, t.max_diffs, rules=free) for g in golds) and not (',
