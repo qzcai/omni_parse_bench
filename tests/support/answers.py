@@ -12,7 +12,7 @@ from typing import Any
 from omni_parse_bench import data
 from omni_parse_bench.scorers import unit_tests as scorer
 from omni_parse_bench.scorers.unit_tests import (
-    empty_page, figure, headings, layout_format, no_excess, no_invented, repeat,
+    empty_page, figure, headings, layout_format, no_excess, no_invented, repeat, table_shape,
 )
 from omni_parse_bench.scorers.unit_tests import table_cells
 from omni_parse_bench.scorers.unit_tests import text_claims
@@ -58,6 +58,9 @@ def answer(t: gold.Test) -> dict[str, Any]:
             html = f'<p><img alt="{e("$" + x + "$", quote=True)}"></p>'     # an equation, as its alt
         case headings.HeadingLevels():     # each heading at its depth's level
             html = "".join(f"<h{d + 1}>{e(x)}</h{d + 1}>" for x, d in zip(p.headings, p.depths, strict=True))
+        case table_shape.MaxTables(): html = "<p>x</p>"     # no table: at most the limit
+        case table_shape.EmptyCellRatio() | table_shape.NoBlockInCell():     # one table, one cell with text
+            html = "<table><tr><td>x</td></tr></table>"
         case figure.MinAltImages(): html = '<img alt="a figure">' * p.min
         case layout_format.LayoutAbsent():     # a blank page: one text block
             return {"blocks": [{"label": "text", "bbox": [0.1, 0.1, 0.9, 0.2], "text": "x"}]}
