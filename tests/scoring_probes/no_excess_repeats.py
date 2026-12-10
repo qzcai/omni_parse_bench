@@ -27,6 +27,7 @@ TABLES = [
         excess("rx-math", "I", "math is not read", PAGE, f"<p>{A}</p><p>{B}</p><p>$x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x$</p>", shown_gold=G),
         excess("rx-alt", "I", "an image description is not read", PAGE, f"<p>{A}</p><p>{B}</p><img alt='{A} {A}'>", shown_gold=G),
         excess("rx-figure", "I", "a figure's text is not read, its caption is", PAGE, f"<p>{A}</p><p>{B}</p><figure><p>{A}</p><figcaption>Figure 1.</figcaption></figure>", shown_gold=G),
+        excess("rx-img-text", "I", "text read out of a figure region (`<p class=\"img-text\">`) is not read", PAGE, f"<p>{A}</p><p>{B}</p><p class=\"img-text\">{A}</p>", shown_gold=G),
         excess("rx-wrapped", "I", "a compound broken at a line end, written twice where the page prints it twice", f"{WRAP} {WRAP}", f"<p>The self-<br>aware system logs each request it serves and the reply it sends back to the client.</p><p>{WRAP}</p>", shown_gold="the sentence twice"),
     ),
     table(

@@ -82,8 +82,9 @@ def words(s: str) -> list[str]:
 
 def _repeat_text(html: str) -> str:
     """The text `no_excess_repeats` reads: the text view, a table's cells as text, without image descriptions,
-    without `<math>` and figures but their caption (elements of the parsed html, so a tag in a comment or an
-    attribute is text), and without math spans (`\\(..\\)`, `\\[..\\]`,
+    without `<math>`, figures but their caption, and the text a pipeline read out of a figure region (an element
+    whose class is `img-text`; law `figure_text_unread`) (elements of the parsed html, so a tag in a comment or
+    an attribute is text), and without math spans (`\\(..\\)`, `\\[..\\]`,
     and the dollar spans `mathspans` pairs as math)."""
     soup = tables._fresh_soup(html)
     for el in soup.find_all("math"):
@@ -91,6 +92,8 @@ def _repeat_text(html: str) -> str:
     for el in soup.find_all("figure"):
         caption = el.find("figcaption")
         el.replace_with(caption.extract() if caption else "")
+    for el in soup.find_all(class_="img-text"):
+        el.decompose()
     s = _MATH_DELIMITED.sub(" ", views.text(str(soup), alt=False))
     for m in reversed(mathspans.find(s)):
         s = s[:m.start] + " " + s[m.end:]

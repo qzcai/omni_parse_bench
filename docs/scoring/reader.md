@@ -202,8 +202,9 @@ bars (`|1|8|5|0|5|`, `1 | 8 | 5 | 0 | 5`); all agree.
   joins the single digits of its pieces. So `12 / 03 / 1980`, `1 2 / 0 3 / 1 9 8 0` and `12/03/1980` agree,
   `(5 5 5) 1 2 3 - 4 5 6 7` is `(555) 123-4567`, `35 , 000` is `35,000`, and `1 250 , 00` is `1 250,00` (a
   French amount keeps its thousands space). A comma or a point needs a space either side; a hyphen needs a comb
-  beside it; a slash needs spaces either side and a second slash or a comb beside it. `1, 2, 3`, `10 - 20`,
-  `6351 / 409`, `1 1/2` and a decimal or leading-point number (`3.31 .31`) keep their reading.
+  beside it; a slash needs a blank on either side or both (law `slash_blanks`: the blanks round the slash between two digit
+  groups are not content, so `97 / 100`, `97 /100` and `97/100` agree, in the gold and in the page, for every test that reads text). `1, 2, 3`, `10 - 20`,
+  `1 1/2` and a decimal or leading-point number (`3.31 .31`) keep their reading.
 - **Not touched:** two single characters (`1 2`); lower-case single letters (`a b c d`); scripts without capitals;
   groups of two or more characters (`1 85 05`, `1 132 650`, `10 000`, `35 000 €`) and words (`Total Due`), which
   keep the spaces they have (`digit_runs` still makes a space between two digits exact there); a run glued to a

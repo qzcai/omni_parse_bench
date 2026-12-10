@@ -237,6 +237,8 @@ TABLES = [
         text("comb-mixed-groups", "P", "one single character beside groups is no comb", "1 85 05", "18505"),
         text("comb-two-singles", "P", "two single characters are no comb", "1 2", "12"),
         text("seg-date", "I", "a date written with spaces round its printed slashes", "12/03/1980", "12 / 03 / 1980"),
+        text("seg-fraction-spaced", "I", "blanks round the slash of a fraction", "97/100", "97 / 100"),
+        text("seg-fraction-spaced-gold", "I", "a gold with blanks round the slash of a fraction", "3.5 / 5", "3.5/5"),
         text("seg-date-boxes", "I", "a date one digit per box with printed slashes", "12/03/1980", "1 2 / 0 3 / 1 9 8 0"),
         text("seg-date-gold", "I", "a gold with the boxes against the joined date", "1 2 / 0 3 / 1 9 8 0", "12/03/1980"),
         text("seg-phone", "I", "a phone number in boxes with a printed dash and brackets", "(555) 123-4567", "(5 5 5) 1 2 3 - 4 5 6 7"),

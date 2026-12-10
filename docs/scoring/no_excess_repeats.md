@@ -7,7 +7,7 @@ This test asks whether the output repeats a passage more often than the page pri
 
 **Fails:** the same test, output with a sentence written twice (case `rx-duplicate`).
 
-- **Free:** a passage the page itself prints twice, written twice, a table flattened to paragraphs, and a figure's text, which is not read.
+- **Free:** a passage the page itself prints twice, written twice, a table flattened to paragraphs, and a figure's text (including the text a pipeline read out of a figure region), which is not read.
 - **Costs an edit:** nothing: the test has no edit budget.
 - **Always fails:** a sentence, a whole page or a loop written more often than the page prints it, one word repeated, and an empty output on a page that is not blank. A copy with one word changed in every 16 passes (case `rx-near-copy`).
 <!-- /summary -->
@@ -35,7 +35,7 @@ Family: text. Reads: `html`. Tests in the dataset: <!-- count:type.no_excess_rep
 ## How it reads
 
 **The rule.** The output's words are read from the text view, a table's cells as text, without image
-descriptions (as `repeat`), without figures (a `<figure>` is read for its `<figcaption>` only) and without math,
+descriptions (as `repeat`), without figures (a `<figure>` is read for its `<figcaption>` only), without the text a pipeline read out of a figure region (an element of class `img-text`, such as `<p class="img-text">`) and without math,
 after fold. Figures and `<math>` are elements of the parsed html, so a tag written in a comment or an attribute
 is text; a dollar span is math only where `mathspans` pairs it as math, so a price is text. A word is a run of
 letters, digits and marks, and a hyphen between two letters joins them, so `self-aware`, `self-<br>aware` and
@@ -85,7 +85,7 @@ elsewhere passes (case rx-common-words).
 
 **What is not read.**
 
-- **Figures** other than their caption, and **image descriptions** (case rx-alt).
+- **Figures** other than their caption, **figure-region text** (an `img-text` element: case rx-img-text), and **image descriptions** (case rx-alt).
 - **Math** (`$..$`, `$$..$$`, `\(..\)`, `\[..\]`, `<math>`): `present` reads equations, and a page's own
   symbols repeat (case rx-math).
 
@@ -109,6 +109,7 @@ What the test ignores:
 | I | math is not read | the page's two sentences | `<p>The committee met on Monday to review the budget and the plans for the new library downtown.</p><p>Members asked for a second estimate before the vote.</p><p>$x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x$</p>` | pass | `rx-math` |
 | I | an image description is not read | the page's two sentences | `<p>The committee met on Monday to review the budget and the plans for the new library downtown.</p><p>Members asked for a second estimate before the vote.</p><img alt='The committee met on Monday to review the budget and the plans for the new library downtown. The committee met on Monday to review the budget and the plans for the new library downtown.'>` | pass | `rx-alt` |
 | I | a figure's text is not read, its caption is | the page's two sentences | `<p>The committee met on Monday to review the budget and the plans for the new library downtown.</p><p>Members asked for a second estimate before the vote.</p><figure><p>The committee met on Monday to review the budget and the plans for the new library downtown.</p><figcaption>Figure 1.</figcaption></figure>` | pass | `rx-figure` |
+| I | text read out of a figure region (`<p class="img-text">`) is not read | the page's two sentences | `<p>The committee met on Monday to review the budget and the plans for the new library downtown.</p><p>Members asked for a second estimate before the vote.</p><p class="img-text">The committee met on Monday to review the budget and the plans for the new library downtown.</p>` | pass | `rx-img-text` |
 | I | a compound broken at a line end, written twice where the page prints it twice | the sentence twice | `<p>The self-<br>aware system logs each request it serves and the reply it sends back to the client.</p><p>The self-aware system logs each request it serves and the reply it sends back to the client.</p>` | pass | `rx-wrapped` |
 <!-- /cases -->
 

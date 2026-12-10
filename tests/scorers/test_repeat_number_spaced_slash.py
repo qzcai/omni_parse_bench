@@ -1,6 +1,5 @@
-"""Only a glued `a/b` is a Fraction; the reader gives `6351 / 409` as
-Number, Sym, Number. A repeat Number is therefore a copy in `6351 / 409 - 0` (a phone number written with
-spaced slashes), while the numerator of a glued fraction still is none."""
+"""Law `slash_blanks`: the blanks round the slash between two integers are not content, so a spaced `a / b` reads as
+the glued fraction `a/b`, which exposes no numerator: `6351` is no copy in `6351 / 409`, as in `6351/409`."""
 
 import pytest
 
@@ -14,12 +13,13 @@ def repeats(number: str, page: str, expected: int) -> bool:
 
 
 @pytest.mark.parametrize("page, expected, ok", [
-    ("+49 6351 / 409 - 0 and +49 6351 / 409 - 170 and Fax 6351 409-171", 3, True),
-    ("6351 / 409", 1, True),
-    ("6351 /409 and 6351/ 409", 2, True),
-    ("6351 ⁄ 409", 1, True),
-    ("6351/409 and 6351", 1, True),     # the glued fraction stays no copy
-    ("6351⁄409 and 6351", 1, True),
+    ("+49 6351 / 409 - 0 and +49 6351 / 409 - 170 and Fax 6351 409-171", 1, True),
+    ("6351 / 409", 0, True),
+    ("6351 /409 and 6351/ 409", 0, True),
+    ("6351 \u2044 409", 0, True),
+    ("6351/409 and 6351", 1, True),     # the glued fraction is no copy
+    ("6351 / 409 and 6351", 1, True),   # nor the spaced one
+    ("6351\u2044409 and 6351", 1, True),
 ])
-def test_a_spaced_slash_is_no_fraction(page, expected, ok):
+def test_a_spaced_slash_between_integers_is_the_glued_fraction(page, expected, ok):
     assert repeats("6351", page, expected) is ok

@@ -11,6 +11,17 @@ regrade of saved predictions. Each PR used its own set of systems, so the counts
 
 ## [Unreleased]
 
+## [1.11.3] - 2026-12-10
+
+### Score impact
+
+- Up on tests whose gold or output writes a fraction of two numbers with blanks round its slash (`97 / 100` against `97/100`, in either direction), on `present`, `repeat` and `verbatim`. Up on `no_excess_repeats` outputs that write a figure's text both as `<p class="img-text">` and in the body. Down on a `repeat` of a bare number that stands before a spaced slash of integers (`6351` in `6351 / 409`): the spaced fraction is now the glued fraction, which exposes no numerator. No other verdict changes. The published leaderboard was not regraded.
+
+### Fixed
+
+- The blanks round the slash between two digit groups are not content: `97 / 100`, `97 /100`, `97/ 100`, `$97 / 100$` and `97/100` read alike, in the gold and in the page (a spaced fraction of integers or decimals used to differ from the glued one; a date with two spaced slashes already matched). A spaced hyphen between two numbers is still a range. See docs/scoring/reader.md. Relations M426 and M427 state it.
+- `no_excess_repeats` does not read the text a pipeline read out of a figure region (an element of class `img-text`, such as `<p class="img-text">`), as it does not read a `<figure>`'s text: a passage written again only there is no repeat, and one written again in the body still is. See docs/scoring/no_excess_repeats.md. Relations M428 and M429 state it.
+
 ## [1.11.2] - 2026-12-09
 
 ### Score impact

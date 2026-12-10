@@ -199,9 +199,16 @@ def test_a_printed_separator_takes_the_spaces_round_it_in_both_directions(a, b):
 
 
 @pytest.mark.parametrize("g, o", [("1, 2, 3", "1,2,3"), ("1,2,3", "1, 2, 3"), ("1 250", "1250"), ("1 250,00", "1250,00"),
-                                  ("page 3, 4", "page 3,4"), ("6351 / 409", "6351/409"), ("1 1/2", "11/2"), ("1 / 2", "1/2")])
+                                  ("page 3, 4", "page 3,4"), ("1 1/2", "11/2")])
 def test_lists_ranges_and_groups_keep_their_reading(g, o):
     assert not present(g, f"<p>{o}</p>"), (g, o)
+
+
+@pytest.mark.parametrize("g, o", [("6351 / 409", "6351/409"), ("1 / 2", "1/2"), ("97/100", "97 /100"), ("3.5 / 5", "3.5/5")])
+def test_blanks_round_the_slash_of_a_fraction_are_free(g, o):
+    """Law `slash_blanks`: a slash between two digit groups reads the same with or without blanks round it."""
+    assert present(g, f"<p>{o}</p>"), (g, o)
+    assert present(o, f"<p>{g}</p>"), (o, g)
 
 
 @pytest.mark.parametrize("g, o", [("10 - 20", "10-20"), ("10-20", "10 - 20"), ("12.20 - 13.20", "12.20-13.20"),
