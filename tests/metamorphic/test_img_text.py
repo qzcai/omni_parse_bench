@@ -1,5 +1,5 @@
 # ruff: noqa: E501
-"""Relations of the text a pipeline read out of a figure region, `<p class="img-text">` (M428 and M429; law
+"""Relations of the text a pipeline read out of a figure region, `<p class="img-text">` (M426 and M427; law
 `figure_text_unread`, docs/scoring/no_excess_repeats.md, "What is not read"): `no_excess_repeats` reads a figure's text
 as it reads a `<figure>`'s, not at all, so a passage written again only there is no repeat, and one written again in the
 body still is."""
@@ -40,7 +40,7 @@ def a_page(draw):
 def test_a_passage_written_again_only_in_figure_text_is_no_repeat(page, k, where, copies):
     """An output that writes the page as printed passes `no_excess_repeats`, and still passes when a passage of 16 or
     more of its words, or all of them, is written once more, or several times, only inside `<p class="img-text">` (or
-    another element of that class, or a `<figure>`). [M428]
+    another element of that class, or a `<figure>`). [M426]
     Why it matters for a score: a pipeline that reads a figure's text out as `img-text` and keeps it in the body does not loop;
     the test says a figure's text is not read, as for a `<figure>`."""
     words, bs = page
@@ -50,11 +50,11 @@ def test_a_passage_written_again_only_in_figure_text_is_no_repeat(page, k, where
     assert passes(no_excess.NoExcessRepeats(" ".join(words)), out + region(where, extra) * copies), (where, copies)
 
 
-@relation(HOLDS, domain="pages of 16 to 80 distinct words x 1 to 4 blocks x a run of 16 or more of its words written again in the body (a paragraph, a list item, a table cell) beside a copy in the places of M428 x 1 to 3 copies", pool=None)
+@relation(HOLDS, domain="pages of 16 to 80 distinct words x 1 to 4 blocks x a run of 16 or more of its words written again in the body (a paragraph, a list item, a table cell) beside a copy in the places of M426 x 1 to 3 copies", pool=None)
 @given(a_page(), st.integers(RUN, 80), WHERE, st.sampled_from(["p", "li", "td"]), st.integers(1, 3))
 def test_a_passage_written_again_in_the_body_still_fails_beside_figure_text(page, k, where, body, copies):
     """The same page with a passage of 16 or more of its words written once more in a body paragraph, list item or table
-    cell fails, whether or not the passage is also written in `<p class="img-text">` or a figure. [M429]
+    cell fails, whether or not the passage is also written in `<p class="img-text">` or a figure. [M427]
     Why it matters for a score: only the figure text is unread; a repeat in the body is a repeat, and the same
     passage in a figure does not make it an excuse."""
     words, bs = page
@@ -66,12 +66,12 @@ def test_a_passage_written_again_in_the_body_still_fails_beside_figure_text(page
     assert not passes(gold, out + region(where, extra) * copies + dup), (where, body)
 
 
-@every_real_test({"M428": "text strings", "M429": "text strings"},
+@every_real_test({"M426": "text strings", "M427": "text strings"},
                  note="each text string of the real text, order, repeat and table_cell tests, as a page's full text, passes written once in the body and m times in `img-text`, and fails written m times in the body")
 def test_every_real_text_string_is_free_in_img_text_and_counted_in_the_body():
     """Each text string of the loaded text, order, repeat and table_cell tests, as a page's full text, passes when
     it is written once in the body and m times in `<p class="img-text">` paragraphs (m the fewest copies that hold a
-    run of 16 of its words twice), and fails when it is written m times in the body. [M428, M429]
+    run of 16 of its words twice), and fails when it is written m times in the body. [M426, M427]
     Why it matters for a score: as above, over the dataset's own strings."""
     from metamorphic.test_page_repeats import BROKEN_END, MATH
     n, bad = 0, []

@@ -228,8 +228,6 @@ comb-two-singles	fail	[chain] '1 2' not found within 0 edits at Words
 seg-date	pass
 leader-after-period	pass
 bracket-list-open	pass
-seg-fraction-spaced	pass
-seg-fraction-spaced-gold	pass
 seg-date-boxes	pass
 seg-date-gold	pass
 seg-phone	pass

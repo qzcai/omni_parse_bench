@@ -25,10 +25,10 @@ _RUN = re.compile(
 # (`12 / 03 / 1980`, `1 2 / 0 3`, `1 250 , 00`, `1 2 3 - 4 5 6 7`).
 _PIECE = r"\d++(?: \d++)*+"
 _FIELD = re.compile(
-    rf"(?<![\w.,'’/%+\-−])(?P<f>{_PIECE}(?: ?[/\u2044\-.,] ?{_PIECE})+)(?![\w%]|[.,'’/\-]\w)"
+    rf"(?<![\w.,'’/%+\-−])(?P<f>{_PIECE}(?: ?[/\-.,] ?{_PIECE})+)(?![\w%]|[.,'’/\-]\w)"
 )
-_SPACED_SEPARATOR = re.compile(r"\d [/\u2044\-.,]|[/\u2044\-.,] \d")    # a quick test: a field has a spaced separator
-_PARTS = re.compile(r"( ?[/\u2044\-.,] ?)")
+_SPACED_SEPARATOR = re.compile(r"\d [/\-.,]|[/\-.,] \d")    # a quick test: a field has a spaced separator
+_PARTS = re.compile(r"( ?[/\-.,] ?)")
 _SINGLES = re.compile(r"(?<!\d)\d(?: \d)+(?!\d)")    # two or more single digits, one space apart
 
 
@@ -46,14 +46,9 @@ def _join_field(m: re.Match, decimal: bool = True) -> str:
         if sep.strip() in (",", "."):
             keep.append(spaced and (decimal or sep.strip() == "."))
         else:
-            # law `slash_blanks`: the blanks around a slash between two digit groups are not content, so
-            # `97 / 100`, `97 /100` and `97/100` read alike (a date, a box field, a fraction of integers or
-            # decimals); a spaced hyphen between two plain numbers is a range and stays (`10 - 20`), unless the
-            # field has two of them or a comb on both sides
-            if sep.strip() in ("/", "\u2044"):
-                keep.append(sep.strip() != sep)
-            else:
-                keep.append(spaced and (seps.count(sep) > 1 or (combed[k] and combed[k + 1])))
+            # a spaced slash or hyphen between two plain numbers is no fraction or range and stays
+            # (`6351 / 409`, `10 - 20`); a date has two spaced slashes, a box field a comb on both sides
+            keep.append(spaced and (seps.count(sep) > 1 or (combed[k] and combed[k + 1])))
     if not any(keep):
         return m["f"]
     out = []
@@ -70,7 +65,7 @@ def join_combs(s: str, decimal: bool = True) -> str:
     by `|`) written as its characters joined; a group of two or more characters, a run of two and a word are
     kept. With `decimal` false a spaced comma of a segmented field keeps its blanks (the gold's
     other reading, `chain.tokens_of_gold`)."""
-    if len(s) < 4 or (" " not in s and "|" not in s):
+    if len(s) < 5 or (" " not in s and "|" not in s):
         return s
     if _SPACED_SEPARATOR.search(s):
         s = _FIELD.sub(lambda m: _join_field(m, decimal), s)

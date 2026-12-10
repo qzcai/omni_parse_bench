@@ -41,7 +41,7 @@ Family: format (reported beside the headline, like `list_markers`; the layout fa
 squeezed. A markdown output is read after the harness has turned it into HTML, so `#` and `##` are `<h1>` and
 `<h2>`, and so is a line underlined with `=` or `-`. A gold heading is found as a heading of the output whose text
 begins with it after folding (case, white space and character forms unified), behind at most 12 characters that are
-no text: nothing, a symbol, a list marker (`1.`, `(a)`, `iv.`) or a section number (`3.2 `, `1 `, `2.1.3 `, `§ 4 `: digit groups joined by points; case hl-folded; law `heading_number`, relations M438 and M439). A prefix with a letter run (`Chapter 3 `) is text. The test passes when the gold headings are
+no text: nothing, a symbol, a list marker (`1.`, `(a)`, `iv.`) or a section number (`3.2 `, `1 `, `2.1.3 `, `§ 4 `: digit groups joined by points; case hl-folded; law `heading_number`, relations M436 and M437). A prefix with a letter run (`Chapter 3 `) is text. The test passes when the gold headings are
 found as distinct headings whose h-numbers relate as their depths do, for every two of them:
 
 > the depth of one is smaller than the depth of the other **if and only if** its h-number is smaller, and the depths

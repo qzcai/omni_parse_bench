@@ -142,7 +142,7 @@ What the test ignores:
 | I | two letters swapped, within 1 edit | `Total` (md 1) | `Toatl` | pass | `text-transposition` |
 <!-- /cases -->
 
-A soft hyphen, a left-to-right or right-to-left mark, a word joiner or a byte order mark is no text wherever it stands, inside a code that mixes letters and digits (`10AUG23`, `A12B`) as inside a word (law `invisible_inside_token`; relations M432 and M433): the gold `10AUG23` is found in `10A<SHY>UG23`, and the gold that holds one is found in the page without it; another character still fails.
+A soft hyphen, a left-to-right or right-to-left mark, a word joiner or a byte order mark is no text wherever it stands, inside a code that mixes letters and digits (`10AUG23`, `A12B`) as inside a word (law `invisible_inside_token`; relations M430 and M431): the gold `10AUG23` is found in `10A<SHY>UG23`, and the gold that holds one is found in the page without it; another character still fails.
 
 What it does not look at, so a wrong output passes:
 
@@ -423,8 +423,6 @@ The full rule is in [reader.md](reader.md#a-filled-comb-rule-comb_runs). The cas
 | I | a date written with spaces round its printed slashes | `12/03/1980` | `12 / 03 / 1980` | pass | `seg-date` |
 | I | a leader run after the text's own full stop | `(52) U.S. Cl.` | `(52) U.S. Cl. ..... 705/41` | pass | `leader-after-period` |
 | I | a number list the gold leaves in an open bracket | `(7, 8` | `(7, 8)` | pass | `bracket-list-open` |
-| I | blanks round the slash of a fraction | `97/100` | `97 / 100` | pass | `seg-fraction-spaced` |
-| I | a gold with blanks round the slash of a fraction | `3.5 / 5` | `3.5/5` | pass | `seg-fraction-spaced-gold` |
 | I | a date one digit per box with printed slashes | `12/03/1980` | `1 2 / 0 3 / 1 9 8 0` | pass | `seg-date-boxes` |
 | I | a gold with the boxes against the joined date | `1 2 / 0 3 / 1 9 8 0` | `12/03/1980` | pass | `seg-date-gold` |
 | I | a phone number in boxes with a printed dash and brackets | `(555) 123-4567` | `(5 5 5) 1 2 3 - 4 5 6 7` | pass | `seg-phone` |

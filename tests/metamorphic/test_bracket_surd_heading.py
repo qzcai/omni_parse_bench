@@ -1,6 +1,6 @@
 # ruff: noqa: E501
-"""Relations of a number list in a bracket the gold leaves open (M434 and M435; law `bracket_decimal`), of `\\surd` and
-spacing (M436 and M437; law `spacing_is_free`), and of a section number before a heading (M438 and M439; law
+"""Relations of a number list in a bracket the gold leaves open (M432 and M433; law `bracket_decimal`), of `\\surd` and
+spacing (M434 and M435; law `spacing_is_free`), and of a section number before a heading (M436 and M437; law
 `heading_number`)."""
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ from metamorphic.common import HOLDS, every_real_test, passes, relation
 from omni_parse_bench.reading import views
 from omni_parse_bench.scorers.unit_tests import headings, text_claims
 
-# ------------------------------------------------------------------------------ M434, M435: a number list, a bracket left open
+# ------------------------------------------------------------------------------ M432, M433: a number list, a bracket left open
 
 LISTS = st.sampled_from(["7, 8", "1000, 2500", "29.7, 30.2", "1993, 2000", "3, 5, 9"])
 LEAD = st.sampled_from(["", "see ", "(Medina et al., ", "weighing (Mr "])
@@ -29,7 +29,7 @@ def present(gold: str, page: str) -> bool:
 def test_closing_or_opening_a_bracket_around_a_gold_never_changes_the_verdict(items, lead, tail):
     """A present text test whose string is part of a page, with a number list `N, N` and a bracket that it opens or closes
     unmatched, passes the page that closes the bracket, whenever it passes the page as written: `(7, 8` in `(7, 8)`, `7, 8) and`
-    in `(7, 8) and`. [M434]
+    in `(7, 8) and`. [M432]
     Why it matters for a score: a gold cut from a passage keeps half of a bracket, and the page may close it."""
     # an opened bracket that the page closes
     opened = f"({items}"
@@ -41,10 +41,10 @@ def test_closing_or_opening_a_bracket_around_a_gold_never_changes_the_verdict(it
     assert present(closed, f"{lead}{items}) and")
 
 
-@relation(HOLDS, domain="the number lists, lead-ins and tails of M434; a number of the list changed, or a word between the list's numbers", pool=None)
+@relation(HOLDS, domain="the number lists, lead-ins and tails of M432; a number of the list changed, or a word between the list's numbers", pool=None)
 @given(LISTS, LEAD, st.integers(0, 1))
 def test_a_changed_number_in_the_closed_bracket_still_fails(items, lead, how):
-    """The same test fails the page whose list has another number, or a list that a word splits. [M435]
+    """The same test fails the page whose list has another number, or a list that a word splits. [M433]
     Why it matters for a score: only the bracket is free; the numbers and their order are not."""
     opened = f"({items}"
     first = items.split(",")[0]
@@ -53,12 +53,12 @@ def test_a_changed_number_in_the_closed_bracket_still_fails(items, lead, how):
     assert not present(opened, f"{lead}({page_items})"), (opened, page_items)
 
 
-@every_real_test({"M434": "exact text", "M435": "exact text"},
+@every_real_test({"M432": "exact text", "M433": "exact text"},
                  note="every real text test whose string has a number list `N, N` that passes its own string also passes it with a bracket closed after it, and fails with a number changed")
 def test_every_real_text_with_a_number_list_ignores_a_bracket_closed_after_it():
     """Every real present text test whose string holds a list `N, N` and no bracket, that passes its own string, passes the page
     that writes the string inside a closed bracket opened before it, and the page with the list's last number changed fails.
-    [M434, M435]
+    [M432, M433]
     Why it matters for a score: as above, over the dataset's own strings."""
     from metamorphic.test_fold_and_case import EXACT
     bad, n = [], 0
@@ -77,7 +77,7 @@ def test_every_real_text_with_a_number_list_ignores_a_bracket_closed_after_it():
     assert not bad, f"{len(bad)} of {n} real text tests read a closed bracket wrongly: {bad[:6]}"
 
 
-# ------------------------------------------------------------------------------ M436, M437: \surd and spacing
+# ------------------------------------------------------------------------------ M434, M435: \surd and spacing
 
 RADICANDS = st.sampled_from(["2", "q", "x", "{x+1}", "n"])
 SPACES = st.sampled_from(["\\,", "\\;", "\\:", "\\quad", "\\ ", "\\qquad", "\\!"])
@@ -95,7 +95,7 @@ def eq(gold: str, page: str) -> bool:
 def test_spacing_or_a_stop_beside_a_root_never_changes_an_equation_verdict(sym, rad, space, left, right, where):
     """An equation test passes the page that writes the same equation with a spacing command after the radicand of a root
     sign (`a \\surd 2 \\, = 0`), a stop after the last radicand, or a blank between the sign and the radicand (`\\surd\\ 2`),
-    for `\\surd` as for `\\sqrt`. [M436]
+    for `\\surd` as for `\\sqrt`. [M434]
     Why it matters for a score: spacing is free in every other equation symbol, and a root sign is no exception."""
     if right == "" and where == 0:
         return
@@ -113,10 +113,10 @@ def test_spacing_or_a_stop_beside_a_root_never_changes_an_equation_verdict(sym, 
     assert eq(page, gold), (page, gold)
 
 
-@relation(HOLDS, domain="the root signs, radicands and parts of M436, with the radicand changed or the root sign changed to another symbol", pool=None)
+@relation(HOLDS, domain="the root signs, radicands and parts of M434, with the radicand changed or the root sign changed to another symbol", pool=None)
 @given(SYMBOLS, RADICANDS, SPACES, LEFT, RIGHT, st.integers(0, 1))
 def test_a_changed_radicand_or_symbol_still_fails_beside_spacing(sym, rad, space, left, right, how):
-    """The same test fails the page with another radicand or another symbol, whatever spacing stands beside it. [M437]
+    """The same test fails the page with another radicand or another symbol, whatever spacing stands beside it. [M435]
     Why it matters for a score: the spacing is free, the equation's symbols are not."""
     gold = f"{left}{sym} {rad} {right}".strip()
     other_rad = "k" if rad != "k" else "m"
@@ -124,11 +124,11 @@ def test_a_changed_radicand_or_symbol_still_fails_beside_spacing(sym, rad, space
     assert not eq(gold, page), (gold, page)
 
 
-@every_real_test({"M436": "latex tests", "M437": "latex tests"},
+@every_real_test({"M434": "latex tests", "M435": "latex tests"},
                  note="every real equation test that writes `\\surd` passes its own latex with a thin space after its last symbol")
 def test_every_real_surd_equation_ignores_a_spacing_after_it():
     """Every real equation test whose latex writes `\\surd`, that passes its own latex, also passes it with `\\,` appended, and
-    fails it with the root's following symbol changed. [M436, M437]
+    fails it with the root's following symbol changed. [M434, M435]
     Why it matters for a score: as above, over the dataset's own strings."""
     from metamorphic.common import of
     bad, n = [], 0
@@ -144,7 +144,7 @@ def test_every_real_surd_equation_ignores_a_spacing_after_it():
     assert not bad, f"{len(bad)} of {n} real surd equations read spacing wrongly: {bad[:6]}"
 
 
-# ------------------------------------------------------------------------------ M438, M439: a section number before a heading
+# ------------------------------------------------------------------------------ M436, M437: a section number before a heading
 
 TITLE = st.text("abcdefghijklmnopqrstuvwxyz", min_size=4, max_size=9)
 NUMBERS = st.sampled_from(["3.2 ", "1 ", "2.1.3 ", "§ 4 ", "1. ", "12 ", "4.5. ", "IV. ", "(a) ", "a) ", "1) "])
@@ -155,7 +155,7 @@ OUTSIDE = st.sampled_from(["Chapter 3 ", "Part 1 ", "1234567890123 ", "3.2.1.4.5
 @given(st.lists(TITLE, min_size=2, max_size=5, unique=True), st.lists(NUMBERS, min_size=5, max_size=5), st.lists(st.integers(0, 1), min_size=5, max_size=5))
 def test_a_number_before_every_heading_never_changes_the_verdict(titles, numbers, depths):
     """A heading_levels test passes an output whose headings carry a section number (`3.2 `, `1 `, `2.1.3 `, `§ 4 `) or a list marker
-    before their text, whenever it passes the output without. [M438]
+    before their text, whenever it passes the output without. [M436]
     Why it matters for a score: documents number their headings, and a gold heading is its text."""
     n = len(titles)
     ds = depths[:n]
@@ -169,11 +169,11 @@ def test_a_number_before_every_heading_never_changes_the_verdict(titles, numbers
     assert headings.heading_levels(gold, views.html(numbered))[0], numbered
 
 
-@relation(HOLDS, domain="the titles of M438, a prefix of 13 characters or more, or one with a letter run (`Chapter 3 `), before a heading; or the numbered headings at levels that do not follow the depths", pool=None)
+@relation(HOLDS, domain="the titles of M436, a prefix of 13 characters or more, or one with a letter run (`Chapter 3 `), before a heading; or the numbered headings at levels that do not follow the depths", pool=None)
 @given(st.lists(TITLE, min_size=2, max_size=4, unique=True), OUTSIDE, st.integers(0, 1))
 def test_a_prefix_outside_the_rule_or_wrong_levels_still_fail(titles, prefix, how):
     """The same test fails an output whose heading has a prefix of 13 characters or more or one holding a letter run, and one
-    whose numbered headings are at levels that contradict the depths. [M439]
+    whose numbered headings are at levels that contradict the depths. [M437]
     Why it matters for a score: a section number is free; text before the heading is not, and the levels still decide."""
     n = len(titles)
     gold = headings.HeadingLevels(tuple(titles), (0, *([1] * (n - 1))))

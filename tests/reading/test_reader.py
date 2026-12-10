@@ -292,7 +292,7 @@ def qtys(s: str) -> list[str]:
         ("12 3万", ["12", "3万"]),
         ("1/2 and 1/3", ["1/2", "1/3"]),
         ("12/05/2024", ["12/05/2024"]),
-        ("1 / 2", ["1/2"]),  # law slash_blanks: the blanks round the slash are no content
+        ("1 / 2", ["1", "2"]),
         ("+1.55 ±0.3", ["+1.55", "0.3"]),
         ("5kg/m", ["5kg/m"]),  # a unit chain
         ("3/4kg", ["3/4kg"]),

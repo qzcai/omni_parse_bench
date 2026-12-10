@@ -240,8 +240,6 @@ TABLES = [
         text("seg-date", "I", "a date written with spaces round its printed slashes", "12/03/1980", "12 / 03 / 1980"),
         text("leader-after-period", "I", "a leader run after the text's own full stop", "(52) U.S. Cl.", "(52) U.S. Cl. ..... 705/41"),
         text("bracket-list-open", "I", "a number list the gold leaves in an open bracket", "(7, 8", "(7, 8)"),
-        text("seg-fraction-spaced", "I", "blanks round the slash of a fraction", "97/100", "97 / 100"),
-        text("seg-fraction-spaced-gold", "I", "a gold with blanks round the slash of a fraction", "3.5 / 5", "3.5/5"),
         text("seg-date-boxes", "I", "a date one digit per box with printed slashes", "12/03/1980", "1 2 / 0 3 / 1 9 8 0"),
         text("seg-date-gold", "I", "a gold with the boxes against the joined date", "1 2 / 0 3 / 1 9 8 0", "12/03/1980"),
         text("seg-phone", "I", "a phone number in boxes with a printed dash and brackets", "(555) 123-4567", "(5 5 5) 1 2 3 - 4 5 6 7"),
