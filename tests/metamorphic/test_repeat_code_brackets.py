@@ -65,7 +65,8 @@ def test_every_real_number_repeat_counts_code_brackets_and_not_prose_brackets():
     bad = []
     for t in REPEAT_NUMBER:
         num = t.params.content.number
-        if not num.isdigit() or int(num) > 999:
+        # the scorer's footnote-list rule drops only entries of 1-3 digits, so a zero-padded 4-char code (`0112`) in prose is a count
+        if not num.isdigit() or int(num) > 999 or len(num) > 3:
             continue
         base = f"<p>pad {' and '.join([num] * t.params.expected_count)}</p>"
         spare = [x for x in "0123456789" if x not in num][:2]

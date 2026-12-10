@@ -846,13 +846,15 @@ def test_a_table_cell_test_without_empty_or_end_gives_the_verdict_it_gave_before
 
 @every_real_test("table tests", note="a page built for each, and altered pages, old package against new")
 def test_every_real_table_cell_test_keeps_its_old_verdict(old_package):
-    """Every real table_cell test (none has an `empty` or `end` arg) gets the verdict and the why that the
+    """Every real table_cell test without an `empty` or `end` shape gets the verdict and the why that the
     package at 416c17b gives, on a page built to satisfy it (all of them pass there) and on altered pages: a
     row and a column appended, each cell blanked in turn, a cell's text changed. [M97]
     Why it matters for a score: as for M97, over the dataset's own tests."""
     # Given every real test, a table holding its strings, headings, row groups and section, and altered ones
-    compared, passed, differ = same_as_before(old_package, CELL)
+    # (the old package has no `shapes`: it cannot grade a test with an `empty` or `end` shape)
+    cells = [t for t in CELL if not t.params.shapes]
+    compared, passed, differ = same_as_before(old_package, cells)
     # When the old package and this one grade them; Then they agree on every page, and each built page passes
     assert not differ, f"{len(differ)}/{compared} pages differ, e.g. {differ[:5]}"
-    built = [table_cells.table_cell(t.params, views.html(page_for(t.params)))[0] for t in CELL]
-    assert all(built), f"{built.count(False)}/{len(CELL)} built pages do not pass, so the check is thinner"
+    built = [table_cells.table_cell(t.params, views.html(page_for(t.params)))[0] for t in cells]
+    assert all(built), f"{built.count(False)}/{len(cells)} built pages do not pass, so the check is thinner"

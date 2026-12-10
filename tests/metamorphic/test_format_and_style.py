@@ -137,7 +137,8 @@ def test_a_trailing_underscore_beside_a_bullet_blank_passes_as_markdown_and_as_h
 
 # ------------------------------------------------------------------------------------- inline style
 
-ANSWERS = [t.params for t in [*TEXT, *NUMBER]]
+# an absent test is left out: a page that writes its reading makes it fail, whatever the styling around it
+ANSWERS = [t.params for t in [*TEXT, *NUMBER] if not t.params.absent]
 
 
 def answer_text(p) -> str:

@@ -220,7 +220,9 @@ def test_a_loop_of_any_phrase_fails(page, k, at, times, middle):
 
 
 MATH = ("$", "\\(", "\\[")
-BROKEN_END = re.compile(r"[^\W\d_][-\u2010\u2011]\s*$")     # a word broken at the string's end
+# a word broken at the string's end; every dash that the fold maps to `-` joins a word to the next paragraph's first letter
+# (`A+C–` x9 reads `C-A`), and no_excess_repeats.md:41 promises only the line-end `self-<br>aware`
+BROKEN_END = re.compile(r"[^\W\d_][-\u2010-\u2015\u2212]\s*$")
 
 
 @relation(HOLDS, domain="every text string of the loaded tests with a word, no math delimiter and no word broken "

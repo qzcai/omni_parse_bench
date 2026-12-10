@@ -5,6 +5,7 @@ has a box (M263), and a bracketed footnote mark after a space (M264). The glyph 
 `test_text_matching`."""
 from __future__ import annotations
 
+import html as _html
 import re
 import string
 
@@ -115,8 +116,15 @@ def test_every_real_test_with_a_box_fails_when_one_box_of_its_answer_is_flipped(
         if not passes(t.params, page):
             continue   # (not this relation's: a test that fails its own answer)
         n = len(BOX_GLYPH.findall(page))
+        # (a text another arg of the test also holds is written twice, and a row group is read among the cells to the left,
+        # where the left heading's copy covers it: docs/scoring/table_cell.md)
+        strings = text_strings(t.params)
+        twice = {_html.escape(x) for x in strings if BOX_GLYPH.search(x) and strings.count(x) > 1}
+        cells = [(c.start(), c.end(), c[1]) for c in re.finditer(r"<t[dh]>(.*?)</t[dh]>", page)]
         # When each box is flipped in turn; Then the test fails
         for j, m in enumerate(BOX_GLYPH.finditer(page)):
+            if any(a <= m.start() < b and body in twice for a, b, body in cells):
+                continue
             new = "☐" if m[0] in UNAMBIGUOUS_CHECKED else "☒"
             if passes(t.params, _rewrite_nth(page, j, new)):
                 bad.append((t.id, j, n))

@@ -14,7 +14,9 @@ from omni_parse_bench.scorers.unit_tests import tests as gold_tests
 CLOSED = {"and", "or", "to", "of", "the", "a", "an", "in", "on", "at", "by", "for", "with"}
 COMPOUNDS = [x for x in STRINGS if re.search(r"(?<![\w-])[A-Za-z]{3,}-[A-Za-z]{3,}(?![\w-])", x) and len(x) < 100]
 Labeled = [x for x in STRINGS if re.fullmatch(r"[A-Za-z][A-Za-z ]{2,30} [1-9]\d{0,5}", x)]
-SENTENCES = [x for x in STRINGS if re.fullmatch(r"[A-Za-z][A-Za-z ]{8,60}[a-z]", x)]
+# (not a string holding the anchors the verbatim region is built on: such a test is refused by its builder)
+SENTENCES = [x for x in STRINGS if re.fullmatch(r"[A-Za-z][A-Za-z ]{8,60}[a-z]", x)
+             and not re.search(r"abstract|introduction", x, re.I)]
 
 
 def found(gold: str, html: str, point: str, k: int = 0) -> bool:

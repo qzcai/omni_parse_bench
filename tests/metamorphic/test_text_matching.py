@@ -418,7 +418,8 @@ def digit_edged(tests):
         strings = [p.content.text] if isinstance(p, text_claims.Present) else \
             [p.before, p.after] if isinstance(p, text_claims.Order) else [p.content.text]
         return any((x := s.strip()) and x.isascii() and (x[0].isdigit() or x[-1].isdigit()) for s in strings)
-    return [t for t in tests if edged(t.params)]
+    # an absent test is left out: a glued digit makes the reading not found, so an absent test passes it
+    return [t for t in tests if edged(t.params) and not getattr(t.params, "absent", False)]
 
 
 DIGIT_EDGED = {"present": digit_edged(TEXT), "order": digit_edged(ORDER), "repeat": digit_edged(REPEAT)}
@@ -586,6 +587,7 @@ def letters_changed(s: str, k: int) -> str | None:
     in_quantity = {i for t in chain.tokens_of_gold(s) if t.cls == chain.QTY for i in range(t.start, t.end)}
     at = [i for i, c in enumerate(s) if c.isalpha() and len(fold(c)) == 1 and i not in in_quantity
           and not glued_to_a_digit(s, i)
+          and (i == 0 or s[i - 1] != "\u17d2")    # a letter after a coeng is a subscript cluster: `q` there costs two edits
           and unicodedata.category(s[i + 1:i + 2] or "a")[0] != "M"]
     if not at:
         return None
@@ -666,7 +668,8 @@ def test_a_glued_copy_and_a_changed_number_do_not_add_up_to_a_pass():
 
 
 # The loaded text tests whose folded text holds a digit, and those of them with an edit to spend.
-NUMBERED = [t for t in TEXT if any(c.isdigit() for c in fold(t.params.content.text))]
+# (an absent test is left out: a changed number makes its reading not found, so it passes)
+NUMBERED = [t for t in TEXT if any(c.isdigit() for c in fold(t.params.content.text)) and not t.params.absent]
 FUZZY_NUMBERED = [t for t in NUMBERED if t.params.content.max_diffs > 0]
 
 
@@ -748,7 +751,13 @@ def test_every_real_test_with_a_vulgar_fraction_passes_it_written_in_ascii():
     # Given every real test with a vulgar fraction; When its answer writes them in ASCII; Then it passes
     tests = [t for t in TEXT + ORDER + REPEAT + CELL if any(VULGAR.search(x) for x in text_strings(t.params))]
     assert tests, "no test with a vulgar fraction in the dataset"
-    bad = [t.id for t in tests if not passes(t.params, ascii_fractions(answer_page(t.params)))]
+    # a fraction glued to a letter or a digit after it (`Abends ½8`) is no longer free to write in ASCII: `1/28` is one number (the
+    # property test above assumes the same away)
+    # and a fraction after `<digit>-` (`1974-¾`) is left out too: `1974-3/4` is one hyphenated number token, not `1974-` and a fraction,
+    # whatever space is put after the hyphen (a space before it, `1974 -3/4`, would make the 3/4 signed)
+    bad = [t.id for t in tests if not GLUED_GLYPH.search(answer_page(t.params))
+           and not re.search("\\d-" + VULGAR.pattern, answer_page(t.params))
+           and not passes(t.params, ascii_fractions(answer_page(t.params)))]
     assert not bad, bad
 
 
@@ -923,7 +932,8 @@ def test_spaces_round_a_printed_separator_of_a_segmented_field_never_change_a_ve
     assert not passes(p, f"<p>No {segmented(flipped, sep, ps, pb)} fin</p>"), (g, o)
 
 
-DIGIT_RUN = re.compile(r"(?<![\w.,/%+\-])\d{3,}(?![\w.,/%\-])")
+# a run glued to a sign (`-196`, `\u2212196`) or to a word that ends in a combining mark (`ឆ្នាំ១៩៦០`, `é1960`) is no comb (reader.md:210)
+DIGIT_RUN = re.compile(r"(?<![\w.,/%+\-\u2212])\d{3,}(?![\w.,/%\-])")
 
 
 NEIGHBOUR_BEFORE = re.compile(r"(?:(?<!\w)[A-Z]|\d(?: [/\-.,])?) $")
@@ -940,7 +950,8 @@ def spaced_digits(html_text: str) -> str:
             out.append(piece)
             continue
         out.append(DIGIT_RUN.sub(lambda m, piece=piece: m[0] if NEIGHBOUR_BEFORE.search(piece[:m.start()])
-                                 or NEIGHBOUR_AFTER.match(piece, m.end()) else " ".join(m[0]), piece))
+                                 or NEIGHBOUR_AFTER.match(piece, m.end())
+                                 or (m.start() and unicodedata.category(piece[m.start() - 1])[0] == "M") else " ".join(m[0]), piece))
     return "".join(out)
 
 
