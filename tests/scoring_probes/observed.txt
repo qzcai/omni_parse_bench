@@ -12,6 +12,8 @@ text-dash	pass
 text-quote	pass
 text-ligature	pass
 text-fullwidth	pass
+text-arabic-yeh-initial	pass
+text-arabic-yeh-final	fail	[chain] 'زيادي' not found within 0 edits at Words
 text-zero-width	pass
 text-invisible-in-code	pass
 text-overlay-strike	pass

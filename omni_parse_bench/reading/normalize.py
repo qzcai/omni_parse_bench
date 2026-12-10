@@ -41,6 +41,52 @@ _CHILLU = {"\u0d23": "\u0d7a", "\u0d28": "\u0d7b", "\u0d30": "\u0d7c", "\u0d32":
 _LEGACY_CHILLU = re.compile("([" + "".join(_CHILLU) + "])\u0d4d\u200d")
 
 
+# Note: law `arabic_joining`: Arabic yeh (U+064A) and Persian yeh (U+06CC), and Arabic kaf (U+0643) and Persian keheh
+# (U+06A9), draw the same glyph at the start and in the middle of a word and differ at its end and alone (two dots below,
+# an inner mark); the alef maksura (U+0649) and the Persian yeh draw the same dotless glyph at the end and alone. Each pair
+# is one letter exactly there, written as the Arabic code point (so a text in Arabic code points is left as it is); every
+# other pair stays two letters. The position follows the Arabic joining rules from the neighbouring letters of the word (a
+# mark is transparent, a ZWNJ breaks the joining, a ZWJ joins).
+_RIGHT_JOINING = (
+    {0x0622, 0x0623, 0x0624, 0x0625, 0x0627, 0x0629, 0x062F, 0x0630, 0x0631, 0x0632, 0x0648, 0x0671, 0x0672, 0x0673,
+     0x0675, 0x0676, 0x0677, 0x06C0, 0x06CD, 0x06CF, 0x06D2, 0x06D3, 0x06D5, 0x06EE, 0x06EF}
+    | set(range(0x0688, 0x069A)) | set(range(0x06C3, 0x06CC)) | {0x0698}
+)
+_YEH_KAF = frozenset("\u06cc\u06a9")
+
+
+def _joining(c: str) -> str:
+    """`D` joins both sides (a letter of the Arabic script, a ZWJ, the tatweel), `R` joins the letter before it only, `T`
+    is transparent (a mark), `N` joins nothing."""
+    cp = ord(c)
+    if c == "\u200d" or c == "\u0640":
+        return "D"
+    if unicodedata.category(c) in ("Mn", "Me") and (0x0600 <= cp <= 0x06FF or 0x0750 <= cp <= 0x077F or 0x08D3 <= cp <= 0x08FF):
+        return "T"
+    if not (0x0620 <= cp <= 0x064A or 0x066E <= cp <= 0x06D3 or 0x06FA <= cp <= 0x06FF or 0x0750 <= cp <= 0x077F
+            or 0x08A0 <= cp <= 0x08C9) or unicodedata.category(c)[0] != "L":
+        return "N"
+    return "R" if cp in _RIGHT_JOINING else "D"
+
+
+def arabic_joining(s: str) -> str:
+    """`s` with the Persian yeh and keheh written as the Arabic yeh and kaf at the start and in the middle of a word, and
+    the Persian yeh as the alef maksura at its end and alone, where the glyphs agree; no other letter changes (law
+    `arabic_joining`)."""
+    if not any(c in _YEH_KAF for c in s):
+        return s
+    out = list(s)
+    for i, c in enumerate(s):
+        if c not in _YEH_KAF:
+            continue
+        after = next((s[k] for k in range(i + 1, len(s)) if _joining(s[k]) != "T"), "")
+        if after != "" and _joining(after) in ("D", "R"):
+            out[i] = "\u064a" if c == "\u06cc" else "\u0643"    # at the start and in the middle
+        elif c == "\u06cc":
+            out[i] = "\u0649"    # at the end and alone: the dotless yeh
+    return "".join(out)
+
+
 def chillu(s: str) -> str:
     """Legacy chillu sequences -> the atomic chillu letters, before the joiners are dropped."""
     if "\u200c" in s or "\u200d" in s:
@@ -481,7 +527,7 @@ def _cased(s: str, *, preserve_dashes: bool = False, preserve_line_hyphens: bool
     # Note: NFKC writes "½" as "1⁄2", so "1½" would read "11/2"; a space keeps the whole number apart, as
     # "1 1/2" is written.
     s = _VULGAR_FRACTION.sub(r" \1", s)
-    s = _INVISIBLE.sub("", chillu(nfkc(_primes(s)).translate(_WINGDINGS)))
+    s = _INVISIBLE.sub("", arabic_joining(chillu(nfkc(_primes(s)).translate(_WINGDINGS))))
     s = greek_in_latin(s)
     s = boxes(s)
     # Note: a space before the marker, so "12.3%[1]" isn't read as "12.3%1"; `squeeze` still

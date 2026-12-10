@@ -47,6 +47,8 @@ What the test ignores:
 | I | quote family | `it's` | `it’s` | pass | `text-quote` |
 | I | ligature | `final` | `ﬁnal` | pass | `text-ligature` |
 | I | full-width digits | `12` | `１２` | pass | `text-fullwidth` |
+| I | Arabic yeh in the middle of a word, drawn as the Persian one | `بسيار` | `بسیار` | pass | `text-arabic-yeh-initial` |
+| P | Arabic yeh at the end of a word, which has dots the Persian one lacks | `زيادي` | `زیادی` | fail | `text-arabic-yeh-final` |
 | I | zero-width space | `ab` | `a` U+200B `b` | pass | `text-zero-width` |
 | I | a soft hyphen inside a letter-digit code | `10AUG23` | `10A` U+00AD `UG23` | pass | `text-invisible-in-code` |
 | I | combining strike overlay on each letter (U+0336) | `the total due` | `the total due` with U+0336 after each letter of `total` | pass | `text-overlay-strike` |
@@ -141,6 +143,8 @@ What the test ignores:
 | I | a footnote mark the gold does not write stays free | `a. Au` | `<p>a. <sup>2</sup> Au</p>` | pass | `text-sup-unwritten-mark` |
 | I | two letters swapped, within 1 edit | `Total` (md 1) | `Toatl` | pass | `text-transposition` |
 <!-- /cases -->
+
+Arabic yeh (ي, U+064A) and Persian yeh (ی, U+06CC), and Arabic kaf (ك, U+0643) and Persian keheh (ک, U+06A9), draw the same glyph at the start and in the middle of a word and differ at its end and alone (two dots below, an inner mark), and the alef maksura (ى, U+0649) draws the dotless glyph of ی at the end of a word and alone. Each pair is one letter exactly where its glyphs agree, and two letters elsewhere (law `arabic_joining`; relations M442 and M443; cases text-arabic-yeh-initial, text-arabic-yeh-final): `بسيار` is found in `بسیار`, `زيادي` is not found in `زیادی`, and ي is never ى. The position follows the Arabic joining rules from the neighbouring letters of the word (a mark is transparent, a ZWNJ breaks the joining, a letter that joins only the one before it, such as alef or dal, leaves the next letter initial). It reads the same in every text claim.
 
 A soft hyphen, a left-to-right or right-to-left mark, a word joiner or a byte order mark is no text wherever it stands, inside a code that mixes letters and digits (`10AUG23`, `A12B`) as inside a word (law `invisible_inside_token`; relations M430 and M431): the gold `10AUG23` is found in `10A<SHY>UG23`, and the gold that holds one is found in the page without it; another character still fails.
 

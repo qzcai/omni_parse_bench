@@ -14,6 +14,8 @@ TABLES = [
         text("text-quote", "I", "quote family", "it's", "it’s"),
         text("text-ligature", "I", "ligature", "final", "ﬁnal"),
         text("text-fullwidth", "I", "full-width digits", "12", "１２"),
+        text("text-arabic-yeh-initial", "I", "Arabic yeh in the middle of a word, drawn as the Persian one", "بسيار", "بسیار"),
+        text("text-arabic-yeh-final", "P", "Arabic yeh at the end of a word, which has dots the Persian one lacks", "زيادي", "زیادی"),
         text("text-zero-width", "I", "zero-width space", "ab", "a\u200bb", show="`a` U+200B `b`"),
         text("text-invisible-in-code", "I", "a soft hyphen inside a letter-digit code", "10AUG23", "10A\u00adUG23", show="`10A` U+00AD `UG23`"),
         # one form: a combining overlay is the plain letter
