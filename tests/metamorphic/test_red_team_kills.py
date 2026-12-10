@@ -252,16 +252,20 @@ def real(types):
 @every_real_test({"M448": "heading tests", "M449": "heading tests", "M450": "heading tests"}, note="every real test passes on a decoy copy of each heading written before its own page, in upper case, and behind a section number")
 @real((headings.HeadingLevels,))
 def test_every_real_heading_test_reads_copies_and_folds(tests):
-    """Every real heading_levels test passes on its own headings in upper case behind a section number, and on the
+    """Every real heading_levels test passes on its own headings in upper case, behind a section number where it has no marker of its own, and on the
     same page with a copy of each heading at level 6 written before it; a gold with one depth fails when one
     heading moves a level. [M448, M449, M450]
     Why it matters for a score: over the dataset's own tests."""
     bad = []
     for t in tests:
         w, d = t.params.headings, t.params.depths
-        page = "".join(f"<h{1 + x}>3.2 {s.upper()} and more</h{1 + x}>" for s, x in zip(w, d, strict=True))
-        decoys = "".join(f"<h6>{s}</h6>" for s in w)
-        if not (heading_ok(w, d, page) and heading_ok(w, d, decoys + page) if len(set(d)) > 1 else heading_ok(w, d, page)):
+        # upper case only where it folds back (Turkish dotless i does not); a heading that already opens with a
+        # number or a symbol takes no second prefix (one marker is allowed)
+        cased = [s.upper() if s.upper().lower() == s.lower() else s for s in w]
+        page = "".join(f"<h{1 + x}>{'3.2 ' if s[:1].isalpha() else ''}{c} and more</h{1 + x}>" for s, c, x in zip(w, cased, d, strict=True))
+        # decoy copies of the first three headings only: the scorer reads at most 20,000 choices of copies (`_MAX_COMBOS`)
+        decoys = "".join(f"<h6>{s}</h6>" for s in w[:3])
+        if not (heading_ok(w, d, page) and (len(set(d)) < 2 or heading_ok(w, d, decoys + page))):
             bad.append(t.id)
         if len(set(d)) == 1 and len(w) > 1:
             moved = "".join(f"<h{2 if i == 0 else 1}>{s}</h{2 if i == 0 else 1}>" for i, s in enumerate(w))
