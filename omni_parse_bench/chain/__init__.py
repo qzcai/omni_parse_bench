@@ -1483,7 +1483,7 @@ class _Out(tuple):
 
 
 # the most pairs of tokens of two readings of a page that are aligned where they differ (see `_twins`)
-TWIN_CELLS = 4_000_000
+TWIN_CELLS = 250_000
 
 
 def _matching(left: list, right: list) -> list[tuple[int, int, int]]:
