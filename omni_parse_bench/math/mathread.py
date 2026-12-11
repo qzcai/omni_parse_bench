@@ -22,6 +22,7 @@ import, as the reader imports `mathspans`), so `reader` and `chain` may import t
 """
 from __future__ import annotations
 
+import functools
 import re
 
 import regex
@@ -102,6 +103,7 @@ def _group_blanks(src: str) -> str:
     return "".join(out)
 
 
+@functools.lru_cache(maxsize=16384)
 def reading(src: str, group_blanks: bool = False, keep_blanks: bool = False) -> str:
     """Port of `reader._math_reading`: the gold fold of one span. `group_blanks`: a blank inside
     a brace group is an ordinary blank the reading keeps (`\\underline{Global Agricultural}`)."""
