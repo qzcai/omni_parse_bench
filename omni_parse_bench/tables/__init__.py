@@ -209,6 +209,7 @@ heading_found = tablereads.heading_found
 above = tablereads.above
 above_all = tablereads.above_all
 beside = tablereads.beside
+beside_spanning = tablereads.beside_spanning
 
 
 def section(

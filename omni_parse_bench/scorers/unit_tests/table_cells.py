@@ -704,7 +704,7 @@ def _structure(t: TableCell, table: tables.Table, rc: tables.Cell) -> list[str]:
             table, rc, repeated=lambda x: _located(want, x, thr, t.section),
             key=(want, float(thr), thr.k, t.section),
         )]
-        groups = [table.text[c] for c in tables.beside(table, rc) if tables.spanning_rows(table, c)]
+        groups = [table.text[c] for c in tables.beside_spanning(table, rc)]
         # Note: a section label printed on its own line above its row may fairly be written as that row's
         # first cell instead ("ADH-I intron 5 | 851 (703) | 306"): a long label set on a line of its own
         # still names the row below it.

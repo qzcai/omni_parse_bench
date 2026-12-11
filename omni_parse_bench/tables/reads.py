@@ -169,17 +169,74 @@ def beside(table: Table, cell: Cell) -> list[Cell]:
     non-empty cell above it in its column, up to the header: a row label over several rows written
     once, above empty cells, as a printed table shows a merged label."""
     rows, cols = table.covers[cell]
-    out: list[Cell] = []
-    seen: set[Cell] = set()
-    for c in range(min(cols)):
-        for r in rows:
+    run = _BESIDE.get(table, rows)
+    left = min(cols)
+    while len(run.counts) <= left:
+        run.extend(table)
+    return run.out[:run.counts[left]]
+
+
+def beside_spanning(table: Table, cell: Cell) -> list[Cell]:
+    """The cells of `beside(table, cell)` that cover more than one row (the row groups), read from the run's
+    state: the cells of one table that share their rows read each column once, not once each."""
+    rows, cols = table.covers[cell]
+    run = _BESIDE.get(table, rows)
+    left = min(cols)
+    while len(run.counts) <= left:
+        run.extend(table)
+    n = run.counts[left]
+    while run.checked < n:
+        x = run.out[run.checked]
+        if len(table.covers[x][0]) > 1:
+            run.spanning.append(x)
+        run.checked += 1
+        run.spanning_counts.append(len(run.spanning))
+    return run.spanning[:run.spanning_counts[n - 1]] if n else []
+
+
+class _BesideRun:
+    """The cells beside a column of some rows of one table read column by column, kept for the table: the
+    cells left of column `c` are the first `counts[c]` of `out` (the same run as `_AboveRun`, across)."""
+
+    def __init__(self, rows: tuple[int, ...]) -> None:
+        self.rows = rows
+        self.out: list[Cell] = []
+        self.seen: set[Cell] = set()
+        self.counts = [0]    # counts[c]: how many of `out` lie left of column c (columns 0 to c - 1)
+        self.spanning: list[Cell] = []
+        self.spanning_counts: list[int] = []    # per cell of `out` read so far: how many spanning ones so far
+        self.checked = 0
+
+    def extend(self, table: Table) -> None:
+        """Read the next column."""
+        c = len(self.counts) - 1
+        for r in self.rows:
             x = table.grid[r][c]
             if _empty(table, x):
                 x = _filled(table, ((i, c) for i in range(r - 1, -1, -1)), stop=table.headings)
-            if x is not None and x not in seen:
-                seen.add(x)
-                out.append(x)
-    return out
+            if x is not None and x not in self.seen:
+                self.seen.add(x)
+                self.out.append(x)
+        self.counts.append(len(self.out))
+
+
+class _BesideRuns:
+    """The `_BesideRun` of each rows tuple of the table last read."""
+
+    def __init__(self) -> None:
+        self.table: Table | None = None
+        self.runs: dict[tuple[int, ...], _BesideRun] = {}
+
+    def get(self, table: Table, rows: tuple[int, ...]) -> _BesideRun:
+        if self.table is not table:
+            self.table, self.runs = table, {}
+        run = self.runs.get(rows)
+        if run is None:
+            run = self.runs[rows] = _BesideRun(tuple(rows))
+        return run
+
+
+_BESIDE = _BesideRuns()
 
 
 def _empty(table: Table, x: Cell | None) -> bool:
