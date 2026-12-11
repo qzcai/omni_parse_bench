@@ -979,6 +979,7 @@ def _dropped_exponent_digits(cs: list[Cell]) -> set[str]:
     return found
 
 
+_ACT_KINDS = frozenset("upxq")
 _RAISED_GLYPHS = "\u2070\u00b9\u00b2\u00b3\u2074\u2075\u2076\u2077\u2078\u2079\u207b"
 _SIGNED_Q = re.compile(r"-\d+")
 
@@ -1016,8 +1017,21 @@ def _plain_unit_exponents(cs: list[Cell], toks: list[Token], folded: bool) -> tu
     `_align_unit_chains`), and keeps its case otherwise."""
     out: list[Cell] = []
     raised: set[int] = set()  # ids of the sign cells a math span's raised exponent made
-    x = 0
+    # the cells a branch below acts on; every other cell is copied as it stands, a run at a time
+    acts = [
+        x for x, c in enumerate(cs)
+        if c.kind in _ACT_KINDS or (c.kind in ("n", "c") and c.sym in _SIGN_CELLS)
+    ]
+    acts.append(len(cs))
+    x = at = 0
     while x < len(cs):
+        if x == at:
+            at = acts[bisect.bisect_left(acts, x)]
+            out.extend(cs[x:at])
+            x = at
+            if x >= len(cs):
+                break
+            at = x + 1    # the branch below handles the cell at x; the next run starts after it
         c = cs[x]
         nxt = cs[x + 1] if x + 1 < len(cs) else None
         if c.kind in ("u", "p", "x") and c.sym.isalpha():
