@@ -50,14 +50,16 @@ def _fold_cached(s: str, keep_blanks: bool) -> str:
     return normalize.fold(s)
 
 
-_STRUCK_RUN = re.compile(r"<(s|strike|del)\b[^>]*>((?:(?!</?\1\b).)*)</\1\s*>", re.I | re.S)
+_STRUCK_ELEMENT = r"<(?:s|strike|del)\b[^>]*>(?:(?!</?(?:s|strike|del)\b).)*</(?:s|strike|del)\s*>"
+_STRUCK_RUN = re.compile(rf"{_STRUCK_ELEMENT}(?:\s*{_STRUCK_ELEMENT})*", re.I | re.S)
 
 
 def _without_short_struck(html: str) -> str:
     """The page without its short struck runs (`<s>`, `<strike>`, `<del>` over at most two words and 20
-    characters: law `struck_is_optional`), which are a crossed-out entry and no value."""
+    characters: law `struck_is_optional`), which are a crossed-out entry and no value. Elements that touch
+    (only blanks between them) are one run, read joined as the reader reads them."""
     def drop(m: re.Match) -> str:
-        words = html_lib.unescape(re.sub(r"<[^>]*>", " ", m[2]))
+        words = html_lib.unescape(re.sub(r"<[^>]*>", "", m[0]))
         return "" if words.strip() and struck_run_dropped(words) else m[0]
     return _STRUCK_RUN.sub(drop, html)
 

@@ -1,5 +1,5 @@
 # ruff: noqa: E501
-"""Mutation check: each relation of M126 to M144, M150 to M159, M160 to M167, M170 to M173, M174 to M177 and M196 to M198 and M407 to M416 and M454 to M457, M428 and M458 to M503 must FAIL when the scorer rule it pins is removed or changed.
+"""Mutation check: each relation of M126 to M144, M150 to M159, M160 to M167, M170 to M173, M174 to M177 and M196 to M198 and M407 to M416 and M454 to M457, M428 and M458 to M504 must FAIL when the scorer rule it pins is removed or changed.
 
 Not a test file (pytest does not collect it). From the repository root:
 
@@ -56,6 +56,9 @@ MUTATIONS: list[tuple[str, str, str, str]] = [
     ('M503', 'scorers/unit_tests/blank_fields.py',
      '        return "" if words.strip() and struck_run_dropped(words) else m[0]',
      '        return "" if words.strip() else m[0]'),
+    ('M504', 'scorers/unit_tests/blank_fields.py',
+     '_STRUCK_RUN = re.compile(rf"{_STRUCK_ELEMENT}(?:\\s*{_STRUCK_ELEMENT})*", re.I | re.S)',
+     '_STRUCK_RUN = re.compile(rf"{_STRUCK_ELEMENT}", re.I | re.S)'),
     ('M499', 'scorers/unit_tests/repeat.py',
      '            and ("enumerator" not in out[w.first].markup or out[w.first].text == lead)',
      '            and "enumerator" not in out[w.first].markup'),

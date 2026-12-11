@@ -1,5 +1,5 @@
 # ruff: noqa: E501
-"""Relations of three edges found in the release triage (M458 to M503): a Unicode prime after a subscript
+"""Relations of three edges found in the release triage (M458 to M504): a Unicode prime after a subscript
 (law `tex-primes`), a `verbatim` anchor that writes a footnote-like mark itself, and a run of spaces in a gold
 (a run of white space is one blank, as on a page)."""
 from __future__ import annotations
@@ -737,3 +737,16 @@ def test_a_long_struck_entry_or_a_value_still_fills_a_blank_field(label, tag):
         assert not blank(label, f"<p>{label} {tag.format(entry)}</p>"), entry
     assert not blank(label, f"<p>{label} {tag.format('zz')} 01/02/1990</p>")
     assert not blank(label, f"<p>{label} 01/02/1990</p>")
+
+
+@relation(HOLDS, domain="2 struck runs that touch (no blank, or blanks only), each of 1 to 11 characters, in 3 spellings after a blank field's label", pool=None)
+@given(FIELDS, TAGS, st.integers(1, 11), st.integers(1, 11), st.sampled_from(["", " "]))
+def test_struck_runs_that_touch_are_one_run(label, tag, left, right, gap):
+    """Two struck elements with nothing but blanks between them are one run, read joined: a blank field holding both passes where the joined run is at most two words and 20
+    characters, and fails where it is longer. [M504]
+    Why it matters for a score: the reader joins touching struck elements before it measures the run, so the cap is the same for `present` and for a blank field."""
+    a, b = "x" * left, "y" * right
+    page = f"<p>{label} {tag.format(a)}{gap}{tag.format(b)}</p>"
+    words = len(f"{a}{gap}{b}".split())
+    short = words <= 2 and left + right + len(gap) <= 20
+    assert blank(label, page) is short, page
