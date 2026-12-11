@@ -376,23 +376,23 @@ def absent_test(name: str, text: str = "zzzq wxyv quux plugh frobnicate"):
 
 
 def sized(cap: str, n: int) -> str:
-    """An output `n` over/under one cap, the words `hello` first: text (`hello` + filler), depth, cells or raw size."""
+    """An output `n` over/under one cap, the words `hello` first: text (`hello` + filler), depth, elements or raw size."""
     if cap == "text":
         return "<p>hello " + "a" * (degenerate.MAX_TEXT - 6 + n) + "</p>"
     if cap == "depth":
         return "<p>hello</p>" + "<div>" * (degenerate.MAX_DEPTH + n) + "</div>" * (degenerate.MAX_DEPTH + n)
-    if cap == "cells":
-        return "<p>hello</p><table><tr>" + "<td></td>" * (degenerate.MAX_CELLS + n) + "</tr></table>"
+    if cap == "elements":
+        return "<p>hello</p>" + "<b></b>" * (degenerate.MAX_ELEMENTS - 1 + n)
     return "<p>hello</p><!--" + "x" * (degenerate.MAX_RAW - 19 + n) + "-->"
 
 
-CAPS = st.sampled_from(["text", "depth", "cells", "raw"])
+CAPS = st.sampled_from(["text", "depth", "elements", "raw"])
 
 
-@relation(HOLDS, domain="the 4 caps (text, depth, cells, raw size), an output 1 to 3 under it with `hello` on it, a present test and an absent test", pool=None)
+@relation(HOLDS, domain="the 4 caps (text, depth, elements, raw size), an output 1 to 3 under it with `hello` on it, a present test and an absent test", pool=None)
 @given(CAPS, st.integers(-3, -1))
 def test_an_output_just_under_every_cap_is_read_as_any_other(cap, under):
-    """An output at most one under a cap of the guard (200,000 characters of text, nesting of 200, 60,000 cells, 1,000,000 raw
+    """An output at most one under a cap of the guard (200,000 characters of text, nesting of 200, 50,000 elements, 1,000,000 raw
     characters) is graded as before: a present test of its words passes and an absent test of other words passes. [M479]
     Why it matters for a score: the caps sit above every page a system wrote in the published runs; a page under them is read."""
     page = sized(cap, under)
