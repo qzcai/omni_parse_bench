@@ -98,7 +98,17 @@ def above(table: Table, cell: Cell, cols: tuple[int, ...] | None = None) -> list
     run = _ABOVE.get(table, cols)
     while len(run.counts) <= top:
         run.extend(table)
-    return run.out[:run.counts[top]]
+    out = Above(run.out[:run.counts[top]])
+    out.run, out.count = run, run.counts[top]
+    return out
+
+
+class Above(list):
+    """The cells over a cell, with the run they are the first `count` of (`run.out`): a reading that goes over
+    them in order may keep its state on the run for the cells that follow (`run.greedy`)."""
+
+    run: _AboveRun
+    count: int
 
 
 class _AboveRun:
@@ -110,6 +120,7 @@ class _AboveRun:
         self.cols = cols
         self.out: list[Cell] = []
         self.seen: set[Cell] = set()
+        self.greedy: dict = {}    # the readings kept for the cells over each row (see `Above`)
         self.counts = [0]    # counts[r]: how many of `out` lie over row r (rows 0 to r - 1)
 
     def extend(self, table: Table) -> None:

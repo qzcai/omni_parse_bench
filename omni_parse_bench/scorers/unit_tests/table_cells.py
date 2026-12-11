@@ -625,6 +625,44 @@ def _line_pieces(text: str) -> list[str]:
     return out
 
 
+class _Greedy:
+    """`_greedy` over the cells over a row, kept as it goes: `held[m]` is how many of the wanted items the
+    first m + 1 cells took."""
+
+    def __init__(self) -> None:
+        self.held: list[int] = []
+        self.joins: dict[tuple[int, int], tuple[str, str, float]] = {}
+
+
+def _under(t: TableCell, table: tables.Table, cells: list[tables.Cell]) -> bool:
+    """`_in_order(t.headings, texts of cells)`. Cells that are the first of a run (`tables.Above`) are read
+    from the run's state, so the cells of one table that share the run read each row once, not once each."""
+    run = getattr(cells, "run", None)
+    if run is None:
+        return _in_order(t.headings, [table.text[c] for c in cells], t.max_diffs)
+    want = tuple(t.headings)
+    for wrapped in (False, True):
+        g = run.greedy.get((want, t.max_diffs, wrapped))
+        if g is None:
+            g = run.greedy[want, t.max_diffs, wrapped] = _Greedy()
+        while len(g.held) < cells.count:
+            i = g.held[-1] if g.held else 0
+            text = table.text[run.out[len(g.held)]]
+            for n in range(len(want) - i, 0, -1):
+                if (i, n) not in g.joins:
+                    raw = " ".join(want[i:i + n])
+                    joined = _fold_cell(raw)
+                    g.joins[i, n] = (raw, joined, _cell_threshold(joined, t.max_diffs))
+                raw, joined, thr = g.joins[i, n]
+                if _one_of(joined, text, thr, raw if wrapped else "", locator=True):
+                    i += n
+                    break
+            g.held.append(i)
+        if (g.held[cells.count - 1] if cells.count else 0) == len(want):
+            return True
+    return False
+
+
 def _heading_cells(t: TableCell, table: tables.Table, rc: tables.Cell) -> list[list[tables.Cell]]:
     """The readings of the cells over `rc`, any one of which may hold the test's headings. A cell that
     spans k > 1 columns and matches by one line of several (not as a whole) has its lines mapped to columns
@@ -649,8 +687,7 @@ def _structure(t: TableCell, table: tables.Table, rc: tables.Cell) -> list[str]:
     """Why the cell at `rc` isn't under `headings`, in `section` or in `row_groups`."""
     if not (t.headings or t.section or t.row_groups): return []
     out = []
-    if t.headings and not any(_in_order(t.headings, [table.text[c] for c in cells], t.max_diffs)
-                              for cells in _heading_cells(t, table, rc)):
+    if t.headings and not any(_under(t, table, cells) for cells in _heading_cells(t, table, rc)):
         out.append(f"not under the headings {' > '.join(t.headings)!r}")
     if t.row_groups and not _in_order(t.row_groups, [table.text[c] for c in tables.beside(table, rc)],
                                       t.max_diffs):
