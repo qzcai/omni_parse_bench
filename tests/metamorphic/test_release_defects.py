@@ -4,8 +4,6 @@
 (a run of white space is one blank, as on a page)."""
 from __future__ import annotations
 
-import re
-
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
@@ -527,17 +525,24 @@ def test_text_groups_in_math_are_copies_once(word):
 # ------------------------------------------------------------------------------ M489 to M490: a long output that writes one passage 500 times is a loop
 
 def passages(n: int, text_chars: int) -> str:
-    """A page of exactly `text_chars` characters of text (the guard's measure) in which one 16-word run occurs `n` times: `hello`, a word written
-    `n + 15` times (every window of it is the same run), and distinct words to fill the rest."""
-    head = "<p>hello</p><p>" + "a " * (n + 15) + "</p>"
-    text = len("hello") + len("a ") * (n + 15)
-    words, k = [], 0
-    while text + sum(len(w) + 1 for w in words) < text_chars - 12:
-        words.append(f"w{k:x}q")
-        k += 1
-    page = head + "<p>" + " ".join(words) + "</p>"
-    pad = text_chars - (len(page) - sum(m.end() - m.start() for m in re.finditer(r"<[^>]*>", page)))
-    return page.replace("</p></p>", "</p>")[:-4] + "z" * max(pad, 0) + "</p>"
+    """A page whose text for `no_excess_repeats` (`_repeat_text`) is exactly `text_chars` characters, in which one 16-word run occurs `n` times: `hello`, a word
+    written `n + 15` times (every window of it is the same run), and distinct words to fill the rest."""
+    from omni_parse_bench.scorers.unit_tests import no_excess
+
+    def page(fill: int) -> str:
+        words = [f"w{k:x}q" for k in range(fill)]
+        return "<p>hello</p><p>" + "a " * (n + 15) + "</p><p>" + " ".join(words) + "</p>"
+
+    lo, hi = 0, text_chars          # the text grows with the number of filler words: find the one that fits
+    while lo < hi:
+        mid = (lo + hi + 1) // 2
+        if len(no_excess._repeat_text(page(mid))) <= text_chars:
+            lo = mid
+        else:
+            hi = mid - 1
+    out = page(lo)
+    pad = text_chars - len(no_excess._repeat_text(out))
+    return out.replace("</p><p>" + " ".join(f"w{k:x}q" for k in range(lo)) + "</p>", "</p><p>" + " ".join(f"w{k:x}q" for k in range(lo)) + "z" * pad + "</p>") if lo else out
 
 
 @relation(HOLDS, domain="19,999 characters of text with 600 copies of an 18-word passage; 20,000 characters with 499; the 868-copy map page of under 17,000 characters; a present test and an absent test", pool=None)
