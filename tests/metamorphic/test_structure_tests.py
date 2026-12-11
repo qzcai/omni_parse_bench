@@ -44,6 +44,9 @@ def test_adding_empty_cells_never_makes_a_failing_ratio_pass(cells, per_row, rat
     it with `k` empty cells passes at the same ratio only while the empty share stays within it. [M247]
     Why it matters for a score: a parser cannot get a bloated grid past the test by padding it, and an empty
     cell never counts for a system."""
+    # one column: a row of two or more cells with a label and nothing else is a group-heading row, which the ratio
+    # leaves out (M491 to M493), and this relation is about the plain share
+    per_row = 1
     before = shape_ok(table(cells, per_row), ratio=ratio)
     after = shape_ok(table(cells + [""] * extra, per_row), ratio=ratio)
     if not before:
@@ -270,7 +273,8 @@ def test_empty_cell_ratio_passes_exactly_while_the_empty_share_is_within_it(empt
     table is left alone."""
     cells = ["w"] * (20 - empty) + [""] * empty
     t = table_shape.EmptyCellRatio(ratio)
-    assert table_shape.empty_cell_ratio(t, views.html(table(cells, 5)))[0] is (empty <= ratio * 20 + 1e-9)
+    # one column: a row with a label and only empty cells is a group-heading row, which the ratio leaves out
+    assert table_shape.empty_cell_ratio(t, views.html(table(cells, 1)))[0] is (empty <= ratio * 20 + 1e-9)
     assert table_shape.empty_cell_ratio(t, views.html(table([""] * 19, 5)))[0]
 
 
