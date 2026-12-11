@@ -4,8 +4,9 @@ A page's output is DEGENERATE when its raw text is over `MAX_RAW` characters, it
 without its tags) over `MAX_TEXT`, its elements nest deeper than `MAX_DEPTH`, or it holds more than
 `MAX_ELEMENTS` elements (table cells included). The caps sit above every page of the published runs (the
 largest has 129K characters of text, depth 43, 46,903 elements and 503K raw characters) and below what
-would make grading cost more than a page's budget. The check is one linear scan of the raw text (no recursion, no reading of the page), so it
-costs the same for any output, and it runs before any view of the page is built.
+would make grading cost more than a page's budget. The check is one linear scan of the raw text (no
+recursion, no reading of the page), so it costs the same for any output, and it runs before any view of
+the page is built.
 """
 from __future__ import annotations
 
