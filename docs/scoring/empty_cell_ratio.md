@@ -36,6 +36,17 @@ Family: tables. Reads: `html`. Tests in the dataset: <!-- count:type.empty_cell_
 
 ## How it reads
 
+**Group-heading rows (law `group_rows`).** A table prints a label over a block of rows as a row of one cell with
+text and blank cells after it (`2019 | | |`). Such a row has a first cell with visible text that spans nothing, at
+least one more cell, and every other cell empty (case ec-group-rows). Its cells are left out of the count, the
+heading cell too: they are in neither the empty cells nor the cells the ratio is taken of. Two limits keep a grid
+of empty cells from hiding behind the rule. The 20-cell minimum is read on the table's cells before any are left
+out, so a table cannot get under it by having cells left out. And when the group-heading rows hold 80% or more of
+the table's cells, none is left out and the table is judged as before (cases ec-group-values-blank, ec-year-rows):
+a table of 500 rows of `year | | |` is a grid of empty cells, not a table of headings. The basis is a count over
+every table of the published runs: the rule moves the verdict of 700 tests, and the floor closes the 34 grids of
+empty cells that the rule alone would have let through.
+
 **Hidden markup** (`<template>`, `hidden`, `display:none`, a script) is not read, as for every html test.
 
 **Empty output.** `empty_cell_ratio` only says what the output must not hold, so it is a negative test: it fails an
@@ -54,6 +65,7 @@ What the test ignores:
 | I | exactly the ratio: it is a most | `max_empty_cell_ratio` 0.5 | a table of 4 rows of 5 cells, 10 empty | pass | `ec-at-ratio` |
 | I | two tables of 10 cells, one empty: each is under 20 cells, so none is judged | `max_empty_cell_ratio` 0.5 | two tables of 10 cells, one full and one empty | pass | `ec-small-tables` |
 | I | a cell that holds only an image is not empty | `max_empty_cell_ratio` 0.0 | a table of 20 cells that each hold an image | pass | `ec-image-cell` |
+| I | group-heading rows (a label, then empty cells) are left out of the count | `max_empty_cell_ratio` 0.1 | 5 group rows of a label and 3 empty cells over 15 rows of 4 filled cells | pass | `ec-group-rows` |
 | I | no output at all, on a page with a `page_near_empty` test | `max_empty_cell_ratio` 0.5, on a page with a `page_near_empty` test | `""` | pass | `ec-blank-page` |
 <!-- /cases -->
 
@@ -74,6 +86,8 @@ What it penalizes:
 | P | a grid mostly of empty cells | `max_empty_cell_ratio` 0.5 | a table of 5 rows of 8 cells, 36 empty | fail: `table 1: 36 of 40 cells are empty (90%), more than 50%` | `ec-bloat` |
 | P | one bloated table among good ones: tables are judged one by one | `max_empty_cell_ratio` 0.5 | a table of 40 filled cells, then a table of 40 cells with 36 empty | fail: `table 2: 36 of 40 cells are empty (90%), more than 50%` | `ec-per-table` |
 | P | cells with white space, a no-break space or a zero-width space are empty | `max_empty_cell_ratio` 0.5 | a table of 20 cells of `&nbsp;` | fail | `ec-no-visible-text` |
+| P | the same table with its values blanked: its rows are no group rows (they hold the floor of the cells) | `max_empty_cell_ratio` 0.1 | 5 group rows over 15 rows of a label and 3 empty cells | fail | `ec-group-values-blank` |
+| P | 500 rows of a year and empty cells: group rows at the floor are the table | `max_empty_cell_ratio` 0.5 | 500 rows of `year | | |` | fail | `ec-year-rows` |
 | P | no output at all, on a page that is not blank | `max_empty_cell_ratio` 0.5 | `""` | fail: `no output: a test of what the page does not hold passes only an output that writes something, unless the page is blank (a page_near_empty test)` | `ec-no-output` |
 <!-- /cases -->
 
@@ -101,7 +115,7 @@ Each reason is the text a failed test records, with `{x}` for text from the page
 <!-- why:empty-cell-ratio -->
 | reason | rule | cases |
 |---|---|---|
-| `table {n}: {n} of {n} cells are empty ({n}%), more than {n}%` | [How it reads](#how-it-reads) | `ec-bloat`, `ec-per-table`, `ec-no-visible-text` |
+| `table {n}: {n} of {n} cells are empty ({n}%), more than {n}%` | [How it reads](#how-it-reads) | `ec-bloat`, `ec-per-table`, `ec-no-visible-text`, `ec-group-values-blank`, `ec-year-rows` |
 <!-- /why -->
 
 ## See also

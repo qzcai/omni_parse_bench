@@ -1,5 +1,5 @@
 # ruff: noqa: E501
-"""Relations of three edges found in the release triage (M458 to M490): a Unicode prime after a subscript
+"""Relations of three edges found in the release triage (M458 to M493): a Unicode prime after a subscript
 (law `tex-primes`), a `verbatim` anchor that writes a footnote-like mark itself, and a run of spaces in a gold
 (a run of white space is one blank, as on a page)."""
 from __future__ import annotations
@@ -572,3 +572,41 @@ def test_a_long_output_that_writes_a_passage_500_times_fails_every_test(case):
     for t in (present_test("a"), absent_test("b")):
         [v] = compare.score({"html": page}, [t])
         assert v.result == "fail" and v.why.startswith("degenerate output: a 16-word passage written"), (case, v)
+
+
+# ------------------------------------------------------------------------------ M491 to M493: group-heading rows in `empty_cell_ratio`
+
+from omni_parse_bench.scorers.unit_tests import table_shape  # noqa: E402
+
+
+def ratio_passes(ratio: float, rows: list[list[str]]) -> bool:
+    page = "<p>Results</p><table>" + "".join("<tr>" + "".join(f"<td>{c}</td>" for c in r) + "</tr>" for r in rows) + "</table>"
+    return table_shape.empty_cell_ratio(table_shape.EmptyCellRatio(ratio), views.html(page))[0]
+
+
+@relation(HOLDS, domain="a table of 3 to 6 groups, each a heading row (a label and 3 empty cells) over 3 to 4 rows of 4 filled cells; a limit of 0 to 0.2", pool=None)
+@given(st.integers(3, 6), st.integers(3, 4), st.sampled_from([0.0, 0.1, 0.2]))
+def test_group_heading_rows_are_left_out_of_the_ratio(groups, rows, ratio):
+    """A table of filled rows under group-heading rows (a label, then empty cells) passes any limit of the ratio, and the same table with each heading row's
+    empty cells written as text still passes. [M491]
+    Why it matters for a score: a label over a block of rows is how a table prints a group, not an empty cell a parser left."""
+    body = [row for g in range(groups) for row in ([f"G{g}", "", "", ""], *([f"v{g}{i}{j}" for j in range(4)] for i in range(rows)))]
+    assert ratio_passes(ratio, body)
+    assert ratio_passes(ratio, [[c or "-" for c in r] for r in body])
+
+
+@relation(HOLDS, domain="the table of M491 with the values of each row after the first blanked; a limit of 0.1 to 0.5", pool=None)
+@given(st.integers(3, 6), st.integers(3, 4), st.sampled_from([0.1, 0.3, 0.5]))
+def test_blanked_values_under_group_rows_fail(groups, rows, ratio):
+    """The table of M491 with every row but the headings reduced to its first cell (the values blanked) fails a limit under its share of empty cells. [M492]
+    Why it matters for a score: a table of labels with nothing under them is the grid of empty cells the test is for; the heading rule never rescues it."""
+    body = [row for g in range(groups) for row in ([f"G{g}", "", "", ""], *([f"v{g}{i}", "", "", ""] for i in range(rows)))]
+    assert not ratio_passes(ratio, body)
+
+
+@relation(HOLDS, domain="tables of 20 to 500 rows of a number and 3 empty cells, at a limit of 0.5", pool=None)
+@given(st.sampled_from([20, 100, 500]))
+def test_a_table_of_group_rows_alone_is_judged_whole(n):
+    """A table whose rows are all a label and empty cells (`year | | |`) fails the ratio: the rows hold the floor (80%) of its cells, so none is left out. [M493]
+    Why it matters for a score: the rule must not let a grid of empty cells call itself a table of headings, and the 20-cell minimum is read before cells are left out."""
+    assert not ratio_passes(0.5, [[str(1900 + i), "", "", ""] for i in range(n)])

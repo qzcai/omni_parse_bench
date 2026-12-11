@@ -42,14 +42,46 @@ def max_tables(t: MaxTables, v) -> Mark:
     return True, ""
 
 
+# Group-heading rows (a first cell with text, then only blank cells) that hold this share of a table's cells
+# or more are no heading rows: the table is a grid of empty cells and is judged whole.
+GROUP_ROWS_FLOOR = 0.8
+
+
+def _group_cells(tb) -> set:
+    """The cells of the table's group-heading rows: a row of two or more cells whose first cell has visible
+    text and spans nothing, and whose other cells are all empty (`2019 | | |`, a label over rows)."""
+    def empty(c) -> bool:
+        return _blank(tb.text[c]) and c not in tb.figures
+
+    out: set = set()
+    for row in tb.grid:
+        cells = list(dict.fromkeys(c for c in row if c is not None))
+        if len(cells) < 2:
+            continue
+        first = cells[0]
+        rows, cols = tb.covers[first]
+        if empty(first) or len(rows) != 1 or len(cols) != 1 or not all(empty(c) for c in cells[1:]):
+            continue
+        out.update(cells)
+    return out
+
+
 def empty_cell_ratio(t: EmptyCellRatio, v) -> Mark:
     """Each table the page draws with `MIN_CELLS` or more cells (a merged cell is one cell) is judged on its
     own: its share of cells with no visible text (white space and invisible characters only, and no image) is
-    at most the ratio, and the first table over it is named. See docs/scoring/empty_cell_ratio.md."""
+    at most the ratio, and the first table over it is named. The cells of group-heading rows are left out of
+    the count, unless those rows hold `GROUP_ROWS_FLOOR` of the table's cells; the minimum is the table's
+    cells before that. See docs/scoring/empty_cell_ratio.md."""
     for n, tb in enumerate((x for x in tables.parse(v.html) if not x.hidden), 1):
-        cells = len(tb.text)
-        empty = sum(_blank(s) and c not in tb.figures for c, s in tb.text.items())
-        if cells >= MIN_CELLS and empty > t.max_empty_cell_ratio * cells + EPS:
+        if len(tb.text) < MIN_CELLS:
+            continue
+        left_out = _group_cells(tb)
+        if len(left_out) >= GROUP_ROWS_FLOOR * len(tb.text):
+            left_out = set()
+        counted = [c for c in tb.text if c not in left_out]
+        cells = len(counted)
+        empty = sum(_blank(tb.text[c]) and c not in tb.figures for c in counted)
+        if cells and empty > t.max_empty_cell_ratio * cells + EPS:
             return False, (f"table {n}: {empty} of {cells} cells are empty ({empty / cells:.0%}), more than "
                            f"{t.max_empty_cell_ratio:.0%}")
     return True, ""

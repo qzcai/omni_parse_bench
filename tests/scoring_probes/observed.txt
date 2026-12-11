@@ -988,6 +988,7 @@ ec-few-cells	pass
 ec-at-ratio	pass
 ec-small-tables	pass
 ec-image-cell	pass
+ec-group-rows	pass
 ec-blank-page	pass
 ## empty-cell-ratio-blind
 ec-filler-cells	pass
@@ -996,6 +997,8 @@ ec-split-cells	pass
 ec-bloat	fail	table 1: 36 of 40 cells are empty (90%), more than 50%
 ec-per-table	fail	table 2: 36 of 40 cells are empty (90%), more than 50%
 ec-no-visible-text	fail	table 1: 20 of 20 cells are empty (100%), more than 50%
+ec-group-values-blank	fail	table 1: 60 of 80 cells are empty (75%), more than 10%
+ec-year-rows	fail	table 1: 1500 of 2000 cells are empty (75%), more than 50%
 ec-no-output	fail	no output: a test of what the page does not hold passes only an output that writes something, unless the page is blank (a page_near_empty test)
 ## no-block-in-cell-ignored
 nb-inline	pass
