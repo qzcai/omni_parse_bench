@@ -38,14 +38,16 @@ Family: tables. Reads: `html`. Tests in the dataset: <!-- count:type.empty_cell_
 
 **Group-heading rows (law `group_rows`).** A table prints a label over a block of rows as a row of one cell with
 text and blank cells after it (`2019 | | |`). Such a row has a first cell with visible text that spans nothing, at
-least one more cell, and every other cell empty (case ec-group-rows). Its cells are left out of the count, the
-heading cell too: they are in neither the empty cells nor the cells the ratio is taken of. Two limits keep a grid
-of empty cells from hiding behind the rule. The 20-cell minimum is read on the table's cells before any are left
-out, so a table cannot get under it by having cells left out. And when the group-heading rows hold 80% or more of
-the table's cells, none is left out and the table is judged as before (cases ec-group-values-blank, ec-year-rows):
-a table of 500 rows of `year | | |` is a grid of empty cells, not a table of headings. The basis is a count over
-every table of the published runs: the rule moves the verdict of 700 tests, and the floor closes the 34 grids of
-empty cells that the rule alone would have let through.
+least one more cell, and every other cell empty (case ec-group-rows). Its empty cells are excused against the
+filled cells outside group rows, one for one: with `excused` the lesser of the empty cells in group rows and the
+filled cells in the other rows, the share is `(empty - excused) / (cells - excused)`, empty cells counted over
+the whole table. A heading may excuse its blanks only against real data: a table of 500 rows of `year | | |`
+has none, so nothing is excused and it fails (cases ec-group-values-blank, ec-year-rows). The budget never grows
+with padding: an empty cell added outside a group row adds to the empty cells and the cells alike and to nothing
+else, so adding empty cells never makes a failing table pass (relations M247, M494). The 20-cell minimum counts
+all of the table's cells, before any are excused. The basis is a count over every table of the published runs
+(700 verdicts move to pass; the grids of empty cells that a floor of group-row cells would have let through
+under padding are failed by the budget).
 
 **Hidden markup** (`<template>`, `hidden`, `display:none`, a script) is not read, as for every html test.
 
@@ -86,8 +88,8 @@ What it penalizes:
 | P | a grid mostly of empty cells | `max_empty_cell_ratio` 0.5 | a table of 5 rows of 8 cells, 36 empty | fail: `table 1: 36 of 40 cells are empty (90%), more than 50%` | `ec-bloat` |
 | P | one bloated table among good ones: tables are judged one by one | `max_empty_cell_ratio` 0.5 | a table of 40 filled cells, then a table of 40 cells with 36 empty | fail: `table 2: 36 of 40 cells are empty (90%), more than 50%` | `ec-per-table` |
 | P | cells with white space, a no-break space or a zero-width space are empty | `max_empty_cell_ratio` 0.5 | a table of 20 cells of `&nbsp;` | fail | `ec-no-visible-text` |
-| P | the same table with its values blanked: its rows are no group rows (they hold the floor of the cells) | `max_empty_cell_ratio` 0.1 | 5 group rows over 15 rows of a label and 3 empty cells | fail | `ec-group-values-blank` |
-| P | 500 rows of a year and empty cells: group rows at the floor are the table | `max_empty_cell_ratio` 0.5 | 500 rows of `year | | |` | fail | `ec-year-rows` |
+| P | the same table with its values blanked: no filled cell is outside a group row, so no empty cell is excused | `max_empty_cell_ratio` 0.1 | 5 group rows over 15 rows of a label and 3 empty cells | fail | `ec-group-values-blank` |
+| P | 500 rows of a year and empty cells: group rows excuse nothing without filled cells beside them | `max_empty_cell_ratio` 0.5 | 500 rows of `year | | |` | fail | `ec-year-rows` |
 | P | no output at all, on a page that is not blank | `max_empty_cell_ratio` 0.5 | `""` | fail: `no output: a test of what the page does not hold passes only an output that writes something, unless the page is blank (a page_near_empty test)` | `ec-no-output` |
 <!-- /cases -->
 

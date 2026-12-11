@@ -10,6 +10,7 @@ from hypothesis import assume, given
 from hypothesis import strategies as st
 
 from metamorphic.common import HOLDS, relation
+from omni_parse_bench import tables
 from omni_parse_bench.reading import markdown, views
 from omni_parse_bench.scorers.unit_tests import format_structure, layout_format, runners, table_shape
 
@@ -44,15 +45,15 @@ def test_adding_empty_cells_never_makes_a_failing_ratio_pass(cells, per_row, rat
     it with `k` empty cells passes at the same ratio only while the empty share stays within it. [M247]
     Why it matters for a score: a parser cannot get a bloated grid past the test by padding it, and an empty
     cell never counts for a system."""
-    # one column: a row of two or more cells with a label and nothing else is a group-heading row, which the ratio
-    # leaves out (M491 to M493), and this relation is about the plain share
-    per_row = 1
     before = shape_ok(table(cells, per_row), ratio=ratio)
     after = shape_ok(table(cells + [""] * extra, per_row), ratio=ratio)
     if not before:
         assert not after, (ratio, len(cells), extra)
     empty, n = cells.count("") + extra, len(cells) + extra
-    assert after is (empty <= ratio * n + 1e-9)
+    page = table(cells + [""] * extra, per_row)
+    if not any(table_shape._group_cells(tb) for tb in tables.parse(page)):
+        # the plain share is defined where no group-heading row excuses empty cells (M491 to M494)
+        assert after is (empty <= ratio * n + 1e-9)
     # another table of filled cells beside it never dilutes it: the verdict is the table's own
     assert shape_ok(table(cells + [""] * extra, per_row) + table(["w"] * 40, 5), ratio=ratio) is after
 
@@ -273,7 +274,7 @@ def test_empty_cell_ratio_passes_exactly_while_the_empty_share_is_within_it(empt
     table is left alone."""
     cells = ["w"] * (20 - empty) + [""] * empty
     t = table_shape.EmptyCellRatio(ratio)
-    # one column: a row with a label and only empty cells is a group-heading row, which the ratio leaves out
+    # one column: a table with no group-heading row, which is what the plain share is defined on (M491 to M494)
     assert table_shape.empty_cell_ratio(t, views.html(table(cells, 1)))[0] is (empty <= ratio * 20 + 1e-9)
     assert table_shape.empty_cell_ratio(t, views.html(table([""] * 19, 5)))[0]
 

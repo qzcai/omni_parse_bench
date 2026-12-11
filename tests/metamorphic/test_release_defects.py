@@ -1,5 +1,5 @@
 # ruff: noqa: E501
-"""Relations of three edges found in the release triage (M458 to M493): a Unicode prime after a subscript
+"""Relations of three edges found in the release triage (M458 to M494): a Unicode prime after a subscript
 (law `tex-primes`), a `verbatim` anchor that writes a footnote-like mark itself, and a run of spaces in a gold
 (a run of white space is one blank, as on a page)."""
 from __future__ import annotations
@@ -610,3 +610,15 @@ def test_a_table_of_group_rows_alone_is_judged_whole(n):
     """A table whose rows are all a label and empty cells (`year | | |`) fails the ratio: the rows hold the floor (80%) of its cells, so none is left out. [M493]
     Why it matters for a score: the rule must not let a grid of empty cells call itself a table of headings, and the 20-cell minimum is read before cells are left out."""
     assert not ratio_passes(0.5, [[str(1900 + i), "", "", ""] for i in range(n)])
+
+
+@relation(HOLDS, domain="20 group rows of a label and 3 empty cells beside 20 filled cells in rows of their own, 0 to 40 empty cells added in rows of their own; a limit of 0.45", pool=None)
+@given(st.integers(0, 40))
+def test_adding_empty_cells_beside_group_rows_never_makes_a_failing_table_pass(extra):
+    """A table of 20 group rows (a label and 3 empty cells: 60 empty of 80) and 20 filled cells in rows of their own fails a limit of 0.45, and keeps
+    failing as empty cells are added to it. [M494]
+    Why it matters for a score: the cells a group row excuses are paid for by filled cells outside it, so padding a table with empty cells can never
+    lower its share: the excuse does not grow with the padding."""
+    rows = [[f"G{i}", "", "", ""] for i in range(20)] + [[f"v{i}", "x", "y", "z"] for i in range(5)]
+    rows += [[""] * 4 for _ in range(extra // 4)] + ([[""] * (extra % 4)] if extra % 4 else [])
+    assert not ratio_passes(0.45, rows), extra
