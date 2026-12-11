@@ -34,6 +34,7 @@ The rules, in one place:
 """
 from __future__ import annotations
 
+import functools
 import re
 from typing import NamedTuple
 
@@ -193,7 +194,14 @@ def find(s: str, pads: bool | None = None, apart: tuple[tuple[int, int], ...] = 
     cut (rule 7)."""
     if "$" not in s:
         return []
-    return _pair(s, _pads_math(s) if pads is None else pads, apart)
+    return list(_found(s, pads, apart))
+
+
+@functools.lru_cache(maxsize=16384)
+def _found(s: str, pads: bool | None, apart: tuple[tuple[int, int], ...]) -> tuple[Span, ...]:
+    """`find` for a string with a dollar in it, kept for the strings met again (a page repeats its lines
+    and is read several times)."""
+    return tuple(_pair(s, _pads_math(s) if pads is None else pads, apart))
 
 
 def _crosses(a: int, b: int, apart: tuple[tuple[int, int], ...]) -> bool:
