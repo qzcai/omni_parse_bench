@@ -133,7 +133,11 @@ def _table_cell(t: TableCell, v: views.Html) -> Mark:
             failed = [why for k, want in expected.items()
                       if (why := _relation(table, rc, k, want, t.max_diffs, t.relations[k],
                                           (cell, thr, t.cell)))]
-            failed += _structure(t, table, rc)
+            # Note: a cell that fails a relation already fails: the structure (headings, section, row
+            # groups) is read for it only to give a reason, and only for the first `WHY_LIMIT` reasons of a
+            # test (a diagnostic, not a verdict); reading it costs the cells above and beside the cell
+            if not failed or len(reasons) < WHY_LIMIT:
+                failed += _structure(t, table, rc)
             if failed:
                 reasons += failed
                 continue

@@ -1337,10 +1337,11 @@ def _windows_once(
     if not any(c.kind != "s" and c.kind != "b" for c in a):
         return []
     spanning = _SPANNING.get()
+    held = (_held_bounds(b, out) or False) if spanning else None    # False: no cell to cover
     marks = "marks_compared" in rules and not keep and RANK[point] >= RANK[CASED]
 
     def stands(w: Window) -> bool:
-        return not _ends_on_enumerator(w, out) and (not spanning or _spans_output(w, b, out)) and (
+        return not _ends_on_enumerator(w, out) and (not spanning or _spans_output(w, b, out, held)) and (
             not marks or mark_lattice.marks_agree(gold, out, w, k, point)
         )
 
@@ -1348,7 +1349,7 @@ def _windows_once(
     wins = sorted(found.values(), key=lambda w: (w.first, -w.last))
     wins = [w for w in wins if not _ends_on_enumerator(w, out)]
     if spanning:
-        wins = [w for w in wins if _spans_output(w, b, out)]
+        wins = [w for w in wins if _spans_output(w, b, out, held)]
     if marks:
         wins = [w for w in wins if mark_lattice.marks_agree(gold, out, w, k, point)]
     return wins
@@ -1361,13 +1362,22 @@ def _ends_on_enumerator(w: Window, out: list[Token]) -> bool:
     return 0 <= w.last < len(out) and "enumerator" in out[w.last].markup
 
 
-def _spans_output(w: Window, b: list[Cell], out: list[Token]) -> bool:
+def _held_bounds(b: list[Cell], out: list[Token]) -> tuple[int, int] | None:
+    """The first and last cell a spanning window must cover, or None when there are none."""
+    held = [i for i, c in enumerate(b)
+            if out[c.tok].cls in CONTENT and not c.free and not out[c.tok].markup & _RAISED_TAIL]
+    return (held[0], held[-1]) if held else None
+
+
+def _spans_output(
+    w: Window, b: list[Cell], out: list[Token], held: tuple[int, int] | None | bool = None,
+) -> bool:
     """Whether the window covers all the content cells of the output (`spanning`). A window that opens or ends
     on the number of a quantity (rule `number_in_qty`, `num_edge`) covers its currency sign, unit or percent
     sign too: the quantity is the number's, as a window that finds the number inside it reads it. A raised
     digit run set apart from the number before it (`1,240\u00b9`) is a note on it, not text beside it."""
-    held = [i for i, c in enumerate(b)
-            if out[c.tok].cls in CONTENT and not c.free and not out[c.tok].markup & _RAISED_TAIL]
+    if held is None:
+        held = _held_bounds(b, out)
     if not held:
         return True
     lo, hi = w.lo, w.hi
@@ -1377,7 +1387,7 @@ def _spans_output(w: Window, b: list[Cell], out: list[Token]) -> bool:
     if 0 < hi <= len(b) and b[hi - 1].num_edge & 2:
         while hi < len(b) and b[hi].tok == b[hi - 1].tok:
             hi += 1
-    return lo <= held[0] and held[-1] < hi
+    return lo <= held[0] and held[1] < hi
 
 
 def match(

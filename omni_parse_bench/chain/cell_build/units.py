@@ -276,6 +276,7 @@ def mark_glue(out: list[Cell], tokens: list[Token] | None = None, fold: bool = F
     # directly before x in one token, grown one cell at a time (a long glued word stays linear); past the
     # longest unit it is no unit, so only its length and first letters are kept
     tails: dict[int, str] = {}
+    identifier: dict[int, bool] = {}    # per token: is it a Code (read once, not once per cell)
     run, run_len, run_tok = "", 0, -1
     for x in range(1, len(out)):
         c, p = out[x], out[x - 1]
@@ -287,10 +288,9 @@ def mark_glue(out: list[Cell], tokens: list[Token] | None = None, fold: bool = F
                 run += p.sym
         else:
             run, run_len = "", 0
-        if (
-            tokens is not None and tokens[c.tok].cls == WORD
-            and linescan._IDENTIFIER.fullmatch(tokens[c.tok].canon)
-        ):
+        if tokens is not None and tokens[c.tok].cls == WORD and c.tok not in identifier:
+            identifier[c.tok] = linescan._IDENTIFIER.fullmatch(tokens[c.tok].canon) is not None
+        if tokens is not None and tokens[c.tok].cls == WORD and identifier[c.tok]:
             # `4K` and `0x1F` are Codes, their letters no unit candidate (roles are classified before
             # the fold)
             continue
@@ -327,9 +327,35 @@ def _letter_tail(tokens: list[Token] | None, c: Cell) -> str:
     """The letters of c's token after its digits (`P` of `0P`): what the Number would be read as a unit of."""
     if tokens is None:
         return ""
-    m = regex.search(r"\p{L}+$", tokens[c.tok].text)
+    text = tokens[c.tok].text
+    # the letters that end the text, read from its end (a regex search costs the square of a long word)
+    i = len(text)
+    while i and unicodedata.category(text[i - 1]).startswith("L"):
+        i -= 1
+    tail = text[i:]
     # (no letters, or the operator `x`: read as a role, never as a plain letter)
-    return "m" if m is None or m.group().lower() == "x" else m.group()
+    return "m" if not tail or tail.lower() == "x" else tail
+
+
+_LETTER = regex.compile(r"[^\W\d_]")
+
+
+class _Tail:
+    """The letters that end a text (the `group()` of a match)."""
+
+    def __init__(self, letters: str) -> None:
+        self.letters = letters
+
+    def group(self) -> str:
+        return self.letters
+
+
+def _end_letters(text: str) -> _Tail | None:
+    """The letters that end `text`, read from its end (a regex search costs the square of a long word)."""
+    i = len(text)
+    while i and _LETTER.fullmatch(text[i - 1]):
+        i -= 1
+    return _Tail(text[i:]) if i < len(text) else None
 
 
 def _fold_unit_case(out: list[Cell], tokens: list[Token]) -> None:
@@ -347,7 +373,7 @@ def _fold_unit_case(out: list[Cell], tokens: list[Token]) -> None:
         while y < len(out) and out[y].kind == "y" and out[y].tok == out[x].tok:
             y += 1
         t = tokens[out[x].tok]
-        tail = regex.search(r"[^\W\d_]+$", t.text) if t.cls == WORD else None
+        tail = _end_letters(t.text) if t.cls == WORD else None
         k = out[x].tok
         if (
             tail is not None and k + 2 < len(tokens) and tokens[k + 1].cls == SYM
