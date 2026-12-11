@@ -545,9 +545,9 @@ def test_turning_a_real_neighbour_into_empty_or_end_fails_it():
         pages = [page, render([*grid, ["", "zz", ""]]), render([r + ["zz"] for r in grid]),
                  render([[("" if (a, b) == (0, 1) else x) for b, x in enumerate(r)]
                          for a, r in enumerate(grid)])]
-        for side in set(SIDES) - set(sided(t)):
+        for side in set(SIDES) - set(sided(t)) - set(p.shapes):
             for flag in ("empty", "end"):
-                more = p._replace(shapes={side: flag})
+                more = p._replace(shapes={**p.shapes, side: flag})
                 bad += [(t.id, side, flag, "adds a pass") for pg in pages
                         if passes(more, pg) and not passes(p, pg)]
     assert not bad, f"{len(bad)} cases, e.g. {bad[:5]}"
@@ -792,6 +792,12 @@ def pages_around(p: table_cells.TableCell) -> list[str]:
 _GLUED_TO_A_NUMBER = re.compile(r"<td>(?:[^<]*\s)?[^<\s]*\d[^<\s]*x</td>")
 
 
+def _spaced_alike(v: tuple) -> tuple:
+    """A verdict and its why with the spaces of the why left out: the why names a circled-digit run as the
+    reader spells it (`123579` at 416c17b, `1 2 3 5 7 9` since the comb rule), the same characters."""
+    return (v[0], "".join(str(v[1]).split()))
+
+
 def same_as_before(old_package, tests) -> tuple[int, int, list]:
     """(pages compared, pages the new code passes, the (id, page) pairs where old and new differ), but for the
     pages whose changed cell glues its letter to a number (`_GLUED_TO_A_NUMBER`)."""
@@ -803,7 +809,7 @@ def same_as_before(old_package, tests) -> tuple[int, int, list]:
     new = [table_cells.table_cell(c, views.html(page)) for c, page in cases]
     return (len(cases), sum(n[0] for n in new),
             [(i, page[:80]) for i, (_, page), o, n in zip(names, cases, old, new, strict=True)
-             if tuple(n) != o])
+             if _spaced_alike(tuple(n)) != _spaced_alike(o)])
 
 
 @relation(HOLDS, domain="20 random 4x3 tables with blanks, a figure or a span, 36 tests each (9 cells, 4 "
