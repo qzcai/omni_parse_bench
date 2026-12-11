@@ -61,9 +61,13 @@ class _Rows:
         b, n, k, spec_ins = self.b, len(self.b), self.k, self.spec_ins
         # (the states the row holds on entry: an insertion run starts from those, not from the states it
         # writes, or each would restart the count of free cells and the bound would be no bound)
-        starts = [(j0, list(d.items())) for j0, d in sorted(row.items())]
-        for j0, items in starts:
-            for st, c0 in items:
+        written: dict[tuple[int, int], int] = {}    # (offset, start) the run wrote: what it held (INF: none)
+        for j0 in sorted(row):
+            for st, c0 in list(row[j0].items()):
+                if written and (was := written.get((j0, st))) is not None:
+                    if was == INF:
+                        continue
+                    c0 = was
                 j, c = j0, c0
                 free = 0    # the free cells this insertion run has taken in a row
                 while j < n:
@@ -89,8 +93,10 @@ class _Rows:
                     j += 1
                     self.states += 1
                     d = row.setdefault(j, {})
-                    if d.get(st, INF) <= c:
+                    held = d.get(st, INF)
+                    if held <= c:
                         break
+                    written.setdefault((j, st), held)
                     d[st] = c
 
 
