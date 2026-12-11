@@ -150,6 +150,23 @@ def _chain_verbatim(t: Verbatim, v: views.Html) -> Mark:
     return regions.summary(reasons)
 
 
+def _inside(spans: list[tuple[int, int]]):
+    """A test `inside(a, b)`: whether some span (first, last) holds [a, b], in log time per query: the
+    spans sorted by start, with the furthest end among those starting at or before each."""
+    from bisect import bisect_right
+    from itertools import accumulate
+
+    spans = sorted(spans)
+    starts = [a for a, _ in spans]
+    reach = list(accumulate((b for _, b in spans), max))
+
+    def inside(a: int, b: int) -> bool:
+        k = bisect_right(starts, a)
+        return k > 0 and b <= reach[k - 1]
+
+    return inside
+
+
 def _anchor_copies(out: list, located: Any, text: str, longer: str | None = None) -> list:
     """The copies of the anchor `text` in the output's tokens: windows at Words, token edges, budget 0, under
     the LOCATED rules; not those spaced across a wrapped word, nor (with `longer`) those inside a copy of the
@@ -160,7 +177,8 @@ def _anchor_copies(out: list, located: Any, text: str, longer: str | None = None
     ws = [w for w in ws if not _spaced_across_wrap(gold_tokens, out[w.first : w.last + 1])]
     if longer is not None and len(longer) > len(text):
         outer = _anchor_windows(chain.tokens_of_gold(longer), out, located, longer)
-        ws = [w for w in ws if not any(o.first <= w.first and w.last <= o.last for o in outer)]
+        inside = _inside([(o.first, o.last) for o in outer])
+        ws = [w for w in ws if not inside(w.first, w.last)]
     return quantifiers.select(ws)
 
 
@@ -368,7 +386,8 @@ def folded_anchors(text: str, page: str, inside: str | None = None) -> list[tupl
     spans = [(kept[i], kept[j - 1] + 1) for i, j in blank_fields.folded_copies(want, flat, False)]
     if inside and len(region_fold(inside).replace(WRAP, "")) > len(want):
         outer = folded_anchors(inside, page)
-        spans = [(i, j) for i, j in spans if not any(a <= i and j <= b for a, b in outer)]
+        inside = _inside(outer)
+        spans = [(i, j) for i, j in spans if not inside(i, j)]
     return spans
 
 
