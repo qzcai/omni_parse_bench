@@ -59,8 +59,11 @@ class _Rows:
         """Insertions of the output's cells along the row; at most `cap` free in a row (`FREE_RUN` if 0)."""
         cap = cap or FREE_RUN
         b, n, k, spec_ins = self.b, len(self.b), self.k, self.spec_ins
-        for j0 in sorted(row):
-            for st, c0 in list(row[j0].items()):
+        # (the states the row holds on entry: an insertion run starts from those, not from the states it
+        # writes, or each would restart the count of free cells and the bound would be no bound)
+        starts = [(j0, list(d.items())) for j0, d in sorted(row.items())]
+        for j0, items in starts:
+            for st, c0 in items:
                 j, c = j0, c0
                 free = 0    # the free cells this insertion run has taken in a row
                 while j < n:

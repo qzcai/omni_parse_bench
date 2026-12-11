@@ -63,7 +63,7 @@ twice is the fold applied once; a swap of gold and output gives the same whole-s
 
 ## Free cells in a window
 
-A window of the page that a claim is found in takes in at most 64 free cells (blanks, breaks and raised marks) in a row between two cells it matches or after its last, and opens on at most 3 free cells before the first cell it matches (law `free_run`; relations M466 and M467). A page that writes more of them in a row, a wall of raised marks or of blanks, is not text the claim is found across: `alpha <sup>1</sup> <sup>1</sup> ... beta` with a hundred marks between the words does not hold `alpha beta`, and with twenty it does. The bound exists so that grading time and memory depend on the page's size alone.
+A window of the page that a claim is found in takes in at most 64 free cells (blanks, breaks and raised marks) in a row between two cells it matches or after its last, and opens on at most 3 free cells before the first cell it matches (law `free_run`; relations M466 and M467). The count of free cells starts again at each cell the search matches, never at a cell it passed as a free one: the search's work along a wall is bounded by the bound for each cell, not by the square of the wall. A page that writes more of them in a row, a wall of raised marks or of blanks, is not text the claim is found across: `alpha <sup>1</sup> <sup>1</sup> ... beta` with a hundred marks between the words does not hold `alpha beta`, and with twenty it does. The bound exists so that grading time and memory depend on the page's size alone.
 
 ## Runs of spaces in a gold
 
