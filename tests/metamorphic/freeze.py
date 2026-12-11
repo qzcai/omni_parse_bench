@@ -105,6 +105,34 @@ def rewrite_properties(source: str, text: tuple[int, int], cell: tuple[int, int]
     return source
 
 
+FOLD = ROOT / "tests" / "metamorphic" / "test_fold_and_case.py"
+
+
+def deletion_counts() -> tuple[int, dict[str, int]]:
+    """(characters of the real exact text tests, the deletions the delete-character relation skips, by reason):
+    the pins `REAL_DELETIONS_TRIED` and `REAL_DELETIONS_SKIPPED` of `test_fold_and_case.py`."""
+    import collections
+
+    from metamorphic.test_fold_and_case import EXACT, why_a_deletion_cannot_count
+    skipped, tried = collections.Counter(), 0
+    for t in EXACT:
+        text = t.params.content.text
+        tried += len(text)
+        skipped.update(w for i in range(len(text)) if (w := why_a_deletion_cannot_count(text, i)))
+    return tried, dict(skipped)
+
+
+def rewrite_deletions(source: str, tried: int, skipped: dict[str, int]) -> str:
+    """test_fold_and_case.py with the pinned deletion counts of the dataset (the reasons in the order of the file)."""
+    import ast
+    old = ast.literal_eval(re.search(r"REAL_DELETIONS_SKIPPED = (\{.*?\})\n", source, re.S)[1])
+    body = ",\n                          ".join(f'"{why}": {skipped[why]:_}' for why in [*old, *(w for w in skipped if w not in old)] if why in skipped)
+    source, a = re.subn(r"REAL_DELETIONS_TRIED = [0-9_]+", f"REAL_DELETIONS_TRIED = {tried:_}", source, count=1)
+    source, b = re.subn(r"REAL_DELETIONS_SKIPPED = \{.*?\}\n", lambda m: "REAL_DELETIONS_SKIPPED = {" + body + "}\n", source, count=1, flags=re.S)
+    assert a and b, "test_fold_and_case.py no longer pins the deletion counts where freeze.py looks"
+    return source
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("dataset", type=Path)
@@ -123,6 +151,7 @@ def main() -> None:
         return
     COMMON.write_text(new)
     PROPERTIES.write_text(rewrite_properties(PROPERTIES.read_text(), *edit_budget_sizes()))
+    FOLD.write_text(rewrite_deletions(FOLD.read_text(), *deletion_counts()))
     env = os.environ | {"PYTHONPATH": f"{ROOT}:{ROOT / 'tests'}"}
     for cmd in ([sys.executable, "scripts/doc_counts.py", "--dataset", str(a.dataset), "--write"],
                 [sys.executable, "tests/metamorphic/render_certificate.py", "--write"]):
