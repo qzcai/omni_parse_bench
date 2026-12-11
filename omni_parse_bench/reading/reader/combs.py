@@ -13,11 +13,12 @@ _ONE = r"[\p{Lu}\p{Nd}]"
 _SEP = r"(?: ?\| ?| )"
 # a run of three or more single characters. It starts where no letter, digit or number sign or point comes
 # before, and ends where none comes after (a digit before `.5`, a `%`), so `1.2 3 4`, `A-1 2 3` and `1 2 3%`
-# are no comb. A `|` just outside the run goes with it when the run has a `|` inside.
+# are no comb; a possessive `’s` after the run is no letter of it (`8 1 0’s` is `810’s`). A `|` just outside
+# the run goes with it when the run has a `|` inside.
 _RUN = re.compile(
     rf"(?<![\w.,'’/%+\-−])(?P<open>(?:\| ?|\( )?)(?P<run>{_ONE}(?:{_SEP}{_ONE}){{2,}})"
     rf"(?P<close>(?: ?\||\ \))?)"
-    rf"(?![\w%]|[.,'’/\-]\w)"
+    rf"(?![\w%]|(?!['’]s(?!\w))[.,'’/\-]\w)"
 )
 
 

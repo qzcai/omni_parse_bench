@@ -1,5 +1,5 @@
 # ruff: noqa: E501
-"""Relations of three edges found in the release triage (M458 to M504): a Unicode prime after a subscript
+"""Relations of three edges found in the release triage (M458 to M506): a Unicode prime after a subscript
 (law `tex-primes`), a `verbatim` anchor that writes a footnote-like mark itself, and a run of spaces in a gold
 (a run of white space is one blank, as on a page)."""
 from __future__ import annotations
@@ -750,3 +750,31 @@ def test_struck_runs_that_touch_are_one_run(label, tag, left, right, gap):
     words = len(f"{a}{gap}{b}".split())
     short = words <= 2 and left + right + len(gap) <= 20
     assert blank(label, page) is short, page
+
+
+# ------------------------------------------------------------------------------ M505 to M506: a possessive after a comb; an empty script on a radicand
+
+@relation(HOLDS, domain="3 to 6 digits and 3 suffixes (`’s`, `'s`, none), written joined in the gold and one digit per box in the page, and with one digit changed", pool=None)
+@given(st.text("0123456789", min_size=3, max_size=6), st.sampled_from(["’s", "'s", ""]))
+def test_a_possessive_after_a_comb_is_read_with_its_number(digits, suffix):
+    """A text test whose text is a number with a possessive (`810’s`) passes the page that writes the number one digit per box (`8 1 0’s`), and fails when one digit changes. [M505]
+    Why it matters for a score: a comb's boxes are free spacing of the number, and a possessive after it is the number's own ending."""
+    gold = f"section {digits}{suffix} requirements"
+    boxes = f"section {' '.join(digits)}{suffix} requirements"
+    assert passes(text_claims.Present(text_claims.Text(gold, 0)), f"<p>{boxes}</p>"), boxes
+    other = str((int(digits[0]) + 1) % 10) + digits[1:]
+    assert not passes(text_claims.Present(text_claims.Text(gold, 0)), f"<p>section {' '.join(other)}{suffix} requirements</p>"), other
+
+
+@relation(HOLDS, domain="4 equations that write `\\surd` and a one-symbol radicand, the radicand written with an empty subscript or superscript, and with a subscript that holds a symbol", pool=None)
+@given(st.sampled_from(["M + N \\surd q", "a \\surd x + 1", "\\surd q", "N \\surd p"]), st.sampled_from(["_{}", "^{}"]))
+def test_an_empty_script_on_the_radicand_of_a_surd_changes_nothing(tex, script):
+    """An equation test that writes `\\surd` over a symbol passes the page that writes that symbol with an empty script (`q_{}`), and fails the page whose script holds a symbol. [M506]
+    Why it matters for a score: an empty script is no symbol, and the radicand it follows is still one symbol."""
+    def equation(page: str) -> bool:
+        return passes(text_claims.Present(text_claims.Latex(tex)), "<p>$$" + page + "$$</p>")
+    import re
+    last = re.search(r"\\surd (\w)", tex)
+    marked = tex[:last.end()] + script + tex[last.end():]
+    assert equation(tex) and equation(marked), marked
+    assert not equation(tex[:last.end()] + "_{a}" + tex[last.end():]), tex

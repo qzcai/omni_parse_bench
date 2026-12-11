@@ -449,7 +449,7 @@ def _walk_run(kids: list[ET.Element]) -> list[str]:
         at = where.get(i, -1)
         nxt = kids[kept[at + 1]] if at >= 0 and at + 1 < len(kept) else None
         after = kids[kept[at + 2]] if at >= 0 and at + 2 < len(kept) else None
-        kind = nxt.tag.removeprefix(_NS) if nxt is not None else ""
+        kind = _unscripted(nxt).tag.removeprefix(_NS) if nxt is not None else ""
         if _is_surd(k) and (kind == "mrow" or kind in ("mi", "mn") and not _continues(after)):
             out += ["sqrt(", *_walk(nxt), ")"]
             i = kept[at + 1] + 1
@@ -457,6 +457,18 @@ def _walk_run(kids: list[ET.Element]) -> list[str]:
             out += _walk(k)
             i += 1
     return out
+
+
+def _unscripted(e: ET.Element) -> ET.Element:
+    """`e` without scripts that hold nothing (`q_{}` is `q`: `_walk` reads an empty script as none)."""
+    while e.tag.removeprefix(_NS) in ("msub", "msup", "msubsup") and len(e):
+        tag = e.tag.removeprefix(_NS)
+        scripts = [_superscript(k) if (tag == "msup" or (tag == "msubsup" and n == 2)) else _walk(k)
+                   for n, k in enumerate(e) if n]
+        if any(scripts):
+            break
+        e = e[0]
+    return e
 
 
 def _blank(e: ET.Element) -> bool:
