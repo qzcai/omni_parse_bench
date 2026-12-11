@@ -4,6 +4,7 @@ judged by the cells the table reader (`tables.parse`) gives."""
 from __future__ import annotations
 
 import bisect
+import functools
 import itertools
 import dataclasses
 import html as html_lib
@@ -36,6 +37,16 @@ _TABLE_TAG = re.compile(r"<(/?)table\b[^<>]*>", re.I)
 
 
 _TABLE_MARK = re.compile(f"{_TABLE_OPEN}|{_TABLE_CLOSE}")
+
+
+def _fold(s: str) -> str:
+    """`normalize.fold(s)`, read once per distinct text (it depends on the text and the math blank mode)."""
+    return _fold_cached(s, normalize.KEEP_BLANKS.get())
+
+
+@functools.lru_cache(maxsize=65536)
+def _fold_cached(s: str, keep_blanks: bool) -> str:
+    return normalize.fold(s)
 
 
 def blank_after(t: Present, v: views.Html) -> Mark:
@@ -399,17 +410,17 @@ def _value_cell(t: Present, table: tables.Table, rc: tables.Cell) -> tuple[str, 
     def is_label(x: tables.Cell) -> bool:
         """Whether the cell's text is a field's label, or begins with one (after a field number): the cell is
         another field, with its own value."""
-        hay = normalize.fold(table.text[x])
+        hay = _fold(table.text[x])
         return hay in stops or any(starts_with(hay, f) for f in stops)
     def has_label(x: tables.Cell) -> bool:
         """Whether a field's label is written in the cell."""
-        hay = normalize.fold(table.text[x])
+        hay = _fold(table.text[x])
         return any(folded_copies(f, hay, False) for f in stops)
     def value(x: tables.Cell | None) -> str:
         """What the cell shows: "" for a blank one or a field's label."""
         if x is None or is_label(x):
             return ""
-        return _rest(t, normalize.fold(table.text[x])) or ("an image" if x in table.figures else "")
+        return _rest(t, _fold(table.text[x])) or ("an image" if x in table.figures else "")
     rows, cols = table.covers[rc]
     width = len(table.grid[0])
     value_cols: set[int] = set(cols)    # the columns the value may be written in, below
