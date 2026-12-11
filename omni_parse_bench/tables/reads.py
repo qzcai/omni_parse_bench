@@ -92,20 +92,57 @@ def above(table: Table, cell: Cell, cols: tuple[int, ...] | None = None) -> list
     section row (`label_rows`) reads as the row's label: a section header written as its label and empty
     cells. Any other empty slot reads as the nearest non-empty cell to its left in its row: a heading over
     several columns written once, beside empty cells, as a printed table shows a merged heading."""
-    labels = table.labels
     rows, own = table.covers[cell]
     cols = own if cols is None else cols
-    out: list[Cell] = []
-    seen: set[Cell] = set()
-    for r in range(min(rows)):
-        for c in cols:
+    top = min(rows)
+    run = _ABOVE.get(table, cols)
+    while len(run.counts) <= top:
+        run.extend(table)
+    return run.out[:run.counts[top]]
+
+
+class _AboveRun:
+    """The cells over some columns of one table read row by row, kept for the table: the cells over row `r`
+    are the first `counts[r]` of `out`, so each row is read once however many cells ask (a cell asks for the
+    rows above it, which are the rows above the cell before it, and one more)."""
+
+    def __init__(self, table: Table, cols: tuple[int, ...]) -> None:
+        self.cols = cols
+        self.out: list[Cell] = []
+        self.seen: set[Cell] = set()
+        self.counts = [0]    # counts[r]: how many of `out` lie over row r (rows 0 to r - 1)
+
+    def extend(self, table: Table) -> None:
+        """Read the next row."""
+        r = len(self.counts) - 1
+        labels = table.labels
+        for c in self.cols:
             x = table.grid[r][c]
             if _empty(table, x):
                 x = labels[r] if r in labels else _filled(table, ((r, j) for j in range(c - 1, -1, -1)))
-            if x is not None and x != cell and x not in seen:
-                seen.add(x)
-                out.append(x)
-    return out
+            if x is not None and x not in self.seen:
+                self.seen.add(x)
+                self.out.append(x)
+        self.counts.append(len(self.out))
+
+
+class _AboveRuns:
+    """The `_AboveRun` of each columns tuple of the table last read."""
+
+    def __init__(self) -> None:
+        self.table: Table | None = None
+        self.runs: dict[tuple[int, ...], _AboveRun] = {}
+
+    def get(self, table: Table, cols: tuple[int, ...]) -> _AboveRun:
+        if self.table is not table:
+            self.table, self.runs = table, {}
+        run = self.runs.get(cols)
+        if run is None:
+            run = self.runs[cols] = _AboveRun(table, tuple(cols))
+        return run
+
+
+_ABOVE = _AboveRuns()
 
 
 def above_all(table: Table, cell: Cell) -> list[Cell]:
@@ -186,14 +223,56 @@ def section(
     cells may read as its label too (`own_label`). With `repeated` (a test of a label), a row that writes
     one label that passes it in every cell (`repeated_label`) is one too. `key` names `repeated` (a hashable
     that is equal for equal tests): the rows are then read once per table, not once per cell."""
+    top = min(table.covers[cell][0])
+    if key is not None:
+        return _section_indexed(table, top, repeated, key)
     run: list[str] = []
-    for r in range(min(table.covers[cell][0]) - 1, -1, -1):
+    for r in range(top - 1, -1, -1):
         label, has_text = _row(table, r, repeated, key)
         if label is None:
             # Note: a blank spacer row between two section rows doesn't end their run.
             if run and has_text: break
             continue
         run.insert(0, table.text[label])
+    return run
+
+
+def _section_indexed(table: Table, top: int, repeated, key) -> list[str]:
+    """`section` for the rows above row `top`, read from two pointers per row kept for the table (the run is
+    walked by its own rows, not by every row above the cell): `prev[r]` is the nearest section row above row
+    `r` (-1 for none) and `stop[r]` the nearest row above it that is a section row or holds text. A run
+    starts at the nearest section row above `top`, then goes up while the next row with a label or text is a
+    section row too: a blank row between two section rows does not end it (as in `section`)."""
+    _row(table, 0, repeated, key)    # (binds the table's memo)
+    index = _ROWS.setdefault("index", {})
+    if index.get("table") is not table:
+        index.clear()
+        index["table"] = table
+    entry = index.get(key)
+    if entry is None:
+        prev, stop, labels = [], [], []
+        last_label = last_stop = -1
+        for r in range(len(table.grid)):
+            prev.append(last_label)
+            stop.append(last_stop)
+            label, has_text = _row(table, r, repeated, key)
+            labels.append(label)
+            if label is not None:
+                last_label = last_stop = r
+            elif has_text:
+                last_stop = r
+        entry = index[key] = (prev, stop, labels)
+    prev, stop, labels = entry
+    run: list[str] = []
+    r = prev[top] if 0 <= top < len(prev) else -1
+    if top >= len(prev):
+        r = max((i for i, x in enumerate(labels) if x is not None), default=-1)
+    while r >= 0:
+        run.append(table.text[labels[r]])
+        r = stop[r]
+        if r >= 0 and labels[r] is None:
+            break
+    run.reverse()
     return run
 
 
