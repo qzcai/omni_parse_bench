@@ -155,7 +155,7 @@ def cells(tokens, point, *, gold, rules=None, keep_marks=False, free_marks=False
         return list(cached[1])
     # the same tokens in another list (a reading derived again from the page): the cells are the same
     by_content = (
-        "cells_by_content", len(tokens), point, gold, effective_rules, keep_marks, free_marks,
+        "cells_by_content", hash(tuple(tokens)), point, gold, effective_rules, keep_marks, free_marks,
         equiv.key(), lists_anywhere,
     )
     for held, built in page.get(by_content, ()):
