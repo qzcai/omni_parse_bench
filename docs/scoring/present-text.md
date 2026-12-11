@@ -472,6 +472,7 @@ what it prints:
   Without stops the region runs to the end of the page, so the next field's value counts against the field.
 - `printed`: the placeholder the page prints in the field (`__/__/____`, `DD / MM / YYYY`). One copy of it may follow
   the label.
+- Struck text is read as everywhere else (law `struck_is_optional`): a struck run (`<s>`, `<del>`, `<strike>`) of at most two words and 20 characters beside the label is a crossed-out entry and no value, so the field stays blank (`Date of birth: <s>N/A</s>` holds); a longer struck run, a struck run beside an unstruck value, and the value alone fill it (relations M502, M503, M265, M349).
 
 **The test passes when every occurrence of the label is blank.** An occurrence is a copy of the folded label at a
 word edge (not inside a longer word, not cut out of a longer number; a page that glues its words is searched with

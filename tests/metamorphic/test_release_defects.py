@@ -1,5 +1,5 @@
 # ruff: noqa: E501
-"""Relations of three edges found in the release triage (M458 to M501): a Unicode prime after a subscript
+"""Relations of three edges found in the release triage (M458 to M503): a Unicode prime after a subscript
 (law `tex-primes`), a `verbatim` anchor that writes a footnote-like mark itself, and a run of spaces in a gold
 (a run of white space is one blank, as on a page)."""
 from __future__ import annotations
@@ -703,3 +703,37 @@ def test_a_bounded_alignment_places_the_places_a_free_one_does(bound):
             chain._read_output.cache_clear()
     assert places(bound) == places(100_000_000)
     assert len(places(bound)) == 3, places(bound)
+
+
+# ------------------------------------------------------------------------------ M502 to M503: a struck entry in a blank field
+
+FIELDS = st.sampled_from(["Date of birth:", "Place of issue:", "Signature:"])
+TAGS = st.sampled_from(["<s>{}</s>", "<del>{}</del>", "<strike>{}</strike>"])
+
+
+def blank(label: str, page: str) -> bool:
+    return passes(text_claims.Present(text_claims.Text(label, 0), blank_after=True), page)
+
+
+@relation(HOLDS, domain="3 field labels, a struck entry of 1 or 2 words of at most 20 characters in 3 spellings after the label, in a paragraph, a table cell and a list item", pool=None)
+@given(FIELDS, TAGS, st.sampled_from(["N/A", "01/02/1990", "none given", "x"]))
+def test_a_short_struck_entry_leaves_a_blank_field_blank(label, tag, entry):
+    """A blank-field test passes a page whose field holds only a struck entry of at most two words and 20 characters (a crossed-out value is no value), as it passes the field
+    left empty. [M502]
+    Why it matters for a score: the law of struck text is one: a short struck run is read as not written, in a blank field as in any other text."""
+    struck = tag.format(entry)
+    for page in (f"<p>{label} {struck}</p>", f"<table><tr><td>{label}</td><td>{struck}</td></tr></table>", f"<ul><li>{label} {struck}</li></ul>"):
+        assert blank(label, page), page
+    assert blank(label, f"<p>{label}</p>")
+
+
+@relation(HOLDS, domain="the fields of M502 with a struck entry of 3 or more words or over 20 characters, a short struck entry beside a value, and the value alone", pool=None)
+@given(FIELDS, TAGS)
+def test_a_long_struck_entry_or_a_value_still_fills_a_blank_field(label, tag):
+    """A blank-field test fails a page whose field holds a struck run of three words or more or over 20 characters, a short struck run followed by an unstruck value, or an unstruck value.
+    [M503]
+    Why it matters for a score: only a short crossed-out word is optional; longer struck text, and any value beside it, is written."""
+    for entry in ("one two three four", "a very long crossed out entry here"):
+        assert not blank(label, f"<p>{label} {tag.format(entry)}</p>"), entry
+    assert not blank(label, f"<p>{label} {tag.format('zz')} 01/02/1990</p>")
+    assert not blank(label, f"<p>{label} 01/02/1990</p>")

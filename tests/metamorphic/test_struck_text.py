@@ -59,8 +59,7 @@ def test_every_real_text_test_ignores_struck_words_around_its_answer():
     Why it matters for a score: as above, over the dataset's own strings."""
     bad = []
     for t in TEXT:
-        # a struck entry after a blank_after label is a value, not an optional struck run (present-text.md:158)
-        if not isinstance(t.params, text_claims.Present) or t.params.absent or t.params.blank_after:
+        if not isinstance(t.params, text_claims.Present) or t.params.absent:
             continue
         page = answer_page(t.params)
         if re.search(r"<\s*(?:s|del|strike)\b", page):
@@ -105,8 +104,7 @@ def test_every_real_present_test_ignores_struck_boxes_around_its_answer():
     Why it matters for a score: as above, over the dataset's own strings."""
     bad = []
     for t in TEXT:
-        # a struck entry after a blank_after label is a value, not an optional struck run (present-text.md:158)
-        if not isinstance(t.params, text_claims.Present) or t.params.absent or t.params.blank_after:
+        if not isinstance(t.params, text_claims.Present) or t.params.absent:
             continue
         page = answer_page(t.params)
         if re.search(r"<\s*(?:s|del|strike)\b", page):

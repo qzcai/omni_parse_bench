@@ -11,6 +11,7 @@ import html as html_lib
 import re
 
 from omni_parse_bench.reading import markdown, normalize, views
+from omni_parse_bench.reading.reader.htmltree import struck_run_dropped
 from omni_parse_bench.chain import policy
 from omni_parse_bench import tables
 from omni_parse_bench.scorers.unit_tests import empty_page, format_structure, quantifiers
@@ -49,7 +50,32 @@ def _fold_cached(s: str, keep_blanks: bool) -> str:
     return normalize.fold(s)
 
 
+_STRUCK_RUN = re.compile(r"<(s|strike|del)\b[^>]*>((?:(?!</?\1\b).)*)</\1\s*>", re.I | re.S)
+
+
+def _without_short_struck(html: str) -> str:
+    """The page without its short struck runs (`<s>`, `<strike>`, `<del>` over at most two words and 20
+    characters: law `struck_is_optional`), which are a crossed-out entry and no value."""
+    def drop(m: re.Match) -> str:
+        words = html_lib.unescape(re.sub(r"<[^>]*>", " ", m[2]))
+        return "" if words.strip() and struck_run_dropped(words) else m[0]
+    return _STRUCK_RUN.sub(drop, html)
+
+
 def blank_after(t: Present, v: views.Html) -> Mark:
+    """`_blank_after` on the page as it is, and, where that fails and the page has a short struck run, on the
+    page without it (add-only, as `present` reads a struck run: a crossed-out entry is no value)."""
+    result = _blank_after(t, v)
+    if not result[0] and re.search(r"<\s*(?:s|strike|del)\b", v.html, re.I):
+        bare = _without_short_struck(v.html)
+        if bare != v.html:
+            again = _blank_after(t, views.html(bare))
+            if again[0]:
+                return again
+    return result
+
+
+def _blank_after(t: Present, v: views.Html) -> Mark:
     """Every occurrence of the label `t.content` is followed by nothing but white space and placeholder
     characters, up to the next stop or the end of the page, and has nothing before it (in its paragraph,
     line or cell, when no other stop comes first). A label in a table cell reads the rest of its cell, then
