@@ -149,6 +149,11 @@ def _scan_text(segments: list, rules: frozenset[str]) -> tuple[str, list[frozens
     return u, mk, back
 
 
+# the records of the lines read, by (segments, rules, direction, in a cell): see `_Builder._tokenize`
+_LINES: dict = {}
+_LINES_MAX = 20_000
+
+
 class _Builder:
     """Collects the text of the page as lines of (text, markup) segments, a block at a time."""
 
@@ -320,21 +325,33 @@ class _Builder:
         self._last_block = index
 
     def _tokenize(self, segments, block, cell) -> None:
-        segments, escaped = mathread.unescape(segments, self.rules)
-        baseline = "quantity_spec" in self.rules and all(
-            "sub" in m or "sup" in m for t, m in segments if t.strip()
-        )
-        segments, maths = mathread.project_math(segments, escaped, self.rules, self.output, baseline)
-        u, mk, back = _scan_text(segments, self.rules)
-        self._emit_line(u, mk, back, maths, block, cell)
+        # A line's tokens (their classes, texts, markup, scripts) depend on its segments, the rules, the
+        # direction and whether it is in a table cell, not on where it is: they are read once for each of
+        # those, and a line met again (on a page that repeats, or in another reading of the page that
+        # keeps the rules) takes its records from the first reading.
+        key = (tuple(segments), self.rules, self.output, cell is not None)
+        records = _LINES.get(key)
+        if records is None:
+            segments, escaped = mathread.unescape(segments, self.rules)
+            baseline = "quantity_spec" in self.rules and all(
+                "sub" in m or "sup" in m for t, m in segments if t.strip()
+            )
+            segments, maths = mathread.project_math(segments, escaped, self.rules, self.output, baseline)
+            u, mk, back = _scan_text(segments, self.rules)
+            self._records = []
+            self._emit_line(u, mk, back, maths, block, cell)
+            records = tuple(self._records)
+            if len(_LINES) >= _LINES_MAX:
+                _LINES.clear()
+            _LINES[key] = records
+        for cls, text, canon, markup, script, math, soft in records:
+            self._add(cls, text, canon, block, self._line, markup, cell, script, math=math, soft=soft)
 
     def _emit_line(
         self, u: str, mk: list[frozenset[str]], back: dict[int, str], maths: list[str], block: int, cell
     ) -> None:
         """The emit phase of `_tokenize`: scans `u`, folds the records, and adds one token per record with
         the markup common to its span, the math sources `maths` going to the math fill in order."""
-        line = self._line
-
         # the markup of `u` as runs, so the markup common to a span costs one step per run, not per character
         run_at: list[int] = []
         run_mk: list[frozenset[str]] = []
@@ -353,15 +370,9 @@ class _Builder:
             both = frozenset.intersection(*ms) - _TAGS_NOT_MARKUP
             if maths and text == _MATH_FILL and any(_MATH_SEG in m for m in ms):
                 tex = maths.pop(0)
-                self._add(
-                    MATH,
-                    tex,
-                    mathread.reading(tex, "space_charged" in self.rules),
-                    block,
-                    line,
-                    both,
-                    cell,
-                    script,
+                self._records.append(
+                    (MATH, tex, mathread.reading(tex, "space_charged" in self.rules), both, script,
+                     False, False)
                 )
                 return
             if back:
@@ -387,17 +398,9 @@ class _Builder:
             if cls == SYM and text == "-" and folded:
                 # only the ASCII `-` is an operator; this one was folded (U+2013/14: typo_dash)
                 both = both | {"folded_dash"}
-            self._add(
-                cls,
-                text,
-                canon,
-                block,
-                line,
-                both,
-                cell,
-                script,
-                math=any(_MATH_FOLD in m for m in ms),
-                soft=cls == SPACE and any(_SOFT in m for m in ms),
+            self._records.append(
+                (cls, text, canon, both, script, any(_MATH_FOLD in m for m in ms),
+                 cls == SPACE and any(_SOFT in m for m in ms))
             )
 
         recs: list[tuple] = []
