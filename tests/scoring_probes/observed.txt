@@ -1137,6 +1137,8 @@ cell-section	pass
 cell-section-then-data	pass
 cell-letter-with-number	pass
 cell-section-repeated	pass
+cell-row-group-row	pass
+cell-row-group-row-above	fail	cells matching '$150' found, but: not in the row groups 'SERVICE OVER 400 AMPS'
 cell-row-group	pass
 cell-sup	pass
 cell-bracket	pass

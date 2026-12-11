@@ -689,9 +689,14 @@ def _structure(t: TableCell, table: tables.Table, rc: tables.Cell) -> list[str]:
     out = []
     if t.headings and not any(_under(t, table, cells) for cells in _heading_cells(t, table, rc)):
         out.append(f"not under the headings {' > '.join(t.headings)!r}")
-    if t.row_groups and not _in_order(t.row_groups, [table.text[c] for c in tables.beside(table, rc)],
-                                      t.max_diffs):
-        out.append(f"not in the row groups {' > '.join(t.row_groups)!r}")
+    if t.row_groups:
+        beside = [table.text[c] for c in tables.beside(table, rc)]
+        if not _in_order(t.row_groups, beside, t.max_diffs):
+            # Note: a group written as a row of its own over the rows it groups (one cell across the table, or
+            # the only text of its row: a section row) is the outermost row group, before the cells beside
+            above = tables.section(table, rc)
+            if not above or not _in_order(t.row_groups, [*above, *beside], t.max_diffs):
+                out.append(f"not in the row groups {' > '.join(t.row_groups)!r}")
     if t.section:
         want = _fold_cell(t.section)
         thr = _cell_threshold(want, t.max_diffs)

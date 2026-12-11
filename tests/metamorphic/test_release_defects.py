@@ -1,5 +1,5 @@
 # ruff: noqa: E501
-"""Relations of three edges found in the release triage (M458 to M507): a Unicode prime after a subscript
+"""Relations of three edges found in the release triage (M458 to M509): a Unicode prime after a subscript
 (law `tex-primes`), a `verbatim` anchor that writes a footnote-like mark itself, and a run of spaces in a gold
 (a run of white space is one blank, as on a page)."""
 from __future__ import annotations
@@ -789,3 +789,43 @@ def test_a_code_before_a_unit_exponent_label_never_lends_it_its_digits(label, co
     assert passes(claim, f"<p>{label}</p>")
     assert passes(claim, f"<p>{code} {label}</p>"), code
     assert not passes(claim, f"<p>{number} {label}</p>"), number
+
+
+# ------------------------------------------------------------------------------ M508 to M509: a row group written as a row of its own
+
+GROUPS = ["SERVICE NOT INCLUDED OVER 400 AMPS", "Residential", "Fees for new dwellings"]
+LABEL_ROWS = ["<tr><td colspan=3>{g}</td></tr>", "<tr><td colspan='3'><b>{g}</b></td></tr>",
+              "<tr><td>{g}</td><td></td><td></td></tr>"]
+
+
+def grouped(group: str, label_row: str, rows: int, other: str | None = None) -> str:
+    """A table with a header row, a row group `group` written as a row of its own, `rows` rows of data under it,
+    and (with `other`) a second group row and its row of data below."""
+    body = "".join(f"<tr><td>C{i}</td><td>d{i}</td><td>${100 + i}</td></tr>" for i in range(rows))
+    more = label_row.format(g=other) + "<tr><td>Z</td><td>zz</td><td>$999</td></tr>" if other else ""
+    return ("<table><tr><td>Code</td><td>Description</td><td>Fee</td></tr>"
+            + label_row.format(g=group) + body + more + "</table>")
+
+
+@relation(HOLDS, domain="3 group labels, 3 ways to write the label row (one cell across the table, bold or not, or the label alone in its row), 1 to 6 rows of data under it; the cell of any of the rows", pool=None)
+@given(st.sampled_from(GROUPS), st.sampled_from(LABEL_ROWS), st.integers(1, 6), st.data())
+def test_a_group_written_as_a_row_of_its_own_is_the_row_group_of_the_rows_below_it(group, label_row, rows, data):
+    """A `table_cell` test whose row group is the label of a row of its own over the rows it groups (a cell across the table, bold or not, or the only text of its row) passes on any cell of those rows. [M508]
+    Why it matters for a score: a printed table sets a group label on a line above its rows; a model that writes it that way has written the row group."""
+    i = data.draw(st.integers(0, rows - 1))
+    test = table_cells.TableCell(f"${100 + i}", {}, 0, (), None, (group,), {})
+    assert passes(test, grouped(group, label_row, rows)), (group, label_row, i)
+
+
+@relation(HOLDS, domain="the groups and label rows of M508; the label changed, the cell above the label row, the cell under a second group row", pool=None)
+@given(st.sampled_from(GROUPS), st.sampled_from(LABEL_ROWS), st.integers(1, 6))
+def test_a_row_group_written_as_a_row_groups_only_the_rows_below_it(group, label_row, rows):
+    """The `table_cell` test of M508 fails when its label differs by a word, when its cell lies above the label row, and when a second group row lies between the label row and its cell. [M509]
+    Why it matters for a score: the label groups the rows under it, up to the next group; it is not a free tag of the table."""
+    test = table_cells.TableCell("$100", {}, 0, (), None, (group,), {})
+    wrong = table_cells.TableCell("$100", {}, 0, (), None, (group + " plus",), {})
+    assert passes(test, grouped(group, label_row, rows))
+    assert not passes(wrong, grouped(group, label_row, rows))
+    above = grouped(group, label_row, rows).replace("<tr><td>Code</td><td>Description</td><td>Fee</td></tr>", "<tr><td>Above</td><td>aa</td><td>$100</td></tr>")
+    assert not passes(table_cells.TableCell("$100", {"left": "Above"}, 0, (), None, (group,), {}), above)
+    assert not passes(table_cells.TableCell("$999", {}, 0, (), None, (group,), {}), grouped(group, label_row, rows, other="Another group"))

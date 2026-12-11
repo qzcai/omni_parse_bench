@@ -16,6 +16,8 @@ This test asks whether some table has a cell that reads like the gold cell, with
 neighbors (`up`, `down`, `left`, `right`), heading cells (`top_heading`, `left_heading`, `right_heading`), column headings
 (`headings`), section and row groups.
 
+A row group is a cell to the left of the cell that spans its rows, or a group label written as a row of its own over the rows it groups (one cell across the table, bold or not, or the only text of its row): that label is the outermost row group of the rows under it, up to the next such row (cases `cell-row-group-row`, `cell-row-group-row-above`; relations M508 and M509).
+
 Family: tables. Reads: `html`. Tests in the dataset: <!-- count:type.table_cell -->24,412<!-- /count -->.
 
 ## How it reads
@@ -152,6 +154,8 @@ What the test ignores:
 | I | a data row that repeats a value does not hide the section above it | `6`, section `Cohort 1` | C[`<td colspan=2>Cohort 1</td>` → `<td colspan=2>Cohort 1</td></tr><tr><td>Yes</td><td>Yes</td>`] | pass | `cell-section-then-data` |
 | I | a letter edit beside a number | `Total 1,240` (md 1) | `<table><tr><td>Totel 1,240</td></tr></table>` | pass | `cell-letter-with-number` |
 | I | a section label written in each cell of its row, not merged | `6`, section `Cohort 1` | C[`<td colspan=2>Cohort 1</td>` → `<td>Cohort 1</td><td>Cohort 1</td>`] | pass | `cell-section-repeated` |
+| I | a group written as a row of its own over its rows is their row group | `$200`, row groups `SERVICE OVER 400 AMPS` | `<table><tr><td>Code</td><td>Fee</td></tr><tr><td colspan=2><b>SERVICE OVER 400 AMPS</b></td></tr><tr><td>NEWC</td><td>$150</td></tr><tr><td>NEWD</td><td><b>$200</b></td></tr></table>` | pass | `cell-row-group-row` |
+| P | a group row below the cell is not its row group | `$150`, row groups `SERVICE OVER 400 AMPS` | `<table><tr><td>NEWC</td><td>$150</td></tr><tr><td colspan=2>SERVICE OVER 400 AMPS</td></tr><tr><td>NEWD</td><td>$200</td></tr></table>` | fail: `cells matching '$150' found, but: not in the row groups 'SERVICE OVER 400 AMPS'` | `cell-row-group-row-above` |
 | I | a row-spanning cell to the left | `6`, row groups `Male` | C | pass | `cell-row-group` |
 | I | a footnote marker in the cell is free (law: marks_free) | `1,240` | A[`1,240` → `1,240<sup>a</sup>`] | pass | `cell-sup` |
 | I | a bracketed footnote marker is free (law: marks_free) | `1,240` | A[`1,240` → `1,240 [1]`] | pass | `cell-bracket` |
@@ -350,7 +354,7 @@ Each reason is the text a failed test records, with `{x}` for text from the page
 | `cells matching {x} found, but: no {relation} cell` | [Empty cells and the end of a table](#empty-cells-and-the-end-of-a-table) | `cell-edge-self`, `cell-empty-copy`, `cell-empty-shifted`, `cell-empty-colspan`, `cell-empty-edge` (+1 more) |
 | `cells matching {x} found, but: {relation} {x} has other numbers than {x}` | [How it reads](#how-it-reads) | `cell-digit-neighbor` |
 | `cells matching {x} found, but: not in the section {x} (nearest above: {x})` | [How it reads](#how-it-reads) | `cell-section-wrong`, `cell-section-data-row` |
-| `cells matching {x} found, but: not in the row groups {x}` | [How it reads](#how-it-reads) | `cell-row-group-wrong` |
+| `cells matching {x} found, but: not in the row groups {x}` | [How it reads](#how-it-reads) | `cell-row-group-row-above`, `cell-row-group-wrong` |
 | `cells matching {x} found, but: {relation} {x} isn't empty` | [Empty cells and the end of a table](#empty-cells-and-the-end-of-a-table) | `cell-empty-copy`, `cell-empty-invented`, `cell-empty-image`, `cell-empty-left-copy`, `cell-empty-twice` |
 | `cells matching {x} found, but: {relation}: row {n} holds {x}` | [Empty cells and the end of a table](#empty-cells-and-the-end-of-a-table) | `cell-end-image`, `cell-end-invented-row`, `cell-end-invented-row-far`, `cell-end-up`, `cell-end-anchor` |
 | `cells matching {x} found, but: {relation}: column {n} holds {x}` | [Empty cells and the end of a table](#empty-cells-and-the-end-of-a-table) | `cell-end-invented-column` |
