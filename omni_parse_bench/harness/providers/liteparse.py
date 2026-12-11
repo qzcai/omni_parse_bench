@@ -26,7 +26,21 @@ from ..adapter import Parser
 
 SUPPORTS = frozenset({"html", "blocks"})
 PACKAGE = "liteparse==2.21.1"
-BACKENDS = frozenset({"tesseract", "ocria-nano"})
+BACKENDS = frozenset({"tesseract", "ocria-nano", "ocria-nano-1.5"})
+# The row `liteparse-ocria-nano-1.5` is LiteParse's ocria-nano backend with the 1.5 model package, which needs
+# the 2.23 package: its own pin, so that the other rows stay on the package they were run with.
+PACKAGES = {"ocria-nano-1.5": "liteparse==2.23.3"}
+MODEL_VERSIONS = {"ocria-nano": "1.0", "ocria-nano-1.5": "1.5"}
+
+
+def package(backend: str) -> str:
+    """The LiteParse pin of a row (`PACKAGE` unless the row has its own)."""
+    return PACKAGES.get(backend, PACKAGE)
+
+
+def engine(backend: str) -> str:
+    """The backend name LiteParse itself takes (`ocria-nano` for both ocria-nano rows)."""
+    return "ocria-nano" if backend.startswith("ocria-nano") else backend
 # The model package `liteparse.models.pull` installs for the ocria-nano backend (README, "OCR with
 # ocria-nano").
 MODEL_PACKAGE = "ocria-nano"
@@ -130,7 +144,7 @@ class LiteParse(Parser):
         "help": "false is the text-layer row, with no OCR; true is OCR for what the text layer lacks, with "
                 "ocr_backend"})
     ocr_backend: str = dataclasses.field(default="tesseract", metadata={
-        "choices": ["tesseract", "ocria-nano"],
+        "choices": ["tesseract", "ocria-nano", "ocria-nano-1.5"],
         "help": "with ocr=true: the built-in OCR engine; ocria-nano needs its model package pulled and its "
                 "weights license accepted"})
 
@@ -164,7 +178,7 @@ def requests(wants: frozenset[str], config: LiteParse) -> list[contract.Request]
     """One parse answers both outputs."""
     if not wants: return []
     return [contract.Request(frozenset(wants) & SUPPORTS, {
-        "package": PACKAGE, "ocr_enabled": config.ocr, "ocr_backend": config.ocr_backend,
+        "package": package(config.ocr_backend), "ocr_enabled": config.ocr, "ocr_backend": config.ocr_backend,
         "keep_headers_footers": True, "output_format": "markdown", "extract_blocks": True})]
 
 
@@ -185,7 +199,8 @@ def call(page: Path, request: contract.Request, *, timeout: float = 900.0,
             raise FileNotFoundError(result["model_error"])
         if "version_error" in result:
             raise RuntimeError(
-                f"liteparse {result['version_error']} is installed; this adapter is for {PACKAGE}"
+                f"liteparse {result['version_error']} is installed; this row is for "
+                f"{package(config.ocr_backend)}"
             )
         if "timeout" in result:
             raise errors.SystemTimeout(f"liteparse timed out: {result['timeout']}")
@@ -219,7 +234,7 @@ liteparse = None
 try:
     from omni_parse_bench.harness.providers import liteparse as adapter
     installed = importlib.metadata.version("liteparse")
-    if installed != "2.21.1":
+    if installed != json.loads(sys.argv[2])["package"].split("==")[1]:
         print(json.dumps({"version_error": installed}))
         sys.exit(4)
     with contextlib.redirect_stdout(sys.stderr):
@@ -286,15 +301,20 @@ def parser(config: LiteParse) -> Any:
     with _LOCK:
         if config not in _PARSERS:
             installed = metadata.version("liteparse")
-            if installed != PACKAGE.split("==")[1]:
-                raise RuntimeError(f"liteparse {installed} is installed; this adapter is for {PACKAGE}")
+            pin = package(config.ocr_backend)
+            if installed != pin.split("==")[1]:
+                raise RuntimeError(f"liteparse {installed} is installed; this row is for {pin}")
             from liteparse import LiteParse as _LiteParse
 
-            if config.ocr_backend == "ocria-nano":
-                model_version(required=True)
+            if config.ocr_backend.startswith("ocria-nano"):
+                got = model_version(required=True)
+                want = MODEL_VERSIONS[config.ocr_backend]
+                if not str(got).startswith(want):
+                    raise RuntimeError(
+                        f"the ocria-nano models are {got}; the row {config.provider} is for {want}.x")
 
             _PARSERS[config] = _LiteParse(
-                ocr_enabled=config.ocr, ocr_backend=config.ocr_backend, keep_headers_footers=True,
+                ocr_enabled=config.ocr, ocr_backend=engine(config.ocr_backend), keep_headers_footers=True,
                 output_format="markdown", extract_blocks=True, quiet=True, num_workers=1,
                 pool_size=config.workers, parse_timeout=PARSE_TIMEOUT)
         return _PARSERS[config]
@@ -326,6 +346,6 @@ def model_version(required: bool = False) -> str | None:
 def version(ocr: bool = False, backend: str = "tesseract") -> str:
     """The package's version and the mode it ran in, recorded with each answer."""
     if not ocr: mode = "text layer, no OCR"
-    elif backend == "ocria-nano": mode = f"OCR: ocria-nano {model_version()}"
+    elif backend.startswith("ocria-nano"): mode = f"OCR: ocria-nano {model_version()}"
     else: mode = f"OCR: {backend}"
     return f"liteparse {metadata.version('liteparse')}, {mode}"

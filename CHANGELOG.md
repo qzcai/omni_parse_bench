@@ -26,6 +26,7 @@ regrade of saved predictions. Each PR used its own set of systems, so the counts
 
 ### Added
 
+- Provider row `liteparse-ocria-nano-1.5` (`ocr: true`, `ocr_backend: ocria-nano-1.5`): LiteParse's ocria-nano backend with the OCRia-nano 1.5 models, pinned to LiteParse 2.23.3 (the other LiteParse rows stay on 2.21.1). It refuses another LiteParse version and models that are not 1.5.x.
 - A gold file may declare `"blank": true` beside `tests`: the page is blank, as when its gold holds a `page_near_empty` test. On a blank page a missing `blocks` output is read as no blocks (so `layout_absent` passes and a `layout_kind` test fails for want of a block, as it does on an empty list), instead of failing every layout test with `no blocks output`. A page that is not blank still fails them, and a page with no output at all (a failed page) fails every test. See docs/scoring/README.md ("Empty output") and docs/scoring/layout_absent.md. Relations M454 to M457 state it.
 
 ### Documentation
