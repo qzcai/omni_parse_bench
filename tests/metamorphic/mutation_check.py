@@ -1,5 +1,5 @@
 # ruff: noqa: E501
-"""Mutation check: each relation of M126 to M144, M150 to M159, M160 to M167, M170 to M173, M174 to M177 and M196 to M198 and M407 to M416 and M454 to M457, M428 and M458 to M488 must FAIL when the scorer rule it pins is removed or changed.
+"""Mutation check: each relation of M126 to M144, M150 to M159, M160 to M167, M170 to M173, M174 to M177 and M196 to M198 and M407 to M416 and M454 to M457, M428 and M458 to M490 must FAIL when the scorer rule it pins is removed or changed.
 
 Not a test file (pytest does not collect it). From the repository root:
 
@@ -26,6 +26,12 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / "tests")]    # as pytest puts it: conftest, test_invariants, metamorphic
 # (relation label, file under omni_parse_bench, text to find, text to put there)
 MUTATIONS: list[tuple[str, str, str, str]] = [
+    ('M490', 'scorers/unit_tests/degenerate.py',
+     '    if top >= MAX_PASSAGE:',
+     '    if top >= MAX_PASSAGE + 5:'),
+    ('M489', 'scorers/unit_tests/degenerate.py',
+     '    if top >= MAX_PASSAGE:',
+     '    if top >= MAX_PASSAGE - 5:'),
     ('M486', 'scorers/unit_tests/repeat.py',
      '            and "enumerator" not in out[w.first].markup',
      '            and True'),

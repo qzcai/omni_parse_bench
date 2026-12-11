@@ -2,7 +2,8 @@
 
 A page's output is DEGENERATE when its raw text is over `MAX_RAW` characters, its read text (the output
 without its tags) over `MAX_TEXT`, its elements nest deeper than `MAX_DEPTH`, or it holds more than
-`MAX_ELEMENTS` elements (table cells included). The caps sit above every page of the published runs (the
+`MAX_ELEMENTS` elements (table cells included), or a run of `REPEAT_WORDS` consecutive words occurs
+`MAX_PASSAGE` times or more in its text (a loop). The caps sit above every page of the published runs (the
 largest has 129K characters of text, depth 43, 46,903 elements and 503K raw characters) and below what
 would make grading cost more than a page's budget. The check is one linear scan of the raw text (no
 recursion, no reading of the page), so it costs the same for any output, and it runs before any view of
@@ -10,17 +11,32 @@ the page is built.
 """
 from __future__ import annotations
 
+import collections
+import html
 import json
 import re
 from typing import Any
+
+import regex
+
+from omni_parse_bench.math import mathspans
 
 MAX_RAW = 1_000_000
 MAX_TEXT = 200_000
 MAX_DEPTH = 200
 MAX_ELEMENTS = 50_000
+# A passage of REPEAT_WORDS words (the words of `no_excess_repeats`: letters, digits and marks, a Han, kana
+# character a word of its own) written MAX_PASSAGE times: a loop. Faithful outputs of the published runs
+# write one at most 521 times (a sheet of map labels); the loops that cost minutes write one thousands.
+REPEAT_WORDS = 16
+MAX_PASSAGE = 1_000
 
 _COMMENT = re.compile(r"<!--.*?(?:-->|\Z)", re.S)
 _TAG = re.compile(r"<(/?)([A-Za-z][A-Za-z0-9:-]*)(?:\s[^<>]*)?(/?)>")
+_SPACELESS = "\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff"
+_WORD = regex.compile(rf"[{_SPACELESS}]|(?:(?![{_SPACELESS}])[\p{{L}}\p{{N}}\p{{M}}])+")
+_MATHML = re.compile(r"<math\b.*?</math\s*>", re.S | re.I)
+_MATH_DELIMITED = re.compile(r"\\\(.*?\\\)|\\\[.*?\\\]", re.S)
 _VOID = frozenset(
     "area base br col embed hr img input link meta param source track wbr".split()
 )
@@ -55,4 +71,25 @@ def check(value: Any) -> str | None:
         return f"nesting deeper than {MAX_DEPTH} elements"
     if elements > MAX_ELEMENTS:
         return f"more than {MAX_ELEMENTS:,} elements"
+    return _loop(value)
+
+
+def _loop(value: str) -> str | None:
+    """`a 16-word passage written N times` when some run of `REPEAT_WORDS` consecutive words of the text
+    (tags, comments and math left out, entities read, case folded) occurs `MAX_PASSAGE` times or more, else
+    None. One pass over the words (at most `MAX_TEXT` characters of them: the text cap is checked first)."""
+    text = html.unescape(_TAG.sub(" ", _COMMENT.sub(" ", _MATHML.sub(" ", value))))
+    text = _MATH_DELIMITED.sub(" ", text)
+    for m in reversed(mathspans.find(text)):    # a page's own repeated symbols are no loop
+        text = text[: m.start] + " " + text[m.end :]
+    text = text.lower()
+    words = _WORD.findall(text)
+    if len(words) < REPEAT_WORDS * 2:
+        return None
+    seen: collections.Counter = collections.Counter()
+    for i in range(len(words) - REPEAT_WORDS + 1):
+        seen[tuple(words[i : i + REPEAT_WORDS])] += 1
+    top = max(seen.values())
+    if top >= MAX_PASSAGE:
+        return f"a {REPEAT_WORDS}-word passage written {top:,} times"
     return None

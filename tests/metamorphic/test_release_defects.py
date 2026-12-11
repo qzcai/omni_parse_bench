@@ -1,10 +1,10 @@
 # ruff: noqa: E501
-"""Relations of three edges found in the release triage (M458 to M488): a Unicode prime after a subscript
+"""Relations of three edges found in the release triage (M458 to M490): a Unicode prime after a subscript
 (law `tex-primes`), a `verbatim` anchor that writes a footnote-like mark itself, and a run of spaces in a gold
 (a run of white space is one blank, as on a page)."""
 from __future__ import annotations
 
-from hypothesis import given
+from hypothesis import given, settings
 from hypothesis import strategies as st
 
 from metamorphic.common import HOLDS, passes, relation
@@ -520,3 +520,39 @@ def test_text_groups_in_math_are_copies_once(word):
     assert repeated(content, 2, mixed) and not repeated(content, 1, mixed), word
     whole = f"<p>an {word} rule</p><p>$\\text{{{word}}}$</p>"
     assert repeated(content, 2, whole) and not repeated(content, 3, whole), word
+
+
+# ------------------------------------------------------------------------------ M489 to M490: a passage written a thousand times is a loop
+
+PASSAGE = "alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi rho sigma"
+
+
+def passages(n: int, as_table: bool = False) -> str:
+    if as_table:
+        return "<p>hello</p><table>" + "".join(f"<tr><td>{PASSAGE}</td></tr>" for _ in range(n)) + "</table>"
+    return "<p>hello</p>" + "".join(f"<p>{PASSAGE}</p>" for _ in range(n))
+
+
+@relation(HOLDS, domain="an 18-word passage written 521 to 999 times, in paragraphs or in table rows, with `hello` on the page, a present test and an absent test", pool=None)
+@settings(max_examples=4, deadline=None)
+@given(st.sampled_from([521, 998, 999]), st.booleans())
+def test_a_passage_written_under_a_thousand_times_is_read_as_any_other(n, as_table):
+    """An output that writes one 16-word passage up to 999 times (a sheet of repeated map labels is 521) is graded as before: a present test of its words
+    passes and an absent test of other words passes. [M489]
+    Why it matters for a score: faithful pages repeat a label hundreds of times; only a loop writes a passage a thousand times."""
+    page = passages(n, as_table)
+    assert compare.score({"html": page}, [present_test("a")])[0].result == "pass", n
+    assert compare.score({"html": page}, [absent_test("b")])[0].result == "pass", n
+
+
+@relation(HOLDS, domain="an 18-word passage written 1,000 to 1,003 times, in paragraphs or in table rows, a present test and an absent test", pool=None)
+@settings(max_examples=4, deadline=None)
+@given(st.sampled_from([1000, 1001, 1003]), st.booleans())
+def test_a_passage_written_a_thousand_times_fails_every_test(n, as_table):
+    """An output in which a run of 16 consecutive words occurs 1,000 times or more fails every test of its page, an absent test included, with the reason
+    `degenerate output: a 16-word passage written N times`. [M490]
+    Why it matters for a score: such an output is a loop, and grading it costs minutes; the verdict is the same whatever else it holds."""
+    page = passages(n, as_table)
+    for t in (present_test("a"), absent_test("b")):
+        [v] = compare.score({"html": page}, [t])
+        assert v.result == "fail" and v.why.startswith("degenerate output: a 16-word passage written"), (n, v)
