@@ -19,7 +19,7 @@ from hypothesis import example, given
 from hypothesis import strategies as st
 from support.answers import TESTS
 
-from metamorphic.common import HOLDS, escaped, every_real_test, passes, relation
+from metamorphic.common import HOLDS, escaped, every_real_test, passes, pool_shard, relation, sharded
 from omni_parse_bench.reading.normalize import fold
 
 from omni_parse_bench.scorers.unit_tests import text_claims
@@ -602,7 +602,7 @@ def test_every_real_text_string_beside_a_leading_decimal_or_a_separator_dot_keep
     from omni_parse_bench.math import quantity
     # Given every real text string, with its end classified
     n, bad = 0, []
-    for t in TESTS:
+    for t in pool_shard(TESTS):
         p = t.params
         if not isinstance(p, text_claims.Present) or not isinstance(p.content, text_claims.Text):
             continue
@@ -635,7 +635,7 @@ def test_every_real_text_string_beside_a_leading_decimal_or_a_separator_dot_keep
             continue  # `3·5` is the number 3.5 either way (a digit before the dot)
         if got != ((not joined),) * 2:
             bad.append((x[-20:], got))
-    assert n and not bad, f"{len(bad)}/{n} real strings: {bad[:6]}"
+    assert (n or sharded()) and not bad, f"{len(bad)}/{n} real strings: {bad[:6]}"
 
 
 # ------------------------------------------------------------------------------------- maths scripts

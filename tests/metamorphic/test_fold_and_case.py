@@ -13,7 +13,7 @@ from support.answers import TESTS
 
 from metamorphic.common import (CELL, HOLDS, ORDER, REPEAT, TEXT, answer_page,
                                 escaped, every_real_test, exact_case_tests,
-                                more_evidence, passes,
+                                more_evidence, passes, pool_shard, sharded,
                                 comb_case_is_open, iso_suffix_case_is_open, relation, text_strings,
                                 greek_lookalike_case_is_open, unit_case_is_exact)
 from omni_parse_bench.reading import normalize, views
@@ -380,14 +380,15 @@ def test_every_real_exact_text_fails_with_any_character_deleted():
     Why it matters for a score: as for M14, over the whole dataset."""
     # Given every real exact text test; When each character is deleted in turn; Then the test fails
     skipped, bad = collections.Counter(), []
-    for t in EXACT:
+    for t in pool_shard(EXACT):
         why, still_pass = deletions(t)
         skipped += why
         bad += [(t.id, i, gone[:60]) for i, gone in still_pass]
     assert not bad, f"{len(bad)} deletions still pass over {len(EXACT)} tests, e.g. {bad[:8]}"
-    # And the deletions skipped are the ones the certificate reports
-    assert dict(skipped) == REAL_DELETIONS_SKIPPED, dict(skipped)
-    assert sum(len(t.params.content.text) for t in EXACT) == REAL_DELETIONS_TRIED
+    # And the deletions skipped are the ones the certificate reports (a shard holds only its part of the pool)
+    if not sharded():
+        assert dict(skipped) == REAL_DELETIONS_SKIPPED, dict(skipped)
+        assert sum(len(t.params.content.text) for t in EXACT) == REAL_DELETIONS_TRIED
 
 # ------------------------------------------------------------------------------- the case of a page
 

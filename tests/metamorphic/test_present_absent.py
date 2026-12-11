@@ -11,7 +11,7 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from metamorphic.common import HOLDS, TESTS, escaped, relation, text_strings
+from metamorphic.common import HOLDS, TESTS, escaped, pool_shard, relation, text_strings
 from omni_parse_bench.reading import markdown, normalize, views
 from omni_parse_bench.scorers.unit_tests import runners
 
@@ -94,8 +94,8 @@ def test_an_absent_test_is_the_negation_of_a_present_test_on_the_visible_page():
     Why it matters for a score: an absent test inherits every rule of the `present` search (fold, numbers, glued words,
     line hyphens) and no other, on what the page shows, so what `present` would credit as the reading in the
     visible text, an absent test faults, and a figure's description is never faulted."""
-    xs, bad, n = strings(), [], 0
-    assert xs, "no loaded text string of 20 or more folded characters"
+    xs, bad, n = pool_shard(strings()), [], 0
+    assert xs, "no loaded text string of 20 or more folded characters (in this shard)"
     for x in xs:
         mid = len(x) // 2
         texts = ["", x, x[:mid] + x[mid + 1:], x[:mid] + x[mid] + x[mid:], " ".join(x.split()[::-1]),

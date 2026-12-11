@@ -27,6 +27,7 @@ from omni_parse_bench.scorers.unit_tests import verbatim
 from omni_parse_bench.scorers.unit_tests import empty_page
 from omni_parse_bench.scorers.unit_tests import tests as gold
 from support.answers import DATASET, answer, fixture_tests, table
+from support.shard import pool_shard
 
 EMPTY = {"html": "", "blocks": []}
 
@@ -90,7 +91,7 @@ def test_each_tests_own_answer_passes_it(tests):
 
 
 def test_scoring_is_deterministic(tests):
-    for page, ts in gold.by_page(tests).items():
+    for page, ts in pool_shard(gold.by_page(tests).items()):
         outputs = {"html": "".join(answer(t).get("html", "") for t in ts),
                    "blocks": [b for t in ts for b in answer(t).get("blocks", [])]}
         first = scorer.score(outputs, ts)

@@ -7,7 +7,7 @@ import unicodedata
 from hypothesis import assume, given
 from hypothesis import strategies as st
 
-from metamorphic.common import NUMBER, HOLDS, escaped, every_real_test, passes, relation
+from metamorphic.common import NUMBER, HOLDS, escaped, every_real_test, passes, pool_shard, relation
 
 
 from omni_parse_bench.scorers.unit_tests import numbers
@@ -77,7 +77,7 @@ def test_every_real_number_test_fails_on_every_changed_or_glued_digit():
     """Every real number test fails with any digit of its number changed, or a digit glued on. [M12a, M12b]
     Why it matters for a score: as for M12a and M12b, over the whole dataset."""
     # Given every real number test; When each digit is changed, or a digit glued on; Then it fails
-    bad = [(s, page) for t in NUMBER for s in [t.params.content.number]
+    bad = [(s, page) for t in pool_shard(NUMBER) for s in [t.params.content.number]
            for page in (*one_digit_changed(s), *one_digit_glued(s))
            if passes(t.params, f"<p>{escaped(page)}</p>")]
     assert not bad, f"{len(bad)} changed numbers still pass, e.g. {bad[:8]}"

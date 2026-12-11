@@ -16,6 +16,7 @@ from pathlib import Path
 import pytest
 from support.answers import answer
 from support.answers import LIVE, TESTS
+from support.shard import pool_shard, sharded  # noqa: F401 (the slow real-pool loops of several files)
 
 from omni_parse_bench import data
 from omni_parse_bench.reading import views
@@ -88,6 +89,7 @@ def deviation(label: str):
 def known_ids(label: str) -> set[str]:
     """The real ids listed as deviating for one relation in known_deviations.json (none when it holds)."""
     return set(DEVIATIONS.get(label, {}).get("real_ids", []))
+
 
 # ---------------------------------------------------------------------------------------- the tests
 

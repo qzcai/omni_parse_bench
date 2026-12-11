@@ -14,7 +14,8 @@ import pytest
 from hypothesis import example, given
 from hypothesis import strategies as st
 
-from metamorphic.common import HOLDS, TESTS, escaped, every_real_test, more_evidence, passes, relation, text_strings
+from metamorphic.common import (HOLDS, TESTS, escaped, every_real_test, more_evidence, passes, pool_shard, relation,
+                                sharded, text_strings)
 from metamorphic.test_blank_fields import MARKDOWN, OTHERS, fields_of, in_cell, one_line, paragraphs, read_across, two_columns, two_columns_th
 from omni_parse_bench.reading import normalize, views
 
@@ -336,7 +337,7 @@ def test_every_loaded_text_string_as_a_region_passes_as_written_and_fails_with_a
     spacing, its bullets and numbers), not only generated words."""
     start, end = ANCHORS
     n, bad = 0, []
-    for t in TESTS:
+    for t in pool_shard(TESTS):
         for x in text_strings(t.params):
             if not normalize.fold(x):
                 continue
@@ -356,7 +357,7 @@ def test_every_loaded_text_string_as_a_region_passes_as_written_and_fails_with_a
                 if not layout_changes_the_reading(name, x) and not passes(
                         test, f"<p>zq7</p>{fill(escaped(x))}<p>zq7</p>"):
                     bad.append((t.id, name, "token outside"))
-    assert n, "no loaded text string"
+    assert n or sharded(), "no loaded text string"
     assert not bad, f"{len(bad)} of {n * 20} cases break, e.g. {bad[:5]}"
 
 
