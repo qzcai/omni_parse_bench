@@ -197,6 +197,23 @@ the page to be blank). Each type's page gives its cases. The reason such a failu
 
 Law `bounded_pages`: grading a page costs a bounded amount whatever the output holds. An output is *degenerate* when its raw text is over 1,000,000 characters, its read text (the output without its tags and comments) is over 200,000 characters, its elements nest deeper than 200, or it holds more than 50,000 elements (every start tag, table cells included). A degenerate output fails every test of its page, tests that ask for absence and guards included, with the reason `degenerate output: <the cap>`. The check is one linear scan of the raw text, run before any reading of the page, so it costs the same for any output. The caps sit above every page of the published runs (the largest has 129K characters of text, nesting of 43, 46,903 elements and 503K raw characters): only loops reach them. Writing the right words into a degenerate output does not rescue it (relations M479 to M481).
 
+### Measured cost at the caps
+
+Grading cost grows linearly with the size of the output on every adversarial family the release was measured on (law `bounded_pages`); no quadratic path was found. The worst page of each family inside the caps (32,000 tokens of text, or up to 48,000 elements) was graded against every kind of test (829 family and test pairs) on one idle core of a cloud pod, about 2.5 times slower than a laptop core. Each row is the slowest test of the family and its seconds of CPU. Peak memory was at most 0.44 GB.
+
+| Family (what the page is) | Slowest test | CPU seconds |
+|---|---|---|
+| `math`: 16,000 inline `$x_i$` spans | `verbatim` | 20.0 |
+| `br`: a line break after every few words | blank-field (`present_blank_after`) | 19.3 |
+| `cellwall`: one table row of 8,000 cells | blank-field (`present_blank_after`) | 18.7 |
+| `rowwall`: a table of 16,000 rows | table cell (`section`) | 13.9 |
+| `dot_leaders`: a leader after every word | `verbatim` | 13.6 |
+| `raised_glyph`: a raised glyph after every word | `verbatim` | 11.0 |
+| `echo_paras`, `echo`, `struck`, `bigcell`, `headings` | `verbatim_region`, `present` (k=2), blank-field | 9.4 to 9.9 |
+| every other family (numbers, marks, glyphs, figures, nested tables, lists, inline markup) | any | 6.2 or less |
+
+A page at the caps costs at most about 20 CPU seconds on the pod.
+
 ## Not covered
 
 These pages do not show:
