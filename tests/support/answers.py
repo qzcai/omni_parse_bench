@@ -75,6 +75,16 @@ def answer(t: gold.Test) -> dict[str, Any]:
     return {"html": html}
 
 
+def shared_group(p: table_cells.TableCell) -> tuple[str, ...]:
+    """The row groups of `p` that need a cell of their own: the last one, when it reads the same as the left
+    heading, is that cell (a dataset cell that spans the rows is the row group and the left heading both: one
+    cell in the printed table, as in the gold)."""
+    last = p.row_groups[-1] if p.row_groups else None
+    if last is not None and last == p.relations.get("left_heading"):
+        return p.row_groups[:-1]
+    return p.row_groups
+
+
 def table(p: table_cells.TableCell) -> str:
     """A table holding the cell where its args put it.
 
@@ -83,7 +93,8 @@ def table(p: table_cells.TableCell) -> str:
     over the cell), the top_heading (a <th>), the section (one cell across the table), up, the cell's row,
     down."""
     r = p.relations
-    cols = ["", *p.row_groups, r.get("left_heading"), r.get("left"), p.cell, r.get("right"),
+    groups = shared_group(p)
+    cols = ["", *groups, r.get("left_heading"), r.get("left"), p.cell, r.get("right"),
             r.get("right_heading")]
     width, at = len(cols), len(cols) - 3
 
@@ -99,7 +110,7 @@ def table(p: table_cells.TableCell) -> str:
     if p.section: rows.append(f"<tr><td colspan='{width}'>{_html.escape(p.section)}</td></tr>")
     if "up" in r: rows.append(row([None] * at + [r["up"], *pad]))
     elif p.shapes.get("up") == "empty": rows.append(row([None] * width))     # the blank cell above
-    th = ((len(p.row_groups) + 1,) if "left_heading" in r else ()) \
+    th = ((len(groups) + 1,) if "left_heading" in r else ()) \
         + ((width - 1,) if "right_heading" in r else ())
     rows.append(row(cols, th=th))
     if "down" in r: rows.append(row([None] * at + [r["down"], *pad]))

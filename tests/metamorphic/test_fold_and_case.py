@@ -331,7 +331,26 @@ def why_a_deletion_cannot_count(text: str, i: int) -> str | None:
         return "a bracket of a footnote mark"
     if c in "-‐‑" and 0 < i < len(text) - 1 and text[i - 1].isalpha() and text[i + 1].isspace():
         return "a hyphen at a line end"
+    # a letter of a command's name in a math span: the scorer reads an unknown command (`\athcal{C}`) as its
+    # argument, as it reads a font command (present-text.md: plain text written as inline LaTeX is the text it
+    # renders); that unknown commands fail would be a new law
+    if c.isalpha() and any(a <= i < b for a, b in _command_names(text)):
+        return "a letter of a command name in math"
     return None
+
+
+def _command_names(text: str) -> list[tuple[int, int]]:
+    """The (start, end) of each command name (`\\mathcal` without its backslash) inside a `$..$` span of `text`."""
+    return [(math.start() + c.start(1), math.start() + c.end(1))
+            for math in re.finditer(r"\$[^$]*\$", text) for c in re.finditer(r"\\([A-Za-z]+)", math[0])]
+
+
+def outside_math(f):
+    """`f` applied to the text outside the `$..$` spans of a string: a command's name is case-sensitive
+    (`\\partial` is not `\\PARTIAL`, which no command is), so a page's other case leaves the math as it is."""
+    return lambda s: "".join(part if i % 2 else f(part) for i, part in enumerate(re.split(r"(\$[^$]*\$)", s)))
+
+
 
 
 def deletions(t) -> tuple[collections.Counter, list[tuple[int, str]]]:
@@ -348,11 +367,11 @@ def deletions(t) -> tuple[collections.Counter, list[tuple[int, str]]]:
 
 
 # Over the real exact text tests: deletions tried, and those skipped by reason (the test below checks both).
-REAL_DELETIONS_TRIED = 86_347
-REAL_DELETIONS_SKIPPED = {"white space": 12_243, "part of a leader run": 48, "a bullet opening the text": 9,
-                          "a bracket of a footnote mark": 6, "a hyphen at a line end": 6,
-                          "an invisible or private-use character": 4,
-                          "a box glyph opening the text as a bullet (normalize `_bullet_boxes`)": 3}
+REAL_DELETIONS_TRIED = 936_253
+REAL_DELETIONS_SKIPPED = {"white space": 106_416, "part of a leader run": 1_074,
+                          "a bracket of a footnote mark": 40, "a hyphen at a line end": 63,
+                          "an invisible or private-use character": 235,
+                          "a letter of a command name in math": 71}
 _SKIPPED = sum(REAL_DELETIONS_SKIPPED.values())
 SKIPPED_NOTE = (f"{REAL_DELETIONS_TRIED:,} deletions tried; {_SKIPPED:,} skipped ("
                 + ", ".join(f"{n:,} {why}" for why, n in REAL_DELETIONS_SKIPPED.items())
@@ -411,7 +430,8 @@ def with_strings_changed(p, f):
 def test_a_page_in_another_case_passes_every_text_test(t, change_case):
     """An ASCII text, order, repeat or table_cell test passes on its answer in upper or swapped case, unless a
     string of it has a line-end hyphen (a letter, a hyphen, white space) before a letter, which fold reads by
-    case (M2e). M15b's real tests are not ASCII, so outside this promise. [M15a]
+    case (M2e). M15b's real tests are not ASCII, so outside this promise. The case changes outside `$..$` spans:
+    a command's name is case-sensitive (`\\partial` is not `\\PARTIAL`). [M15a]
     Why it matters for a score: case is folded by every test type, not only by present."""
     # Given an ASCII test with no line-end hyphen (fold reads one by case: M2e)
     strings = text_strings(t.params)
@@ -420,7 +440,7 @@ def test_a_page_in_another_case_passes_every_text_test(t, change_case):
     # letters after a number that two units spell in two cases (`13b`/`13B`, `1 FT`/`1 ft`) keep their case
     assume(not any(unit_case_is_exact(x) or greek_lookalike_case_is_open(x) for x in strings))
     # When the page holds its answer with the case changed; Then the test passes
-    assert passes(t.params, answer_page(with_strings_changed(t.params, change_case)))
+    assert passes(t.params, answer_page(with_strings_changed(t.params, outside_math(change_case))))
 
 
 @more_evidence()
@@ -496,7 +516,7 @@ def test_every_real_text_test_passes_on_its_answer_in_another_case():
     # `comb_runs`)
     changed |= {t.id for t in tests if any(map(comb_case_is_open, text_strings(t.params)))}
     upper, swapped, lower = ({t.id for t in tests
-                              if passes(t.params, answer_page(with_strings_changed(t.params, f)))}
+                              if passes(t.params, answer_page(with_strings_changed(t.params, outside_math(f))))}
                              for f in (str.upper, str.swapcase, str.lower))
     # Then upper and lower case give the same verdict (M2e), but for those with such a letter (M15b)
     assert not (upper ^ lower) - changed, sorted((upper ^ lower) - changed)

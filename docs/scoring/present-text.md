@@ -32,6 +32,7 @@ words (every other fold still applies), so `iPhone` does not pass for `iphone`
 (cases `text-exact-case`, `text-exact-case-line-hyphen-wrong`) and does pass in its case through every other
 difference (cases `text-exact-case-kept`, `text-exact-case-folds`, `text-exact-case-line-hyphen`). With edits
 to spend, a changed letter's case costs one, so `exact_case` and a `max_diffs` above 0 exclude each other and the loader refuses the pair.
+The names of TeX commands in an inline math span are case-sensitive (`\partial` is not `\PARTIAL`, which no command is): a page in another case keeps the case of its math (relation M15a, over text outside `$..$`).
 
 ## Rules
 
