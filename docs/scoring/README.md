@@ -214,6 +214,15 @@ Grading cost grows linearly with the size of the output on every adversarial fam
 
 A page at the caps costs at most about 20 CPU seconds on the pod.
 
+### Measured cost of a whole page
+
+The table above is one test on one adversarial page. A page is graded by all its tests (about a hundred), so its cost is measured over every page of the published runs (59 runs, on the pod):
+
+- The slowest real page takes 45.7 s (`synth_exact` Polish, a loop that repeats a passage 311 times, under the loop cap of 500).
+- Six real pages take 20 to 46 s: three dense newspaper pages and three loops under the loop cap. Every other page takes 13 s or less.
+- On the adversarial families, no test takes more than 18.6 s and none is killed at the time limit; memory stays at 0.33 GB or less.
+- The guard (law `bounded_pages`) catches 671 outputs of the published runs and no faithful one: every output it catches is a loop.
+
 ## Not covered
 
 These pages do not show:
