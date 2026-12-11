@@ -1,7 +1,7 @@
 # ruff: noqa: E501
 """The sizes of the loaded tests the certificate states (`real_sizes`, `pool_sizes`), and the one command that
 regenerates every constant that describes the published dataset (`REAL`, `POOLS`, `MANIFEST_SHA256` and
-`DATASET_REVISION` in common.py, docs/counts.json and the docs' count markers, the certificate) from a dataset folder.
+`DATASET_REVISION` in common.py, the edit-budget pairs of tests/package/test_properties.py, docs/counts.json and the docs' count markers, the certificate) from a dataset folder.
 Not a test file (pytest does not collect it). At freeze, from the repository root:
 
     PYTHONPATH=.:tests uv run python tests/metamorphic/freeze.py DATASET_DIR --revision SHA   # show what would change
@@ -83,6 +83,28 @@ def rewrite(source: str, real: dict[str, int], pools: dict[str, int], sha256: st
     return source
 
 
+PROPERTIES = ROOT / "tests" / "package" / "test_properties.py"
+
+
+def edit_budget_sizes() -> tuple[tuple[int, int], tuple[int, int]]:
+    """(real text tests, of them with an edit budget) and (real table_cell tests, of them with one): the pairs
+    that `tests/package/test_properties.py` pins."""
+    from omni_parse_bench.scorers.unit_tests import table_cells, text_claims
+    from support.answers import TESTS
+    present = [t for t in TESTS if isinstance(t.params, text_claims.Present) and isinstance(t.params.content, text_claims.Text)]
+    cells = [t for t in TESTS if isinstance(t.params, table_cells.TableCell)]
+    return ((len(present), sum(t.params.content.max_diffs >= 1 for t in present)),
+            (len(cells), sum(t.params.max_diffs >= 1 for t in cells)))
+
+
+def rewrite_properties(source: str, text: tuple[int, int], cell: tuple[int, int]) -> str:
+    """test_properties.py with the edit-budget pairs of the dataset."""
+    source, a = re.subn(r"(len\(present\), sum\(t\.params\.content\.max_diffs >= 1 for t in present\)\) == )\([0-9, ]+\)", rf"\g<1>{text}", source, count=1)
+    source, b = re.subn(r"(len\(cells\), sum\(t\.params\.max_diffs >= 1 for t in cells\)\) == )\([0-9, ]+\)", rf"\g<1>{cell}", source, count=1)
+    assert a and b, "test_properties.py no longer pins the edit-budget pairs where freeze.py looks"
+    return source
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("dataset", type=Path)
@@ -100,6 +122,7 @@ def main() -> None:
         print("changed:", new != COMMON.read_text(), "(use --write)")
         return
     COMMON.write_text(new)
+    PROPERTIES.write_text(rewrite_properties(PROPERTIES.read_text(), *edit_budget_sizes()))
     env = os.environ | {"PYTHONPATH": f"{ROOT}:{ROOT / 'tests'}"}
     for cmd in ([sys.executable, "scripts/doc_counts.py", "--dataset", str(a.dataset), "--write"],
                 [sys.executable, "tests/metamorphic/render_certificate.py", "--write"]):
