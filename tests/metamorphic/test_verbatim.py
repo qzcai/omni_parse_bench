@@ -311,7 +311,7 @@ ANCHORS = ("§ region start §", "§ region end §")
 
 LEADING_SIGN = re.compile(r"[+\-\u2212\u2013\u00b1]\s\d")
 TRAILING_LEADER = re.compile(r"(?:[.\u2026\u00b7\u3002]\s*){4,}$")
-LEADING_BOX = re.compile(r"[ \t]*[■◼●]")
+LEADING_BOX = re.compile(r"[ \t]*[•‣◦▪▶∙●■◼]")
 
 
 def layout_changes_the_reading(layout: str, x: str) -> bool:

@@ -610,6 +610,12 @@ def test_every_real_text_string_beside_a_leading_decimal_or_a_separator_dot_keep
         # (a string with a dollar, a backslash or a tag would be read as maths or markup, not as text)
         if not x or re.search(r"[$\\<>&]", x) or x[-1] in "·∙.":
             continue
+        # (an invisible character is no text wherever it stands, present-text.md "A soft hyphen, ...":
+        # the string ends on the last visible one; `™` and `℠` are symbols that no raised dot joins,
+        # format.md; a bar ends a comb, reader.md rule `comb_runs`, and is this relation's own sentinel)
+        x = "".join(ch for ch in x if unicodedata.category(ch) != "Cf")
+        if not x or x[-1] in "™℠|":
+            continue
         n += 1
         # When a decimal with a raised dot follows the string; Then the relation holds, by its last character
         # a digit or a letter before it, the tail of a longer number (`3.` `·5`) and a space are other cases

@@ -1,5 +1,5 @@
 # ruff: noqa: E501
-"""Relations of three edges found in the release triage (M458 to M509): a Unicode prime after a subscript
+"""Relations of three edges found in the release triage (M458 to M510): a Unicode prime after a subscript
 (law `tex-primes`), a `verbatim` anchor that writes a footnote-like mark itself, and a run of spaces in a gold
 (a run of white space is one blank, as on a page)."""
 from __future__ import annotations
@@ -829,3 +829,18 @@ def test_a_row_group_written_as_a_row_groups_only_the_rows_below_it(group, label
     above = grouped(group, label_row, rows).replace("<tr><td>Code</td><td>Description</td><td>Fee</td></tr>", "<tr><td>Above</td><td>aa</td><td>$100</td></tr>")
     assert not passes(table_cells.TableCell("$100", {"left": "Above"}, 0, (), None, (group,), {}), above)
     assert not passes(table_cells.TableCell("$999", {}, 0, (), None, (group,), {}), grouped(group, label_row, rows, other="Another group"))
+
+
+# ------------------------------------------------------------------------------ M510: a gold of only dots is a blank region
+
+@relation(HOLDS, domain="4 golds of only dots (`.`, `·`, `…`, `....`), 4 pages for the region (nothing, a dot, a run of dots, a word), 3 layouts", pool=None)
+@given(st.sampled_from([".", "·", "…", "...."]), st.sampled_from(["", ".", "· ·", "........"]), st.sampled_from(["paragraph", "inline", "cell"]))
+def test_a_verbatim_gold_of_only_dots_is_the_blank_region(gold, page, layout):
+    """A verbatim test between two anchors whose content is only dots passes the region that holds nothing or only dots, and fails the region that holds a word. [M510]
+    Why it matters for a score: dots are blank on the page's side (space_charged); a gold of only dots reads the same, so a blank region and a dot region agree."""
+    start, end = "§ region start §", "§ region end §"
+    layouts = {"paragraph": "<p>{s}</p><p>{x}</p><p>{e}</p>", "inline": "<p>{s} {x} {e}</p>",
+               "cell": "<p>{s}</p><table><tr><td>{x}</td></tr></table><p>{e}</p>"}
+    test = verbatim.Verbatim(start, end, gold, 0)
+    assert passes(test, layouts[layout].format(s=start, x=page, e=end)), (gold, page, layout)
+    assert not passes(test, layouts[layout].format(s=start, x="word", e=end)), (gold, layout)

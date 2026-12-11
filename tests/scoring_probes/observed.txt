@@ -668,6 +668,7 @@ ne-text	fail	8 non-space characters (limit 0)
 ne-cell	fail	1 non-space characters (limit 0)
 ## verbatim-ignored
 vb-blank	pass
+vb-blank-gold-dots	pass
 vb-blank-line	pass
 vb-blank-leader	pass
 vb-blank-markup	pass

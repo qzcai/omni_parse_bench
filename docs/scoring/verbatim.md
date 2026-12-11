@@ -113,6 +113,7 @@ What the test ignores:
 | | difference | gold | output | verdict | case |
 |---|---|---|---|---|---|
 | I | a blank field | `Date of birth:` … `Place of birth:`: nothing | `<p>Name: Ann Lee</p><p>Date of birth: </p><p>Place of birth: Paris</p>` | pass | `vb-blank` |
+| I | a gold of only a dot is the blank region, as a page of dots is | `Date of birth:` … `Place of birth:`: `·` | `<p>Name: Ann Lee</p><p>Date of birth: </p><p>Place of birth: Paris</p>` | pass | `vb-blank-gold-dots` |
 | I | a line to write on (three or more underscores or dots, which fold removes) | `Date of birth:` … `Place of birth:`: nothing | `<p>Name: Ann Lee</p><p>Date of birth: ______</p><p>Place of birth: Paris</p>` | pass | `vb-blank-line` |
 | I | a run of dots | `Date of birth:` … `Place of birth:`: nothing | `<p>Name: Ann Lee</p><p>Date of birth: .........</p><p>Place of birth: Paris</p>` | pass | `vb-blank-leader` |
 | I | an empty element, a line break, a zero-width space | `Date of birth:` … `Place of birth:`: nothing | `<p>Name: Ann Lee</p><p>Date of birth: <span></span><br>​</p><p>Place of birth: Paris</p>` | pass | `vb-blank-markup` |

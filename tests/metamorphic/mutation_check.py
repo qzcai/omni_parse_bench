@@ -1,5 +1,5 @@
 # ruff: noqa: E501
-"""Mutation check: each relation of M126 to M144, M150 to M159, M160 to M167, M170 to M173, M174 to M177 and M196 to M198 and M407 to M416 and M454 to M457, M428 and M458 to M509 must FAIL when the scorer rule it pins is removed or changed.
+"""Mutation check: each relation of M126 to M144, M150 to M159, M160 to M167, M170 to M173, M174 to M177 and M196 to M198 and M407 to M416 and M454 to M457, M428 and M458 to M510 must FAIL when the scorer rule it pins is removed or changed.
 
 Not a test file (pytest does not collect it). From the repository root:
 
@@ -74,6 +74,9 @@ MUTATIONS: list[tuple[str, str, str, str]] = [
     ('M509', 'scorers/unit_tests/table_cells.py',
      "            if not above or not _in_order(t.row_groups, [*above, *beside], t.max_diffs):",
      "            if not above or not _in_order(t.row_groups, [*above, *beside], 99):"),
+    ('M510', 'scorers/unit_tests/verbatim.py',
+     "    golds = [_dots_blank(_uncompared(g), anchored) for g in _content_readings(t.content or \"\")]",
+     "    golds = [_uncompared(g) for g in _content_readings(t.content or \"\")]"),
     ('M499', 'scorers/unit_tests/repeat.py',
      '            and ("enumerator" not in out[w.first].markup or out[w.first].text == lead)',
      '            and "enumerator" not in out[w.first].markup'),
@@ -441,7 +444,7 @@ MUTATIONS: list[tuple[str, str, str, str]] = [
      'if before not in (chain.WORD, chain.QTY) and after not in (chain.WORD, chain.QTY):',
      'if before not in (chain.WORD, chain.QTY) and after not in (chain.WORD, chain.QTY) and k - j >= 8:'),
     ('M243', 'scorers/unit_tests/verbatim.py',
-     'golds = [_uncompared(g) for g in _content_readings(t.content or "")]',
+     'golds = [_dots_blank(_uncompared(g), anchored) for g in _content_readings(t.content or "")]',
      'golds = list(_content_readings(t.content or ""))'),
     ('M156', 'scorers/unit_tests/regions.py',
      'out.append(Copy(last, e.first, ""))',

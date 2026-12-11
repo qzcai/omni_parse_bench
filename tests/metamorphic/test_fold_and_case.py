@@ -270,10 +270,12 @@ EXACT = [t for t in TEXT if t.params.content.max_diffs == 0 and fold(t.params.co
 # where it sits at the end of a line or cell or between text and a following number on the same line. A run of fewer
 # items, a run mid-line before a word ("Hevesy Istvan . . . . . Julius" is content), and a run of * is
 # content, never a leader (an _ or = run is the exception, below). A dash is an item only when it is not a sign: not
-# right before a digit ("....-4.8" keeps the sign of -4.8). Dots and dashes make one mixed run of 4 or more items.
+# right before a digit after a space ("....... -4.8" keeps the sign of -4.8). Dots and dashes make one mixed run of 4 or more items.
 _DASH_CLASS = "[-\u2010-\u2015\u2212]"
 _SPACE = r"[^\S\u2029]"
-_ITEM = rf"(?:[.\u00b7\u3002\uff61\u2026]|{_DASH_CLASS}(?!\d))"   # a dash right before a digit is that number's sign
+# a dash right before a digit is that number's sign, unless it is glued to what precedes it (`-----5`, `2019----18`: a
+# leader; normalize.py "a dash is a leader unless it is a sign", case text-glued-dash)
+_ITEM = rf"(?:[.\u00b7\u3002\uff61\u2026]|{_DASH_CLASS}(?:(?!\d)|(?<=\S)))"
 LEADER = re.compile(rf"{_ITEM}(?:{_SPACE}*{_ITEM})*")
 # Runs of 3 or more _ or = fold to a space too (normalize._LEADER_UNDERSCORES, _LEADER_EQUALS; docs/scoring/chain.md:62), wherever
 # they sit; an asterisk run is content.
@@ -336,6 +338,16 @@ def why_a_deletion_cannot_count(text: str, i: int) -> str | None:
     # renders); that unknown commands fail would be a new law
     if c.isalpha() and any(a <= i < b for a, b in _command_names(text)):
         return "a letter of a command name in math"
+    # a brace or a script mark in a math span: braces are free (present-latex.md, "Free: ... braces") and a raised
+    # or lowered run is the plain text it renders (present-text.md: `15$^{th}$` is `15th`)
+    if c in "{}^_" and any(m.start() < i < m.end() - 1 for m in re.finditer(r"\$[^$]*\$", text)):
+        return "a brace or script mark in math"
+    # the Arabic tatweel only stretches a letter (fold removes it: internals.md, case fold-tatweel)
+    if c == "\u0640": return "an Arabic tatweel"
+    # a bar against a comb goes with it (reader.md, rule `comb_runs`: `|V|I|L|` is `VIL`)
+    if c == "|" and (re.match(r"\|[^\W_]\|", text[i:]) and not text[:i].strip()
+                     or re.search(r"\|[^\W_]\|$", text[i - 2:]) and not text[i + 1:].strip()):
+        return "a bar against a comb"
     return None
 
 
@@ -368,10 +380,11 @@ def deletions(t) -> tuple[collections.Counter, list[tuple[int, str]]]:
 
 # Over the real exact text tests: deletions tried, and those skipped by reason (the test below checks both).
 REAL_DELETIONS_TRIED = 936_253
-REAL_DELETIONS_SKIPPED = {"white space": 106_416, "part of a leader run": 1_074,
+REAL_DELETIONS_SKIPPED = {"white space": 106_416, "part of a leader run": 1_078,
                           "a bracket of a footnote mark": 40, "a hyphen at a line end": 63,
                           "an invisible or private-use character": 235,
-                          "a letter of a command name in math": 71}
+                          "a letter of a command name in math": 71, "a brace or script mark in math": 15,
+                          "an Arabic tatweel": 3, "a bar against a comb": 2}
 _SKIPPED = sum(REAL_DELETIONS_SKIPPED.values())
 SKIPPED_NOTE = (f"{REAL_DELETIONS_TRIED:,} deletions tried; {_SKIPPED:,} skipped ("
                 + ", ".join(f"{n:,} {why}" for why, n in REAL_DELETIONS_SKIPPED.items())

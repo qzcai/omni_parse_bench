@@ -122,9 +122,10 @@ def _chain_verbatim(t: Verbatim, v: views.Html) -> Mark:
         ends = _anchor_copies(out, located, t.end)
         if not ends:
             return False, f"end {t.end[:60]!r} not found whole, at a word edge"
-    golds = [_uncompared(g) for g in _content_readings(t.content or "")]
-    gold = golds[0]
     anchored = t.start is not None or t.end is not None
+    # Note: dots are blank on the gold's side as on the page's (`_dots_blank`): a gold of only dots is blank
+    golds = [_dots_blank(_uncompared(g), anchored) for g in _content_readings(t.content or "")]
+    gold = golds[0]
     reasons = []
     for k, c in enumerate(regions.pair(t.start, t.end, opens, ends, len(out))):
         if c.stop is None:

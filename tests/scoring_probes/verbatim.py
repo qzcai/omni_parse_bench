@@ -10,6 +10,7 @@ TABLES = [
     table(
         "verbatim-ignored",
         verbatim("vb-blank", "I", "a blank field", D, P, None, FORM.format("")),
+        verbatim("vb-blank-gold-dots", "I", "a gold of only a dot is the blank region, as a page of dots is", D, P, "·", FORM.format("")),
         verbatim("vb-blank-line", "I", "a line to write on (three or more underscores or dots, which fold removes)", D, P, None, FORM.format("______")),
         verbatim("vb-blank-leader", "I", "a run of dots", D, P, None, FORM.format(".........")),
         verbatim("vb-blank-markup", "I", "an empty element, a line break, a zero-width space", D, P, None, FORM.format("<span></span><br>​")),
