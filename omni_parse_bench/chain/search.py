@@ -9,6 +9,7 @@ each identity. `chain._windows` decides what to search and filters the result.
 from __future__ import annotations
 
 import bisect
+import itertools
 import re
 from collections.abc import Callable, Iterator
 
@@ -278,16 +279,14 @@ def _anchor_slices(a: list[Cell], b: list[Cell], k: int) -> list[tuple[int, int]
         return None
     letters = sorted({a[i].sym.lower() for p, n in runs for i in range(p, p + n)})
     code = {ch: i for i, ch in enumerate(letters)}
-    held = [_OTHER] * len(b)
-    nf = [0] * (len(b) + 1)     # held cells in b[:i]
-    for i, c in enumerate(b):
-        n = code.get(c.sym.lower() if type(c.sym) is str else None)
-        if c.free:
-            held[i] = _FREE_OTHER if n is None else chr(_FREE_KEY_BASE + n)
-            nf[i + 1] = nf[i]
-        else:
-            held[i] = _OTHER if n is None else chr(_KEY_BASE + n)
-            nf[i + 1] = nf[i] + 1
+    # the held key of each distinct symbol once (a page repeats its symbols), then one pass over the cells
+    keys: dict = {}
+    other = (_OTHER, _FREE_OTHER)
+    for sym in {c.sym for c in b}:
+        n = code.get(sym.lower() if type(sym) is str else None)
+        keys[sym] = other if n is None else (chr(_KEY_BASE + n), chr(_FREE_KEY_BASE + n))
+    held = [keys[c.sym][c.free] for c in b]
+    nf = [0, *itertools.accumulate(not c.free for c in b)]     # held cells in b[:i]
     text = "".join(held)
     gap = f"[{_FREE_OTHER}{chr(_FREE_KEY_BASE)}-{chr(_FREE_KEY_BASE + len(letters) - 1)}]*"
     found = []      # (where each anchor could match untouched, its start, its length)
