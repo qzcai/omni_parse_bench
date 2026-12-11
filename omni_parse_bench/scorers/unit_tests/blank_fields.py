@@ -130,8 +130,18 @@ def _chain_blank_flat(t: Present, html: str) -> tuple[int, list[str]]:
     stops = [w for x in t.stops for w in copies(x.text)]
     every = copies(t.content.text)
     labels = [w for w in every if out[w.first].cell is None]
-    labels = [lw for lw in labels if not any(s.lo <= lw.lo and lw.hi <= s.hi and s.hi - s.lo > lw.hi - lw.lo
-                                              for s in stops)]
+    # a label inside a longer stop is that stop's: some stop holds its span and is longer than it, that is,
+    # holds it with an edge to spare (the furthest end among the stops that start at or before, or before,
+    # its start)
+    by_lo = sorted((s.lo, s.hi) for s in stops)
+    starts = [lo for lo, _ in by_lo]
+    reach = list(itertools.accumulate((hi for _, hi in by_lo), max))
+
+    def inside_longer(lw) -> bool:
+        k, k_before = bisect.bisect_right(starts, lw.lo), bisect.bisect_left(starts, lw.lo)
+        return (k > 0 and reach[k - 1] > lw.hi) or (k_before > 0 and reach[k_before - 1] >= lw.hi)
+
+    labels = [lw for lw in labels if not inside_longer(lw)]
     ends = sorted([s.first for s in stops] + [lw.first for lw in every])
     flat = [i for i, x in enumerate(out) if x.cell is None]
     reasons: list[str] = []
