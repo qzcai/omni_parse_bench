@@ -176,8 +176,11 @@ def _chain_order(t: Order, v: views.Html) -> Mark:
         if not w:
             code = _blame(g, out, chain.WORDS, d, rules[0 if name == "before" else 1])
             return False, f"[{code}] {name!r} text {x[:40]!r} not found within {d} edits"
-    pairs = [(b, a) for b in wins[0] for a in wins[1] if chain.before(b, a)]
-    if not pairs:
+    # some copy of `before` ends before some copy of `after` begins (`chain.before`: the pair of the end and
+    # the high edge of one is at most the pair of the start and the low edge of the other), found from the
+    # earliest end and the latest start, not from every pair
+    earliest = min((w.last, w.hi) for w in wins[0])
+    if not earliest <= max((w.first, w.lo) for w in wins[1]):
         return False, f"[order] {t.before[:34]!r} does not appear before {t.after[:34]!r}"
     first = (min(wins[0], key=lambda w: w.first), min(wins[1], key=lambda w: w.first))
     if chain.before(first[0], first[1]):
