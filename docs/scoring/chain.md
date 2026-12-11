@@ -67,7 +67,8 @@ A window of the page that a claim is found in takes in at most 64 free cells (bl
 
 ## Readings of one page
 
-A page is read more than once (the math spans read as text, as math, as written), and the readings are paired so that a token of one carries the offsets of its twin in the other: the tokens they share, in order, are aligned. Where the readings differ over more than 4,000,000 pairs of tokens (a stretch of about 2,000 tokens on each side that shares little), the stretch is not aligned: its tokens have no twin and keep the layout of the twin before them, as any token the other reading does not have does (law `bounded_pages`; the alignment is quadratic in such a stretch). The pages of the published runs that reach it are four loops of garbled text from one system.
+A page is read more than once (the math spans read as text, as math, as written), and the readings are paired so that a token of one carries the offsets of its twin in the other: the tokens they share, in order, are aligned. Where the readings differ over at most 4,000,000 pairs of tokens (a stretch of about 2,000 tokens on each side) the alignment is difflib's. Over that, the stretch is cut at the tokens both readings hold exactly once (the longest chain of them in order), and each part between two such tokens is aligned the same way. A part over the bound that no such token cuts is not aligned: its tokens have no twin and keep the layout of the twin before them, as any token the other reading does not have does (law `bounded_pages`; the alignment is quadratic in such a stretch). A page that repeats one string over a stretch (a loop) has no such token in it; a page of prose or tables has many.
+
 
 ## Runs of spaces in a gold
 

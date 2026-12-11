@@ -1,46 +1,37 @@
-"""The alignment of two readings of a page (`chain._twins`) is bounded (law `bounded_pages`): where they
-differ over more than `TWIN_CELLS` pairs of tokens, the stretch is not aligned (difflib is quadratic in it)
-and its tokens have no twin; below the bound it is aligned as before."""
+"""The alignment of two readings of a page (`chain._twins`) is bounded (law `bounded_pages`): below
+`TWIN_CELLS` pairs of tokens it is difflib's; above it the stretch is cut at the tokens both readings hold
+once, and only a stretch no such token cuts goes unpaired."""
 from __future__ import annotations
-
-import difflib
 
 from omni_parse_bench import chain
 from omni_parse_bench.reading.reader import SYM, WORD, Token
 
 
 def _tokens(texts: list[str]) -> list[Token]:
-    out = []
-    for i, text in enumerate(texts):
-        out.append(Token(WORD if text.isalnum() else SYM, text, text, 0, 0, i * 2, i * 2 + 1, frozenset()))
-    return out
+    kind = lambda t: WORD if t.isalnum() else SYM  # noqa: E731
+    return [Token(kind(t), t, t, 0, 0, i * 2, i * 2 + 1, frozenset()) for i, t in enumerate(texts)]
 
 
-def _calls(monkeypatch, a: list[str], b: list[str]) -> tuple[int, list[int]]:
-    made = []
-    init = difflib.SequenceMatcher.__init__
-
-    def counting(self, *args, **kwargs):
-        made.append(1)
-        init(self, *args, **kwargs)
-
-    monkeypatch.setattr(difflib.SequenceMatcher, "__init__", counting)
-    return len(made), chain._twins(_tokens(a), _tokens(b))
-
-
-def test_a_stretch_under_the_bound_is_aligned(monkeypatch):
+def test_a_stretch_under_the_bound_is_aligned_by_difflib():
     a = ["x"] + [f"a{i}" for i in range(50)] + ["y"]
     b = ["x"] + [f"b{i}" for i in range(50)] + ["y"]
-    _, twin = _calls(monkeypatch, a, b)
+    twin = chain._twins(_tokens(a), _tokens(b))
     assert twin[0] == 0 and twin[-1] == len(a) - 1
 
 
-def test_a_stretch_over_the_bound_is_not_aligned_and_costs_no_search(monkeypatch):
+def test_a_long_stretch_is_cut_at_the_tokens_held_once_and_each_part_is_paired():
     n = int(chain.TWIN_CELLS ** 0.5) + 50
-    a = ["x"] + [f"a{i % 7}" for i in range(n)] + ["y"]
-    b = ["x"] + [f"b{i % 5}" for i in range(n)] + ["y"]
-    searches, twin = _calls(monkeypatch, a, b)
-    assert searches == 0
-    assert twin[0] == 0 and twin[-1] == len(b) - 1       # the edges still pair
-    assert set(twin[1:-1]) == {-1}
+    a = ["x"] + [f"a{i % 7}" for i in range(n)] + ["u1"] + [f"a{i % 7}" for i in range(n)] + ["y"]
+    b = ["x"] + [f"b{i % 5}" for i in range(n)] + ["u1"] + [f"b{i % 5}" for i in range(n)] + ["y"]
+    twin = chain._twins(_tokens(a), _tokens(b))
+    assert twin[0] == 0 and twin[-1] == len(a) - 1
+    assert twin[n + 1] == n + 1                    # the token both hold once is paired
+    assert set(twin[1 : n + 1]) == {-1}            # a part no token cuts, over the bound, has no twin
 
+
+def test_a_long_stretch_that_differs_in_one_place_is_paired_everywhere_else():
+    n = int(chain.TWIN_CELLS ** 0.5) + 50
+    a = [f"w{i}" for i in range(n)]
+    b = a[:100] + ["new", "tokens"] + a[100:]
+    twin = chain._twins(_tokens(a), _tokens(b))
+    assert [t for t in twin if t < 0] == [-1, -1]

@@ -1486,6 +1486,72 @@ class _Out(tuple):
 TWIN_CELLS = 4_000_000
 
 
+def _matching(left: list, right: list) -> list[tuple[int, int, int]]:
+    """The runs `(i, j, size)` of equal items two readings share, in order. A stretch the readings differ over
+    in at most TWIN_CELLS pairs is aligned by difflib. A longer one is cut at the items each reading holds
+    exactly once (in order, the longest such chain), and what lies between two of them is aligned the same
+    way; where no such item cuts a stretch that is still over the bound, its items have no twin (difflib is
+    quadratic in it; law `bounded_pages`)."""
+    out: list[tuple[int, int, int]] = []
+    todo = [(0, len(left), 0, len(right))]
+    while todo:
+        l0, l1, r0, r1 = todo.pop()
+        while l0 < l1 and r0 < r1 and left[l0] == right[r0]:
+            l0, r0 = l0 + 1, r0 + 1
+            if not out or out[-1][0] + out[-1][2] != l0 - 1 or out[-1][1] + out[-1][2] != r0 - 1:
+                out.append((l0 - 1, r0 - 1, 1))
+            else:
+                out[-1] = (out[-1][0], out[-1][1], out[-1][2] + 1)
+        t0, t1 = l1, r1
+        while l0 < t0 and r0 < t1 and left[t0 - 1] == right[t1 - 1]:
+            t0, t1 = t0 - 1, t1 - 1
+        tail = (t0, t1, l1 - t0)
+        if l0 < t0 and r0 < t1:
+            if (t0 - l0) * (t1 - r0) <= TWIN_CELLS:
+                m = difflib.SequenceMatcher(None, left[l0:t0], right[r0:t1], autojunk=False)
+                out.extend((l0 + i, r0 + j, size) for i, j, size in m.get_matching_blocks() if size)
+            else:
+                once_l = collections.Counter(left[l0:t0])
+                once_r = collections.Counter(right[r0:t1])
+                where = {x: j for j, x in enumerate(right[r0:t1], r0) if once_r[x] == 1}
+                pairs = [
+                    (i, where[x]) for i, x in enumerate(left[l0:t0], l0) if once_l[x] == 1 and x in where
+                ]
+                chain_ = _increasing(pairs)
+                if chain_:
+                    pi, pj = l0, r0
+                    for i, j in chain_:
+                        todo.append((pi, i, pj, j))
+                        out.append((i, j, 1))
+                        pi, pj = i + 1, j + 1
+                    todo.append((pi, t0, pj, t1))
+        if tail[2]:
+            out.append(tail)
+    out.sort()
+    return out
+
+
+def _increasing(pairs: list[tuple[int, int]]) -> list[tuple[int, int]]:
+    """The longest chain of `pairs` (sorted by first) whose seconds increase."""
+    tails: list[int] = []     # the least second at the end of a chain of each length
+    at: list[int] = []        # the pair index at the end of it
+    back = [-1] * len(pairs)
+    for n, (_, j) in enumerate(pairs):
+        k = bisect.bisect_left(tails, j)
+        if k == len(tails):
+            tails.append(j)
+            at.append(n)
+        else:
+            tails[k], at[k] = j, n
+        back[n] = at[k - 1] if k else -1
+    out = []
+    n = at[-1] if at else -1
+    while n >= 0:
+        out.append(pairs[n])
+        n = back[n]
+    return out[::-1]
+
+
 def _twins(tokens: list[Token], read) -> list[int]:
     """For each token of `read`, the index of its twin in the paired reading `tokens` (the same text, in the
     same order, in the same block), or -1. The readings differ only in how a math span is read (a span never
@@ -1507,14 +1573,9 @@ def _twins(tokens: list[Token], read) -> list[int]:
     for n in range(tail):
         twin[b[len(b) - 1 - n]] = a[len(a) - 1 - n]
     left, right = ta[head : len(a) - tail], tb[head : len(b) - tail]
-    # a stretch where the readings differ over more than TWIN_CELLS pairs of tokens is not aligned (difflib is
-    # quadratic in it): its tokens have no twin and keep their layout from the twin before them (law
-    # `bounded_pages`)
-    if len(left) * len(right) <= TWIN_CELLS:
-        middle = difflib.SequenceMatcher(None, left, right, autojunk=False)
-        for i, j, size in middle.get_matching_blocks():
-            for n in range(size):
-                twin[b[head + j + n]] = a[head + i + n]
+    for i, j, size in _matching(left, right):
+        for n in range(size):
+            twin[b[head + j + n]] = a[head + i + n]
     taken = {i for i in twin if i >= 0}
     for n, t in enumerate(read):  # a blank beside a twin: the blank the paired reading has beside its twin
         if t.cls != SPACE:
