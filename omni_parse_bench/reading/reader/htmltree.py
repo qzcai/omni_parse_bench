@@ -522,11 +522,48 @@ def _remove(parent, child) -> None:
     parent.remove(child)
 
 
+@functools.lru_cache(maxsize=1)
+def _walker_class():
+    """html5lib's etree tree walker, with the step up to a parent read from the keys the walk already holds:
+    its own `getParentNode` looks the parent up in its parent's children twice (`count`, `index`), which costs
+    the number of siblings at every step, so an element with n children costs n squared."""
+    from html5lib.treewalkers import etree as etree_walker
+    from xml.etree import ElementTree
+
+    tree_walker = etree_walker.getETreeModule(ElementTree).TreeWalker
+
+    class Walker(tree_walker):
+        def __init__(self, tree):
+            super().__init__(tree)
+            self._keys: dict[int, int] = {}
+
+        def _note(self, node):
+            if isinstance(node, tuple) and node[3] is None:
+                self._keys[id(node[0])] = node[1]
+            return node
+
+        def getFirstChild(self, node):
+            return self._note(super().getFirstChild(node))
+
+        def getNextSibling(self, node):
+            return self._note(super().getNextSibling(node))
+
+        def getParentNode(self, node):
+            if isinstance(node, tuple) and node[3] != "text":
+                parents = node[2]
+                parent = parents[-1]
+                if len(parents) > 1:
+                    parents.pop()
+                    return parent, self._keys[id(parent)], parents, None
+            return super().getParentNode(node)
+
+    return Walker
+
+
 def _serialize(el) -> str:
     from html5lib.serializer import HTMLSerializer
-    from html5lib.treewalkers import getTreeWalker
 
-    walker = getTreeWalker("etree")(el)
+    walker = _walker_class()(el)
     ser = HTMLSerializer(
         omit_optional_tags=False,
         quote_attr_values="always",
