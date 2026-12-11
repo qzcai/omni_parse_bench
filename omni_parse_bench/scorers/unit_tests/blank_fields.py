@@ -81,12 +81,12 @@ def blank_after(t: Present, v: views.Html) -> Mark:
             if why := _in_text(label, t, region, cut):
                 reasons.append(why)
         for line in re.split(r"[\u2029\n]", loose):
-            hay = normalize.fold(line)
+            hay = _fold(line)
             reasons += [why for start, _, _ in _regions(t, hay) if (why := _before(label, t, hay, start))]
     for (_, end, parsed), chunk in zip(spans, chunks, strict=True):
         for n, table in enumerate(tables.parse(chunk) if parsed else ()):
             for rc, text in table.text.items():
-                cell = normalize.fold(text)
+                cell = _fold(text)
                 for start, region, _cut in _regions(t, cell):
                     copies += 1
                     if rest := _rest(t, region):
@@ -156,6 +156,7 @@ def _chain_blank_flat(t: Present, html: str) -> tuple[int, list[str]]:
     ends = sorted([s.first for s in stops] + [lw.first for lw in every])
     flat = [i for i, x in enumerate(out) if x.cell is None]
     reasons: list[str] = []
+    masks: dict = {}
     printed = chain.tokens_of_gold(t.printed.text) if t.printed is not None else None
     label = t.content.text
     # what each block holds before a position, read once: its flat tokens in order, where the first
@@ -184,7 +185,7 @@ def _chain_blank_flat(t: Present, html: str) -> tuple[int, list[str]]:
         cut = next((e for e in ends if e > lw.last), None)
         region = out[lw.last + 1:] if cut is None else out[lw.last + 1:max(cut, lw.last + 1)]
         if printed:
-            for w in chain.windows(printed, region, chain.TEXT, 0, rules=free)[:1]:
+            for w in _masks(printed, region, free, masks):
                 keep = {id(x) for x in region[w.first : w.last + 1]}
                 region = [x for x in region if id(x) not in keep]
         rest = "".join(x.text for x in region if not _blank_token(x)).strip()
@@ -203,6 +204,32 @@ def _chain_blank_flat(t: Present, html: str) -> tuple[int, list[str]]:
         b = out[lw.first].block
         first_last[b] = min(first_last.get(b, lw.last), lw.last)
     return len(labels), reasons
+
+
+def _masks(printed: list, region: list, rules: frozenset[str], memo: dict) -> list:
+    """The first window of the printed mask in a label's region (`chain.windows` at Text, no edits). The
+    windows depend on the tokens of the region and how they sit against each other, not on where the region
+    is on the page: a region met again (a form that repeats its field) takes the windows of the first. `memo`
+    is one test's: the mask and the rules are the test's."""
+    if not region:
+        return chain_windows(printed, region, rules)
+    b = region[0]
+    cells: dict = {}
+    sig = tuple(
+        (t.cls, t.text, t.canon, t.block - b.block, t.line - b.line, t.start - b.start, t.end - b.start,
+         t.markup, None if t.cell is None else cells.setdefault(t.cell, len(cells)), t.script, t.soft, t.math)
+        for t in region
+    )
+    found = memo.get(sig)
+    if found is None:
+        found = memo[sig] = chain_windows(printed, region, rules)
+    return found
+
+
+def chain_windows(printed: list, region: list, rules: frozenset[str]) -> list:
+    from omni_parse_bench import chain
+
+    return chain.windows(printed, region, chain.TEXT, 0, rules=rules)[:1]
 
 
 def _printed_symbols(tokens: list) -> list:
@@ -224,7 +251,7 @@ def _blank_token(x) -> bool:
 def _line_start(text: str, cell: str, start: int) -> int:
     """Where, in the folded `cell` of the raw cell `text`, the line (paragraph or `<br>` line) holds the
     label that starts at `start`; 0 when the folded lines do not make up the folded cell."""
-    lines = [f for line in re.split(r"[\u2029\n]", text) if (f := normalize.fold(line).strip())]
+    lines = [f for line in re.split(r"[\u2029\n]", text) if (f := _fold(line).strip())]
     if " ".join(lines) != cell.strip():
         return 0
     at = 0
