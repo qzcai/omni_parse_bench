@@ -153,11 +153,21 @@ def cells(tokens, point, *, gold, rules=None, keep_marks=False, free_marks=False
     cached = page.get(key)
     if cached is not None and cached[0] is tokens:
         return list(cached[1])
+    # the same tokens in another list (a reading derived again from the page): the cells are the same
+    by_content = (
+        "cells_by_content", len(tokens), point, gold, effective_rules, keep_marks, free_marks,
+        equiv.key(), lists_anywhere,
+    )
+    for held, built in page.get(by_content, ()):
+        if held == tokens:
+            page[key] = (tokens, built)
+            return list(built)
     result = _cells(
         tokens, point, gold=gold, rules=effective_rules, keep_marks=keep_marks, free_marks=free_marks,
         lists_anywhere=lists_anywhere,
     )
     page[key] = (tokens, tuple(result))
+    page.setdefault(by_content, []).append((tokens, page[key][1]))
     return result
 
 
