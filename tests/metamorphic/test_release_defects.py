@@ -1,5 +1,5 @@
 # ruff: noqa: E501
-"""Relations of three edges found in the release triage (M458 to M485): a Unicode prime after a subscript
+"""Relations of three edges found in the release triage (M458 to M488): a Unicode prime after a subscript
 (law `tex-primes`), a `verbatim` anchor that writes a footnote-like mark itself, and a run of spaces in a gold
 (a run of white space is one blank, as on a page)."""
 from __future__ import annotations
@@ -9,7 +9,7 @@ from hypothesis import strategies as st
 
 from metamorphic.common import HOLDS, passes, relation
 from omni_parse_bench.reading import views
-from omni_parse_bench.scorers.unit_tests import runners, table_cells, text_claims, verbatim
+from omni_parse_bench.scorers.unit_tests import repeat, runners, table_cells, text_claims, verbatim
 
 # ------------------------------------------------------------------------------ M458: primes after a subscript
 
@@ -477,3 +477,46 @@ def test_a_cjk_edge_does_not_make_a_digit_exponent_pass(eq):
     gold, text = eq
     flat = text.replace("²", "2")
     assert not latex_page(gold, "因为" + flat), gold
+
+
+# ------------------------------------------------------------------------------ M486 to M488: what `repeat` counts beside a list and in math
+
+def repeated(content, count: int, page: str) -> bool:
+    return passes(repeat.Repeat(content, count), page)
+
+
+NUMBERS = st.sampled_from(["33", "55", "11"])
+
+
+@relation(HOLDS, domain="3 numbers written twice (as `NN`) on a line, then an ordered list whose first item is that number's first digit, started at it", pool=None)
+@given(NUMBERS)
+def test_an_enumerator_opens_no_copy_of_a_number(number):
+    """A repeat test of a number counts the copies the page writes: the number an `<ol>` item is printed with, then the item's own first digit, is no copy of
+    a two-digit number. [M486]
+    Why it matters for a score: the list's number is free text; a `33` read across it and the digit after it is a copy nobody wrote."""
+    d = number[0]
+    page = f"<p>Lat {number} N</p><ol start='{d}'><li>{d}. The first item</li></ol>"
+    assert repeated(text_claims.Number(number), 1, page), number
+    assert not repeated(text_claims.Number(number), 2, page), number
+
+
+@relation(HOLDS, domain="a heading that ends in a colon and a number, 3 headings, then an ordered list", pool=None)
+@given(st.sampled_from(["Remarks 8.1:", "Note 2.5:", "Case 12.3:"]))
+def test_a_number_before_a_list_does_not_run_into_its_enumerator(heading):
+    """A page whose heading ends with a number and a colon, followed by an ordered list, holds the heading once. [M487]
+    Why it matters for a score: the colon belongs to the heading; reading it as part of a ratio with the list's first number makes the heading unfindable."""
+    page = f"<h1>{heading}</h1><ol><li>(i) a</li><li>(ii) b</li></ol>"
+    assert repeated(text_claims.Text(heading, 0), 1, page), heading
+
+
+@relation(HOLDS, domain="3 words; a span of math holding a text-mode group of the word beside other math, or a span of the text group alone", pool=None)
+@given(st.sampled_from(["Armijo", "Wolfe", "Newton"]))
+def test_text_groups_in_math_are_copies_once(word):
+    """A repeat test of a word counts the copies in the text of the page and in the text-mode groups of math spans that also hold math, and a span of a
+    text group alone once. [M488]
+    Why it matters for a score: the words of a `\\text{..}` group are prose wherever they stand (law `text_groups_are_prose`), as `present` finds them."""
+    content = text_claims.Text(word, 0)
+    mixed = f"<p>an {word} rule</p><p>$a \\xleftarrow{{\\text{{{word} conditions}}}} b$</p>"
+    assert repeated(content, 2, mixed) and not repeated(content, 1, mixed), word
+    whole = f"<p>an {word} rule</p><p>$\\text{{{word}}}$</p>"
+    assert repeated(content, 2, whole) and not repeated(content, 3, whole), word

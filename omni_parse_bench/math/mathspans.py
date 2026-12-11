@@ -146,6 +146,34 @@ def _without_text(body: str) -> str:
     return "".join(out) + body[i:]
 
 
+def text_groups(body: str) -> list[str]:
+    """The content of each text-mode group of a span's body, in order (`a \\text{b c} d` -> `["b c"]`); one
+    that holds another group keeps it as written."""
+    out, i = [], 0
+    while m := _TEXT_MODE.search(body, i):
+        depth, j = 1, m.end()
+        while j < len(body) and depth:
+            c = body[j]
+            if c == "\\":
+                j += 1
+            else:
+                depth += (c == "{") - (c == "}")
+            j += 1
+        if depth:
+            break
+        out.append(body[m.end():j - 1])
+        i = j
+    return out
+
+
+def has_math_beside_text(body: str) -> bool:
+    """Whether a span holds text-mode groups and math mode too (`a \\text{b} c`): a span of text groups alone,
+    or with scripts on them, reads as the words it holds."""
+    rest = re.sub(r"\\(?:text\w*|mbox)\s*\{\}", "", _without_text(body))
+    rest = re.sub(r"[\^_](?:\{[^{}]*\}|\S)", "", rest)    # a script on a word is its mark (`\\textbf{X}^{2}`)
+    return bool(text_groups(body)) and bool(rest.strip(" \t\n{}$"))
+
+
 def too_long(body: str) -> bool:
     """Whether a math span is more than we read: over `MAX_SPACES` rendered blanks or `MAX_LEN` characters,
     counting its math mode only (law `text_groups_are_prose`: the content of `\\text`, `\\textbf`, `\\mbox`

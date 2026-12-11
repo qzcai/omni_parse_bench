@@ -29,6 +29,8 @@ again with each hyphen a line broke after (on the page or in the gold) read kept
 copies there pass too, so a hyphenated compound broken at a line end counts (case rep-compound; detail in
 [internals.md](../contributors/internals.md#the-hyphen-rule)).
 
+The words of a text-mode group (`\\text`, `\\textbf`, `\\mbox` and the like) in a math span that also holds math are prose wherever they stand (law `text_groups_are_prose`, [present-text.md](present-text.md)): each copy of the claim inside one is counted, apart from the copies of the page. `an Armijo rule` and `$a \\xleftarrow{\\text{Armijo conditions}} b$` hold two copies of `Armijo`.
+
 A repeat test with a **number** arg (`{"number": "1,240"}`) counts the copies the way `present` finds one
 ([present-number.md](present-number.md)): digit for digit, separators as the gold writes them, sign and percent
 as in that page, and it takes the same gold (a number that reads as two numbers, `12,5`, is refused when the

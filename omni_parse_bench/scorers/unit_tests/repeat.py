@@ -56,7 +56,32 @@ def repeat(t: Repeat, v: views.Html) -> Mark:
         if window.first > end:
             count += 1
             end = window.last
+    if isinstance(t.content, Text) and (prose := _text_groups_page(v.html)) is not None:
+        # law `text_groups_are_prose`: the words of a text-mode group in a span that also holds math are
+        # prose wherever they stand, so each is a place of the claim, apart from the places of the page
+        with chain.slash_bounds(text):
+            out2 = chain.tokens_of_output(prose)
+        end = -1
+        found2 = chain.windows(gold, out2, point, 0, rules=rules)
+        for window in sorted(found2, key=lambda w: (w.first, w.last)):
+            if window.first > end:
+                count += 1
+                end = window.last
     return _mark(count == t.expected_count, f"{text[:50]!r} appears {count}x, not {t.expected_count}x")
+
+
+def _text_groups_page(html: str) -> str | None:
+    """The page's text-mode groups that stand in a span with math too, each on a line of its own (every other
+    part of the page left out), or None when it has none."""
+    from omni_parse_bench.math import mathspans
+
+    if "$" not in html:
+        return None
+    lines = [
+        group for span in mathspans.find(html) if span.read and mathspans.has_math_beside_text(span.body)
+        for group in mathspans.text_groups(span.body)
+    ]
+    return "".join(f"<p>{line}</p>" for line in lines) if lines else None
 
 
 @functools.lru_cache(maxsize=64)
