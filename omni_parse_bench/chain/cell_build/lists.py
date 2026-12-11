@@ -48,8 +48,8 @@ def bracket_context(tokens: list[Token]) -> list[bool]:
     """For each token, whether it stands inside a CLOSED bracket of its own line and cell (
     an explicit bracket or tuple context; an unclosed `(` is no list context). One pass; a line or
     cell boundary leaves every open bracket unclosed."""
-    inside = [False] * len(tokens)
-    stack: list[int] = []
+    cover = [0] * (len(tokens) + 1)    # the tokens inside a matched pair, by a difference array (nested pairs
+    stack: list[int] = []              # would mark them again and again)
     at = None
     for x, t in enumerate(tokens):
         key = (t.line, t.cell)
@@ -61,8 +61,12 @@ def bracket_context(tokens: list[Token]) -> list[bool]:
             # a MATCHED pair: the closer is the kind of the innermost open bracket; `(1, 2]` is no list
             # context
             if tokens[stack[-1]].text == _OPENERS[_CLOSERS.index(t.text)]:
-                for y in range(stack.pop() + 1, x):
-                    inside[y] = True
+                cover[stack.pop() + 1] += 1
+                cover[x] -= 1
+    inside, depth = [], 0
+    for x in range(len(tokens)):
+        depth += cover[x]
+        inside.append(depth > 0)
     return inside
 
 

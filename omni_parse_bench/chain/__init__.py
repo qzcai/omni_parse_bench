@@ -969,7 +969,8 @@ def _dropped_exponent_digits(cs: list[Cell]) -> set[str]:
         if not (cs[x].kind == "c" and cs[x].sym in _SIGN_CELLS and cs[x + 1].kind == "n"):
             continue
         run = ""
-        for c in cs[x + 1 :]:
+        for y in range(x + 1, len(cs)):    # (by index: a slice of the rest would copy it at each sign)
+            c = cs[y]
             if c.kind != "n" or c.tok != cs[x + 1].tok or not c.sym.isdigit():
                 break
             run += c.sym
@@ -1467,6 +1468,10 @@ class _Out(tuple):
 
 
 
+# the most pairs of tokens of two readings of a page that are aligned where they differ (see `_twins`)
+TWIN_CELLS = 4_000_000
+
+
 def _twins(tokens: list[Token], read) -> list[int]:
     """For each token of `read`, the index of its twin in the paired reading `tokens` (the same text, in the
     same order, in the same block), or -1. The readings differ only in how a math span is read (a span never
@@ -1487,10 +1492,15 @@ def _twins(tokens: list[Token], read) -> list[int]:
         twin[b[n]] = a[n]
     for n in range(tail):
         twin[b[len(b) - 1 - n]] = a[len(a) - 1 - n]
-    middle = difflib.SequenceMatcher(None, ta[head : len(a) - tail], tb[head : len(b) - tail], autojunk=False)
-    for i, j, size in middle.get_matching_blocks():
-        for n in range(size):
-            twin[b[head + j + n]] = a[head + i + n]
+    left, right = ta[head : len(a) - tail], tb[head : len(b) - tail]
+    # a stretch where the readings differ over more than TWIN_CELLS pairs of tokens is not aligned (difflib is
+    # quadratic in it): its tokens have no twin and keep their layout from the twin before them (law
+    # `bounded_pages`)
+    if len(left) * len(right) <= TWIN_CELLS:
+        middle = difflib.SequenceMatcher(None, left, right, autojunk=False)
+        for i, j, size in middle.get_matching_blocks():
+            for n in range(size):
+                twin[b[head + j + n]] = a[head + i + n]
     taken = {i for i in twin if i >= 0}
     for n, t in enumerate(read):  # a blank beside a twin: the blank the paired reading has beside its twin
         if t.cls != SPACE:

@@ -4,6 +4,7 @@ quantity protection live in `quantities.py`, which imports from this module.
 
 from __future__ import annotations
 
+import itertools
 import unicodedata
 
 import regex
@@ -266,7 +267,7 @@ def mark_glue(out: list[Cell], tokens: list[Token] | None = None, fold: bool = F
             op = before and after
             if op and c.sym in "xX" and out[x - 1].sym == "0" and (x < 2 or out[x - 2].kind not in digits):
                 tail = ""  # `0x1F` is a hex number, one value: its x is no operator
-                for d in out[x + 1 :]:
+                for d in itertools.islice(out, x + 1, None):
                     if d.kind not in ("d", "y", "n", "c") or len(d.sym) != 1 or not d.sym.isalnum():
                         break
                     tail += d.sym

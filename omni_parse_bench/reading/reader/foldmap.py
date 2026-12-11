@@ -4,6 +4,7 @@ in one is in the other.
 
 from __future__ import annotations
 
+import functools
 import re
 import unicodedata
 
@@ -303,7 +304,13 @@ def _fold_map(raw: str, folded: str, line_start: bool = False) -> list[tuple[int
 
 
 def _align(rm: str, fm: str, line_start: bool) -> list[tuple[int, int]]:
-    """The (first, last) positions of `rm` each character of `fm` comes from."""
+    """The (first, last) positions of `rm` each character of `fm` comes from (kept for the stretches met
+    again: a page repeats its words, and is read once for each reading of its math)."""
+    return list(_aligned(rm, fm, line_start))
+
+
+@functools.lru_cache(maxsize=8192)
+def _aligned(rm: str, fm: str, line_start: bool) -> tuple[tuple[int, int], ...]:
     import difflib
 
     from ..fold import fold_gap
@@ -317,9 +324,9 @@ def _align(rm: str, fm: str, line_start: bool) -> list[tuple[int, int]]:
                 for x, f in zip(parts, folds, strict=True):
                     out.extend((base + a, base + b) for a, b in _align(x, f, False))
                     base += len(x)
-                return out
+                return tuple(out)
         if len(rm) * len(fm) > 4_000_000:  # no cheap alignment: the whole stretch maps to its whole source
-            return [(0, max(len(rm) - 1, 0))] * len(fm)
+            return ((0, max(len(rm) - 1, 0)),) * len(fm)
     work.add("diff_cells", len(rm) * len(fm))
     out = []
     for tag, a0, a1, b0, b1 in difflib.SequenceMatcher(None, rm, fm, autojunk=False).get_opcodes():
@@ -327,4 +334,4 @@ def _align(rm: str, fm: str, line_start: bool) -> list[tuple[int, int]]:
             out.extend((a0 + d, a0 + d) for d in range(a1 - a0))
         elif b1 > b0:
             out.extend([(a0, max(a1, a0 + 1) - 1)] * (b1 - b0))
-    return out
+    return tuple(out)
