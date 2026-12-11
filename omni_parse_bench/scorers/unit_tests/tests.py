@@ -44,6 +44,13 @@ _CENTURY = re.compile(r"c(?:1[5-9]|2[01])")   # c15 to c21; c19 is 1801 to 1900
 _GEO = re.compile(r"[A-Z]{2}")   # ISO 3166-1 alpha-2, upper case
 
 
+# A test's params, built once for the `args` and `settings` it holds (a `Test` is a tuple and keeps no cache
+# of its own): kept by the identity of those two objects, which the entry holds, so an entry is never read for
+# another test. A grading run reads each test's params once, a collection of the dataset reads them again.
+_PARAMS: dict[tuple, tuple] = {}
+_PARAMS_MAX = 200_000
+
+
 class Test(NamedTuple):
     """A test says what structure it checks (`test_type`), in which output (`output_type`), on what content
     (`args`), with what else its runner needs (`settings`); how its claim was established (`derivation`);
@@ -79,7 +86,15 @@ class Test(NamedTuple):
     def params(self) -> tuple:
         """The test type's parameter NamedTuple (`runners.TYPES`), what its runner reads, made from `args` and
         `settings`; `parse` has checked they make one."""
-        return _params(f"page {self.page_id}, test {self.id}", self.test_type, self.args, self.settings)
+        key = (id(self.args), id(self.settings), self.page_id, self.id, self.test_type)
+        held = _PARAMS.get(key)
+        if held is not None and held[0] is self.args and held[1] is self.settings:
+            return held[2]
+        params = _params(f"page {self.page_id}, test {self.id}", self.test_type, self.args, self.settings)
+        if len(_PARAMS) >= _PARAMS_MAX:
+            _PARAMS.clear()
+        _PARAMS[key] = (self.args, self.settings, params)
+        return params
 
 
 def read(path: str | Path) -> tuple[Test, ...]:
