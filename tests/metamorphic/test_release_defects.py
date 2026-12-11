@@ -1,5 +1,5 @@
 # ruff: noqa: E501
-"""Relations of three edges found in the release triage (M458 to M506): a Unicode prime after a subscript
+"""Relations of three edges found in the release triage (M458 to M507): a Unicode prime after a subscript
 (law `tex-primes`), a `verbatim` anchor that writes a footnote-like mark itself, and a run of spaces in a gold
 (a run of white space is one blank, as on a page)."""
 from __future__ import annotations
@@ -778,3 +778,14 @@ def test_an_empty_script_on_the_radicand_of_a_surd_changes_nothing(tex, script):
     marked = tex[:last.end()] + script + tex[last.end():]
     assert equation(tex) and equation(marked), marked
     assert not equation(tex[:last.end()] + "_{a}" + tex[last.end():]), tex
+
+
+@relation(HOLDS, domain="4 labels ending in a one-letter unit with an exponent (`J-1`, `K-1`, `W-1`, `m-3`), 4 codes of a letter and digits (`a2`, `B7`, `x12`, `Q3`) before the label, and a number (`2`, `12`) before it", pool=None)
+@given(st.sampled_from(["J-1", "K-1", "W-1", "m-3"]), st.sampled_from(["a2", "B7", "x12", "Q3"]), st.sampled_from(["2", "12"]))
+def test_a_code_before_a_unit_exponent_label_never_lends_it_its_digits(label, code, number):
+    """A text test of a label that ends in a unit with its exponent (`J-1`) passes the page that writes a code of a letter and digits (`a2`, `B7`) before it, as it passes the page without the code; with a plain number before it (`2 J-1`) the two are one quantity and the label alone is not found. [M507]
+    Why it matters for a score: `a2` is one token (law `field_number`); its digits are no number of a quantity."""
+    claim = text_claims.Present(text_claims.Text(label, 0))
+    assert passes(claim, f"<p>{label}</p>")
+    assert passes(claim, f"<p>{code} {label}</p>"), code
+    assert not passes(claim, f"<p>{number} {label}</p>"), number

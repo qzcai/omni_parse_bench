@@ -951,6 +951,9 @@ def _unit_exponent_dash(u: str, i: int, cut: bool = False, glyph: bool = False) 
             d = k
             while d >= 0 and (_is_digit(u[d]) or u[d] in _SUP_DIGITS):
                 d -= 1
+            if d >= 0 and u[d].isalpha() and script_class(u[d]) == SPACED:
+                # the digits end a code (`a2`, `B7`: one token): no number stands before the symbol
+                return False
             if (
                 d >= 1 and (u[d] in _MINUS or u[d] == _SUP_MINUS)
                 and (u[d - 1].isalpha() or u[d - 1] in (SUP_OPEN, SUP_CLOSE)) and k != j

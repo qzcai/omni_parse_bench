@@ -490,6 +490,7 @@ stop, not the label. It also needs a plain `present` pass, so a `blank_after` pa
   (law `field_number`; relations M440 and M441; cases `blank-field-number-before`, `blank-field-number-marker`). It is one to three digits
   with an optional letter and an optional point or colon (`9B.`, `12`, `8:`), a written list marker (`8)`, `(8)`, `8a)`, `[8]`, `a)`,
   `iv.`, `A.`), a letter and digits (`a2`, `B7`), or a dotted number (`1.1`). A value before the label (`12/03/1985`, `Smith`, `No. 8`) is none.
+  A letter and digits is one token: its digits are never the number of a quantity with the label after it (`a2 J-1` is the field number `a2` and the label `J-1`; `2 J-1` is one quantity) (relation M507).
 - **Before the label,** the text before it in its paragraph, line (`<br>`) or cell must be blank, unless another stop comes
   first in it (what follows that stop is its value). `12/03/1985 Date of birth: ____` fails. The price: a word, or a number
   that is not a field number, printed before the label in the same line, with no stop before it (`12/03/1985 Date of birth:`),
