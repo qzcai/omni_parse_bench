@@ -1,5 +1,5 @@
 # ruff: noqa: E501
-"""Mutation check: each relation of M126 to M144, M150 to M159, M160 to M167, M170 to M173, M174 to M177 and M196 to M198 and M407 to M416 and M454 to M457, M428 and M458 to M494 must FAIL when the scorer rule it pins is removed or changed.
+"""Mutation check: each relation of M126 to M144, M150 to M159, M160 to M167, M170 to M173, M174 to M177 and M196 to M198 and M407 to M416 and M454 to M457, M428 and M458 to M501 must FAIL when the scorer rule it pins is removed or changed.
 
 Not a test file (pytest does not collect it). From the repository root:
 
@@ -48,8 +48,20 @@ MUTATIONS: list[tuple[str, str, str, str]] = [
      '    if len(text) < LOOP_TEXT:',
      '    if len(text) < LOOP_TEXT + 5:'),
     ('M486', 'scorers/unit_tests/repeat.py',
-     '            and "enumerator" not in out[w.first].markup',
+     '            and ("enumerator" not in out[w.first].markup or out[w.first].text == lead)',
      '            and True'),
+    ('M499', 'scorers/unit_tests/repeat.py',
+     '            and ("enumerator" not in out[w.first].markup or out[w.first].text == lead)',
+     '            and "enumerator" not in out[w.first].markup'),
+    ('M498', 'scorers/unit_tests/repeat.py',
+     '            counted = sum(1 for a, b in placed if a < at and where < b)',
+     '            counted = 0'),
+    ('M500', 'chain/cell_build/digit_runs.py',
+     '                    and "enumerator" not in tokens[out[x].tok].markup and _past_enumerator(out, tokens, y)',
+     '                    and False'),
+    ('M501', 'chain/__init__.py',
+     '    return before or after',
+     '    return True'),
     ('M487', 'chain/cell_build/digit_runs.py',
      '                "enumerator" in tokens[out[y].tok].markup or "enumerator" in tokens[out[x].tok].markup',
      '                False'),

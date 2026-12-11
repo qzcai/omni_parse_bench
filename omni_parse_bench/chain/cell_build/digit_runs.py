@@ -104,6 +104,15 @@ def _semicolon_blank(out: list[Cell], x: int, y: int, tokens: list[Token] | None
     return True
 
 
+def _past_enumerator(out: list[Cell], tokens: list[Token], y: int) -> bool:
+    """Whether the cells after the enumerator that begins at `y` lead to a digit cell of another token, the
+    enumerator's own cells and blanks between."""
+    z = y
+    while z < len(out) and ("enumerator" in tokens[out[z].tok].markup or out[z].kind in ("s", "b")):
+        z += 1
+    return z < len(out) and out[z].kind in ("d", "n")
+
+
 def fix_digit_gaps(
     out: list[Cell], only: set[int] | None = None, spaced: bool = False, tokens: list[Token] | None = None,
 ) -> None:
@@ -129,7 +138,14 @@ def fix_digit_gaps(
                 "enumerator" in tokens[out[y].tok].markup or "enumerator" in tokens[out[x].tok].markup
             ):
                 # the number an `<ol>` item is printed with is no digit of a number the text before it
-                # writes (law `ol_enumerators`: `Remarks 8.1:` then the item `1.` is no `8.1:1`)
+                # writes (law `ol_enumerators`: `Remarks 8.1:` then the item `1.` is no `8.1:1`), and it is
+                # optional: with it left out, a lone block break before it is the blank between the numbers
+                # either side of it (`address 1` / `<li>` / `79` over a gold's `address 1 79`)
+                if (
+                    y == x + 2 and out[x + 1].kind == "b" and "enumerator" in tokens[out[y].tok].markup
+                    and "enumerator" not in tokens[out[x].tok].markup and _past_enumerator(out, tokens, y)
+                ):
+                    out[x + 1] = out[x + 1]._replace(sym=" ", kind="n", free=False)
                 x = max(y, x + 1)
                 continue
             if only is not None and x not in only and y not in only:

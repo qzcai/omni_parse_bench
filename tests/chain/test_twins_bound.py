@@ -21,12 +21,20 @@ def test_a_stretch_under_the_bound_is_aligned_by_difflib():
 
 def test_a_long_stretch_is_cut_at_the_tokens_held_once_and_each_part_is_paired():
     n = int(chain.TWIN_CELLS ** 0.5) + 50
+    a = ["x"] + [f"a{i % 7}" for i in range(n)] + ["u1", "u2"] + [f"a{i % 7}" for i in range(n)] + ["y"]
+    b = ["x"] + [f"b{i % 5}" for i in range(n)] + ["u1", "u2"] + [f"b{i % 5}" for i in range(n)] + ["y"]
+    twin = chain._twins(_tokens(a), _tokens(b))
+    assert twin[0] == 0 and twin[-1] == len(a) - 1
+    assert twin[n + 1] == n + 1 and twin[n + 2] == n + 2    # the tokens both hold once, side by side
+    assert set(twin[1 : n + 1]) == {-1}            # a part no token cuts, over the bound, has no twin
+
+
+def test_a_token_held_once_with_nothing_equal_beside_it_is_no_cut():
+    n = int(chain.TWIN_CELLS ** 0.5) + 50
     a = ["x"] + [f"a{i % 7}" for i in range(n)] + ["u1"] + [f"a{i % 7}" for i in range(n)] + ["y"]
     b = ["x"] + [f"b{i % 5}" for i in range(n)] + ["u1"] + [f"b{i % 5}" for i in range(n)] + ["y"]
     twin = chain._twins(_tokens(a), _tokens(b))
-    assert twin[0] == 0 and twin[-1] == len(a) - 1
-    assert twin[n + 1] == n + 1                    # the token both hold once is paired
-    assert set(twin[1 : n + 1]) == {-1}            # a part no token cuts, over the bound, has no twin
+    assert twin[n + 1] == -1                       # a chance twin: no item beside it is the same in both
 
 
 def test_a_long_stretch_that_differs_in_one_place_is_paired_everywhere_else():

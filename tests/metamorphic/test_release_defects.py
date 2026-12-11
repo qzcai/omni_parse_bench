@@ -1,5 +1,5 @@
 # ruff: noqa: E501
-"""Relations of three edges found in the release triage (M458 to M494): a Unicode prime after a subscript
+"""Relations of three edges found in the release triage (M458 to M501): a Unicode prime after a subscript
 (law `tex-primes`), a `verbatim` anchor that writes a footnote-like mark itself, and a run of spaces in a gold
 (a run of white space is one blank, as on a page)."""
 from __future__ import annotations
@@ -622,3 +622,84 @@ def test_adding_empty_cells_beside_group_rows_never_makes_a_failing_table_pass(e
     rows = [[f"G{i}", "", "", ""] for i in range(20)] + [[f"v{i}", "x", "y", "z"] for i in range(5)]
     rows += [[""] * 4 for _ in range(extra // 4)] + ([[""] * (extra % 4)] if extra % 4 else [])
     assert not ratio_passes(0.45, rows), extra
+
+
+# ------------------------------------------------------------------------------ M498 to M501: one place counted once; an `<ol>` number is optional; a chance twin is no anchor
+
+NAMES = st.sampled_from(["Marcus Thompson", "Albert Smith", "Wolfe Powell"])
+
+
+@relation(HOLDS, domain="3 names written once in a paragraph and once in a text group of a span of math (underlined, in a fraction, in an array), with math beside the group", pool=None)
+@given(NAMES, st.sampled_from(["\\underline{{\\text{{{n}}}}}", "\\frac{{\\text{{{n}}}}}{{2}}", "\\begin{{array}}{{c}} \\text{{{n}}} \\\\ x \\end{{array}}", "a + \\text{{{n}}} + b"]))
+def test_a_text_group_in_math_is_counted_once(name, form):
+    """A repeat test of a name written in the paragraph and in a text group of a span of math with math beside it counts it twice, and not three or four times,
+    whether the page's own reading finds the group or not. [M498]
+    Why it matters for a score: the words of a `\\text` group are prose wherever they stand (law `text_groups_are_prose`), once: a place the page's reading already
+    counts is not counted again."""
+    page = f"<p>{name} was here</p><p>${form.format(n=name)}$</p>"
+    content = text_claims.Text(name, 0)
+    assert repeated(content, 2, page), page
+    assert not repeated(content, 3, page) and not repeated(content, 4, page), page
+    two = f"<p>${form.format(n=name)}$</p><p>again ${form.format(n=name)}$</p>"
+    assert repeated(content, 2, two), two
+
+
+@relation(HOLDS, domain="3 claims that begin with their printed number (`1. Office, Agency, or Court`), over an `<ol>` item that the browser numbers, and over the same item with another number", pool=None)
+@given(st.sampled_from([("1", "Office, Agency, or Court"), ("2", "Current address"), ("3", "Alien last name")]))
+def test_a_claim_that_writes_the_number_of_a_list_item_finds_it(item):
+    """A repeat test whose text opens on the number an `<ol>` item is printed with (`1. Office, Agency, or Court`) counts that item once, and finds none where the item
+    is numbered otherwise or the text has no number. [M499]
+    Why it matters for a score: the printed number is the claim's own first word; a list number creates no copy of a text that does not write it (M486), and removes none
+    of one that does."""
+    number, text = item
+    page = f"<ol start='{number}'><li>{text}</li></ol>"
+    assert repeated(text_claims.Text(f"{number}. {text}", 0), 1, page), page
+    other = str(int(number) % 3 + 1)
+    assert repeated(text_claims.Text(f"{other}. {text}", 0), 0, page), page
+    assert repeated(text_claims.Text(text, 0), 1, page), page
+
+
+@relation(HOLDS, domain="3 address texts across a list break (`Current address 1`, then an item `79 Albert Terrace`, numbered by the browser), claims that write the number the list prints, leave it out, or write another", pool=None)
+@given(st.sampled_from([("Current address 1", "79 Albert Terrace"), ("Ship to 7", "12 Elm Road"), ("Unit 2", "8 High Street")]))
+def test_a_list_number_inside_a_claim_is_optional(item):
+    """A present test over text that runs from one `<li>` into the next passes whether its text leaves out the number the list prints before the second item, or writes it,
+    and fails where its text writes another number there. [M500]
+    Why it matters for a score: an enumerator is an optional token: never an edit and never in the way of a text that does not write it."""
+    first, second = item
+    page = f"<ol><li>Name</li><li>{first}</li><li>{second}</li></ol>"    # the browser numbers the third item `3.`
+    for claim in (f"{first} {second}", f"{first} 3. {second}"):
+        assert passes(text_claims.Present(text_claims.Text(claim, 0)), page), (claim, page)
+    assert not passes(text_claims.Present(text_claims.Text(f"{first} 8. {second}", 0)), page), page
+
+
+@relation(HOLDS, domain="a paragraph of spans of math (`$98.06 \\pm 5.88\\ \\text{N}$`) and one span read as text (`$106.89 \\pm 4.90$`) beside a later one of the same last number, the twin bound cut to 500, 2,000 and 20,000 pairs", pool=None)
+@given(st.sampled_from([500, 2_000, 20_000]))
+def test_a_bounded_alignment_places_the_places_a_free_one_does(bound):
+    """The windows of a number in a paragraph of math spans (`$98.06 \\pm 5.88$`), one of them read as text and another with the same number after its `\\pm`, are the same with the twin
+    bound cut to 500 to 20,000 pairs of tokens and with none: one place per copy (3 of `5.88`), and none on a token that only shares its text with another place. [M501]
+    Why it matters for a score: two readings of a page that are aligned only in part (law `bounded_pages`) must put each place of a text where it is, not on a token of another
+    place that happens to be the only one of its kind."""
+    from omni_parse_bench import chain
+    from omni_parse_bench.scorers.unit_tests.text_claims import claim_rules
+
+    page = ("<p>supplementation for 20 weeks. During this intervention, doses of 0, 10, or $20\\ \\mu\\text{g/day}$ were supplemented, giving rise to three different groups. "
+            "Associations between muscle strength and the plasma levels of 25OHD were found through analyses stratified by sex before supplementation. A positive association "
+            "between 25OHD and muscle strength (HGS) was observed in female children ($p=0.005$). After supplementation, all children had vitamin D levels $\\geqslant 50$ nmol/L "
+            "and muscle strength did not differ between groups. Before supplementation, the HGS was $92.18 \\pm 4.9\\ \\text{N}$ (placebo group), $107.87 \\pm 5.88\\ \\text{N}$ "
+            "($10\\ \\mu\\text{g/day}$) and $106.89 \\pm 4.90$ ($20\\ \\mu\\text{g/day}$). After supplementation, the HGS was $98.06 \\pm 5.88\\ \\text{N}$ (placebo group), "
+            "$112.78 \\pm 5.88\\ \\text{N}$ ($10\\ \\mu\\text{g/day}$) and $109.83 \\pm 4.90\\ \\text{N}$ ($20\\ \\mu\\text{g/day}$). In this study, there was no difference "
+            "between the sexes in terms of muscle strength.</p>")
+    gold = chain.tokens_of_gold("5.88")
+    rules = claim_rules("5.88", True)
+
+    def places(limit: int) -> list[tuple[int, int]]:
+        was, chain.TWIN_CELLS = chain.TWIN_CELLS, limit
+        chain._read_output.cache_clear()
+        try:
+            out = chain.tokens_of_output(page)
+            return sorted((out[w.first].start, out[w.last].end) for w in chain.windows(gold, out, chain.WORDS, 0, rules=rules))
+        finally:
+            chain.TWIN_CELLS = was
+            chain._read_output.cache_clear()
+    assert places(bound) == places(100_000_000)
+    assert len(places(bound)) == 3, places(bound)

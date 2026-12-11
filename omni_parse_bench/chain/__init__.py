@@ -1484,14 +1484,17 @@ class _Out(tuple):
 
 # the most pairs of tokens of two readings of a page that are aligned where they differ (see `_twins`)
 TWIN_CELLS = 250_000
+# the lengths of the runs of items that cut a longer stretch, shortest first (see `_matching`)
+_ANCHOR_RUNS = (1, 2, 4, 8, 16)
 
 
 def _matching(left: list, right: list) -> list[tuple[int, int, int]]:
     """The runs `(i, j, size)` of equal items two readings share, in order. A stretch the readings differ over
     in at most TWIN_CELLS pairs is aligned by difflib. A longer one is cut at the items each reading holds
-    exactly once (in order, the longest such chain), and what lies between two of them is aligned the same
-    way; where no such item cuts a stretch that is still over the bound, its items have no twin (difflib is
-    quadratic in it; law `bounded_pages`)."""
+    exactly once (in order, the longest such chain; where there is none, the runs of 2, 4, 8 and 16 items each
+    reading holds exactly once), and what lies between two of them is aligned the same way; where no such
+    run cuts a stretch that is still over the bound, its items have no twin (difflib is quadratic in it; law
+    `bounded_pages`)."""
     out: list[tuple[int, int, int]] = []
     todo = [(0, len(left), 0, len(right))]
     while todo:
@@ -1511,24 +1514,41 @@ def _matching(left: list, right: list) -> list[tuple[int, int, int]]:
                 m = difflib.SequenceMatcher(None, left[l0:t0], right[r0:t1], autojunk=False)
                 out.extend((l0 + i, r0 + j, size) for i, j, size in m.get_matching_blocks() if size)
             else:
-                once_l = collections.Counter(left[l0:t0])
-                once_r = collections.Counter(right[r0:t1])
-                where = {x: j for j, x in enumerate(right[r0:t1], r0) if once_r[x] == 1}
-                pairs = [
-                    (i, where[x]) for i, x in enumerate(left[l0:t0], l0) if once_l[x] == 1 and x in where
-                ]
-                chain_ = _increasing(pairs)
-                if chain_:
-                    pi, pj = l0, r0
-                    for i, j in chain_:
-                        todo.append((pi, i, pj, j))
-                        out.append((i, j, 1))
-                        pi, pj = i + 1, j + 1
-                    todo.append((pi, t0, pj, t1))
+                for n in _ANCHOR_RUNS:
+                    # the runs of n items each reading holds exactly once, in order (the longest such
+                    # chain); n grows only where no shorter run cuts the stretch
+                    runs_l = [tuple(left[i:i + n]) for i in range(l0, t0 - n + 1)]
+                    runs_r = [tuple(right[j:j + n]) for j in range(r0, t1 - n + 1)]
+                    once_l, once_r = collections.Counter(runs_l), collections.Counter(runs_r)
+                    where = {x: j for j, x in enumerate(runs_r, r0) if once_r[x] == 1}
+                    pairs = [
+                        (i, where[x]) for i, x in enumerate(runs_l, l0)
+                        if once_l[x] == 1 and x in where and _beside(left, right, i, where[x], n)
+                    ]
+                    chain_ = _increasing(pairs)
+                    if chain_:
+                        pi, pj = l0, r0
+                        for i, j in chain_:
+                            if i < pi or j < pj:
+                                continue
+                            todo.append((pi, i, pj, j))
+                            out.append((i, j, n))
+                            pi, pj = i + n, j + n
+                        todo.append((pi, t0, pj, t1))
+                        break
         if tail[2]:
             out.append(tail)
     out.sort()
     return out
+
+
+def _beside(left: list, right: list, i: int, j: int, n: int) -> bool:
+    """Whether the run of n items at `i` in `left` and at `j` in `right` has an equal item before it or after
+    it in both: a run that nothing around it shares (`4.90` before `(` in one reading, between two
+    backslashes of a span in the other) is a chance twin, not a place the readings share."""
+    before = i > 0 and j > 0 and left[i - 1] == right[j - 1]
+    after = i + n < len(left) and j + n < len(right) and left[i + n] == right[j + n]
+    return before or after
 
 
 def _increasing(pairs: list[tuple[int, int]]) -> list[tuple[int, int]]:
