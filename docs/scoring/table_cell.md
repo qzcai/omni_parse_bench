@@ -16,7 +16,7 @@ This test asks whether some table has a cell that reads like the gold cell, with
 neighbors (`up`, `down`, `left`, `right`), heading cells (`top_heading`, `left_heading`, `right_heading`), column headings
 (`headings`), section and row groups.
 
-Family: tables. Reads: `html`. Tests in the dataset: <!-- count:type.table_cell -->5,386<!-- /count -->.
+Family: tables. Reads: `html`. Tests in the dataset: <!-- count:type.table_cell -->24,412<!-- /count -->.
 
 ## How it reads
 
