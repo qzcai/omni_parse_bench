@@ -125,6 +125,13 @@ def fix_digit_gaps(
         while y < n and (out[y].kind in ("s", "b") or (out[y].kind == "c" and out[y].sym in _SEPARATORS)):
             y += 1
         if y < n and out[y].kind in ("d", "n") and y > x + 1:
+            if tokens is not None and (
+                "enumerator" in tokens[out[y].tok].markup or "enumerator" in tokens[out[x].tok].markup
+            ):
+                # the number an `<ol>` item is printed with is no digit of a number the text before it
+                # writes (law `ol_enumerators`: `Remarks 8.1:` then the item `1.` is no `8.1:1`)
+                x = max(y, x + 1)
+                continue
             if only is not None and x not in only and y not in only:
                 x = max(y, x + 1)
                 continue

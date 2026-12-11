@@ -36,7 +36,9 @@ def repeat(t: Repeat, v: views.Html) -> Mark:
         gold, out = chain.tokens_of_gold(text), chain.tokens_of_output(v.html)
     rules = claim_rules(text, isinstance(t.content, Number))
     # the page is read as `present` reads it (as it is, and without its struck runs within the cap); a copy
-    # written only in struck text is no place of the claim, unless the whole page is struck
+    # written only in struck text is no place of the claim, unless the whole page is struck; nor is a copy
+    # that opens on the number an `<ol>` item is printed with (law `ol_enumerators`: repeat counts what it
+    # counted, and the page did not write that number; `3. 3. X` holds one `3`, not a `33`)
     def struck(t) -> bool:
         return t.cls in (reader.SPACE, reader.BREAK) or chain._struck(t)
 
@@ -44,7 +46,8 @@ def repeat(t: Repeat, v: views.Html) -> Mark:
     windows = sorted(
         (
             w for w in chain.windows(gold, out, point, 0, rules=rules)
-            if whole or not all(struck(t) for t in out[w.first:w.last + 1])
+            if (whole or not all(struck(t) for t in out[w.first:w.last + 1]))
+            and "enumerator" not in out[w.first].markup
         ),
         key=lambda w: (w.first, w.last),
     )
