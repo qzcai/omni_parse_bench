@@ -65,11 +65,55 @@ def symbol_cells(
     # the test's own equivalent letters (args.equiv), read after the point's fold and the role
     eq = equiv.current() if r >= RANK[TEXT] else None
     body = t.canon if t.cls in (QTY, MATH) else t.text
+    edges = "word_edges" in rules
+    wrap_edge = "wrap_edge" in rules and edges
+    if word and eq is None and body != "X" and body.isascii() and body.isalpha():
+        n = len(body)
+        first_0 = True
+        last_end = True
+        if wrap_edge:
+            if i > 0 and tokens[i - 1].cls == WRAP:
+                first_0 = False
+            if i + 1 < len(tokens) and tokens[i + 1].cls == WRAP:
+                last_end = False
+            if "space_charged" in rules:
+                if first_0 and block_wrap(tokens, i - 3):
+                    first_0 = False
+                if last_end and block_wrap(tokens, i):
+                    last_end = False
+        mid = not edges
+        append = out.append
+        if r >= RANK[WORDS]:
+            low_body = body.lower()
+            last_idx = n - 1
+            for j in range(n):
+                ch = body[j]
+                lc = low_body[j]
+                append(
+                    Cell(
+                        lc, "c", i,
+                        first_0 if j == 0 else mid,
+                        last_end if j == last_idx else mid,
+                        False, group,
+                        caps=ch if ch != lc and not gold else "",
+                        capital_i=gold and ch == "I",
+                    )
+                )
+        else:
+            last_idx = n - 1
+            for j in range(n):
+                append(
+                    Cell(
+                        body[j], "c", i,
+                        first_0 if j == 0 else mid,
+                        last_end if j == last_idx else mid,
+                        False, group,
+                    )
+                )
+        return
     is_ascii = body.isascii() and "\r" not in body
     parts = list(body) if is_ascii else _CLUSTER.findall(body)
-    edges = "word_edges" in rules
     glue = "glue_edges" in rules and word
-    wrap_edge = "wrap_edge" in rules and edges
     kind = "m" if t.cls == MARK else "c"  # a mark equals only a mark, never a letter or a quantity
     if inside is not None and t.cls == SYM and body == "," and (inside[i] or in_math_bracket(inside, i, t)):
         kind = "l"  # a list comma: it does not split the digits around it (`(1, 2)`)
