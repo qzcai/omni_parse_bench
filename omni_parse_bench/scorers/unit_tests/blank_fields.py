@@ -100,7 +100,7 @@ def _blank_after(t: Present, v: views.Html) -> Mark:
             for rc, text in table.text.items():
                 # a cell is read as a paragraph is: the label is located and its region judged on the chain
                 markup = getattr(text, "html", "") or html_lib.escape(str(text), quote=False)
-                found_here, why_here = _chain_blank_flat(t, f"<div>{markup}</div>", by_line=True)
+                found_here, why_here = _chain_blank_flat(t, f"<div>{markup}</div>")
                 why_here = [w.replace("to the end of the page", "in its cell") for w in why_here]
                 copies += found_here
                 reasons += why_here
@@ -120,7 +120,7 @@ def _blank_after(t: Present, v: views.Html) -> Mark:
 _PLACEHOLDER_SYMS = frozenset("_.\u00b7\u2026|\u2610\u25a1\u25a2\u25fb\u2b1c")
 
 
-def _chain_blank_flat(t: Present, html: str, by_line: bool = False) -> tuple[int, list[str]]:
+def _chain_blank_flat(t: Present, html: str) -> tuple[int, list[str]]:
     """The blank-field relation on the chain for the text outside table cells (the cells keep the
     grid reading):
     each copy of the label (a copy at Words, k = 0, token edges; not one inside a longer stop) opens a region
@@ -174,7 +174,7 @@ def _chain_blank_flat(t: Present, html: str, by_line: bool = False) -> tuple[int
     # one with text and the first with a letter, a digit or a checked box stand, and the text's running length
     in_block: dict = {}
     for i in flat:
-        in_block.setdefault(_line_key(out[i], by_line), []).append(i)
+        in_block.setdefault(out[i].block, []).append(i)
     facts: dict = {}
 
     def block_facts(b):
@@ -190,7 +190,7 @@ def _chain_blank_flat(t: Present, html: str, by_line: bool = False) -> tuple[int
 
     first_last: dict = {}    # per block, the least `last` of a stop or a label already judged (or a stop)
     for sw in stops:
-        b = _line_key(out[sw.first], by_line)
+        b = out[sw.first].block
         first_last[b] = min(first_last.get(b, sw.last), sw.last)
     for lw in labels:
         cut = next((e for e in ends if e > lw.last), None)
@@ -204,7 +204,7 @@ def _chain_blank_flat(t: Present, html: str, by_line: bool = False) -> tuple[int
             where = "before the next field" if cut is not None else "to the end of the page"
             reasons.append(f"{label[:60]!r} is followed by {rest[:60]!r} {where}")
         else:
-            b = _line_key(out[lw.first], by_line)
+            b = out[lw.first].block
             idx, texts, first_text, first_alnum, run = block_facts(b)
             j = bisect.bisect_left(idx, lw.first)    # the block's flat tokens before the label
             if (j > first_text and j > first_alnum
@@ -212,15 +212,9 @@ def _chain_blank_flat(t: Present, html: str, by_line: bool = False) -> tuple[int
                     and not first_last.get(b, lw.first) < lw.first):
                 prior = "".join(x.text for x in (out[i] for i in idx[:j]) if not _blank_token(x)).strip()
                 reasons.append(f"{label[:60]!r} has {prior[:60]!r} before it")
-        b = _line_key(out[lw.first], by_line)
+        b = out[lw.first].block
         first_last[b] = min(first_last.get(b, lw.last), lw.last)
     return len(labels), reasons
-
-
-def _line_key(x, by_line: bool = False) -> tuple:
-    """Where the text before a label is judged: its block, or, in a table cell, its `<br>` line (a `<br>` line
-    of a cell is a line of its own; in a paragraph the block is: `blank-value-line-above`)."""
-    return (x.block, x.line) if by_line else (x.block, 0)
 
 
 def _masks(printed: list, region: list, rules: frozenset[str], memo: dict) -> list:

@@ -32,7 +32,7 @@ _OVERLAYS = "\u0332\u0335\u0336"
 # Note: the Arabic tatweel (kashida, U+0640) only stretches a letter; the letter is the same letter
 _TATWEEL = "\u0640"
 # Note: the rest of Unicode's Default_Ignorable_Code_Point set (not Cf) draws nothing and is dropped
-# (M615): the combining grapheme joiner U+034F, the Khmer inherent vowels U+17B4 and U+17B5, the
+# (M705): the combining grapheme joiner U+034F, the Khmer inherent vowels U+17B4 and U+17B5, the
 # standard variation selectors U+FE00 to U+FE0D, the reserved ignorables (U+2065, U+FFF0 to U+FFF8,
 # U+E0000 to U+E0FFF). Kept, by the joiner decision: the Mongolian free variation selectors U+180B
 # to U+180D and U+180F (they choose a letter's form) and a Hangul filler inside Hangul (part of an
@@ -382,7 +382,7 @@ def _fold_numerals(s: str) -> str:
 
 
 # Note: a Roman numeral glyph (U+2160 to U+217F: `Ⅻ`, `ⅷ`) reads as its letters (`XII`, `viii`) by NFKC,
-# by rule (`num-roman`, M610): it draws what the letters draw, unlike a circled numeral; `enclosed` leaves it.
+# by rule (`num-roman`, M700): it draws what the letters draw, unlike a circled numeral; `enclosed` leaves it.
 def enclosed(c: str) -> bool:
     """The enclosed alphanumerics NFKC leaves alone U+2460-24FF, U+2776-2793 and U+3251-32BF, the circled
     numerals among them (`①` is not `1`), less the parenthesized and full-stop forms, which fold. The rest of

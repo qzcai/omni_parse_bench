@@ -1,5 +1,5 @@
 # ruff: noqa: E501
-"""Mutation check: each relation of M126 to M144, M150 to M159, M160 to M167, M170 to M173, M174 to M177 and M196 to M198 and M407 to M416 and M454 to M457, M428 and M458 to M539, M536, M537, M560, M561, M562, M563, M564, M570, M571, M603, M604, M573 to M577, M589, M540 to M546, M550 to M552, M590 to M594, M601, M800, M596 and M580 to M588 must FAIL when the scorer rule it pins is removed or changed.
+"""Mutation check: each relation of M126 to M144, M150 to M159, M160 to M167, M170 to M173, M174 to M177 and M196 to M198 and M407 to M416 and M454 to M457, M428 and M458 to M539, M536, M537, M560, M561, M562, M563, M564, M570, M571, M603, M604, M573 to M577, M589, M540 to M546, M550 to M552, M590 to M594, M601, M610 to M612, M620 to M623, M700 to M705, M800, M596 and M580 to M588 must FAIL when the scorer rule it pins is removed or changed.
 
 Not a test file (pytest does not collect it). From the repository root:
 
@@ -141,7 +141,7 @@ MUTATIONS: list[tuple[str, str, str, str]] = [
      '            if t.cls == "Wrap":\n                continue',
      '            if False:\n                continue'),
     ('M526', 'scorers/unit_tests/blank_fields.py',
-     '                found_here, why_here = _chain_blank_flat(t, f"<div>{markup}</div>", by_line=True)\n',
+     '                found_here, why_here = _chain_blank_flat(t, f"<div>{markup}</div>")\n',
      '                found_here, why_here = 0, []\n'),
     ('M526', 'scorers/unit_tests/table_cells.py',
      '_located(want, _joined(r[i:]), thr, t.section)',
@@ -350,25 +350,25 @@ MUTATIONS: list[tuple[str, str, str, str]] = [
     ('M622', 'math/equations.py',
      '_SIGNED_EXPONENT.sub(r"^{\\1\\2}", _unitex(bare.strip()))',
      '_unitex(bare.strip())'),
-    ('M610', 'reading/normalize.py',
+    ('M700', 'reading/normalize.py',
      '    return 0x2460 <= o <= 0x24FF or 0x2776 <= o <= 0x2793 or 0x3251 <= o <= 0x32BF\n',
      '    return 0x2160 <= o <= 0x217F or 0x2460 <= o <= 0x24FF or 0x2776 <= o <= 0x2793 or 0x3251 <= o <= 0x32BF\n'),
-    ('M611', 'scorers/unit_tests/numbers.py',
+    ('M701', 'scorers/unit_tests/numbers.py',
      '> 1: return None',
      '> 99: return None'),
-    ('M612', 'reading/reader/linescan.py',
+    ('M702', 'reading/reader/linescan.py',
      '[、､﹑](?=\\d{3}(?!\\d))',
      '[、､﹑](?=\\d)'),
     ('M552', 'reading/normalize.py',
      '[、､﹑](?=\\d{3}(?!\\d))',
      '[、､﹑](?=\\d)'),
-    ('M613', 'scorers/unit_tests/blank_fields.py',
-     '                found_here, why_here = _chain_blank_flat(t, f"<div>{markup}</div>", by_line=True)\n',
+    ('M703', 'scorers/unit_tests/blank_fields.py',
+     '                found_here, why_here = _chain_blank_flat(t, f"<div>{markup}</div>")\n',
      '                found_here, why_here = 0, []\n'),
-    ('M614', 'scorers/unit_tests/format_structure.py',
+    ('M704', 'scorers/unit_tests/format_structure.py',
      '            if after_br[0] and out and pending[0] is None and not _OPENS_ITEM.match(s):',
      '            if False:'),
-    ('M615', 'reading/normalize.py',
+    ('M705', 'reading/normalize.py',
      '_DEFAULT_IGNORABLE = "\\u034f\\u17b4',
      '_DEFAULT_IGNORABLE = "\\u17b4'),
     ('M594', 'chain/cell_build/__init__.py',

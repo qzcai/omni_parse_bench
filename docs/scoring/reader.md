@@ -53,7 +53,7 @@ Tokens are fixed for an output: no later step splits or joins one.
 | `Math` | a `<math>` element, with its TeX source | |
 
 A space between two Han or kana characters is not content, and the reader drops it. A ZWJ or ZWNJ that draws something (between Arabic-script letters that join, after a virama, between emoji)
-is part of the word it sits in; one that draws nothing is dropped (law `joiners`). Every other Default_Ignorable_Code_Point draws nothing and is dropped inside a word (the combining grapheme joiner U+034F, the Khmer inherent vowels, the variation selectors, tag characters, reserved ignorables, a Hangul filler outside Hangul; relation M615), except the Mongolian free variation selectors U+180B to U+180D and U+180F, which choose a letter's form and are kept, and a Hangul filler inside Hangul. A combining mark belongs to its base. A boundary between two script classes is an edge,
+is part of the word it sits in; one that draws nothing is dropped (law `joiners`). Every other Default_Ignorable_Code_Point draws nothing and is dropped inside a word (the combining grapheme joiner U+034F, the Khmer inherent vowels, the variation selectors, tag characters, reserved ignorables, a Hangul filler outside Hangul; relation M705), except the Mongolian free variation selectors U+180B to U+180D and U+180F, which choose a letter's form and are kept, and a Hangul filler inside Hangul. A combining mark belongs to its base. A boundary between two script classes is an edge,
 so `iPhone手机` is `iPhone`, `手`, `机`.
 
 ### A stray `<` (rule `stray_lt`)
