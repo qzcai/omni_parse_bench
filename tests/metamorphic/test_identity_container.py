@@ -16,7 +16,7 @@ from metamorphic.common import HOLDS, more_evidence, relation
 from metamorphic.sweep_strings import STRINGS
 from metamorphic.sweep_types import _arg, _run, evaluate_all_types
 
-# (string, type) -> why the identity fails today (neon sweep wave 1: self-consistency fails)
+# (string, type) -> why the identity fails today (neon sweep wave 1: self-consistency fails): rt-40 (content x^2) and rt-41 (start anchors); owner: unif
 _START = "verbatim: the start anchor swallows its own text and part of the region (an anchor that carries a fraction, comb, mark or leader); neon sweep wave 1"
 KNOWN: dict[tuple[str, str], str] = {
     ("Line Regulation ....", "verbatim_content"): "verbatim: a trailing leader of the content is read as text where the page prints it (neon sweep wave 1)",
@@ -26,7 +26,27 @@ KNOWN: dict[tuple[str, str], str] = {
     ("value x^2 here", "verbatim_content"): "verbatim: the content `x^2` is read as `x²` on the page but not in the gold (a caret in a region; neon sweep wave 1)",
     **{(t, "verbatim_start"): _START for t in ("add 1/2 cup", "add ½ cup", "add 1/4 cup", "add ¼ cup", "add 3/4 cup", "add ¾ cup", "add ¹/₄ cup", "add 1⁄4 cup", "add $\\frac{1}{2}$ cup")},
 }
-KNOWN_CONTAINER: dict[tuple[str, str], str] = {}
+# (gold, page, family) pairs on which the verdict depends on the container today: all `blank_field` (a label in a cell reads a comb, a caret,
+# a unit exponent, a final sigma, a mark, a fill line or math apart from the same label in a paragraph); owner: principles (rt-46, rt-47, neon sweep wave 1)
+KNOWN_CONTAINER: set[tuple[str, str, str]] = {
+('κόσμος world', 'κόςμος world', 'blank_field'),
+('Name here', 'Name ___ here', 'blank_field'),
+('rate kg^{-1} s', 'rate kg^-1 s', 'blank_field'),
+('value 10^{12} here', 'value 10¹² here', 'blank_field'),
+('κόςμος world', 'κόσμος world', 'blank_field'),
+('Name ___ here', 'Name here', 'blank_field'),
+('Line....Regulation', 'Line . . . . Regulation', 'blank_field'),
+('code |1|2|3|4| end', 'code 1234 end', 'blank_field'),
+('code |1|8|5|A| end', 'code 185A end', 'blank_field'),
+('code |A|B|C|D| end', 'code ABCD end', 'blank_field'),
+('code |1|2| end', 'code 12 end', 'blank_field'),
+('value 10² here', 'value 10^2 here', 'blank_field'),
+('rate kg^-1 s', 'rate kg^{-1} s', 'blank_field'),
+('value 10¹² here', 'value 10^{12} here', 'blank_field'),
+('bound $x \\le 5$ ok', 'bound x ≤ 5 ok', 'blank_field'),
+('angle $\\alpha = 2$ ok', 'angle α = 2 ok', 'blank_field'),
+('size $3 \\times 4$ ok', 'size 3 × 4 ok', 'blank_field'),
+}
 
 
 @pytest.mark.parametrize("family, s", STRINGS, ids=[f"{f}:{i}" for i, (f, _) in enumerate(STRINGS)])
@@ -55,27 +75,74 @@ def test_a_known_identity_failure_still_fails(s, kind):
     assert got is False, f"{s!r} now passes {kind}: remove it from KNOWN"
 
 
-PAIRS = [(a, b) for (_, a), (_, b) in zip(STRINGS[::2], STRINGS[1::2])]
+ALL_PAIRS = [(a, b) for (_, a), (_, b) in zip(STRINGS[::2], STRINGS[1::2])] + [(b, a) for (_, a), (_, b) in zip(STRINGS[::2], STRINGS[1::2])]
+PAIRS = ALL_PAIRS
 
 
-def verdicts(gold: str, text: str) -> dict[str, dict[str, bool | None]]:
-    """For each claim, its verdict in each container."""
-    out: dict[str, dict[str, bool | None]] = {}
+def families(gold: str, out: str) -> dict[str, dict[str, bool | None]]:
+    """family -> {container: verdict}: where the text sits changes nothing (a claim in a paragraph, a cell, a list item, a caption)."""
+    fam: dict[str, dict[str, bool | None]] = {}
     for name, wrap in CONTAINERS.items():
-        page = wrap.format(text)
-        out.setdefault("present", {})[name] = _run("present", {"content": _arg(gold)}, page)[0]
-        out.setdefault("present_exact", {})[name] = _run("present", {"content": _arg(gold, exact_case=True)}, page)[0]
-        out.setdefault("order", {})[name] = _run("order", {"before": _arg(gold), "after": _arg("ZZAFTER")}, wrap.format(text) + "<p>ZZAFTER</p>")[0]
-        out.setdefault("repeat", {})[name] = _run("repeat", {"content": _arg(gold)}, page, {"expected_count": 1})[0]
-        out.setdefault("verbatim", {})[name] = _run("verbatim", {"start": _arg("ZZSTART"), "content": _arg(gold), "end": _arg("ZZEND")}, "<p>ZZSTART</p>" + page + "<p>ZZEND</p>")[0]
-    return out
+        page = wrap.format(out)
+        fam.setdefault("present", {})[name] = _run("present", {"content": _arg(gold)}, page)[0]
+        fam.setdefault("present_exact", {})[name] = _run("present", {"content": _arg(gold, exact_case=True)}, page)[0]
+        fam.setdefault("order", {})[name] = _run("order", {"before": _arg(gold), "after": _arg("ZZAFTER")}, page + "<p>ZZAFTER</p>")[0]
+        fam.setdefault("repeat", {})[name] = _run("repeat", {"content": _arg(gold)}, page, {"expected_count": 1})[0]
+        fam.setdefault("verbatim", {})[name] = _run("verbatim", {"start": _arg("ZZSTART"), "content": _arg(gold), "end": _arg("ZZEND")}, "<p>ZZSTART</p>" + page + "<p>ZZEND</p>")[0]
+    # a blank field: the label (and its colon) in a paragraph, a cell beside an empty cell, a list item, a heading
+    blank = {"blank_after": True}
+    for name, page in {"p": f"<p>{out} :</p>", "td": f"<table><tr><td>{out} :</td><td></td></tr></table>", "li": f"<ul><li>{out} :</li></ul>", "h2": f"<h2>{out} :</h2>"}.items():
+        fam.setdefault("blank_field", {})[name] = _run("present", {"content": _arg(gold + " :")}, page, blank)[0]
+    # a table cell: the text as the cell and as each locator, in a td or a th
+    for role in ("left", "right", "up", "down", "section", "top_heading", "left_heading", "right_heading", "headings"):
+        for name, tag in {"td": "td", "th": "th"}.items():
+            arg = [_arg(gold)] if role == "headings" else _arg(gold)
+            if role in ("left", "left_heading"):
+                page = f"<table><tr><{tag}>{out}</{tag}><td>999</td></tr></table>"
+            elif role in ("right", "right_heading"):
+                page = f"<table><tr><td>999</td><{tag}>{out}</{tag}></tr></table>"
+            elif role in ("up", "top_heading", "headings"):
+                page = f"<table><tr><{tag}>{out}</{tag}></tr><tr><td>999</td></tr></table>"
+            elif role == "down":
+                page = f"<table><tr><td>999</td></tr><tr><{tag}>{out}</{tag}></tr></table>"
+            else:
+                page = f"<table><tr><{tag} colspan=2>{out}</{tag}></tr><tr><td>999</td><td>2</td></tr></table>"
+            fam.setdefault(f"table_cell:{role}", {})[name] = _run("table_cell", {"cell": _arg("999"), role: arg}, page)[0]
+    for name, tag in {"td": "td", "th": "th"}.items():
+        fam.setdefault("table_cell:cell", {})[name] = _run("table_cell", {"cell": _arg(gold), "left": _arg("RowLabel")}, f"<table><tr><td>RowLabel</td><{tag}>{out}</{tag}></tr></table>")[0]
+    # a list: the item in an ordered list and written with its number
+    fam["list_markers"] = {
+        "ol": _run("list_markers", {"items": [_arg(gold), _arg("second item")]}, f"<ol><li>{out}</li><li>second item</li></ol>")[0],
+        "written": _run("list_markers", {"items": [_arg(gold), _arg("second item")]}, f"<p>1. {out}</p><p>2. second item</p>")[0],
+    }
+    # a heading, at depth 0 and as the second level of two
+    fam["heading_levels"] = {
+        "h1": _run("heading_levels", {"headings": [_arg(gold), _arg("Second heading")]}, f"<h1>{out}</h1><h2>Second heading</h2>", {"depths": [0, 1]})[0],
+        "p": _run("heading_levels", {"headings": [_arg(gold), _arg("Second heading")]}, f"<h2>{out}</h2><h3>Second heading</h3>", {"depths": [0, 1]})[0],
+    }
+    # format: a bold span in a paragraph, a cell, a list item
+    for name, wrap in {"p": "<p>alpha <b>{}</b> omega</p>", "td": "<table><tr><td>alpha <b>{}</b> omega</td></tr></table>", "li": "<ul><li>alpha <b>{}</b> omega</li></ul>"}.items():
+        fam.setdefault("format", {})[name] = _run("format", {"before": _arg("alpha "), "span": _arg(gold), "after": _arg(" omega")}, wrap.format(out), {"marks": ["bold"]})[0]
+    return fam
 
 
 @pytest.mark.parametrize("gold, page", PAIRS, ids=[f"pair{i}" for i in range(len(PAIRS))])
-@relation(HOLDS, domain=f"{len(PAIRS)} (gold, page) pairs of the neon corpus x 5 claims (present, present exact_case, order, repeat, verbatim) x 5 containers (p, td, li, h2, figcaption)", pool=None)
+@relation(HOLDS, domain=f"{len(PAIRS)} (gold, page) pairs of the neon corpus (both directions) x the claims present, present exact_case, order, repeat, verbatim, blank_field, table_cell (the cell and every locator), list_markers, heading_levels and format x the elements that hold the text (p, td, th, li, h2, figcaption, ol/written)", pool=None)
 def test_a_claims_verdict_does_not_depend_on_the_element_that_holds_the_text(gold, page):
-    """For the same gold and page text, `present`, `present` with exact_case, `order`, `repeat` and `verbatim` give the same verdict whether the text sits in a paragraph, a table cell, a list item, a heading or a figure caption: the container law. [M604]
+    """For the same gold and page text, `present`, `present` with exact_case, `order`, `repeat`, `verbatim`, a `blank_field` label, a `table_cell` (cell and each locator), `list_markers`, `heading_levels` and `format` give the same verdict whether the text sits in a paragraph, a table cell (td or th), a list item, a heading or a figure caption, or an ordered list item against a written number: the container law. [M606]
     Why it matters for a score: where the model puts the text is a layout choice, not a reading of it."""
-    got = verdicts(gold, page)
-    split = {c: {k: v for k, v in per.items()} for c, per in got.items() if len({v for v in per.values() if v is not None}) > 1 and (gold, c) not in KNOWN_CONTAINER}
+    split = {}
+    for fam, per in families(gold, page).items():
+        seen = {v for v in per.values() if v is not None}
+        if len(seen) > 1 and (gold, page, fam) not in KNOWN_CONTAINER:
+            split[fam] = per
     assert not split, (gold, page, split)
+
+
+@more_evidence()
+@pytest.mark.parametrize("gold, page, fam", sorted(KNOWN_CONTAINER), ids=[f"kc{i}" for i in range(len(KNOWN_CONTAINER))])
+def test_a_known_container_split_still_splits(gold, page, fam):
+    """Each KNOWN_CONTAINER pair is a strict expected failure: when its fix lands the verdicts agree, this test fails and the pair is removed. [M606]
+    Why it matters for a score: an open split between containers is listed with its owner, never silent."""
+    per = families(gold, page)[fam]
+    assert len({v for v in per.values() if v is not None}) > 1, f"{gold!r} {page!r} {fam}: no longer splits: remove it from KNOWN_CONTAINER"
