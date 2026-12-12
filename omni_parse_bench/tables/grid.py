@@ -69,12 +69,15 @@ def links(text: dict[Cell, str], grid: list[list[Cell | None]]) -> tuple[
         col_tuples = [(c,) for c in range(width)]
         for r in range(height):
             rt = (r,)
+            row = grid[r]
+            prev_row = grid[r - 1] if r > 0 else None
+            next_row = grid[r + 1] if r < h_1 else None
             for c in range(width):
-                cell = (r, c)
-                up[cell] = frozenset(((r - 1, c),)) if r > 0 else _EMPTY
-                down[cell] = frozenset(((r + 1, c),)) if r < h_1 else _EMPTY
-                left[cell] = frozenset(((r, c - 1),)) if c > 0 else _EMPTY
-                right[cell] = frozenset(((r, c + 1),)) if c < w_1 else _EMPTY
+                cell = row[c]
+                up[cell] = frozenset((prev_row[c],)) if prev_row is not None else _EMPTY
+                down[cell] = frozenset((next_row[c],)) if next_row is not None else _EMPTY
+                left[cell] = frozenset((row[c - 1],)) if c > 0 else _EMPTY
+                right[cell] = frozenset((row[c + 1],)) if c < w_1 else _EMPTY
                 covers[cell] = (rt, col_tuples[c])
         return (up, down, left, right), covers
 
@@ -136,12 +139,17 @@ def _place_row(r, row, carried, carry, text, headings, figures) -> list[Cell | N
         [carry(c) if carried[c] is not None else None for c in range(len(carried))] if carried else []
     )
     col = 0
-    for t, rowspan, colspan, is_heading, *rest in row:
+    for item in row:
+        if len(item) == 5:
+            t, rowspan, colspan, is_heading, has_fig = item
+        else:
+            t, rowspan, colspan, is_heading = item
+            has_fig = False
         while col < len(slots) and slots[col] is not None: col += 1
         cell = (r, col)
         text[cell] = t
         if is_heading: headings.add(cell)
-        if rest and rest[0]: figures.add(cell)
+        if has_fig: figures.add(cell)
         end = col + colspan
         slots.extend([None] * (end - len(slots)))
         carried.extend([None] * (end - len(carried)))

@@ -61,16 +61,18 @@ def parse(html: str) -> tuple[Table, ...]:
     return _parse(html)
 
 
-def _row_ranges(soup) -> tuple[list, dict[int, tuple[int, int]], set[int], set[int]]:
+def _row_ranges(soup) -> tuple[list, dict[int, tuple[int, int]], set[int], set[int], set[int]]:
     """Every `<tr>` of the page in document order, for each `<table>` (by id) the slice of them that lie
-    under it, the `<tr>` ids inside a `<thead>`, and the element ids that contain a `<table>`."""
+    under it, the `<tr>` ids inside a `<thead>`, the element ids that contain a `<table>`, and the element
+    ids that contain a raw newline in text or attrs."""
     trs: list = []
     ranges: dict[int, tuple[int, int]] = {}
     in_thead: set[int] = set()
     has_table: set[int] = set()
-    stack = [(soup, iter(soup.contents), len(trs), False, False)]
+    has_nl: set[int] = set()
+    stack = [(soup, iter(soup.contents), len(trs), False, False, False)]
     while stack:
-        el, kids, start, thead, saw_tbl = stack[-1]
+        el, kids, start, thead, saw_tbl, saw_nl = stack[-1]
         kid = next(kids, None)
         if kid is None:
             stack.pop()
@@ -79,19 +81,28 @@ def _row_ranges(soup) -> tuple[list, dict[int, tuple[int, int]], set[int], set[i
                 saw_tbl = True
             if saw_tbl:
                 has_table.add(id(el))
-                if stack:
-                    e2, k2, s2, th2, _ = stack[-1]
-                    stack[-1] = (e2, k2, s2, th2, True)
+            if saw_nl:
+                has_nl.add(id(el))
+            if (saw_tbl or saw_nl) and stack:
+                e2, k2, s2, th2, st2, sn2 = stack[-1]
+                stack[-1] = (e2, k2, s2, th2, st2 or saw_tbl, sn2 or saw_nl)
             continue
         name = getattr(kid, "name", None)
         if name is None:
+            if not saw_nl and "\n" in kid:
+                e2, k2, s2, th2, st2, _ = stack[-1]
+                stack[-1] = (e2, k2, s2, th2, st2, True)
             continue
         if name == "tr":
             trs.append(kid)
             if thead:
                 in_thead.add(id(kid))
-        stack.append((kid, iter(kid.contents), len(trs), thead or name == "thead", False))
-    return trs, ranges, in_thead, has_table
+        kid_nl = bool(kid.attrs) and any(
+            "\n" in (v if isinstance(v, str) else " ".join(v))
+            for v in kid.attrs.values() if v is not None
+        )
+        stack.append((kid, iter(kid.contents), len(trs), thead or name == "thead", False, kid_nl))
+    return trs, ranges, in_thead, has_table, has_nl
 
 
 _READS_CTX: contextvars.ContextVar[_CellReads | None] = contextvars.ContextVar("_READS_CTX", default=None)
@@ -107,8 +118,8 @@ def _parse(html: str) -> tuple[Table, ...]:
     # table around it. A cell is read in place (its `<br>` tags and raw newlines are rewritten), so its first
     # reading differs from the next ones and every later one is the second: each cell is read twice at most,
     # whatever the depth (`_CellReads`), and a row's head-ness once.
-    trs, rows_of, thead_trs, has_table = _row_ranges(soup)
-    reads = _CellReads(thead_trs, has_table, soup)
+    trs, rows_of, thead_trs, has_table, has_nl = _row_ranges(soup)
+    reads = _CellReads(thead_trs, has_table, soup, has_nl)
     tok = _READS_CTX.set(reads)
     try:
         for tag in soup.find_all("table"):
@@ -120,15 +131,13 @@ def _parse(html: str) -> tuple[Table, ...]:
                 in_thead = reads.in_thead(tr)
                 row = []
                 for td in reads.cells_of(tr):
-                    text, raw_rowspan, colspan, header, figure = reads.cell(td, in_thead)
-                    # Note: rowspan="0" means "to the end of the table section".
+                    spec, raw_rowspan = reads.cell_spec(td, in_thead)
                     if raw_rowspan is None:
-                        rowspan = 1
-                    elif isinstance(raw_rowspan, str) and raw_rowspan.strip() == "0":
-                        rowspan = max(1, len(rows) - r)
+                        row.append(spec)
                     else:
-                        rowspan = _span(raw_rowspan)
-                    row.append((text, rowspan, colspan, header, figure))
+                        to_end = isinstance(raw_rowspan, str) and raw_rowspan.strip() == "0"
+                        rowspan = max(1, len(rows) - r) if to_end else _span(raw_rowspan)
+                        row.append((spec[0], rowspan, spec[2], spec[3], spec[4]))
                 specs.append(row)
             if specs and (table := _grid(specs)):
                 out.append(table)
@@ -150,11 +159,14 @@ class _CellReads:
     reading is of the cell as written, the second of the rewritten cell, and every later one equals the
     second: the first two are kept and the rest are looked up."""
 
-    def __init__(self, thead_trs: set[int] | None = None, has_table: set[int] | None = None, soup=None) -> None:
+    def __init__(self, thead_trs: set[int] | None = None, has_table: set[int] | None = None, soup=None,
+                 has_nl: set[int] | None = None) -> None:
         self._cells: dict[int, list[tuple]] = {}
+        self._specs: dict[int, list[tuple[tuple, object]]] = {}
         self._thead_trs = thead_trs or set()
         self._has_table = has_table or set()
         self._soup = soup
+        self._has_nl: set[int] | None = has_nl
         self._decoded: dict[int, str] = {}
         self._tds: dict[int, list] = {}
 
@@ -197,6 +209,21 @@ class _CellReads:
                 parts.append(s)
         return "".join(parts)
 
+    def cell_spec(self, td, in_thead: bool) -> tuple[tuple, object]:
+        key = id(td)
+        seen = self._specs.get(key)
+        if seen is None:
+            raw = self.cell(td, in_thead)
+            raw_rowspan = raw[1]
+            spec = (raw[0], 1, raw[2], raw[3], raw[4])
+            seen = [(spec, raw_rowspan)]
+            self._specs[key] = seen
+        elif len(seen) == 1:
+            t1 = self.cell(td, in_thead)
+            spec = (t1[0], 1, t1[2], t1[3], t1[4])
+            seen.append((spec, t1[1]))
+        return seen[-1]
+
     def cell(self, td, in_thead: bool) -> tuple:
         seen = self._cells.setdefault(id(td), [])
         if not seen:
@@ -225,12 +252,16 @@ class _CellReads:
                     False,
                 )
         ctx = _READS_CTX.get()
-        has_str_nl, has_attr_nl = _scan_newlines(td)
+        if ctx is not None and ctx._has_nl is not None and id(td) not in ctx._has_nl:
+            has_str_nl, has_attr_nl = False, False
+        else:
+            has_str_nl, has_attr_nl = _scan_newlines(td)
         wrapped = _wrapped_text(td, has_str_nl or has_attr_nl)
         if has_str_nl:
             _newlines_to_spaces(td)
             if ctx is not None:
                 ctx._decoded.clear()
+                ctx._has_nl = None
         # before the <br> tags below are read as newlines: the shared reader tells a line break from a newline
         markup = ctx._decode_contents(td) if ctx is not None else td.decode_contents()
         brs = td.find_all("br") if "<br" in markup else ()
@@ -239,6 +270,7 @@ class _CellReads:
                 br.replace_with("\n")
             if ctx is not None:
                 ctx._decoded.clear()
+                ctx._has_nl = None
         has_fig = td.find(FIGURES) is not None if any(f"<{f}" in markup for f in FIGURES) else False
         # (a cell without a `<br>` reads as the markup just taken: one serialization less)
         return (_text(td, markup, wrapped, None if brs else markup), td.get("rowspan"),
