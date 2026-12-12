@@ -138,6 +138,27 @@ def _worst_nested():
     ) + "core" + "</td></tr></table>" * levels
 
 
+def _flat_24k():
+    """24,000 distinct one-cell rows (48,000 elements, the cap)."""
+    return "<table>" + "".join(f"<tr><td>cell{j}a</td></tr>" for j in range(24000)) + "</table>"
+
+
+# The measured cost of the worst pages inside the guard caps (all html test types, CPU seconds, one process, at the
+# commit that added them: 1.11.3 table cost work) and the most that a later change may spend on them: 1.5 times.
+WORST_PAGE_CPU = {"nested": (30.0, _worst_nested), "flat 24k": (50.0, _flat_24k)}
+
+
+@pytest.mark.parametrize("name", sorted(WORST_PAGE_CPU))
+def test_the_worst_pages_inside_the_caps_stay_within_one_and_a_half_times_their_measured_cost(name, monkeypatch):
+    monkeypatch.delenv("OPB_EXPLAIN", raising=False)
+    measured, page = WORST_PAGE_CPU[name]
+    html = page()
+    start = time.process_time()
+    run_all(html)
+    took = time.process_time() - start
+    assert took < 1.5 * measured, f"{name}: {took:.1f} s of CPU for all html types, measured {measured} s"
+
+
 ODD = {
     "worst nested tables": _worst_nested,
     "nested 5000": _nested,
