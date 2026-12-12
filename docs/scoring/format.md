@@ -166,7 +166,7 @@ former code test type is this mark; no published test used it.
 | I | a test with a mark on and a mark off: bold, not italic | bold, not italic on `total`, context `the total due` | `the <b>total</b> due` | pass | `fm-mixed-pass` |
 | P | the mark that must be off is on the span | bold, not italic on `total`, context `the total due` | `the <i><b>total</b></i> due` | fail: `the span carries ['italic']` | `fm-mixed-carried` |
 | P | the mark that must be on is missing, the other is off | bold, not italic on `total`, context `the total due` | `the total due <i>x</i>` | fail: `the span lacks ['bold']` | `fm-mixed-lacks` |
-| P | one wrong character in the context: there is no edit budget | bold on `total`, context `the total due` | `thx <b>total</b> due` | fail: `the context is not in the output` | `fm-wrong-letter` |
+| P | one wrong character in the context: there is no edit budget | bold on `total`, context `the total due` | `thx <b>total</b> due` | fail: `the context is not in the output` | `fm-wrong-letter` (M525) |
 | I | another mark on the span as well | bold on `total`, context `the total due` | `the <i><b>total</b></i> due` | pass | `fm-other-mark` |
 | I | marked words elsewhere on the page | bold on `total`, context `the total due` | `<p><b>Invoice</b> 12</p><p>the <b>total</b> due</p><p><i>paid</i></p>` | pass | `fm-elsewhere` |
 | I | a negative test on plain words, on a page that has a mark elsewhere | not bold on `total`, context `the total due` | `<p>the total due</p><p><b>note</b></p>` | pass | `fm-neg-plain` |
@@ -263,8 +263,8 @@ former code test type is this mark; no published test used it.
 | I | a mark inside `<code>` is read like any other | bold on `total`, context `the total due` | `the <code><b>total</b></code> due` | pass | `fm-in-code` |
 | P | a mark inside a script is not on the page | bold on `total`, context `the total due` | `the <script><b>total</b></script> due` | fail: `the context is not in the output` | `fm-hidden` |
 | P | a style that draws the text plain inside `<b>` | bold on `total`, context `the total due` | `the <b><span style="font-weight:normal">total</span></b> due` | fail: `the span lacks ['bold']` | `fm-style-cancelled` |
-| P | a class is not read: there is no style sheet | bold on `total`, context `the total due` | `the <span class="bold">total</span> due` | fail: `the span lacks ['bold']` | `fm-class` |
-| P | a word broken at a line end is not joined | bold on `total`, context `the total due` | `the <b>to-\ntal</b> due` | fail: `the context is not in the output` | `fm-hyphen-break` |
+| P | a class is not read: there is no style sheet | bold on `total`, context `the total due` | `the <span class="bold">total</span> due` | fail: `the span lacks ['bold']` | `fm-class` (M57b) |
+| P | a word broken at a line end is not joined | bold on `total`, context `the total due` | `the <b>to-\ntal</b> due` | fail: `the context is not in the output` | `fm-hyphen-break` (M57b) |
 | P | the words in another order | bold on `total amount`, context `the total amount due` | `the <b>amount total</b> due` | fail: `the context is not in the output` | `fm-wrong-order` |
 | P | a subscript where a superscript is asked | sup on `2`, context `H2O` | `H<sub>2</sub>O` | fail: `the span lacks ['sup']` | `fm-sub-for-sup` |
 | B | a span inside a longer word is found: word edges are not read | bold on `total`, context `total` | `<b>subtotal</b>` | pass | `fm-word-edge` |

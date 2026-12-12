@@ -108,6 +108,7 @@ text-sup-interlined	pass
 text-sup-unwritten-mark	pass
 text-transposition	pass
 ## text-blind
+text-range-spaced	pass
 text-exact-case-css-lower	pass
 text-strike-short	pass
 text-strike	pass
@@ -117,6 +118,8 @@ text-short-fuzzy	pass
 text-budget-real-word	pass
 text-budget-negation	pass
 ## text-penalized
+text-range-tightened	fail	[qty_atomic] '12.20 - 13.20' not found within 0 edits at Words
+text-list-comma-no-edit	fail	[chain] 'Total 1,2 items' not found within 1 edits at Words
 text-changed	fail	[chain] 'Total' not found within 0 edits at Words
 text-math-negation-dropped	fail	[chain] '¬p' not found within 0 edits at Words
 text-math-colon-changed	fail	[chain] '1:22' not found within 0 edits at Words
@@ -268,6 +271,12 @@ num-fuzzy-letter	pass
 num-fuzzy-fullwidth	pass
 num-fuzzy-after	pass
 ## blank-after
+blank-rtl-visual	pass
+blank-left-cell	pass
+blank-after-next-stop	pass
+blank-value-far	fail	'Date of birth:' is followed by 'Occupation:Teacher' before the next field
+blank-value-line-above	fail	'Date of birth:' has '01/02/1990' before it
+blank-label-dropped	fail	[chain] 'Date of birth:' not found within 0 edits at Words
 blank-nothing	pass
 blank-last	pass
 blank-underscores	pass
@@ -387,6 +396,9 @@ num-leaders	pass
 num-word-hyphen	pass
 num-context	pass
 ## number-penalized
+num-quantity-percent	fail	[chain] '4.8%' not found within 0 edits at Words
+num-quantity-sign	fail	[chain] '-4.8' not found within 0 edits at Words
+num-quantity-glued	fail	[word_edges] '123' not found within 0 edits at Words
 num-digit	fail	[chain] '-4.8%' not found within 0 edits at Words
 num-thousands-none	fail	[chain] '1,240' not found within 0 edits at Words
 num-thousands-added	fail	[chain] '1240' not found within 0 edits at Words
@@ -518,6 +530,7 @@ tex-outside-span	pass
 tex-bare-line	pass
 tex-split-cells	pass
 ## latex-penalized
+tex-case-counts	fail	equation not found (4 symbols; the output's math has 4)
 tex-case	fail	equation not found (4 symbols; the output's math has 4)
 tex-too-deep	fail	no math in the output
 tex-symbol	fail	equation not found (4 symbols; the output's math has 4)
@@ -589,6 +602,7 @@ ord-footnote	pass
 ord-compound	pass
 ord-case-hyphen	pass
 ## repeat-rules
+rep-heading-copy	pass
 rep-pass	pass
 rep-case	pass
 rep-spacing	fail	'Total Due' appears 0x, not 1x
@@ -616,6 +630,8 @@ rep-zero-input	fail	'☒' appears 1x, not 0x
 rep-zero-other-box	pass
 rep-compound	pass
 ## repeat-number-rules
+repn-time	pass
+repn-range	pass
 repn-pass	pass
 repn-cell	pass
 repn-space	pass
@@ -783,10 +799,12 @@ ni-short-invented	pass
 ni-figure	pass
 ni-alt	pass
 ## invented-blind
+ni-left-out	pass
 ni-invented-number	pass
 ni-copied	pass
 ni-spread	pass
 ## invented-penalized
+ni-garbled-layer	fail	82 letters in a row that the page's text does not hold: 'revenueforthenortherndistrictwasflatinth'
 ni-empty	pass
 ni-few-words	fail	no output: 23 letters, under a quarter of the page's 118
 ni-invented-sentence	fail	95 letters in a row that the page's text does not hold: 'theharbourauthoritywillinstallfloatingpo'

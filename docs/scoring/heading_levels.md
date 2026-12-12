@@ -80,7 +80,7 @@ What the test ignores:
 | I | a parent and two siblings | `Intro` (0), `Methods` (1), `Data` (1) | `<h2>Intro</h2><h3>Methods</h3><h3>Data</h3>` | pass | `hl-three` |
 | I | markdown headings | `Intro` (0), `Methods` (1) | `# Intro\n\n## Methods` | pass | `hl-markdown` |
 | I | markdown headings underlined | `Intro` (0), `Methods` (1) | `Intro\n=====\n\nMethods\n-------` | pass | `hl-setext` |
-| I | case, a written number and more text after the heading | `Intro` (0), `Methods` (1) | `<h1>1. INTRO</h1><h2>Methods and data</h2>` | pass | `hl-folded` |
+| I | case, a written number and more text after the heading | `Intro` (0), `Methods` (1) | `<h1>1. INTRO</h1><h2>Methods and data</h2>` | pass | `hl-folded` (M436, M437) |
 | I | other headings and text between | `Intro` (0), `Methods` (1) | `<h1>Intro</h1><p>text</p><h3>Other</h3><h2>Methods</h2>` | pass | `hl-between` |
 <!-- /cases -->
 

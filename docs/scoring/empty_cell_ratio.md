@@ -64,7 +64,7 @@ What the test ignores:
 | I | exactly the ratio: it is a most | `max_empty_cell_ratio` 0.5 | a table of 4 rows of 5 cells, 10 empty | pass | `ec-at-ratio` |
 | I | two tables of 10 cells, one empty: each is under 20 cells, so none is judged | `max_empty_cell_ratio` 0.5 | two tables of 10 cells, one full and one empty | pass | `ec-small-tables` |
 | I | a cell that holds only an image is not empty | `max_empty_cell_ratio` 0.0 | a table of 20 cells that each hold an image | pass | `ec-image-cell` |
-| I | group-heading rows (a label, then empty cells) are left out of the count | `max_empty_cell_ratio` 0.1 | 5 group rows of a label and 3 empty cells over 15 rows of 4 filled cells | pass | `ec-group-rows` |
+| I | group-heading rows (a label, then empty cells) are left out of the count | `max_empty_cell_ratio` 0.1 | 5 group rows of a label and 3 empty cells over 15 rows of 4 filled cells | pass | `ec-group-rows` (M247, M494) |
 | I | no output at all, on a page with a `page_near_empty` test | `max_empty_cell_ratio` 0.5, on a page with a `page_near_empty` test | `""` | pass | `ec-blank-page` |
 | I | no output at all: nothing written is nothing wrong written | `max_empty_cell_ratio` 0.5 | `""` | pass | `ec-no-output` |
 <!-- /cases -->
@@ -86,7 +86,7 @@ What it penalizes:
 | P | a grid mostly of empty cells | `max_empty_cell_ratio` 0.5 | a table of 5 rows of 8 cells, 36 empty | fail: `table 1: 36 of 40 cells are empty (90%), more than 50%` | `ec-bloat` |
 | P | one bloated table among good ones: tables are judged one by one | `max_empty_cell_ratio` 0.5 | a table of 40 filled cells, then a table of 40 cells with 36 empty | fail: `table 2: 36 of 40 cells are empty (90%), more than 50%` | `ec-per-table` |
 | P | cells with white space, a no-break space or a zero-width space are empty | `max_empty_cell_ratio` 0.5 | a table of 20 cells of `&nbsp;` | fail | `ec-no-visible-text` |
-| P | the same table with its values blanked: no filled cell is outside a group row, so no empty cell is excused | `max_empty_cell_ratio` 0.1 | 5 group rows over 15 rows of a label and 3 empty cells | fail | `ec-group-values-blank` |
+| P | the same table with its values blanked: no filled cell is outside a group row, so no empty cell is excused | `max_empty_cell_ratio` 0.1 | 5 group rows over 15 rows of a label and 3 empty cells | fail | `ec-group-values-blank` (M247, M494) |
 | P | 500 rows of a year and empty cells: group rows excuse nothing without filled cells beside them | `max_empty_cell_ratio` 0.5 | 500 rows of `year | | |` | fail | `ec-year-rows` |
 <!-- /cases -->
 

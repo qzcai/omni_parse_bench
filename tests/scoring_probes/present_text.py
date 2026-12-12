@@ -114,6 +114,7 @@ TABLES = [
     ),
     table(
         "text-blind",
+        text("text-range-spaced", "I", "a gold range written tight is found spaced on both sides (law N2)", "12.20-13.20", "12.20 - 13.20"),
         text("text-exact-case-css-lower", "B", "with `exact_case`, text styled to look uppercase counts as the case it is written in", "nasa", "<p><span style='text-transform:uppercase'>nasa</span></p>", exact=True),
         text("text-strike-short", "I", "a struck run of at most two words and 20 characters is optional: the page read without it holds the gold", "Smith and Jones", "<p>Smith <del>wrong</del> and Jones</p>"),
         text("text-strike", "B", "struck-through text still counts", "Total Due", "<p><s>Total Due</s></p>"),
@@ -125,6 +126,8 @@ TABLES = [
     ),
     table(
         "text-penalized",
+        text("text-range-tightened", "P", "a gold range spaced on both sides, tightened on one: the page's `-13.20` is a signed number (law N2)", "12.20 - 13.20", "12.20 -13.20"),
+        text("text-list-comma-no-edit", "P", "an edit budget never pays for a number's separator: a list comma for a space", "Total 1,2 items", "Total 1 2 items", md=1),
         text("text-changed", "P", "a changed letter", "Total", "Totel", why=True),
         text("text-math-negation-dropped", "P", "a negation left out of a page", "¬p", "<p>p</p>"),
         text("text-math-colon-changed", "P", "a changed digit in a math span's time", "1:22", "$1:23$"),
@@ -284,6 +287,12 @@ TABLES = [
     ),
     table(
         "blank-after",
+        blank("blank-rtl-visual", "B", "a right-to-left page in visual order: the value sits in the cell left of the label, which is never read", "الاسم:", "<table><tr><td>محمد</td><td>الاسم:</td></tr></table>", None, ("العنوان:",)),
+        blank("blank-left-cell", "B", "a value in the cell left of the label is not read, on a left-to-right page too", "Name:", "<table><tr><td>Jean</td><td>Name:</td></tr></table>", None, ("Address:",)),
+        blank("blank-after-next-stop", "B", "a value moved after the next stop is not this field's", DOB, "<p>Date of birth: Place of birth: Paris 01/02/1990</p>", None, ("Place of birth:",)),
+        blank("blank-value-far", "P", "a value far from the label but before the next stop", DOB, "<p>Date of birth:</p><p>Occupation: Teacher</p><p>Place of birth: Paris</p>", None, ("Place of birth:",)),
+        blank("blank-value-line-above", "P", "a value on the line above the label, in its block, is before it", DOB, "<p>01/02/1990<br>Date of birth:</p>", None, ("Place of birth:",)),
+        blank("blank-label-dropped", "P", "a field the output drops is not found", DOB, "<p>Name: Ann</p>", None, ("Name:",)),
         blank("blank-nothing", "I", "nothing after the label, then the next field", DOB, "<p>Name: Ann</p><p>Date of birth:</p><p>Place of birth: Paris</p>", PRINTED, STOPS),
         blank("blank-last", "I", "the last field on the page, nothing after it", DOB, "<p>Name: Ann</p><p>Date of birth:</p>", PRINTED, STOPS),
         blank("blank-underscores", "I", "a run of underscores (a leader)", DOB, "<p>Date of birth: ____</p><p>Place of birth: Paris</p>", PRINTED, STOPS),

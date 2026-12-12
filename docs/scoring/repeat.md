@@ -59,6 +59,7 @@ length; and, as at any count, an empty output has no copy, so it passes a test o
 <!-- cases:repeat-rules -->
 | | difference | gold | output | verdict | case |
 |---|---|---|---|---|---|
+| B | a copy in a heading counts: the test cannot tell a printed repeat from a loop | `Total` ×2 | `<h1>Total</h1><p>Total</p>` | pass | `rep-heading-copy` |
 | I | two copies, two expected | `Total` ×2 | `<p>Total</p><p>Total</p>` | pass | `rep-pass` |
 | I | letter case | `Total` ×1 | `TOTAL` | pass | `rep-case` |
 | P | a space inside a word costs an edit (law: space_charged_words) | `Total Due` ×1 | `To tal Due` | fail | `rep-spacing` |
@@ -92,6 +93,8 @@ length; and, as at any count, an empty output has no copy, so it passes a test o
 <!-- cases:repeat-number-rules -->
 | | difference | gold | output | verdict | case |
 |---|---|---|---|---|---|
+| B | the 12 of a time is a 12 | `12` ×1 | `<p>at 12:30</p>` | pass | `repn-time` |
+| B | the 10 of a range is a 10 | `10` ×1 | `<p>10-12</p>` | pass | `repn-range` |
 | I | two copies, two expected | `1,240` ×2 | `<p>1,240</p><p>1,240</p>` | pass | `repn-pass` |
 | I | a copy in a table cell | `1,240` ×1 | `<table><tr><td>1,240</td></tr></table>` | pass | `repn-cell` |
 | I | a no-break space for the gold's space | `12 500` ×1 | `12&nbsp;500` | pass | `repn-space` |
@@ -131,13 +134,13 @@ length; and, as at any count, an empty output has no copy, so it passes a test o
 
 ## Blind spots
 
-- **Any copy counts**, in a heading, a cell or a running header. The test cannot tell a printed repeat from a loop.
+- **Any copy counts**, in a heading, a cell or a running header (case rep-heading-copy). The test cannot tell a printed repeat from a loop.
 - **Blocks join.** A heading followed by a paragraph that starts with the next word is a copy of the two-word line
   (case rep-blocks-glue).
 - **An underscore, hyphen or full stop is an edge**, so `Total_x` holds a `Total` (case rep-underscore), and a
   sign before a number makes another Quantity, so `-4.8` holds no `4.8` (case rep-sign).
 - **Image descriptions never count**, in either direction (cases rep-alt-ignored, rep-alt-only).
-- **Digits that are not a number count**: a time (`12:30` holds a 12), a range (`10-12`), an ordinal (`2nd`), a
+- **Digits that are not a number count**: a time (`12:30` holds a 12, case repn-time), a range (`10-12`, case repn-range), a
   unit, the digits of LaTeX source (`$10^{3}$` holds no 10, `$x_2$` holds a 2) and a version (`1.2.3` holds no
   `1.2`, but a 3). Choose a number the page does not repeat by chance.
 - **A number counts anywhere on the page**, as `present` finds it: a page number or a year is a copy

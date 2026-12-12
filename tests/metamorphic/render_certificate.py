@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import importlib
+import json
 import os
 import platform
 import subprocess
@@ -126,6 +127,8 @@ def evidence(label: str) -> str:
             extra = (f", {own} listed as deviating" if own else f": {c['note']}" if c["note"] else
                      ", none deviates")
             parts.append(f"all {size:,} {name}{extra}")
+    if cased := json.loads((Path(__file__).parent / "relation_cases.json").read_text()).get(label):
+        parts.append("documented cases " + ", ".join(cased))
     if killers := sum(m[0] == label for m in MUTATIONS):
         parts.append(f"fails on each of {killers} mutations of the scorer's rule (mutation_check.py)")
     return "; ".join(dict.fromkeys(parts))

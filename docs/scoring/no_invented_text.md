@@ -100,6 +100,7 @@ What it does not look at, so a wrong output passes:
 <!-- cases:invented-blind -->
 | | difference | gold | output | verdict | case |
 |---|---|---|---|---|---|
+| B | text left out costs nothing while a quarter of the page's letters is there | a page of two sentences | `<p>The committee met on Monday to review the budget and the plans for the new library downtown.</p>` | pass | `ni-left-out` |
 | B | invented numbers: digits are not read | the page's two sentences | `<p>The committee met on Monday to review the budget and the plans for the new library downtown.</p><p>Members asked for a second estimate before the vote.</p><p>1,204,331.77 4,118 9,006,512 3,771.20 88,041 5,210,993 16,402 7,718,350 2,240.65 31,775,009</p>` | pass | `ni-invented-number` |
 | B | a passage of the page written twice or three times | the page's two sentences | `<p>The committee met on Monday to review the budget and the plans for the new library downtown.</p><p>The committee met on Monday to review the budget and the plans for the new library downtown.</p><p>The committee met on Monday to review the budget and the plans for the new library downtown.</p><p>Members asked for a second estimate before the vote.</p>` | pass | `ni-copied` |
 | B | invented text cut into pieces of fewer than 40 letters, each between blocks the page holds | the page's two sentences | `<p>The committee met on Monday to review the budget and the plans for the new library downtown.</p><p>The harbour authority will install</p><p>Members asked for a second estimate before the vote.</p><p>floating pontoons along the northern</p><p>Members asked for a second estimate before the vote.</p><p>quay before the summer festival begins</p>` | pass | `ni-spread` |
@@ -110,6 +111,7 @@ What it penalizes:
 <!-- cases:invented-penalized -->
 | | difference | gold | output | verdict | case |
 |---|---|---|---|---|---|
+| P | a faithful output against a text layer that garbles every vowel: the letters are unsupported | `Rxvxnxx fxr thx nxrthxrn dxstrxct wxs flxt xn thx lxst qxxrtxr xf thx yxxr xnd thx xxtlxxk xs stxxdy` | `<p>Revenue for the northern district was flat in the last quarter of the year and the outlook is steady</p>` | fail | `ni-garbled-layer` |
 | I | nothing written: nothing invented | the page's two sentences | `""` | pass | `ni-empty` |
 | P | a few words of a page: under a quarter of its letters | the page's two sentences | `<p>The committee met on Monday.</p>` | fail: `no output: 23 letters, under a quarter of the page's 118` | `ni-few-words` |
 | P | an invented sentence of 90 letters | the page's two sentences | `<p>The committee met on Monday to review the budget and the plans for the new library downtown.</p><p>Members asked for a second estimate before the vote.</p><p>The harbour authority will install floating pontoons along the northern quay before the summer festival begins.</p>` | fail: `95 letters in a row that the page's text does not hold: 'theharbourauthoritywillinstallfloatingpo'` | `ni-invented-sentence` |
@@ -143,14 +145,15 @@ the page changes nothing.
 - **Numbers are not read** (case ni-invented-number): digits are not letters.
 - **A copy of the page's own text passes** (case ni-copied): the text is held. `no_excess_repeats` is the test
   for a passage written twice.
-- **Text left out costs nothing** until the output falls under a quarter of the page's letters; `present` and
+- **Text left out costs nothing** (case ni-left-out) until the output falls under a quarter of the page's letters; `present` and
   `order` tests see it.
 - **Stray words in neighbouring short blocks add up.** A word or a few letters that the output adds in each of
   several adjacent short lines or cells leaves up to 9 letters of each line uncovered (the aligner covers stretches
   of 10 letters or more) and the letters of adjacent blocks chain, so a faithful output with a stray word in every
-  line of a column can fail. A held block between them ends the run.
+  line of a column can fail. A held block between them ends the run. No case: a six-line column with a
+  stray word of up to 9 letters in each line did not fail in the probe, so the bound is not shown.
 - **A garbled text layer** can fail a faithful output: letters the page prints that the layer holds differently
-  are unsupported.
+  are unsupported (case ni-garbled-layer: a layer that garbles every vowel).
 
 ## Why it fails
 
@@ -162,7 +165,7 @@ Each reason is the text a failed test records, with `{x}` for text from the page
 <!-- why:invented -->
 | reason | rule | cases |
 |---|---|---|
-| `{n} letters in a row that the page's text does not hold: {x}` | [How it reads](#how-it-reads) | `ni-invented-sentence`, `ni-invented-first`, `ni-invented-cells`, `ni-invented-caption`, `ni-copied-in-block` (+1 more) |
+| `{n} letters in a row that the page's text does not hold: {x}` | [How it reads](#how-it-reads) | `ni-garbled-layer`, `ni-invented-sentence`, `ni-invented-first`, `ni-invented-cells`, `ni-invented-caption` (+2 more) |
 | `no output: {n} letters, under a quarter of the page's {n}` | [How it reads](#how-it-reads) | `ni-few-words` |
 <!-- /why -->
 

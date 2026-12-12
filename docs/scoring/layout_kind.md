@@ -54,7 +54,7 @@ In every case the place is `[0.2, 0.2, 0.6, 0.25]`, and the gold column holds th
 - **Ties go to list order.** Two blocks of equal area: the first listed is the holder, whatever their shapes
   (cases lay-tie, lay-tie-shapes).
 - **Labels are the provider's mapping.** [providers.md](../providers.md) maps each provider's block types to
-  these labels; the test cannot tell a wrong mapping from a wrong detection.
+  these labels; the test cannot tell a wrong mapping from a wrong detection. No case: the mapping lies outside the scored output, so no output shows it.
 
 ## Why it fails
 

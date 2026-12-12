@@ -46,7 +46,7 @@ A gold number grouped by blanks or by dots and a comma (`12 345`, `1.234,5`) is 
 <!-- cases:number-in-quantity -->
 | | difference | gold | output | verdict | case |
 |---|---|---|---|---|---|
-| I | a currency sign before it (law: number_in_qty) | `677` | `$677` | pass | `num-qty-currency` |
+| I | a currency sign before it (law: number_in_qty) | `677` | `$677` | pass | `num-qty-currency` (M112) |
 | I | a currency sign before a grouped number (law: number_in_qty) | `8,072` | `$8,072` | pass | `num-qty-currency-grouped` |
 | I | a currency sign before a number with decimals (law: number_in_qty) | `1,240.00` | `$1,240.00` | pass | `num-qty-currency-decimals` |
 | I | a currency sign and a space before it, the gold's comma after the number (law: number_in_qty) | `5.477.500,` | `$ 5.477.500,` | pass | `num-qty-currency-space` |
@@ -147,6 +147,9 @@ What it penalizes:
 <!-- cases:number-penalized -->
 | | difference | gold | output | verdict | case |
 |---|---|---|---|---|---|
+| P | a gold with a percent sign, on a page that drops it | `4.8%` | `4.8` | fail | `num-quantity-percent` |
+| P | a signed gold on a page that drops the sign | `-4.8` | `4.8` | fail | `num-quantity-sign` |
+| P | a letter glued to the digits makes one word | `123` | `x123y` | fail | `num-quantity-glued` |
 | P | a changed digit | `-4.8%` | `-4.9%` | fail: `[chain] '-4.8%' not found within 0 edits at Words` | `num-digit` |
 | P | a thousands separator dropped | `1,240` | `1240` | fail: `[chain] '1,240' not found within 0 edits at Words` | `num-thousands-none` |
 | P | a thousands separator added | `1240` | `1,240` | fail | `num-thousands-added` |
@@ -180,7 +183,7 @@ What it penalizes:
 - **A quantity is read whole, for a gold that carries more than its digits.** A gold with a sign, a percent sign,
   a currency sign or a unit is not found where the page drops them (`4.8%` on `4.8`, `-4.8` on `4.8`). A bare number gold
   is found in the number part of a quantity (see above), but a letter glued to the digits still makes one word
-  (`123` on `x123y`). One space or no-break space inside a quantity is no edit either way (`-4.8%` on `-4.8 %`,
+  (`123` on `x123y`; cases num-quantity-percent, num-quantity-sign, num-quantity-glued). One space or no-break space inside a quantity is no edit either way (`-4.8%` on `-4.8 %`,
   `$45` on `$ 45`, `4.8 kg` on `4.8kg`).
 - **Percent and parentheses.** A lost percent sign fails. Parentheses around a bare number are free, and never make
   it negative (cases num-parens, num-percent-lost, num-parens-negative).

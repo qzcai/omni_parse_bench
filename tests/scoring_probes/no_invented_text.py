@@ -6,6 +6,7 @@ A = "The committee met on Monday to review the budget and the plans for the new 
 B = "Members asked for a second estimate before the vote."
 PAGE = f"{A} {B}"
 G = "the page's two sentences"
+LONG = "The committee met on Monday to review the budget and the plans for the new library downtown, and it adjourned late in the evening after a long debate."
 NEW = "The harbour authority will install floating pontoons along the northern quay before the summer festival begins."
 SHORT = "Prices rise in the spring."
 C1, C2 = "Annual maintenance of the heating plant, boilers and the pumps", "Replacement of the roof membrane over the east wing"
@@ -28,12 +29,14 @@ TABLES = [
     ),
     table(
         "invented-blind",
+        invented("ni-left-out", "B", "text left out costs nothing while a quarter of the page's letters is there", LONG, "<p>The committee met on Monday to review the budget and the plans for the new library downtown.</p>", shown_gold="a page of two sentences"),
         invented("ni-invented-number", "B", "invented numbers: digits are not read", PAGE, f"<p>{A}</p><p>{B}</p><p>1,204,331.77 4,118 9,006,512 3,771.20 88,041 5,210,993 16,402 7,718,350 2,240.65 31,775,009</p>", shown_gold=G),
         invented("ni-copied", "B", "a passage of the page written twice or three times", PAGE, f"<p>{A}</p><p>{A}</p><p>{A}</p><p>{B}</p>", shown_gold=G),
         invented("ni-spread", "B", "invented text cut into pieces of fewer than 40 letters, each between blocks the page holds", PAGE, f"<p>{A}</p><p>The harbour authority will install</p><p>{B}</p><p>floating pontoons along the northern</p><p>{B}</p><p>quay before the summer festival begins</p>", shown_gold=G),
     ),
     table(
         "invented-penalized",
+        invented("ni-garbled-layer", "P", "a faithful output against a text layer that garbles every vowel: the letters are unsupported", "Rxvxnxx fxr thx nxrthxrn dxstrxct wxs flxt xn thx lxst qxxrtxr xf thx yxxr xnd thx xxtlxxk xs stxxdy", "<p>Revenue for the northern district was flat in the last quarter of the year and the outlook is steady</p>"),
         invented("ni-empty", "I", "nothing written: nothing invented", PAGE, "", shown_gold=G),
         invented("ni-few-words", "P", "a few words of a page: under a quarter of its letters", PAGE, "<p>The committee met on Monday.</p>", shown_gold=G, why=True),
         invented("ni-invented-sentence", "P", "an invented sentence of 90 letters", PAGE, f"<p>{A}</p><p>{B}</p><p>{NEW}</p>", shown_gold=G, why=True),

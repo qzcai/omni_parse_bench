@@ -41,6 +41,9 @@ TABLES = [
     ),
     table(
         "number-penalized",
+        number("num-quantity-percent", "P", "a gold with a percent sign, on a page that drops it", "4.8%", "4.8"),
+        number("num-quantity-sign", "P", "a signed gold on a page that drops the sign", "-4.8", "4.8"),
+        number("num-quantity-glued", "P", "a letter glued to the digits makes one word", "123", "x123y"),
         number("num-digit", "P", "a changed digit", "-4.8%", "-4.9%", why=True),
         number("num-thousands-none", "P", "a thousands separator dropped", "1,240", "1240", why=True),
         number("num-thousands-added", "P", "a thousands separator added", "1240", "1,240"),

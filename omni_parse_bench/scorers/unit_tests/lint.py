@@ -212,8 +212,9 @@ def _duplicates(tests: Sequence[_tests.Test]) -> list[Hit]:
 def _blank_field_labels(tests: Sequence[_tests.Test]) -> list[Hit]:
     """`blank-field-label`: a gold uses a label that is unique on the page (present-text.md, "A label printed
     twice"). The gold holds no page text, so the check is of the page's own blank_field tests: a label that is
-    another's, or that lies inside another label or stop of the page as whole words (`Name` in `Last Name`),
-    is a label the page probably prints twice. A label long enough to be unique is named whole."""
+    another test's, or that lies as whole words inside another test's label or stop (`Name` in `Last Name`),
+    is a label the page probably prints twice. A longer stop the test itself lists holds a copy that is that
+    stop's, not a second copy ("A copy inside a longer stop"), so it is no hit."""
     def fold(text: str) -> str:
         return " ".join(re.sub(r"[\W_]+", " ", text.casefold()).split())
 
@@ -223,12 +224,14 @@ def _blank_field_labels(tests: Sequence[_tests.Test]) -> list[Hit]:
             by_page[t.page_id].append(t)
     out = []
     for fields in by_page.values():
-        texts = [fold((t.args.get("label") or t.args["content"])["text"]) for t in fields]
-        stops = {fold(x["text"]) for t in fields for x in t.args.get("stops", ())}
-        for i, (t, label) in enumerate(zip(fields, texts, strict=True)):
-            others = {x for j, x in enumerate(texts) if j != i} | stops
-            twin = label in texts[:i] + texts[i + 1:]
-            inside = next((x for x in others if x != label and f" {label} " in f" {x} "), None)
+        labels = [fold((t.args.get("label") or t.args["content"])["text"]) for t in fields]
+        own = [{fold(x["text"]) for x in t.args.get("stops", ())} for t in fields]
+        for i, (t, label) in enumerate(zip(fields, labels, strict=True)):
+            others = [x for j, x in enumerate(labels) if j != i]
+            twin = label in others
+            held = {x for j, st in enumerate(own) if j != i for x in st} | set(others)
+            inside = next((x for x in sorted(held - own[i])
+                           if x != label and f" {label} " in f" {x} "), None)
             if twin or inside:
                 also = "another test's" if twin else repr(inside)
                 out.append(Hit("blank-field-label", t.id, f"the label is also {also}"))

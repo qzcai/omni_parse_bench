@@ -5,6 +5,7 @@ from cases import repeat, repeat_number, table
 TABLES = [
     table(
         "repeat-rules",
+        repeat("rep-heading-copy", "B", "a copy in a heading counts: the test cannot tell a printed repeat from a loop", "Total", 2, "<h1>Total</h1><p>Total</p>"),
         repeat("rep-pass", "I", "two copies, two expected", "Total", 2, "<p>Total</p><p>Total</p>"),
         repeat("rep-case", "I", "letter case", "Total", 1, "TOTAL"),
         repeat("rep-spacing", "P", "a space inside a word costs an edit (law: space_charged_words)", "Total Due", 1, "To tal Due"),
@@ -34,6 +35,8 @@ TABLES = [
     ),
     table(
         "repeat-number-rules",
+        repeat_number("repn-time", "B", "the 12 of a time is a 12", "12", 1, "<p>at 12:30</p>"),
+        repeat_number("repn-range", "B", "the 10 of a range is a 10", "10", 1, "<p>10-12</p>"),
         repeat_number("repn-pass", "I", "two copies, two expected", "1,240", 2, "<p>1,240</p><p>1,240</p>"),
         repeat_number("repn-cell", "I", "a copy in a table cell", "1,240", 1, "<table><tr><td>1,240</td></tr></table>"),
         repeat_number("repn-space", "I", "a no-break space for the gold's space", "12 500", 1, "12&nbsp;500"),

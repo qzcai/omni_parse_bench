@@ -95,7 +95,7 @@ def test_the_published_gold_has_no_lint_hit():
     assert not found, f"{lint.counts(found)}; e.g. {[tuple(h) for h in found[:4]]}"
 
 
-def test_a_blank_field_label_inside_another_label_or_stop_of_its_page_is_a_hit_of_the_release_gate(tmp_path):
+def test_a_blank_field_label_inside_another_tests_label_or_stop_is_a_hit_of_the_release_gate(tmp_path):
     def field(i, label, *stops):
         return T(i, "blank_field", {"label": {"text": label, "max_diffs": 0}, "stops": [{"text": s, "max_diffs": 0} for s in stops]})
 
@@ -107,5 +107,6 @@ def test_a_blank_field_label_inside_another_label_or_stop_of_its_page_is_a_hit_o
 
     assert gate([field("a", "Signature of the applicant:", "Date of birth:")]) == []
     assert {h.test_id for h in gate([field("a", "Name:"), field("b", "Last Name:")])} == {"a"}
-    assert {h.test_id for h in gate([field("a", "Date:", "Date of birth:")])} == {"a"}
+    assert gate([field("a", "Date:", "Date of birth:")]) == []      # a longer stop the test lists is that stop's
+    assert {h.test_id for h in gate([field("a", "Date:"), field("b", "Birth:", "Date of birth:")])} == {"a"}
     assert {h.test_id for h in gate([field("a", "Name:"), field("b", "name")])} == {"a", "b"}

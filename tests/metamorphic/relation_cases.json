@@ -1,0 +1,94 @@
+{
+ "M112": [
+  "num-qty-currency"
+ ],
+ "M15a": [
+  "text-exact-case",
+  "text-exact-case-folds",
+  "text-exact-case-kept",
+  "text-exact-case-line-hyphen",
+  "text-exact-case-line-hyphen-wrong"
+ ],
+ "M247": [
+  "ec-group-rows",
+  "ec-group-values-blank"
+ ],
+ "M317": [
+  "text-unit-exponent-other",
+  "text-unit-exponent-raised"
+ ],
+ "M323": [
+  "text-sup-interlined",
+  "text-sup-long-run",
+  "text-sup-unit"
+ ],
+ "M328": [
+  "text-unit-chain-raised"
+ ],
+ "M330": [
+  "text-chillu-legacy"
+ ],
+ "M331": [
+  "text-cdot-text-group"
+ ],
+ "M332": [
+  "text-tilde-sim"
+ ],
+ "M333": [
+  "text-subscript-bracket"
+ ],
+ "M334": [
+  "text-unit-chain-raised"
+ ],
+ "M436": [
+  "hl-folded"
+ ],
+ "M437": [
+  "hl-folded"
+ ],
+ "M438": [
+  "vb-footnote"
+ ],
+ "M439": [
+  "vb-footnote"
+ ],
+ "M442": [
+  "text-arabic-yeh-initial"
+ ],
+ "M443": [
+  "text-arabic-yeh-initial"
+ ],
+ "M472": [
+  "cell-interior-leader",
+  "cell-locator-blanks",
+  "cell-locator-leader",
+  "cell-locator-raised-other-digit",
+  "cell-locator-two-dots"
+ ],
+ "M473": [
+  "cell-interior-leader",
+  "cell-locator-blanks",
+  "cell-locator-leader",
+  "cell-locator-raised-other-digit",
+  "cell-locator-two-dots"
+ ],
+ "M494": [
+  "ec-group-rows",
+  "ec-group-values-blank"
+ ],
+ "M508": [
+  "cell-row-group-row",
+  "cell-row-group-row-above"
+ ],
+ "M509": [
+  "cell-row-group-row",
+  "cell-row-group-row-above"
+ ],
+ "M525": [
+  "fm-wrong-letter"
+ ],
+ "M57b": [
+  "fm-class",
+  "fm-hyphen-break"
+ ]
+}

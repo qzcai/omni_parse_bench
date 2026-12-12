@@ -100,6 +100,38 @@ def test_every_cited_case_exists():
     assert not missing, "These pages cite cases that do not exist:\n  " + "\n  ".join(missing)
 
 
+def test_every_relation_and_case_the_cross_reference_names_exists():
+    """tests/metamorphic/relation_cases.json says which documented cases a relation covers; the certificate
+    lists them and each case row shows its relations (generated), so each name must be real."""
+    import json
+    import re
+
+    labels = {c.label for tables, _ in render.load().values() for t in tables for c in t.cases}
+    root = render.DOCS.parents[1] / "tests" / "metamorphic"
+    cross = json.loads((root / "relation_cases.json").read_text(encoding="utf-8"))
+    text = (root / "CERTIFICATE.md").read_text(encoding="utf-8")
+    certificate = set(re.findall(r"^\| (M\d+[a-z]?) \|", text, re.M))
+    assert not (bad := sorted(set(cross) - certificate)), f"relations the certificate does not state: {bad}"
+    named = {c for v in cross.values() for c in v}
+    assert not (gone := sorted(named - labels)), f"cases that do not exist: {gone}"
+
+
+def test_every_blind_spot_bullet_cites_a_case_or_says_it_has_none():
+    """A `## Blind spots` bullet shows its blind spot as a case, or says `No case` and why."""
+    import re
+
+    bare = []
+    for page in sorted(render.DOCS.glob("*.md")):
+        text = page.read_text(encoding="utf-8")
+        for m in re.finditer(r"(^## Blind spots\n|^Blind spots[^\n]*:\n)(.*?)(?=^## |\Z)", text, re.S | re.M):
+            for bullet in re.split(r"\n(?=- \*\*)", m[2]):
+                flat = re.sub(r"\s+", " ", bullet)
+                shown = re.search(r"\bcases? `?[a-z]", flat) or "No case" in flat or "no case" in flat
+                if bullet.lstrip().startswith("- **") and not shown:
+                    bare.append(f"{page.name}: {flat[:70]}")
+    assert not bare, "These blind spots have no case (or 'No case: why'):\n  " + "\n  ".join(bare)
+
+
 def test_the_blind_spots_listed_in_the_readme_are_blind():
     marks = {c.label: c.mark for tables, _ in render.load().values() for t in tables for c in t.cases}
     text = (render.DOCS / "README.md").read_text(encoding="utf-8")

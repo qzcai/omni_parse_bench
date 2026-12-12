@@ -223,6 +223,7 @@ What it penalizes:
 <!-- cases:latex-penalized -->
 | | difference | gold | output | verdict | case |
 |---|---|---|---|---|---|
+| P | case counts in an equation: the same `x^2` as a text arg would pass `X^2` | `x^2` | `$X^2$` | fail | `tex-case-counts` |
 | P | letter case | `x^2` | `$X^2$` | fail: `equation not found (4 symbols; the output's math has 4)` | `tex-case` |
 | P | math nested more than 64 groups deep is not read | `x` | `$\frac{1}{\frac{1}{…x…}}$`, 65 levels | fail | `tex-too-deep` |
 | P | a different exponent | `x^2` | `$x^3$` | fail | `tex-symbol` |
@@ -281,7 +282,7 @@ What it penalizes:
   `so x^23 grows` (cases tex-bare-line, tex-bare-prose).
 - **The plain-text fallback can join cells**: `x=1` is found in `$x` and `=1$` written in two cells (case
   tex-split-cells).
-- **Case counts here and not in text tests.** The same `x^2` written as a text arg would pass `X^2`.
+- **Case counts here and not in text tests.** The same `x^2` written as a text arg would pass `X^2` (case tex-case-counts).
 
 ## Why it fails
 
@@ -294,7 +295,7 @@ Each reason is the text a failed test records, with `{x}` for text from the page
 <!-- why:latex -->
 | reason | rule | cases |
 |---|---|---|
-| `equation not found ({n} symbols; the output's math has {n})` | [How it reads](#how-it-reads) | `tex-case`, `tex-symbol`, `tex-prime-count`, `tex-nested-exponent`, `tex-stack-underset-rows` (+31 more) |
+| `equation not found ({n} symbols; the output's math has {n})` | [How it reads](#how-it-reads) | `tex-case-counts`, `tex-case`, `tex-symbol`, `tex-prime-count`, `tex-nested-exponent` (+32 more) |
 | `no math in the output` | [How it reads](#how-it-reads) | `tex-too-deep`, `tex-unicode-fence-parens`, `tex-unknown-five`, `tex-no-math`, `tex-one-symbol` (+2 more) |
 <!-- /why -->
 

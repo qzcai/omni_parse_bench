@@ -15,6 +15,7 @@ from omni_parse_bench.scorers.unit_tests import table_shape as shape_runner
 from omni_parse_bench.scorers.unit_tests import layout_format
 
 import re
+from pathlib import Path
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 
@@ -356,14 +357,30 @@ HEADERS = {"verdict": "| | difference | gold | output | verdict | case |\n|---|-
            "reading": "| rule | input | reads as | case |\n|---|---|---|---|\n"}
 
 
+def relations_of() -> dict[str, list[str]]:
+    """Each case label's relations, the inverse of tests/metamorphic/relation_cases.json."""
+    import json
+    path = Path(__file__).resolve().parents[1] / "metamorphic" / "relation_cases.json"
+    inverse: dict[str, list[str]] = {}
+    for m, labels in json.loads(path.read_text(encoding="utf-8")).items():
+        for label in labels:
+            inverse.setdefault(label, []).append(m)
+    return inverse
+
+
+def shown_by(label: str, of: dict[str, list[str]]) -> str:
+    return f"`{label}`" + (f" ({', '.join(of[label])})" if label in of else "")
+
+
 def render(t: Table, results: dict[str, tuple[str, str]]) -> str:
     rows = []
+    of = relations_of()
     for c in t.cases:
         r = show_result(c, *results[c.label])
         if t.kind == "verdict":
-            rows.append(f"| {c.mark} | {c.rule} | {c.gold} | {c.output} | {r} | `{c.label}` |")
+            rows.append(f"| {c.mark} | {c.rule} | {c.gold} | {c.output} | {r} | {shown_by(c.label, of)} |")
         else:
-            rows.append(f"| {c.rule} | {c.gold} | {r} | `{c.label}` |")
+            rows.append(f"| {c.rule} | {c.gold} | {r} | {shown_by(c.label, of)} |")
     return HEADERS[t.kind] + "\n".join(rows) + "\n"
 
 
