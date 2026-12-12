@@ -64,27 +64,24 @@ def _parse(html: str) -> tuple[Table, ...]:
     out: list[Table] = []
     tags: list = []
     # Note: a soup of its own, because <br> tags are rewritten in place below.
-    for tag in _fresh_soup(html).find_all("table"):
+    soup = _fresh_soup(html)
+    # A table's rows are all the `<tr>` under it, a nested table's among them, so a cell is read once for every
+    # table around it. A cell is read in place (its `<br>` tags and raw newlines are rewritten), so its first
+    # reading differs from the next ones and every later one is the second: each cell is read twice at most,
+    # whatever the depth (`_CellReads`), and a row's head-ness once.
+    reads = _CellReads()
+    for tag in soup.find_all("table"):
         rows = tag.find_all("tr")
         specs = []
         for r, tr in enumerate(rows):
-            in_thead = tr.find_parent("thead") is not None
+            in_thead = reads.in_thead(tr)
             row = []
             for td in tr.find_all(["th", "td"], recursive=False):
-                wrapped = _wrapped_text(td)
-                _newlines_to_spaces(td)
-                # before the <br> tags below are read as newlines: the shared reader tells a line break from a
-                # newline
-                markup = td.decode_contents()
-                for br in td.find_all("br"):
-                    br.replace_with("\n")
-                raw_rowspan = td.get("rowspan")
+                text, raw_rowspan, colspan, header, figure = reads.cell(td, in_thead)
                 # Note: rowspan="0" means "to the end of the table section".
                 to_end = isinstance(raw_rowspan, str) and raw_rowspan.strip() == "0"
                 rowspan = max(1, len(rows) - r) if to_end else _span(raw_rowspan)
-                row.append((_text(td, markup, wrapped), rowspan, _span(td.get("colspan")),
-                            td.name == "th" or in_thead,
-                            td.find(FIGURES) is not None))
+                row.append((text, rowspan, colspan, header, figure))
             specs.append(row)
         if specs and (table := _grid(specs)):
             out.append(table)
@@ -96,6 +93,42 @@ def _parse(html: str) -> tuple[Table, ...]:
 
 
 parse.cache_clear = _parse.cache_clear   # type: ignore[attr-defined]
+
+
+class _CellReads:
+    """The reading of each cell of one page, once however many tables hold it (a table holds the rows of the
+    tables nested in it). Reading a cell rewrites it (`_newlines_to_spaces`, `<br>` to a newline), so the first
+    reading is of the cell as written, the second of the rewritten cell, and every later one equals the
+    second: the first two are kept and the rest are looked up."""
+
+    def __init__(self) -> None:
+        self._cells: dict[int, list[tuple]] = {}
+        self._heads: dict[int, bool] = {}
+
+    def in_thead(self, tr) -> bool:
+        key = id(tr)
+        if key not in self._heads:
+            self._heads[key] = tr.find_parent("thead") is not None
+        return self._heads[key]
+
+    def cell(self, td, in_thead: bool) -> tuple:
+        seen = self._cells.setdefault(id(td), [])
+        if len(seen) < 2:
+            seen.append(self._read(td, in_thead))
+        return seen[-1]
+
+    @staticmethod
+    def _read(td, in_thead: bool) -> tuple:
+        wrapped = _wrapped_text(td)
+        _newlines_to_spaces(td)
+        # before the <br> tags below are read as newlines: the shared reader tells a line break from a newline
+        markup = td.decode_contents()
+        brs = td.find_all("br")
+        for br in brs:
+            br.replace_with("\n")
+        # (a cell without a `<br>` reads as the markup just taken: one serialization less)
+        return (_text(td, markup, wrapped, None if brs else markup), td.get("rowspan"), _span(td.get("colspan")),
+                td.name == "th" or in_thead, td.find(FIGURES) is not None)
 
 
 _NEWLINE = re.compile(r"[ \t\r\f]*\n[ \t\r\n\f]*")
@@ -193,10 +226,10 @@ _SCRIPTS = re.compile(
     re.I)
 
 
-def _text(td, markup: str | None = None, wrapped: str = "") -> str:
+def _text(td, markup: str | None = None, wrapped: str = "", inner: str | None = None) -> str:
     """A cell's text, read the way the page's text is (`views.text`): inputs, alt text and math. `markup`: the
     cell's inner HTML as written, when `td` has been changed since (its `<br>` tags read as newlines)."""
-    s = td.decode_contents()
+    s = td.decode_contents() if inner is None else inner
     out = CellText(views.text(s, alt=False).strip() or views.text(s).strip())
     if _SCRIPTS.search(markup if markup is not None else s):
         out.html = markup if markup is not None else s

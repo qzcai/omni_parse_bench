@@ -234,6 +234,30 @@ def test_an_interior_leader_run_reads_alike_in_the_gold_and_in_the_page(n, words
         assert check(f"{a} {run} {b}", f"{a} {run} {b}"), (check.__name__, n, "both")
 
 
+@relation(HOLDS, domain="a page of tables nested 60 deep and 120 deep: the time to read its tables", pool=None)
+@given(st.sampled_from([60]))
+def test_reading_nested_tables_costs_at_worst_the_square_of_their_depth(depth):
+    """Doubling the depth of a page of nested tables multiplies the time to read its tables by less than 6 (a table holds the rows of every table nested in it, so the cells grow with the square of the depth and each is read twice at most, not once per table around it, which was 7 to 8 times). [M562]
+    Why it matters for a score: a deeply nested page must not stall a run (bounded cost; docs/scoring, reading cost)."""
+    import time
+
+    from omni_parse_bench import tables
+
+    def page(d):
+        return "".join(f"<table><tr><td>x{i}<br>y</td><td>" for i in range(d)) + "core" + "</td></tr></table>" * d
+
+    def cpu(d):
+        tables.parse.cache_clear()
+        h = page(d)
+        t = time.process_time()
+        tables.parse(h)
+        return time.process_time() - t
+
+    cpu(30)
+    small, large = min(cpu(depth) for _ in range(2)), min(cpu(2 * depth) for _ in range(2))
+    assert large < 6 * small, (small, large)
+
+
 @relation(HOLDS, domain="3 words, 3 figures, a gold with the figure raised, as a digit, or left out; present and verbatim on a page with the figure raised and glued", pool=None)
 @given(st.sampled_from(["R", "Leng", "m"]), st.sampled_from(["1", "2", "12"]))
 def test_verbatim_reads_a_glued_raised_figure_as_present_does(word, figure):
