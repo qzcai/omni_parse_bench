@@ -350,7 +350,17 @@ def _traverse(
                     pre += 1
             elif tag == "img":
                 if "alt_text_out" not in rules and (alt := el.attrib.get("alt")):
-                    b.text(f" {alt} ", markup[-1])
+                    # the alt text is read as page text is: a letter drawn with a strike overlay is struck
+                    # optional (`strike_free` drops it, the overlays are no text)
+                    text = f" {alt} "
+                    drawn = not text.isascii() and _STRIKE_OVERLAY.search(text)
+                    pieces = _STRUCK.split(text) if drawn else [text]
+                    for n, piece in enumerate(pieces):
+                        struck = bool(n % 2)
+                        if strike_free and (struck or "s" in markup[-1]):
+                            continue
+                        plain = _OVERLAY.sub("", piece) if not piece.isascii() else piece
+                        b.text(plain, markup[-1] | {"s"} if struck else markup[-1])
                 else:
                     b.text(" ", markup[-1])
             elif tag == "input":

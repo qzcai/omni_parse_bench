@@ -7,6 +7,8 @@ R = "Revenue 2024: 12.5M"
 TABLES = [
     table(
         "figure-text-ignored",
+        figure_text("ft-alt-struck-overlay", "I", "a letter drawn with a strike overlay (U+0336) in the alt text is struck, and optional", "Smith and Jones", '<img alt="Smith o\u0336l\u0336d\u0336 and Jones">'),
+        figure_text("ft-alt-struck-overlay-text", "I", "the struck letters read as plain letters too", "Smith old and Jones", '<img alt="Smith o\u0336l\u0336d\u0336 and Jones">'),
         figure_text("ft-alt", "I", "the text is the alt text of an image", R, f'<p>Chart</p><img alt="{R}">'),
         figure_text("ft-page-text", "I", "the same text written as page text", R, f"<p>Chart</p><p>{R}</p>"),
         figure_text("ft-both", "I", "in the alt text and in the page text", R, f'<p>{R}</p><img alt="{R}">'),

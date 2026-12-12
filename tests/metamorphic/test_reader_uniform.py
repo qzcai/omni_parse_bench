@@ -896,3 +896,25 @@ def test_a_minus_after_a_blank_is_a_sign_never_dropped_by_the_letters_before_it(
     assert passes_on(gold)
     for page in (f"{word}{n}", f"{word} {n}"):
         assert not passes_on(page), (gold, page)
+
+
+# ------------------------------------------------------------------------------ M577: a locator's unit keeps its case
+
+@relation(HOLDS, domain="a unit after a number (nM, mW, MW, nm) in a left neighbour or a column heading, the page in the unit's own case, in the other case, and all caps")
+@given(st.sampled_from([("nM", "nm"), ("mW", "MW")]), st.integers(1, 999), st.booleans())
+def test_a_locators_unit_case_is_exact_in_a_neighbour_and_a_heading(units, n, left):
+    """A relation text with `775 nM` meets `775 nM` (blanks free), never `775 nm`; a gold `mW` never meets the page's
+    `MW`. [M577]
+    Why it matters for a score: a locator only finds the cell, but a unit's case is its identity (milli- is not
+    mega-): another unit's cell is another cell."""
+    from omni_parse_bench.scorers.unit_tests import table_cells as tc
+
+    mine, other = units
+    def holds(want: str, page: str) -> bool:
+        if left:
+            return tc.table_cell(tc.TableCell("X", {"left": f"{n} {want} conc"}, 0),
+                                 views.html(f"<table><tr><td>{n} {page} conc</td><td>X</td></tr></table>"))[0]
+        return tc.table_cell(tc.TableCell("X", {}, 0, headings=(f"{n} {want} conc",)),
+                             views.html(f"<table><tr><th>{n} {page} conc</th></tr><tr><td>X</td></tr></table>"))[0]
+    assert holds(mine, mine) and holds(other, other)
+    assert not holds(mine, other) and not holds(other, mine)

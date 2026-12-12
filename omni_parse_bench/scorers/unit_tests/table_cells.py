@@ -193,10 +193,12 @@ def _chain_cell_cached(want: str, got: str, k: int, markup: str = "", locator: b
     # digits is dropped from both texts (the law: a blank is free, except between digits), and the two are
     # read as they are
     bare_want, bare_got = _blanks_free(want), _blanks_free(got)
+    units_kept = _units_kept(want, got)     # (the blanks gone, a unit's letters run into the words around it)
     bare_markup = _blanks_free(markup, tags=True) if markup else markup
     # (the blanks gone, a word of capitals runs into its neighbours and loses the case the chain keeps for it:
     # each one of the gold must stand written so in the text)
-    if all(w in bare_got for w in _CAPS_WORDS.findall(want) if is_allcaps(w)) and any(
+    caps_kept = all(w in bare_got for w in _CAPS_WORDS.findall(want) if is_allcaps(w))
+    if units_kept and caps_kept and any(
         _chain_cell_under(bare_want, bare_got, k, bare_markup, rules)
         for rules in (None, policy.locator_rules(policy.RELATION))
     ):
@@ -210,6 +212,17 @@ def _chain_cell_cached(want: str, got: str, k: int, markup: str = "", locator: b
 
 
 _CAPS_WORDS = re.compile(r"[^\W\d_]+")
+_NUMBER_UNIT = re.compile(r"\d\s*([^\W\d_]+)")
+
+
+def _units_kept(want: str, got: str) -> bool:
+    """Whether every unit the locator writes after a number (an exact member of the unit table: `nM`, `mW`) is
+    written so, letter for letter, after a number in the text: blanks are free in a locator, a unit's case is
+    not (`775 nM` is not `775 nm`, `50 mW` is not `50 MW`; the quantity identity of the chain)."""
+    from omni_parse_bench.math import quantity
+
+    theirs = {m[1] for m in _NUMBER_UNIT.finditer(got)}
+    return all(u in theirs for u in {m[1] for m in _NUMBER_UNIT.finditer(want)} if u in quantity.UNITS)
 
 
 # the footnote marks present reads as free at the end of a text (present-text.md, "Footnote markers"):
@@ -609,7 +622,12 @@ def _in_order(want: Sequence[str], got: Sequence[str], max_diffs: int) -> bool:
 
 def _has_caps_word(raw: str) -> bool:
     """Whether a gold text as written holds a word of capitals, whose case the fold of `joined` would lose."""
-    return any(is_allcaps(w) for w in _CAPS_WORDS.findall(raw))
+    from omni_parse_bench.math import quantity
+
+    # (or a unit written after a number: `nM` is not `nm`, a case the fold would lose too)
+    return any(is_allcaps(w) for w in _CAPS_WORDS.findall(raw)) or any(
+        m[1] in quantity.UNITS for m in _NUMBER_UNIT.finditer(raw)
+    )
 
 
 def _greedy(want: Sequence[str], got: Sequence[str], max_diffs: int, wrapped: bool) -> bool:

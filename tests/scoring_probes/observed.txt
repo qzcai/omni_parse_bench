@@ -1340,6 +1340,8 @@ hl-aria	fail	[heading] 'Methods' is written but not as a heading
 hl-hidden	fail	[heading] 'Methods' is not a heading of the page
 hl-one-of-three	fail	[heading] 'Methods' (h2) is not at the level of 'Data' (h3)
 ## figure-text-ignored
+ft-alt-struck-overlay	pass
+ft-alt-struck-overlay-text	pass
 ft-alt	pass
 ft-page-text	pass
 ft-both	pass
@@ -1394,6 +1396,10 @@ cell-math-spaced-digits	pass
 cell-second-table	pass
 cell-line-hyphen	pass
 cell-up	pass
+cell-left-unit-case	fail	cells matching 'X' found, but: left '775 nm conc' doesn't match '775 nm conc' (over 8 edits)
+cell-left-unit-same	pass
+cell-heading-unit-case	fail	cells matching 'X' found, but: not under the headings '50 mW'
+cell-heading-unit-caps	pass
 cell-left	pass
 cell-right-heading	pass
 cell-right-heading-last	pass

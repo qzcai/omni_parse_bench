@@ -138,6 +138,10 @@ What the test ignores:
 | I | a later table holds it | `1,240` | a one-cell table, then A | pass | `cell-second-table` |
 | I | a word broken at a line end | `developers` | `<table><tr><td>develop- ers</td></tr></table>` | pass | `cell-line-hyphen` |
 | I | the cell above | `1,300`, up `1,240` | A | pass | `cell-up` |
+| P | a locator's unit is exact in its case: `775 nM` is not `775 nm` | `X`, left `775 nM conc` | `<table><tr><td>775 nm conc</td><td>X</td></tr></table>` | fail | `cell-left-unit-case` |
+| I | the same locator unit in its own case, blanks free | `X`, left `775nm conc` | `<table><tr><td>775 nm conc</td><td>X</td></tr></table>` | pass | `cell-left-unit-same` |
+| P | a heading's unit is exact in its case: `50 mW` is not `50 MW` | `X`, headings `50 mW` | `<table><tr><th>50 MW</th></tr><tr><td>X</td></tr></table>` | fail | `cell-heading-unit-case` |
+| I | an all-caps unit on the page carries no case: `775 nM` is read on `775 NM` | `X`, headings `775 nM conc` | `<table><tr><th>775 NM conc</th></tr><tr><td>X</td></tr></table>` | pass | `cell-heading-unit-caps` |
 | I | the cell to the left | `1,240`, left `2024` | A | pass | `cell-left` |
 | I | the heading cell at the end of the row | `1,240`, right_heading `Total` | `<table><tr><td>1,240</td><th>Total</th></tr></table>` | pass | `cell-right-heading` |
 | I | no heading cell: the last cell of the row | `1,240`, right_heading `3` | `<table><tr><td>1,240</td><td>3</td></tr></table>` | pass | `cell-right-heading-last` |
@@ -379,9 +383,15 @@ Each reason is the text a failed test records, with `{x}` for text from the page
 | reason | rule | cases |
 |---|---|---|
 | `no tables found` | [How it reads](#how-it-reads) | `cell-no-table` |
+<<<<<<< HEAD
 | `no cell matching {x} in any table` | [How it reads](#how-it-reads) | `cell-caps-exact`, `cell-content-leader`, `cell-content-ellipsis-th`, `cell-leader-page-3`, `cell-leader-gold-3` (+25 more) |
 | `cells matching {x} found, but: not under the headings {x}` | [How it reads](#how-it-reads) | `cell-span-lines-other-column`, `cell-span-lines-too-many`, `cell-headings-swapped`, `cell-locator-letter`, `cell-locator-raised-other-digit` (+1 more) |
 | `cells matching {x} found, but: {relation} {x} doesn't match {x} ({n})` | [How it reads](#how-it-reads) | `cell-right-heading-wrong`, `cell-rtl-page-order`, `cell-heading-other-row`, `cell-neighbour-line-lost`, `cell-neighbour-line-misaligned` (+5 more) |
+=======
+| `no cell matching {x} in any table` | [How it reads](#how-it-reads) | `cell-caps-exact`, `cell-content-leader`, `cell-changed`, `cell-format`, `cell-extra-text` (+16 more) |
+| `cells matching {x} found, but: not under the headings {x}` | [How it reads](#how-it-reads) | `cell-heading-unit-case`, `cell-span-lines-other-column`, `cell-span-lines-too-many`, `cell-headings-swapped`, `cell-locator-letter` (+2 more) |
+| `cells matching {x} found, but: {relation} {x} doesn't match {x} (over {n} edits)` | [How it reads](#how-it-reads) | `cell-left-unit-case`, `cell-rtl-page-order`, `cell-neighbour-line-lost`, `cell-neighbour-line-misaligned`, `cell-neighbour-line-two-away` (+3 more) |
+>>>>>>> 2a48705b (1.11.3: figure alt text goes through the struck predicate (a letter drawn with U+0335/U+0336 in an `<img alt>` is struck and optional: `Smith and Jones` is found in `Smith o̶l̶d̶ and Jones`); a locator's unit keeps its case (table_cell left/right/up/down/headings: `775 nM` is not `775 nm`, `50 mW` is not `50 MW`; an all-caps page unit still carries no case): the blanks-free reading of a locator and the heading's raw text read the quantity identity; rows ft-alt-struck-overlay(-text), cell-left-unit-case/-same, cell-heading-unit-case/-caps; M577 (relation, 2 mutants killed); M580 mutant retargeted)
 | `cells matching {x} found, but: no {relation} cell` | [Empty cells and the end of a table](#empty-cells-and-the-end-of-a-table) | `cell-edge-self`, `cell-empty-copy`, `cell-empty-shifted`, `cell-empty-colspan`, `cell-empty-edge` (+1 more) |
 | `cells matching {x} found, but: {relation} {x} has other numbers than {x}` | [How it reads](#how-it-reads) | `cell-locator-ellipsis`, `cell-locator-ellipsis-th`, `cell-digit-neighbor` |
 | `cells matching {x} found, but: not in the section {x} (nearest above: {x})` | [How it reads](#how-it-reads) | `cell-section-wrong`, `cell-section-data-row` |
