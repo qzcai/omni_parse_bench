@@ -293,6 +293,30 @@ def _duplicates(tests: Sequence[_tests.Test]) -> list[Hit]:
     return out
 
 
+def _iou(a: Sequence[float], b: Sequence[float]) -> float:
+    w, h = min(a[2], b[2]) - max(a[0], b[0]), min(a[3], b[3]) - max(a[1], b[1])
+    inter = max(w, 0.0) * max(h, 0.0)
+    union = (a[2] - a[0]) * (a[3] - a[1]) + (b[2] - b[0]) * (b[3] - b[1]) - inter
+    return inter / union if union > 0 else 0.0
+
+
+def _duplicate_layout(tests: Sequence[_tests.Test]) -> list[Hit]:
+    """`duplicate-layout`: a page labels a region once: no two layout_kind tests of one page have the same kind
+    and a pair of boxes that overlap by more than half (intersection over union above 0.5)."""
+    seen: dict[tuple[str, str], list[tuple[Sequence[float], str]]] = {}
+    out = []
+    for t in tests:
+        if t.test_type != "layout_kind":
+            continue
+        boxes = [tuple(b) for b in t.params.content.place or ()]
+        earlier = seen.setdefault((t.page_id, t.params.kind), [])
+        twin = next((other for box in boxes for b, other in earlier if _iou(box, b) > 0.5), None)
+        if twin:
+            out.append(Hit("duplicate-layout", t.id, f"same kind and a box over half shared with {twin}"))
+        earlier.extend((box, t.id) for box in boxes)
+    return out
+
+
 def _blank_field_labels(tests: Sequence[_tests.Test]) -> list[Hit]:
     """`blank-field-label`: a gold uses a label that is unique on the page (present-text.md, "A label printed
     twice"). The gold holds no page text, so the check is of the page's own blank_field tests: a label that is
@@ -347,6 +371,7 @@ def lint(pages: Sequence[data.Page], tests: Iterable[_tests.Test],
     rules = STRICT if strict else PER_TEST
     hits = [h for t in tests for rule in rules for h in rule(t, suite_of[t.page_id])]
     hits += _duplicates(tests)
+    hits += _duplicate_layout(tests)
     hits += _max_tables_scope(tests, suite_of)
     if strict:      # a judgement of the page's labels, for the release gate: Hunter rules the hits
         hits += _blank_field_labels(tests)

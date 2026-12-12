@@ -315,6 +315,7 @@ derivation is `model_panel`.
 | `ignorable` | write a character the fold deletes (zero-width, soft hyphen, bidi marks, the tatweel) in a claim |
 | `forbidden-char` | hold a control character, a bidi control, a private-use glyph or U+FFFD in a claim (a `layout_kind` text only labels a place) |
 | `duplicate` | repeat a test of one page with the same type, args and settings |
+| `duplicate-layout` | write two `layout_kind` tests of one page with the same kind and a pair of boxes that overlap by more than half (intersection over union above 0.5) |
 | `order-containment` | write an order test whose spans are one inside the other |
 | `latex-exact` | write `$...\cmd...$` in a text claim with `max_diffs` 0 |
 | `max-tables-scope` | put a `max_tables` test on a page with a figure or in a form suite |

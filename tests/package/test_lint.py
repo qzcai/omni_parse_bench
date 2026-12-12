@@ -42,6 +42,9 @@ BROKEN = {
     "unclosed-list": [T("a", "present", text("see notes (7, 8"))],
     "digit-sub": [T("a", "present", text("H2<sub>2</sub>O is 1<sub>2</sub> water"))],
     "duplicate": [T("a", "present", text("Acme corporation")), T("b", "present", text("Acme corporation"))],
+    "duplicate-layout": [
+        T("a", "layout_kind", {"content": {"text": "x", "max_diffs": 0, "place": [[0, 0, 1, 1]]}}, {"kind": "heading"}, output="blocks"),
+        T("b", "layout_kind", {"content": {"text": "y", "max_diffs": 0, "place": [[0, 0, 1, 0.99]]}}, {"kind": "heading"}, output="blocks")],
 }
 
 
@@ -145,3 +148,23 @@ def test_the_count_only_rules_leave_clean_text_alone(tmp_path):
     clean = [tagged(T("a", "present", text("किताब है")), "Deva"),
              T("b", "present", text("שלום office")), tagged(T("c", "present", text("Latin text only here")), "Latn")]
     assert warned(tmp_path, clean) == []
+
+
+def _kind(i, kind, box):
+    return T(i, "layout_kind", {"content": {"text": i, "max_diffs": 0, "place": [box]}}, {"kind": kind}, output="blocks")
+
+
+def test_two_layout_kind_tests_of_one_kind_that_overlap_by_half_or_less_are_not_a_duplicate(tmp_path):
+    assert hits(tmp_path, [_kind("a", "heading", [0, 0, 1, 1]), _kind("b", "heading", [0, 0, 1, 0.4])]) == []
+    assert hits(tmp_path, [_kind("a", "heading", [0, 0, 1, 1]), _kind("b", "heading", [0, 0, 1, 0.5])]) == []
+
+
+def test_two_layout_kind_tests_of_different_kinds_on_one_box_are_not_a_duplicate(tmp_path):
+    assert hits(tmp_path, [_kind("a", "heading", [0, 0, 1, 1]), _kind("b", "table", [0, 0, 1, 1])]) == []
+
+
+def test_a_layout_kind_duplicate_is_found_by_any_pair_of_boxes_and_names_the_later_test(tmp_path):
+    a = T("a", "layout_kind", {"content": {"text": "a", "max_diffs": 0, "place": [[0, 0, 0.1, 0.1], [0.5, 0.5, 1, 1]]}},
+          {"kind": "text"}, output="blocks")
+    got = hits(tmp_path, [a, _kind("b", "text", [0.5, 0.5, 1, 0.95])])
+    assert [(h.rule, h.test_id) for h in got] == [("duplicate-layout", "b")]
