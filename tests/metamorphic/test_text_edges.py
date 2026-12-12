@@ -61,17 +61,20 @@ def test_a_padded_number_or_value_in_dollars_is_math_as_rendered():
 
 _QUOTES = [("“", "”"), ("‘", "’"), ("«", "»"), ("„", "“"), ("(", ")"), ('"', '"'), ("'", "'")]
 _QUOTED = [(f"{a}{w}{b}", f"{a}{w}<sup>{m}</sup>{b}") for a, b in _QUOTES for w in ("Appearance", "a")
-           for m in ("a", "ab")]
-_QUOTED_WRONG = [("“Appearance”", "“Appearance<sup>abcd</sup>”"), ("“Appearance”", "“Appearance<sup>wrong text</sup>”")]
+           for m in ("a", "ab", "abcd", "wrong text", "1234567890123")]
+_QUOTED_WRONG = [("“Appearance”", "“Appearances<sup>a</sup>”"), ("“Appearance”", "“Appearanc<sup>wrong text</sup>”"),
+                 ("“Appearance”", "“Appearance<sup>abcd</sup>s”")]
 
 
-@relation(HOLDS, domain=f"{len(_QUOTES)} closing marks x 2 words x 2 raised letter runs, and "
-                        f"{len(_QUOTED_WRONG)} runs longer than a mark")
+@relation(HOLDS, domain=f"{len(_QUOTES)} closing marks x 2 words x 5 raised runs (1 to 13 characters, with a blank), and "
+                        f"{len(_QUOTED_WRONG)} wrong golds")
 def test_a_raised_letter_run_before_a_closing_quote_is_a_free_mark():
-    """A raised run of letters (up to three characters) glued to a word before a closing curly or angle quote
-    (`“Appearance<sup>a</sup>”`) is a free footnote mark, as it is before `)` and a straight `"`, in every
-    claim; a longer raised run stays text. [M322]
-    Why it matters for a score: the closing quote folded the raised letters into the word."""
+    """A raised run of any length (a letter, a word, thirteen digits) glued to a word before a closing curly or angle
+    quote (`“Appearance<sup>a</sup>”`) is a free footnote mark, as it is before `)` and a straight `"`, in every
+    claim (the marks law: a raised run is read as printed and as a mark, no length cliff); a wrong word or a raised
+    run that continues the word (`Appearance<sup>abcd</sup>s`) still fails. [M322]
+    Why it matters for a score: the closing quote folded the raised letters into the word; a length limit made the
+    verdict depend on how long the note is."""
     assert not _agree(_QUOTED, True)
     assert not _agree(_QUOTED_WRONG, False)
 

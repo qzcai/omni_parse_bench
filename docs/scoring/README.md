@@ -160,7 +160,7 @@ these, before any rule is read:
 | blind spot | example | test types | shown by |
 |---|---|---|---|
 | where on the page the string is | `42` is found in `Page 42 of 100` | `present`, `repeat` | (case num-context) |
-| styling | bold and italic are dropped; a struck run of at most two words and 20 characters is optional, a longer one counts (reader.md) | every html test but `format` | (case text-strike) |
+| styling | bold and italic are dropped; a struck run of any length is optional: a positive claim passes if the page read as printed or without its struck text satisfies it (reader.md) | every html test but `format` | (case text-strike) |
 | table structure, outside `table_cell` | two adjacent cells read as one string | `present`, `order` | (case text-table-flat) |
 | image alt text | a figure's label written only as an image's `alt` is not found, and an `absent` test passes on one; only `figure_text` reads alt text (and `min_alt_images` counts it) | every html test but `figure_text` and `min_alt_images` | (case ft-absent-in-alt) |
 | the slack of an edit budget | with 1 edit, `ab` is found in `a` | `present` | (case text-short-fuzzy) |

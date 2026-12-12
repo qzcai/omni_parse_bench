@@ -198,7 +198,7 @@ TABLES = [
         
         text("text-sup-after-hyphen", "I", "a raised digit after a hyphen is the gold's digit", "iMyc-2", "<p>iMyc-<sup>2</sup></p>"),
         text("text-sup-other-digit", "P", "a raised digit that is another digit than the gold's fails", "a. 2 Au", "<p>a. <sup>3</sup> Au</p>"),
-        text("text-sup-interlined", "I", "a raised word of at most 12 characters directly after a struck run is an interlined correction, free to leave out", "this little entry", "<p>this <del>little</del><sup>tiny</sup> entry</p>"),
+        text("text-sup-interlined", "I", "a raised run of any length directly after a struck run is an interlined correction, free to leave out (either reading, no length cliff)", "this little entry", "<p>this <del>little</del><sup>tiny</sup> entry</p>"),
         text("text-sup-unwritten-mark", "I", "a footnote mark the gold does not write stays free", "a. Au", "<p>a. <sup>2</sup> Au</p>"),
         text("text-transposition", "I", "two letters swapped, within 1 edit", "Total", "Toatl", md=1),
     ),
