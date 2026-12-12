@@ -1023,3 +1023,16 @@ def test_an_equation_is_found_at_a_term_boundary_and_not_inside_a_product(gold, 
     assert not found(f"${gold}{after}$"), after
     other = "u" if before != "u" else "v"
     assert found("$" + boundary.format(g=gold, f=other) + "$"), boundary
+
+
+@relation(HOLDS, domain="3 words before the fraction (and none), 3 case fractions (`¹/₄`, `³/₄`, `<sup>1</sup>/<sub>4</sub>`), against the same value as a vulgar glyph or plain `1/4`; `x²/y` and `m<sup>2</sup>/s` stay exponents", pool=None)
+@given(st.sampled_from(["", "a", "Total", "x"]), st.sampled_from([("¹/₄", "1/4"), ("³/₄", "3/4"), ("<sup>1</sup>/<sub>4</sub>", "1/4")]))
+def test_a_case_fraction_is_one_whatever_stands_before_it(before, pair):
+    """A raised numerator, a `/` and a lowered denominator is the fraction its number says, found by `present`, `order` and `list_markers`... as `¼` is, after a word as at the start of a text: `1/4` is found in `a¹/₄`; a raised numerator over a plain denominator (`x²/y`, `m<sup>2</sup>/s`) is no fraction. [M591]
+    Why it matters for a score: a fraction written in the glued form is not another number when a letter stands before it."""
+    glyph, plain = pair
+    page = f"{before}{glyph}"
+    assert runners.run("present", parse("present", {"content": a(plain)}), views.html(f"<p>{page}</p>"))[0], (plain, page)
+    assert runners.run("present", parse("present", {"content": a(glyph if "<" not in glyph else plain)}), views.html(f"<p>{page}</p>"))[0], (glyph, page)
+    assert not runners.run("present", parse("present", {"content": a("1/4")}), views.html(f"<p>{before}x²/y</p>"))[0]
+    assert not runners.run("present", parse("present", {"content": a("2/4")}), views.html(f"<p>{before}m<sup>2</sup>/s</p>"))[0]

@@ -34,7 +34,7 @@ DIGIT_WORDS = [x for x in STRINGS if re.search(r"[^\W\d]\d|\d[^\W\d]", x) and le
 def test_a_digit_of_a_word_is_exact_at_any_budget_and_its_letters_keep_their_case_rule():
     """One digit changed anywhere in a claim's words (`FY2023` against `FY2024`, `CO₂` against `CO₃`, `INDB0000161`
     against `INDB0000162`) fails at every budget, only with `digit_exact` on; a letter changed in the same word costs
-    an edit as ever, and its case does not matter at Words. [M226]
+    an edit as ever, and its case does not matter at Words but for a word of capitals (`FY2023`), which is exact. [M226]
     Why it matters for a score: a code, a year in a label or a formula keeps the guarantee a quantity has: an edit
     budget never turns one number into another."""
     for gold, html in [("FY2023 revenue rose", "FY2024 revenue rose"), ("the COVID19 pandemic", "the COVID18 pandemic"),
@@ -46,7 +46,8 @@ def test_a_digit_of_a_word_is_exact_at_any_budget_and_its_letters_keep_their_cas
             continue
         for k in (0, 1):  # a budget of 2 may delete the two letters of `CO` and match ` gas` alone
             assert not found(gold, html, k), (gold, html, k)
-    assert found("FY2023 revenue", "fy2023 REVENUE") and found("FY2023 revenu", "FY2023 revenue", 1)
+    assert found("FY2023 revenue", "FY2023 REVENUE") and not found("FY2023 revenue", "fy2023 revenue")  # (a gold word of capitals keeps its case)
+    assert found("FY2023 revenu", "FY2023 revenue", 1)
     assert found("FY2023 revenue", "FY2023 revnue", 1) and not found("FY2023 revenue", "FY2023 revnue", 0)
     for x in DIGIT_WORDS[:120]:
         m = re.search(r"\d", x)
@@ -280,17 +281,32 @@ GREEK = [x for x in STRINGS if "ς" in x and len(x) < 120 and unicodedata.normal
 @relation(HOLDS, domain="Greek words that end in a final sigma, in lower case and in capitals, claim and page, at Words, with the rule on and "
                         "off; the loaded strings with a `ς`, written as the page in capitals")
 def test_the_case_of_a_greek_word_that_ends_in_sigma_changes_no_verdict_at_words():
-    """`κοσμος` is found in `ΚΟΣΜΟΣ`, `ΚΟΣΜΟΣ` in `κοσμος`, and a word with a final sigma in its capitals, at Words, only
+    """`κοσμος` is found in `ΚΟΣΜΟΣ`, and a word with a final sigma in its capitals (a gold word of capitals is exact: `ΚΟΣΜΟΣ` is not found in `κοσμος`), at Words, only
     with `final_sigma` on; a different letter is still a different word, and at Cased the case still counts. [M235]
     Why it matters for a score: a page set in capitals is not wrong for a Greek word because the capital sigma has one
     lower case and the claim writes the other."""
-    for gold, html in [("κοσμος", "ΚΟΣΜΟΣ"), ("ΚΟΣΜΟΣ", "κοσμος"), ("ο κοσμος", "Ο ΚΟΣΜΟΣ"), ("λογος και σοφος", "ΛΟΓΟΣ ΚΑΙ ΣΟΦΟΣ")]:
+    for gold, html in [("κοσμος", "ΚΟΣΜΟΣ"), ("ο κοσμος", "Ο ΚΟΣΜΟΣ"), ("λογος και σοφος", "ΛΟΓΟΣ ΚΑΙ ΣΟΦΟΣ")]:
         assert found(gold, html), (gold, html)
         assert not found(gold, html, 0, chain.CASED), (gold, html)
+    # a gold word of capitals keeps its case (`all_caps_exact`): `ΚΟΣΜΟΣ` is not found in `κοσμος`
+    assert not found("ΚΟΣΜΟΣ", "κοσμος") and found("ΚΟΣΜΟΣ", "ΚΟΣΜΟΣ")
     assert not found("κοσμος", "ΚΟΣΜΟΝ") and not found("κοσμος", "ΚΟΣΜΟ")
     for x in GREEK[:80]:
         if found(x, page_html(x)):
-            assert found(x, page_html(x.upper())) and found(x.upper(), page_html(x)), x
+            assert found(x, page_html(x.upper())), x
+
+
+@relation(HOLDS, domain="Greek words with a final sigma, written with `ς` or with `σ`, claim and page, at Cased (case kept) and Words, and at Text, with an `exact_case` claim", pool=None)
+def test_a_final_sigma_is_the_sigma_from_cased_on_and_not_at_text():
+    """`λόγοσ` is found in `λόγος` and `λόγος` in `λόγοσ` at Cased (a claim that keeps its case, `exact_case`, too) and at Words, with `final_sigma` on; at Text they are two letters; the capital `ΛΌΓΟΣ` is still not the lower case `λόγος` where the case is kept, and a different letter is a different word. [M590]
+    Why it matters for a score: `ς` is the form of the lower-case sigma at the end of a word, not another case of it."""
+    for gold, html in [("λόγοσ", "λόγος"), ("λόγος", "λόγοσ"), ("ο κοσμος", "ο κοσμοσ"), ("ο κοσμοσ", "ο κοσμος")]:
+        assert found(gold, html, 0, chain.CASED) and found(gold, html), (gold, html)
+        assert not found(gold, html, 0, chain.TEXT), (gold, html)
+        exact = text_claims.Present(text_claims.Text(gold, 0, exact_case=True))
+        assert passes(exact, f"<p>{html}</p>", exact=True), (gold, html)
+    assert not found("λόγος", "ΛΌΓΟΣ", 0, chain.CASED)
+    assert not found("λόγοσ", "λόγον", 0, chain.CASED)
 
 
 LOWER_START = [x for x in STRINGS if re.match(r"[a-z]{3,}\b", x) and "\n" not in x and len(x) < 120]

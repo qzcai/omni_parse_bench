@@ -82,6 +82,16 @@ text-caps-word-caseless	fail	[all_caps_exact] 'see ABCא data today' not found w
 text-caps-word-cased-greek	pass
 text-caps-word-single	pass
 text-caps-word-page-caps	pass
+<<<<<<< HEAD
+=======
+text-strike-css	pass
+text-final-sigma-exact	pass
+text-final-sigma-exact-reverse	pass
+text-final-sigma-exact-capital	fail	[chain] 'λόγος' not found within 0 edits at Cased
+text-case-fraction-after-word	pass
+text-case-fraction-after-word-glyph	pass
+text-case-fraction-plain-denominator	fail	[marks_free] '2/y' not found within 0 edits at Words
+>>>>>>> 339bed24 (1.11.3: (red-team #17) a case fraction (raised numerator, slash, lowered denominator) is one whatever stands before it: the glued-to-a-word guard in case_fractions.py goes (1/4 is found in a¹/₄, as in a¼); a raised numerator over a plain denominator (x²/y, m<sup>2</sup>/s) is still an exponent; rows text-case-fraction-*, M591. (#18) a final sigma is the sigma from Cased on, an exact_case claim too, not at Text (a positional letterform, not a case): words.py folds ς to σ at Cased; chain.md final_sigma row; rows text-final-sigma-exact*, M590. Tests: M226 and M235 follow the all-caps rule (a gold word of capitals, FY2023 or ΚΟΣΜΟΣ, keeps its case))
 text-comb-underscore	fail	[chain] '123' not found within 0 edits at Words
 text-comb-underscore-gold	fail	[chain] '1_2_3' not found within 0 edits at Words
 text-comb-bar-letter	pass

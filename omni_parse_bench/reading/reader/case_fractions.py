@@ -1,7 +1,7 @@
 """The Unicode case fraction: a raised numerator, a `/` (or U+2044) with no blank, a lowered denominator
 (`¹/₄`, `<sup>1</sup>/<sub>4</sub>`) is one Fraction `1/4`, the reading of the vulgar glyph `¼`. After a
-digit it is a mixed number, like `1¼`. Digits only, both sides: `m<sup>2</sup>/s` and `x²/y` stay
-exponents."""
+digit it is a mixed number, like `1¼`. It is one whatever stands before it (`a¹/₄` holds `1/4`, as `a¼` holds
+it). A raised numerator over a plain denominator is no fraction: `m<sup>2</sup>/s` and `x²/y` stay exponents."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ import dataclasses
 import regex
 
 from ...math import quantity
-from .records import MARK, QTY, SYM, WORD, Token
+from .records import MARK, QTY, SYM, Token
 
 _RAISED_BASE = regex.compile(r"(\d+)\^(\d+)")
 
@@ -43,8 +43,8 @@ def case_fractions(tokens: list[Token]) -> list[Token]:
         if t.cls == QTY and (m := _RAISED_BASE.fullmatch(t.canon)) and len(t.text) == len(m[1]) + len(m[2]):
             # `1¹/₄`, `1<sup>1</sup>/<sub>4</sub>`: the reader took the raised numerator for an exponent
             whole, num = m[1], m[2]
-        if whole is None and x and tokens[x - 1].cls == WORD and tokens[x - 1].end == t.start:
-            num = ""  # a raised digit glued to a word is its exponent (`x²/₄`, `m<sup>2</sup>/s`)
+        # (a raised digit glued to a word before a plain denominator is its exponent: `x²/y`, `m<sup>2</sup>/s`
+        # have no lowered denominator below, so they are no fraction whatever stands before them)
         if num and x + 1 < n and tokens[x + 1].cls == SYM and tokens[x + 1].text in ("/", "⁄") \
                 and tokens[x + 1].start == t.end:
             y = x + 2

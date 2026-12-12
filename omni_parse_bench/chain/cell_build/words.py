@@ -11,7 +11,7 @@ import regex
 
 from ...math import quantity
 from ...reading import normalize, reader
-from ..core import _MATH_SIGNS, _SUBSCRIPTS, _SUPERSCRIPTS, EXACT, RANK, TEXT, WORDS, Cell, CellContext
+from ..core import _MATH_SIGNS, _SUBSCRIPTS, _SUPERSCRIPTS, CASED, EXACT, RANK, TEXT, WORDS, Cell, CellContext
 from ...reading.reader import BREAK, CONTENT, MARK, MATH, QTY, SPACE, SYM, WORD, WRAP, Token
 from .. import equiv
 from .exponents import closing_bracket_base, exp_context
@@ -101,8 +101,10 @@ def symbol_cells(
             # hyphen)
             first = False
         written = ""
+        if r >= RANK[CASED] and word and "final_sigma" in rules and c == "ς":
+            c = "σ"  # a positional letterform, not case: `ς` and `σ` are one letter from Cased on, even where the case is kept
         if r >= RANK[WORDS] and word:
-            written = "σ" if c == "ς" else c  # (final_sigma: the case is the letter's, not its form)
+            written = "σ" if c == "ς" else c  # (the case is the letter's, not its form)
             c = "".join(lower(x) for x in c) if len(c) > 1 else lower(c)
             if "final_sigma" in rules and c == "ς":
                 c = "σ"  # the capital has one lower case: ΚΟΣΜΟΣ is κοσμος

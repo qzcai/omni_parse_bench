@@ -109,6 +109,16 @@ What the test ignores:
 | I | a lower-case letter of another script makes the word mixed: `COVIDα` is not a word of capitals | `see COVIDα data today` | `<p>see covidα data today</p>` | pass | `text-caps-word-cased-greek` |
 | I | one capital letter is not a word of capitals: `A` meets `a` | `A plan for today` | `<p>a plan for today</p>` | pass | `text-caps-word-single` |
 | I | a lower-case gold word meets the page's capitals | `the us market today` | `<p>the US market today</p>` | pass | `text-caps-word-page-caps` |
+<<<<<<< HEAD
+=======
+| I | a `line-through` style is struck text, optional as `<s>` is | `the total due` | `<p>the to<span style="text-decoration: line-through">x</span>tal due</p>` | pass | `text-strike-css` |
+| I | a final sigma is the sigma in a claim that keeps its case too: ς is the form of σ, not a case | `λόγοσ` (exact case) | `<p>λόγος</p>` | pass | `text-final-sigma-exact` |
+| I | and the other way round | `λόγος` (exact case) | `<p>λόγοσ</p>` | pass | `text-final-sigma-exact-reverse` |
+| P | but the capital is another case of the letter where the case is kept | `λόγος` (exact case) | `<p>ΛΌΓΟΣ</p>` | fail | `text-final-sigma-exact-capital` |
+| I | a raised numerator, a slash and a lowered denominator is the fraction after a word as at the start of a text | `1/4` | `<p>a¹/₄</p>` | pass | `text-case-fraction-after-word` |
+| I | and as the glued form of the vulgar glyph | `¹/₄` | `<p>a¹/₄</p>` | pass | `text-case-fraction-after-word-glyph` |
+| P | a raised numerator over a plain denominator is an exponent: `x²/y` holds no `1/4` (nor a `2/y`) | `2/y` | `<p>x²/y</p>` | fail | `text-case-fraction-plain-denominator` |
+>>>>>>> 339bed24 (1.11.3: (red-team #17) a case fraction (raised numerator, slash, lowered denominator) is one whatever stands before it: the glued-to-a-word guard in case_fractions.py goes (1/4 is found in a¹/₄, as in a¼); a raised numerator over a plain denominator (x²/y, m<sup>2</sup>/s) is still an exponent; rows text-case-fraction-*, M591. (#18) a final sigma is the sigma from Cased on, an exact_case claim too, not at Text (a positional letterform, not a case): words.py folds ς to σ at Cased; chain.md final_sigma row; rows text-final-sigma-exact*, M590. Tests: M226 and M235 follow the all-caps rule (a gold word of capitals, FY2023 or ΚΟΣΜΟΣ, keeps its case))
 | P | an underscore between characters is no box separator: only a blank or a `|` is | `123` | `<p>1_2_3</p>` | fail | `text-comb-underscore` |
 | P | and the same on the gold's side | `1_2_3` | `<p>123</p>` | fail | `text-comb-underscore-gold` |
 | I | a `|` draws a box: in a barred run every cell is one, a trailing letter too (`1|2|A` is `12A`) | `12A` | `<p>1\|2\|A</p>` | pass | `text-comb-bar-letter` |
@@ -830,7 +840,11 @@ Each reason is the text a failed test records, with `{x}` for text from the page
 <!-- why:text -->
 | reason | rule | cases |
 |---|---|---|
+<<<<<<< HEAD
 | `[chain] {x} not found within {n} edits at {point}` | [How it reads](#how-it-reads); [Numbers are exact](#numbers-are-exact); [The digit edge](#the-digit-edge) | `text-arabic-yeh-final`, `text-gershayim-kept`, `text-sup-changed-digit`, `text-raised-longer-caret`, `text-raised-longer-glyph` (+165 more) |
+=======
+| `[chain] {x} not found within {n} edits at {point}` | [How it reads](#how-it-reads); [Numbers are exact](#numbers-are-exact); [The digit edge](#the-digit-edge) | `text-arabic-yeh-final`, `text-unit-exponent-other`, `text-unit-chain-other`, `text-chillu-other`, `text-cdot-text-group-other` (+144 more) |
+>>>>>>> 339bed24 (1.11.3: (red-team #17) a case fraction (raised numerator, slash, lowered denominator) is one whatever stands before it: the glued-to-a-word guard in case_fractions.py goes (1/4 is found in a¹/₄, as in a¼); a raised numerator over a plain denominator (x²/y, m<sup>2</sup>/s) is still an exponent; rows text-case-fraction-*, M591. (#18) a final sigma is the sigma from Cased on, an exact_case claim too, not at Text (a positional letterform, not a case): words.py folds ς to σ at Cased; chain.md final_sigma row; rows text-final-sigma-exact*, M590. Tests: M226 and M235 follow the all-caps rule (a gold word of capitals, FY2023 or ΚΟΣΜΟΣ, keeps its case))
 | `{x} is followed by {x} to the end of the page` | [Blank fields](#blank-fields-blank_after) | `blank-checkbox-checked`, `invent-amount`, `invent-hint-word`, `invent-comb-digit`, `invent-comb-letter` (+6 more) |
 | `{x} is followed by {x} before the next field` | [Blank fields](#blank-fields-blank_after) | `blank-value-far`, `invent-repeated-one-filled`, `invent-repeated-cell-paragraph`, `invent-value`, `invent-na` (+1 more) |
 | `{x} cell's value cell ({side}) holds {x}` | [Blank fields](#blank-fields-blank_after) | `invent-repeated-row`, `invent-table-right-column-below`, `invent-table-two-right`, `invent-table-below-blank-right`, `invent-table-two-down` (+8 more) |
