@@ -1,5 +1,5 @@
 # ruff: noqa: E501
-"""Mutation check: each relation of M126 to M144, M150 to M159, M160 to M167, M170 to M173, M174 to M177 and M196 to M198 and M407 to M416 and M454 to M457, M428 and M458 to M510 must FAIL when the scorer rule it pins is removed or changed.
+"""Mutation check: each relation of M126 to M144, M150 to M159, M160 to M167, M170 to M173, M174 to M177 and M196 to M198 and M407 to M416 and M454 to M457, M428 and M458 to M512 must FAIL when the scorer rule it pins is removed or changed.
 
 Not a test file (pytest does not collect it). From the repository root:
 
@@ -77,6 +77,12 @@ MUTATIONS: list[tuple[str, str, str, str]] = [
     ('M510', 'scorers/unit_tests/verbatim.py',
      "    golds = [_dots_blank(_uncompared(g), anchored) for g in _content_readings(t.content or \"\")]",
      "    golds = [_uncompared(g) for g in _content_readings(t.content or \"\")]"),
+    ('M512', 'scorers/unit_tests/text_claims.py',
+     "    return len(s) == 1 and unicodedata.category(s) in (\"So\", \"Sm\")\n",
+     "    return len(s) >= 1 and unicodedata.category(s[:1]) in (\"So\", \"Sm\", \"Lu\", \"Nd\")\n"),
+    ('M511', 'chain/cell_build/units.py',
+     "        _signed_number_cells(out, tokens)\n",
+     "        pass\n"),
     ('M499', 'scorers/unit_tests/repeat.py',
      '            and ("enumerator" not in out[w.first].markup or out[w.first].text == lead)',
      '            and "enumerator" not in out[w.first].markup'),

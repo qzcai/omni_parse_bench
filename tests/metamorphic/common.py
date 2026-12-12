@@ -247,13 +247,10 @@ def unit_case_is_exact(x: str) -> bool:
 
     for m in re.finditer(r"([^\W\d_²³¹⁰⁴-⁹⁻]+)([²³¹⁻⁰⁴-⁹^]|<sup>)?", x):
         before = x[: m.start(1)].rstrip(" \u00a0")
-        # a vulgar fraction (`24½ m`) is a number, and a unit after a number written with `±` (`±100ppm`) is
-        # exact in a Qty that the other case reads as a Word (chain.md, "Units are exact, letter by letter")
+        # a vulgar fraction (`24½ m`) is a number (chain.md, "Units are exact, letter by letter")
         number_end = before[-1:].isdigit() or unicodedata.category(before[-1:] or " ") == "No"
         after_number = (before[-1:] in tuple("°/·⋅") or number_end) and (
             m.start(1) == len(before) or number_end)
-        if after_number and number_end and re.search(r"±\s?[\d.,½⅓¼¾]*$", before):
-            return True
         raised = bool(m.group(2))
         if not (after_number or raised):
             continue

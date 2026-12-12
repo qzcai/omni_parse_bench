@@ -4,6 +4,7 @@ from __future__ import annotations
 import html as html_lib
 import os
 import re
+import unicodedata
 from collections.abc import Iterable
 from typing import NamedTuple
 
@@ -106,6 +107,14 @@ class Present(NamedTuple):
 # certificate: an absent test is authored only where the reading is not found in any reading of the page
 # (`absent_collisions`).
 ABSENT_MIN_CHARS = 20
+
+
+def is_glyph(text: object) -> bool:
+    """Whether `text` is one symbol glyph and nothing else (a checkbox, a tick: one character of category So
+    or Sm, no letter or digit): an absent test of it needs no 20 characters, since it names the glyph itself
+    (docs/scoring/present-absent.md)."""
+    s = text.strip() if isinstance(text, str) else ""
+    return len(s) == 1 and unicodedata.category(s) in ("So", "Sm")
 
 
 # Note: an absent text's edit budget is at most this share of its folded length, so that the budget catches a

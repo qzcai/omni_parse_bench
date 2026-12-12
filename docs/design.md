@@ -29,13 +29,13 @@ A provider makes whatever calls it needs to fill the outputs a page's tests read
 Output types, test types, derivations and tags (bar script and language codes) are closed sets
 (`vocab.py`, `runners.TYPES`). New data is first checked against them; a value is added only when
 the existing ones can't describe it.
-Counts are of the published dataset: <!-- count:pages -->7,089<!-- /count --> pages, <!-- count:tests -->142,686<!-- /count --> tests.
+Counts are of the published dataset: <!-- count:pages -->7,089<!-- /count --> pages, <!-- count:tests -->141,971<!-- /count --> tests.
 
 ### Output types
 
 | output type | asked for | value | tests |
 |---|---|---|---:|
-| `html` | transcribe the page, keeping everything on it | an HTML string | <!-- count:output.html -->128,826<!-- /count --> |
+| `html` | transcribe the page, keeping everything on it | an HTML string | <!-- count:output.html -->128,111<!-- /count --> |
 | `blocks` | the page's layout blocks, with boxes, kinds and text | a list of blocks | <!-- count:output.blocks -->13,860<!-- /count --> |
 
 Providers deliver each value in exactly this form.
@@ -160,7 +160,7 @@ select tests and are scored one tag at a time (summarize the tests of one tag), 
 |---|---|---:|
 | `publisher_markup` | the publisher's JATS XML: table cells with their headings, sections and row groups | <!-- count:derivation.publisher_markup -->14,864<!-- /count --> |
 | `upstream_olmocr` | olmOCR-bench's own tests | <!-- count:derivation.upstream_olmocr -->4,048<!-- /count --> |
-| `model_panel` | independent models agree on what the page says; three of them (Gemini 3.8 Flash, Claude Opus 5.5, Claude Sonnet 5.5) are also on the leaderboard, marked * | <!-- count:derivation.model_panel -->47,896<!-- /count --> |
+| `model_panel` | independent models agree on what the page says; three of them (Gemini 3.8 Flash, Claude Opus 5.5, Claude Sonnet 5.5) are also on the leaderboard, marked * | <!-- count:derivation.model_panel -->47,656<!-- /count --> |
 | `authored` | we made the page or filled the form, so we know what's on it | <!-- count:derivation.authored -->26,951<!-- /count --> |
 | `rendered_source` | we rendered the page from markup we hold (a document written with its marks), so each mark is known | 0 |
 | `extractor_agreement` | independent text extractors (two, or three on `tiny_plans`) agree on the line | 823 |

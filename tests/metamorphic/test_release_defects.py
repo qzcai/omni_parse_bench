@@ -1,5 +1,5 @@
 # ruff: noqa: E501
-"""Relations of three edges found in the release triage (M458 to M510): a Unicode prime after a subscript
+"""Relations of three edges found in the release triage (M458 to M512): a Unicode prime after a subscript
 (law `tex-primes`), a `verbatim` anchor that writes a footnote-like mark itself, and a run of spaces in a gold
 (a run of white space is one blank, as on a page)."""
 from __future__ import annotations
@@ -844,3 +844,42 @@ def test_a_verbatim_gold_of_only_dots_is_the_blank_region(gold, page, layout):
     test = verbatim.Verbatim(start, end, gold, 0)
     assert passes(test, layouts[layout].format(s=start, x=page, e=end)), (gold, page, layout)
     assert not passes(test, layouts[layout].format(s=start, x="word", e=end)), (gold, layout)
+
+
+# ------------------------------------------------------------------------------ M511: a sign leaves a unit's case rule as it is
+
+@relation(HOLDS, domain="6 units (two whose case fold has one member, `ppm` and `kg`... and others with several: `nm`, `mg`), 4 signs (`-`, `+`, `\u00b1`, `\u2212`), the unit written as the gold has it, in capitals or with its first letter capital, a number of 1 to 3 digits, a digit changed", pool=None)
+@given(st.sampled_from(["ppm", "nm", "ms", "kg", "mg", "Hz"]), st.sampled_from(["-", "+", "\u00b1", "\u2212"]),
+       st.integers(1, 999), st.sampled_from([str.upper, str.capitalize, lambda u: u]), st.booleans())
+def test_a_sign_before_a_number_does_not_change_how_its_unit_reads_in_another_case(unit, sign, number, case, flip):
+    """A text test of `<sign><number><unit>` (the unit glued) gets the verdict on the page that writes the unit in another case that the same test without the sign gets, and fails when a digit changes, whichever of the two is the gold and the page. [M511]
+    Why it matters for a score: `-5ppm` and `5ppm` are quantities with a unit alike (chain.md, "Units are exact, letter by letter"); a sign is no reason for the letters to be read otherwise."""
+    gold, page = (f"x {number}{unit}", f"x {number}{case(unit)}")
+    if flip:
+        gold, page = page, gold
+    signed = (gold.replace("x ", f"x {sign}", 1), page.replace("x ", f"x {sign}", 1))
+    assert passes(text_claims.Present(text_claims.Text(signed[0], 0)), f"<p>{signed[1]}</p>") == passes(
+        text_claims.Present(text_claims.Text(gold, 0)), f"<p>{page}</p>"), (signed, gold, page)
+    other = signed[1].replace(str(number), str(number + 1), 1)
+    assert not passes(text_claims.Present(text_claims.Text(signed[0], 0)), f"<p>{other}</p>"), (signed, other)
+
+
+# ------------------------------------------------------------------------------ M512: one symbol glyph is a whole absent claim
+
+@relation(HOLDS, domain="6 symbol glyphs (checkboxes, ticks, a cross), the page without the glyph, with it as a character, as a decimal or hex entity, in a cell, 4 other short texts the loader refuses", pool=None)
+@given(st.sampled_from(["☐", "☒", "☑", "✓", "✗", "□"]),
+       st.sampled_from(["char", "dec", "hex", "cell"]))
+def test_an_absent_claim_of_one_symbol_glyph_fails_where_the_page_writes_it(glyph, how):
+    """A present test with absent of one symbol glyph (no letter, no digit) is accepted without the 20 characters, passes an output that does not write the glyph, and fails one that writes it as the character, as an entity or in a cell; one letter, a digit or two glyphs still fail the loader's floor. [M512]
+    Why it matters for a score: a checkbox is a claim of one character; the floor of 20 is for text that names a reading with letters or digits (present-absent.md)."""
+    test = _tests._absent("w", {"content": {"text": glyph, "max_diffs": 0}}, {"absent": True})
+    written = {"char": glyph, "dec": f"&#{ord(glyph)};", "hex": f"&#x{ord(glyph):x};", "cell": glyph}[how]
+    page = (f"<table><tr><td>{written}</td></tr></table>" if how == "cell" else f"<p>{written} Pay by cheque</p>")
+    assert not passes(test, page), (glyph, how)
+    assert passes(test, "<p>Pay by cheque</p>"), glyph
+    for short in ("a", "5", glyph + glyph, "ab"):
+        try:
+            _tests._absent("w", {"content": {"text": short, "max_diffs": 0}}, {"absent": True})
+        except ValueError:
+            continue
+        raise AssertionError(f"{short!r} accepted as an absent claim")

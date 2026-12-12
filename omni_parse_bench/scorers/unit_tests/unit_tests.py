@@ -24,6 +24,7 @@ from omni_bench_core import scorer
 from omni_parse_bench import data, errors, pooling, vocab
 
 from . import compare
+from . import lint as _lint
 from . import tests as _tests
 from .compare import Verdict
 
@@ -207,6 +208,10 @@ def check(pages: Sequence[data.Page], references: Mapping[str, str] | None = Non
     if lint:
         warnings.warn(f"order tests that may pass on unrelated copies: {errors.counted(len(lint), 'test')}, "
                       f"e.g. {lint[:3]}", stacklevel=2)
+    # the gold lint (lint.py): a gold that breaks a rule is refused, but for the claims its root lists as kept
+    root = pages[0].gt_path.parent.parent if pages else None
+    if hits := _lint.lint(pages, every, _lint.exemptions(root) if root else None):
+        raise ValueError(f"gold lint: {_lint.counts(hits)}; e.g. {[tuple(h) for h in hits[:3]]}")
     return every
 
 

@@ -322,6 +322,34 @@ def mark_glue(out: list[Cell], tokens: list[Token] | None = None, fold: bool = F
             )
     if fold and tokens is not None:
         _fold_unit_case(out, tokens)
+        _signed_number_cells(out, tokens)
+
+
+_SIGNED_NUMBER_WORD = regex.compile(r"([-\u2212+\u00b1\u2213])(\d+(?:[.,]\d+)?)[^\W\d_]+")
+
+
+def _signed_number_cells(out: list[Cell], tokens: list[Token]) -> None:
+    """at Words, a Word that opens with a sign, a number and a unit's letters (`\u00b1100PPM`, `-5NM`): its
+    sign and number are the one `q` cell that a Quantity reads (`\u00b1100ppm`), as the unsigned `100PPM`
+    already meets `100ppm` digit by digit. The two spellings of one quantity then differ in the unit's letters
+    only, which the unit case rule decides (chain.md, "Units are exact, letter by letter")."""
+    x = 0
+    while x < len(out):
+        t = tokens[out[x].tok]
+        if t.cls != WORD or not t.text or t.text[0] not in "-\u2212+\u00b1\u2213":
+            x += 1
+            continue
+        y = x
+        while y < len(out) and out[y].tok == out[x].tok:
+            y += 1
+        m = _SIGNED_NUMBER_WORD.fullmatch(t.text)
+        if m and y - x == len(t.text) and all(c.kind == "d" for c in out[x:x + len(m[1]) + len(m[2])]):
+            n = len(m[1]) + len(m[2])
+            first, last = out[x], out[x + n - 1]
+            sign = m[1].replace("\u2212", "-")    # (the Quantity reads a minus sign as `-`)
+            out[x:x + n] = [first._replace(sym=sign + m[2], kind="q", end=last.end, touch=False, glue=False)]
+            y -= n - 1
+        x = y
 
 
 def _letter_tail(tokens: list[Token] | None, c: Cell) -> str:

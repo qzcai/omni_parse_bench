@@ -35,6 +35,4 @@ def test_the_dataset_loads(dataset):
 
 def test_pages_holds_each_page_file_and_nothing_else(dataset):
     pages, _ = dataset
-    if not (ROOT.resolve() / "pages").is_dir():
-        pytest.skip("the dataset root has no pages/ folder (a cut of gold and manifest)")
     assert {p.doc_path for p in pages} == set((ROOT.resolve() / "pages").iterdir())

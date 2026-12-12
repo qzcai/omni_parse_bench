@@ -1,0 +1,94 @@
+"""The gold lint (omni_parse_bench/scorers/unit_tests/lint.py): each rule on a test that breaks it and one
+that does not, and, with OPB_DATASET set, no hit on the published gold but the claims its `lint_exempt.json`
+lists."""
+from __future__ import annotations
+
+import json
+import os
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+
+from omni_parse_bench import data
+from omni_parse_bench.scorers.unit_tests import lint
+from omni_parse_bench.scorers.unit_tests import tests as gold
+
+
+def T(i, kind, args, settings=None, output="html", derivation="human_review"):
+    return {"id": i, "test_type": kind, "output_type": output, "derivation": derivation, "tags": [],
+            "args": args, "settings": settings or {}}
+
+
+def text(s, md=0):
+    return {"content": {"text": s, "max_diffs": md}}
+
+
+def hits(tmp_path, tests, suite="synth_exact"):
+    f = tmp_path / "p1.json"
+    f.write_text(json.dumps({"tests": tests}), encoding="utf-8")
+    return lint.lint([SimpleNamespace(page_id="p1", suite=suite)], gold.read(f))
+
+
+BROKEN = {
+    "ignorable": [T("a", "present", text("Ac​me corporation"))],
+    "forbidden-char": [T("a", "present", text("Acme� corporation"))],
+    "repeat-zero": [T("a", "repeat", text("☐"), {"expected_count": 0})],
+    "heading-count": [],      # the loader refuses one heading: the rule is the guard behind it
+    "order-containment": [T("a", "order", {"before": {"text": "Alpha", "max_diffs": 0},
+                                           "after": {"text": "Alpha beta", "max_diffs": 0}})],
+    "latex-exact": [T("a", "present", text("the $\\alpha$ class"))],
+    "unclosed-list": [T("a", "present", text("see notes (7, 8"))],
+    "digit-sub": [T("a", "present", text("H2<sub>2</sub>O is 1<sub>2</sub> water"))],
+    "duplicate": [T("a", "present", text("Acme corporation")), T("b", "present", text("Acme corporation"))],
+}
+
+
+@pytest.mark.parametrize("rule", [r for r, ts in BROKEN.items() if ts])
+def test_a_test_that_breaks_a_rule_is_a_hit_of_that_rule_alone(tmp_path, rule):
+    assert {h.rule for h in hits(tmp_path, BROKEN[rule])} == {rule}
+
+
+def test_clean_tests_have_no_hit(tmp_path):
+    place = [[0, 0, 1, 1]]
+    ts = [
+        T("a", "present", text("Acme corporation")),
+        T("b", "present", text("Acme corporation of Delaware"), {"absent": True}),
+        T("c", "layout_kind", {"content": {"text": "x\ufffd", "max_diffs": 0, "place": place}},
+          {"kind": "heading"}, output="blocks"),
+        T("d", "order", {"before": {"text": "Alpha", "max_diffs": 0},
+                         "after": {"text": "Beta", "max_diffs": 0}}),
+    ]
+    assert hits(tmp_path, ts) == []
+
+
+def test_no_excess_repeats_from_a_barred_source_is_a_hit(tmp_path):
+    words = "one two three four five six seven eight"
+    t = [T("a", "no_excess_repeats", text(words), derivation="text_layer")]
+    assert {h.rule for h in hits(tmp_path, t, "olmo_arxiv_math")} == {"nxr-source"}
+    assert {h.rule for h in hits(tmp_path, t, "newspapers")} == {"nxr-source"}
+    assert hits(tmp_path, t, "synth_exact") == []
+
+
+def test_max_tables_is_a_hit_in_a_form_suite(tmp_path):
+    t = [T("a", "max_tables", {}, {"max_tables": 1})]
+    assert {h.rule for h in hits(tmp_path, t, "forms_filled")} == {"max-tables-scope"}
+    assert hits(tmp_path, t, "synth_exact") == []
+
+
+def test_an_exempt_claim_is_not_a_hit(tmp_path):
+    f = tmp_path / "p1.json"
+    f.write_text(json.dumps({"tests": BROKEN["repeat-zero"]}), encoding="utf-8")
+    page = SimpleNamespace(page_id="p1", suite="s")
+    assert lint.lint([page], gold.read(f), {"repeat-zero": {"a": "Hunter kept it"}}) == []
+
+
+ROOT = Path(os.environ.get("OPB_DATASET", "")).expanduser()
+
+
+@pytest.mark.skipif(not (ROOT / data.MANIFEST).exists(), reason="set OPB_DATASET to a dataset root")
+def test_the_published_gold_has_no_lint_hit():
+    _, pages = data.read_manifest(ROOT)
+    tests = [t for p in pages for t in gold.read(p.gt_path)]
+    found = lint.lint(pages, tests, lint.exemptions(ROOT))
+    assert not found, f"{lint.counts(found)}; e.g. {[tuple(h) for h in found[:4]]}"

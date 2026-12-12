@@ -51,7 +51,7 @@ case that is run against the scorer in CI.
 | `repeat` | this line appears exactly N times | text | <!-- count:type.repeat -->10,376<!-- /count --> | [repeat.md](repeat.md) |
 | `page_near_empty` | a blank page holds at most N characters | text | <!-- count:type.page_near_empty -->775<!-- /count --> | [page_near_empty.md](page_near_empty.md) |
 | `verbatim` | the text between two anchors is this, verbatim within the test's edit budget | text | <!-- count:type.verbatim -->6,274<!-- /count --> | [verbatim.md](verbatim.md) |
-| `no_excess_repeats` | no passage is repeated more often than the page prints its words | text | <!-- count:type.no_excess_repeats -->3,986<!-- /count --> | [no_excess_repeats.md](no_excess_repeats.md) |
+| `no_excess_repeats` | no passage is repeated more often than the page prints its words | text | <!-- count:type.no_excess_repeats -->3,271<!-- /count --> | [no_excess_repeats.md](no_excess_repeats.md) |
 | `no_invented_text` | no run of 40 letters of the output is text the page does not hold | text | <!-- count:type.no_invented_text -->554<!-- /count --> | [no_invented_text.md](no_invented_text.md) |
 | `present`, `{"absent": true}` | a reading the page does not print is not in the output | text | <!-- count:type.present_absent -->950<!-- /count --> | [present-absent.md](present-absent.md) |
 | `table_cell` | a table has this cell, with these neighbors and headings | tables | <!-- count:type.table_cell -->24,411<!-- /count --> | [table_cell.md](table_cell.md) |
@@ -66,7 +66,7 @@ case that is run against the scorer in CI.
 | `figure_text` | text printed inside a figure is found, in the page text or in an image's alt text | figure | <!-- count:type.figure_text -->686<!-- /count --> | [figure_text.md](figure_text.md) |
 | `min_alt_images` | at least N images carry alt text | figure | <!-- count:type.min_alt_images -->0<!-- /count --> | [min_alt_images.md](min_alt_images.md) |
 
-Counts are of the published dataset: <!-- count:tests -->142,686<!-- /count --> tests on <!-- count:pages -->7,089<!-- /count --> pages. Every row but `layout_kind` and
+Counts are of the published dataset: <!-- count:tests -->141,971<!-- /count --> tests on <!-- count:pages -->7,089<!-- /count --> pages. Every row but `layout_kind` and
 `layout_absent` reads the page's `html` output; those two read its `blocks`.
 
 <!-- cases:readme-scoring -->
@@ -81,10 +81,10 @@ Counts are of the published dataset: <!-- count:tests -->142,686<!-- /count --> 
 
 What this means for a reader of scores:
 
-- **A test type's weight follows its count inside its family.** The text family has <!-- count:family.text -->93,613<!-- /count --> tests, of which <!-- count:type.present_latex -->6,370<!-- /count -->
+- **A test type's weight follows its count inside its family.** The text family has <!-- count:family.text -->92,898<!-- /count --> tests, of which <!-- count:type.present_latex -->6,370<!-- /count -->
   are equations, so equations are about <!-- count:share.latex_of_text -->7%<!-- /count --> of the text score and about <!-- count:share.latex_of_headline -->2.3%<!-- /count --> of the headline.
 - **The headline is not the share of all tests passed.** A system that passes only the layout tests has a
-  headline of 33.3% but passes <!-- count:share.layout_of_tests -->9.7%<!-- /count --> of the tests. One that passes only the equation tests has a headline of <!-- count:share.latex_of_headline -->2.3%<!-- /count -->
+  headline of 33.3% but passes <!-- count:share.layout_of_tests -->9.8%<!-- /count --> of the tests. One that passes only the equation tests has a headline of <!-- count:share.latex_of_headline -->2.3%<!-- /count -->
   and passes <!-- count:share.latex_of_tests -->4.5%<!-- /count --> of the tests.
 - **A missing output costs only the tests that read it.** The scorer gives a system with no layout output 0 on
   layout, which is a third of its headline. The leaderboard shows no headline for such a system and lists its text

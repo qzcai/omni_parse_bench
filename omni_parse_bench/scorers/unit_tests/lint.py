@@ -1,0 +1,219 @@
+"""The gold lint: rules about how a gold states its claims, each citing the law it enforces.
+
+A rule reads the tests (and the suite of their page) and returns a `Hit` for each test that breaks it. It
+reads no output and changes no score: a gold that breaks a rule is a gold to rewrite. `lint(pages, tests)`
+runs every rule; `check` raises when any hits. A test a rule must not touch (a claim a person rated real) is
+listed under its rule in the gold root's `lint_exempt.json` (`{rule: {test id: source}}`), which `exemptions`
+reads: the list is part of the gold, with the source of each entry.
+"""
+from __future__ import annotations
+
+import collections
+import json
+import re
+import unicodedata
+from collections.abc import Callable, Iterable, Mapping, Sequence
+from pathlib import Path
+from typing import Any, NamedTuple
+
+from omni_parse_bench import data
+from omni_parse_bench.scorers.unit_tests import tests as _tests
+
+EXEMPT_FILE = "lint_exempt.json"
+
+
+class Hit(NamedTuple):
+    rule: str
+    test_id: str
+    why: str
+
+
+def _strings(v: Any) -> Iterable[str]:
+    """The text of a test's args (a `place` is numbers)."""
+    if isinstance(v, str):
+        yield v
+    elif isinstance(v, dict):
+        for k, x in v.items():
+            if k != "place":
+                yield from _strings(x)
+    elif isinstance(v, (list, tuple)):
+        for x in v:
+            yield from _strings(x)
+
+
+# Characters a claim is written without: the fold deletes them (normalize: zero-width and format characters,
+# the tatweel), so a claim that holds one is the same claim written twice.
+_IGNORABLE = frozenset("ـ​﻿⁠­‎‏")
+
+
+def _forbidden(ch: str) -> bool:
+    """A control character (but not a line feed or tab), a bidi control, a private-use glyph, U+FFFD: no
+    reading of a page holds one, so a claim that holds one is no reading."""
+    o = ord(ch)
+    return ((o < 32 and ch not in "\n\t") or o == 127 or 0x202A <= o <= 0x202E or 0x2066 <= o <= 0x2069
+            or 0xE000 <= o <= 0xF8FF or o == 0xFFFD or unicodedata.category(ch) == "Co")
+
+
+def r_ignorable(t: _tests.Test, suite: str) -> list[Hit]:
+    """`ignorable`: a text claim holds no character that the fold deletes (reader.md `text_fold`: invisible
+    characters, the tatweel); the claim is written without it."""
+    for s in _strings(t.args):
+        if c := next((c for c in s if c in _IGNORABLE), None):
+            return [Hit("ignorable", t.id, f"U+{ord(c):04X} in {s[:40]!r}")]
+    return []
+
+
+def r_forbidden(t: _tests.Test, suite: str) -> list[Hit]:
+    """`forbidden-char`: a claim holds no control character, bidi control, private-use glyph or U+FFFD
+    (building-tests.md: a claim is what the page prints). A layout_kind's text only labels a place."""
+    if t.test_type == "layout_kind":
+        return []
+    for s in _strings(t.args):
+        if c := next((c for c in s if _forbidden(c)), None):
+            return [Hit("forbidden-char", t.id, f"U+{ord(c):04X} in {s[:40]!r}")]
+    return []
+
+
+def r_repeat_zero(t: _tests.Test, suite: str) -> list[Hit]:
+    """`repeat-zero`: one claim, one form (present-absent.md): an absence is a present test with `absent`, not
+    a repeat of count 0."""
+    if t.test_type == "repeat" and t.settings.get("expected_count") == 0:
+        return [Hit("repeat-zero", t.id, "a repeat of count 0 is an absence: write present with absent")]
+    return []
+
+
+# no_excess_repeats takes its text from the page's own words once and in order (no_excess_repeats.md): a math
+# page's text layer, an old math scan's panel reading, handwriting and a newspaper do not give that.
+_MATH_SUITES = frozenset({"olmo_arxiv_math", "books_math"})
+_OLD_MATH_SUITES = frozenset({"olmo_old_scans_math"})
+_NO_EXCESS_SUITES = frozenset({"frbench_handwriting", "handwriting_samples", "newspapers"})
+
+
+def r_no_excess_source(t: _tests.Test, suite: str) -> list[Hit]:
+    """`nxr-source`: a no_excess_repeats test is not taken from the text layer of a math suite, a model
+    panel's reading of an old math suite, handwriting or newspapers (no_excess_repeats.md)."""
+    if t.test_type != "no_excess_repeats":
+        return []
+    bad = (suite in _NO_EXCESS_SUITES or suite in _OLD_MATH_SUITES
+           or (suite in _MATH_SUITES and t.derivation == "text_layer"))
+    return [Hit("nxr-source", t.id, f"no_excess_repeats from {t.derivation} in suite {suite}")] if bad else []
+
+
+def r_heading_count(t: _tests.Test, suite: str) -> list[Hit]:
+    """`heading-count`: heading_levels orders two or more headings (heading_levels.md)."""
+    if t.test_type == "heading_levels" and len(t.args.get("headings", ())) < 2:
+        return [Hit("heading-count", t.id, "heading_levels with fewer than two headings")]
+    return []
+
+
+def r_order_containment(t: _tests.Test, suite: str) -> list[Hit]:
+    """`order-containment`: the two spans of an order test are not one inside the other (order.md: such a
+    test passes on unrelated copies)."""
+    if t.test_type != "order":
+        return []
+    a, b = t.args["before"]["text"], t.args["after"]["text"]
+    if a in b or b in a:
+        return [Hit("order-containment", t.id, "before and after: one is inside the other")]
+    return []
+
+
+_LATEX_SPAN = re.compile(r"\$[^$]*\\[A-Za-z]+[^$]*\$")
+
+
+def r_latex_exact(t: _tests.Test, suite: str) -> list[Hit]:
+    """`latex-exact`: a text claim of a present, order or repeat test with `max_diffs` 0 holds no
+    `$...\\cmd...$` span: LaTeX is a math claim, not text (present-latex.md)."""
+    if t.test_type not in ("present", "order", "repeat"):
+        return []
+    roles = [t.args["before"], t.args["after"]] if t.test_type == "order" else list(t.args.values())
+    for v in roles:
+        if (isinstance(v, dict) and v.get("max_diffs") == 0 and isinstance(v.get("text"), str)
+                and _LATEX_SPAN.search(v["text"])):
+            return [Hit("latex-exact", t.id, f"LaTeX in an exact text claim: {v['text'][:40]!r}")]
+    return []
+
+
+# a list of numbers opened and never closed in one claim (`(7, 8` cut at a line end), and a digit set lowered
+# by a tag between two digits (`1<sub>2`): a claim is what the page prints, whole.
+_OPEN_LIST = re.compile(r"\(\s*\d+(?:\s*,\s*\d+)+\s*$")
+_DIGIT_SUB = re.compile(r"\d<su[bp]>\d")
+
+
+def r_unclosed_list(t: _tests.Test, suite: str) -> list[Hit]:
+    """`unclosed-list`: a text claim does not end in a parenthesis opened on a list of numbers and not closed
+    (`(7, 8`); a math claim (a backslash) is not read."""
+    if t.test_type in ("layout_kind", "no_excess_repeats"):
+        return []
+    for s in _strings(t.args):
+        if "\\" not in s and (m := _OPEN_LIST.search(s)):
+            return [Hit("unclosed-list", t.id, f"{s[max(0, m.start() - 10):m.end() + 10]!r}")]
+    return []
+
+
+def r_digit_sub(t: _tests.Test, suite: str) -> list[Hit]:
+    """`digit-sub`: a text claim holds no `digit<sub>digit` (markup of the source, not the page's text)."""
+    for s in _strings(t.args):
+        if m := _DIGIT_SUB.search(s):
+            return [Hit("digit-sub", t.id, f"{s[max(0, m.start() - 10):m.end() + 10]!r}")]
+    return []
+
+
+_FORM_SUITES = frozenset({"forms_filled", "forms_documentcloud", "realdoc_pdfs", "realdoc_pages",
+                          "docparsing_images"})
+
+Rule = Callable[[_tests.Test, str], list[Hit]]
+PER_TEST: tuple[Rule, ...] = (r_ignorable, r_forbidden, r_repeat_zero, r_no_excess_source, r_heading_count,
+                              r_order_containment, r_latex_exact, r_unclosed_list, r_digit_sub)
+
+
+def _duplicates(tests: Sequence[_tests.Test]) -> list[Hit]:
+    """`duplicate`: a page states a claim once: no two of its tests have the same type, args and settings."""
+    seen: dict[tuple, str] = {}
+    out = []
+    for t in tests:
+        key = (t.page_id, t.test_type, json.dumps(t.args, sort_keys=True, ensure_ascii=False, default=list),
+               json.dumps(t.settings, sort_keys=True, default=list))
+        if key in seen:
+            out.append(Hit("duplicate", t.id, f"same type, args and settings as {seen[key]}"))
+        else:
+            seen[key] = t.id
+    return out
+
+
+def _max_tables_scope(tests: Sequence[_tests.Test], suite_of: Mapping[str, str]) -> list[Hit]:
+    """`max-tables-scope`: no max_tables test on a page that has a figure (a figure_text test or a layout_kind
+    figure), or in a form suite, where a table count is not the page's (max_tables.md)."""
+    figure = {t.page_id for t in tests if t.test_type == "figure_text"
+              or (t.test_type == "layout_kind" and t.settings.get("kind") == "figure")}
+    return [Hit("max-tables-scope", t.id, "max_tables on a page with a figure or in a form suite")
+            for t in tests if t.test_type == "max_tables"
+            and (t.page_id in figure or suite_of[t.page_id] in _FORM_SUITES)]
+
+
+def exemptions(root: Path) -> dict[str, dict[str, str]]:
+    """The gold's `lint_exempt.json` (`{rule: {test id: source}}`), or none."""
+    f = Path(root) / EXEMPT_FILE
+    return json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}
+
+
+def lint(pages: Sequence[data.Page], tests: Iterable[_tests.Test],
+         exempt: Mapping[str, Mapping[str, str]] | None = None) -> list[Hit]:
+    """Every hit of every rule over `tests` (the tests of `pages`) that its rule's exemptions do not list."""
+    suite_of = {p.page_id: p.suite for p in pages}
+    tests = list(tests)
+    hits = [h for t in tests for rule in PER_TEST for h in rule(t, suite_of[t.page_id])]
+    hits += _duplicates(tests)
+    hits += _max_tables_scope(tests, suite_of)
+    return [h for h in hits if h.test_id not in (exempt or {}).get(h.rule, ())]
+
+
+def counts(hits: Iterable[Hit]) -> dict[str, int]:
+    return dict(sorted(collections.Counter(h.rule for h in hits).items()))
+
+
+def check(pages: Sequence[data.Page], tests: Iterable[_tests.Test],
+          exempt: Mapping[str, Mapping[str, str]] | None = None) -> None:
+    """Raise when any rule has a hit, naming the count per rule and a few tests."""
+    hits = lint(pages, tests, exempt)
+    if hits:
+        raise ValueError(f"gold lint: {counts(hits)}; e.g. {[tuple(h) for h in hits[:3]]}")

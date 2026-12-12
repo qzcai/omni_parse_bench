@@ -804,6 +804,7 @@ ab-part	pass
 ab-number-changed	pass
 ab-alt	pass
 ab-empty-blank	pass
+ab-glyph-left-out	pass
 ab-text-order	pass
 ## absent-blind
 ab-paraphrase	pass
@@ -816,6 +817,8 @@ ab-near	fail	'Johnathan Quincy Smithers' found, a reading the page does not prin
 ab-case-spacing	fail	'Johnathan Quincy Smithers' found, a reading the page does not print
 ab-table	fail	'Johnathan Quincy Smithers' found, a reading the page does not print
 ab-markdown	fail	'Johnathan Quincy Smithers' found, a reading the page does not print
+ab-glyph	fail	'☐' found, a reading the page does not print
+ab-glyph-entity	fail	'☐' found, a reading the page does not print
 ab-next-page	fail	'Chapter 4. The harbor at night' found, a reading the page does not print
 ab-line-hyphen	fail	'Chapter 4. The harbor at night' found, a reading the page does not print
 ab-other-order	fail	'North station opens Tuesday' found, a reading the page does not print

@@ -3,7 +3,7 @@ published dataset when OPB_DATASET is set to its root.
 
     empty      an empty output (html "", blocks []) passes no test except a page_near_empty test, a region
                test with no anchors and no content, a present test with {absent: true}, a layout_absent
-               test or a repeat test of count 0, which it passes by definition;
+               test, which it passes by definition;
     answer     a test's own answer written as the output (`answer`) passes it; and
     determined scoring a page twice, caches cleared, gives the same verdicts.
 
@@ -24,7 +24,7 @@ from omni_parse_bench.reading import views
 from omni_parse_bench.scorers import unit_tests as scorer
 from omni_parse_bench.scorers.unit_tests import table_cells
 from omni_parse_bench.scorers.unit_tests import verbatim
-from omni_parse_bench.scorers.unit_tests import empty_page, repeat
+from omni_parse_bench.scorers.unit_tests import empty_page
 from omni_parse_bench.scorers.unit_tests import tests as gold
 from support.answers import DATASET, answer, fixture_tests, table
 from support.shard import pool_shard
@@ -50,11 +50,10 @@ def failures(tests: Sequence[gold.Test], outputs, want: str) -> list[str]:
 
 def passes_empty(t: gold.Test) -> bool:
     """Whether the test passes an empty output by definition: a page_near_empty or layout_absent test, a
-    present test with `absent`, a region test with no anchors and no content, a repeat test of count 0."""
+    present test with `absent`, a region test with no anchors and no content."""
     exempt = empty_page.PageNearEmpty | layout_format.LayoutAbsent
     return (isinstance(t.params, exempt) or getattr(t.params, "absent", False) is True
-            or t.params == verbatim.Verbatim(None, None, None, 0)
-            or isinstance(t.params, repeat.Repeat) and t.params.expected_count == 0)
+            or t.params == verbatim.Verbatim(None, None, None, 0))
 
 
 def test_an_empty_output_passes_no_test(tests):
@@ -63,7 +62,6 @@ def test_an_empty_output_passes_no_test(tests):
     # A verbatim test with no anchors and no content asks for an empty page too, and a present test with
     # {absent: true} asks for a reading not to be written, so an empty output passes both.
     # A layout_absent test passes an empty block list by definition too.
-    # A repeat test of count 0 asks for no copy, so an empty output passes it (repeat.md, "A count of 0").
     asked = [t for t in tests if not passes_empty(t)]
     bad = failures(asked, lambda t: EMPTY, "fail")
     assert not bad, f"{len(bad)} tests pass on an empty output, e.g. {bad[:5]}"

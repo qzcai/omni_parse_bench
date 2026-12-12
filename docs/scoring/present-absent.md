@@ -31,6 +31,9 @@ Family: text. Reads: `html`. Tests in the dataset: <!-- count:type.present_absen
 - The text has at least **20 characters** after fold, so that it names a specific reading (a name with its
   middle name, a whole line). The floor does not show that the page does not print it: that is the author's
   check (Building an absent test).
+  The floor is for text with letters or digits: a content that is one symbol glyph and nothing else (a checkbox
+  `☐` `☒`, a tick `✓`: one character of category So or Sm) needs no 20 characters, since it names the glyph itself
+  (an output that writes the glyph, as the character or as an entity, fails: cases ab-glyph, ab-glyph-entity; one without it passes: ab-glyph-left-out).
 - `max_diffs` is at most **a quarter** of its folded length (rounded down), so that the budget reaches a near
   copy of the wrong reading, not the page's own text.
 
@@ -62,6 +65,7 @@ What the test ignores:
 | I | a digit changed: numbers are exact, as in `present` | not `Account number 4417 1234 5678 9113` (md 2) | `<p>Account number 4417 1234 5678 9112</p>` | pass | `ab-number-changed` |
 | I | in an image description, which is not read | not `Johnathan Quincy Smithers` (md 3) | `<p>Patient name:</p><img alt='Johnathan Quincy Smithers'>` | pass | `ab-alt` |
 | I | nothing written, on a blank page (its gold holds a `page_near_empty` test) | not `Johnathan Quincy Smithers` (md 3), on a page with a `page_near_empty` test | `""` | pass | `ab-empty-blank` |
+| I | a checkbox glyph that the page does not write: one glyph needs no 20 characters | not `☐` | `<p>Pay by cheque</p>` | pass | `ab-glyph-left-out` |
 | I | a two-line notice in the order its text layer reads | not `North station opens Tuesday` (md 3) | `<p>Opens Tuesday</p><p>North station</p>` | pass | `ab-text-order` |
 <!-- /cases -->
 
@@ -86,6 +90,8 @@ What it penalizes:
 | P | another case and spacing | not `Johnathan Quincy Smithers` (md 3) | `<p>PATIENT NAME:JOHNATHAN QUINCY SMITHERS</p>` | fail | `ab-case-spacing` |
 | P | in a table cell | not `Johnathan Quincy Smithers` (md 3) | `<table><tr><td>Patient name:</td><td>Johnathan Quincy Smithers</td></tr></table>` | fail | `ab-table` |
 | P | in markdown | not `Johnathan Quincy Smithers` (md 3) | `**Patient name:** Johnathan Quincy Smithers` | fail | `ab-markdown` |
+| P | the glyph written | not `☐` | `<p>☐ Pay by cheque</p>` | fail | `ab-glyph` |
+| P | the glyph written as an entity | not `☐` | `<p>&#9744; Pay by cheque</p>` | fail | `ab-glyph-entity` |
 | P | the next page's first line | not `Chapter 4. The harbor at night` (md 2) | `<p>The end of the chapter.</p><p>Chapter 4. The harbor at night</p>` | fail | `ab-next-page` |
 | P | a word broken at a line end | not `Chapter 4. The harbor at night` | `<p>Chapter 4. The har- bor at night</p>` | fail | `ab-line-hyphen` |
 | P | the same notice, faithful, in its other reading order: why a test is authored only where no reading holds it | not `North station opens Tuesday` (md 3) | `<p>North station</p><p>Opens Tuesday</p>` | fail: `'North station opens Tuesday' found, a reading the page does not print` | `ab-other-order` |
@@ -132,7 +138,7 @@ Each reason is the text a failed test records, with `{x}` for text from the page
 <!-- why:absent -->
 | reason | rule | cases |
 |---|---|---|
-| `{x} found, a reading the page does not print` | [How it reads](#how-it-reads) | `ab-read-through`, `ab-near`, `ab-case-spacing`, `ab-table`, `ab-markdown` (+3 more) |
+| `{x} found, a reading the page does not print` | [How it reads](#how-it-reads) | `ab-read-through`, `ab-near`, `ab-case-spacing`, `ab-table`, `ab-markdown` (+5 more) |
 <!-- /why -->
 
 ## See also

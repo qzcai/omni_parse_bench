@@ -305,3 +305,21 @@ derivation is `model_panel`.
    let any output pass. Fix or drop what it rejects.
 5. Tag the new tests from the page and its sources, as [`tagging.md`](https://github.com/datalab-to/omni_parse_bench/blob/main/docs/tagging.md) describes, never
    from what the test claims.
+
+## Gold lint
+
+`unit_tests.check` refuses a gold that breaks one of these rules (`omni_parse_bench/scorers/unit_tests/lint.py`), except for the claims its root's `lint_exempt.json` lists with their source:
+
+| rule | the gold does not |
+|---|---|
+| `ignorable` | write a character the fold deletes (zero-width, soft hyphen, bidi marks, the tatweel) in a claim |
+| `forbidden-char` | hold a control character, a bidi control, a private-use glyph or U+FFFD in a claim (a `layout_kind` text only labels a place) |
+| `duplicate` | repeat a test of one page with the same type, args and settings |
+| `order-containment` | write an order test whose spans are one inside the other |
+| `latex-exact` | write `$...\cmd...$` in a text claim with `max_diffs` 0 |
+| `max-tables-scope` | put a `max_tables` test on a page with a figure or in a form suite |
+| `repeat-zero` | state an absence as a repeat of count 0 (write a `present` with `absent`; a single symbol glyph needs no 20 characters) |
+| `nxr-source` | take a `no_excess_repeats` test from the text layer of a math suite, a model panel's reading of an old math scan, handwriting or newspapers |
+| `heading-count` | write a `heading_levels` test of fewer than two headings |
+| `unclosed-list` | end a text claim in a parenthesis opened on a list of numbers (`(7, 8`) |
+| `digit-sub` | write `digit<sub>digit` in a claim |

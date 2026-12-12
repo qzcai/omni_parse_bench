@@ -459,7 +459,7 @@ def _absent(where: str, args: Mapping[str, Any], settings: Mapping[str, Any]) ->
         raise ValueError(f"{where}: an absent content is a text arg {{text, max_diffs}} (no place, no "
                          f"exact_case, no number or latex), not {c!r:.80}")
     n = len(normalize.fold(c["text"])) if isinstance(c["text"], str) else 0
-    if n < text_claims.ABSENT_MIN_CHARS:
+    if n < text_claims.ABSENT_MIN_CHARS and not text_claims.is_glyph(c["text"]):
         raise ValueError(f"{where}: an absent content must have at least {text_claims.ABSENT_MIN_CHARS} "
                          f"characters after folding (it has {n}), so that it names a specific reading")
     share = text_claims.ABSENT_MAX_DIFFS_SHARE
