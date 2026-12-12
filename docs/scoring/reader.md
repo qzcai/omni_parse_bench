@@ -61,6 +61,14 @@ A `<` directly before a letter that no `>` closes before the next `<` (or the en
 
 ## Who reads how
 
+**The law.** Every test type that reads text reads it on the chain, or its row in [schema.md](schema.md) has a
+written reason from a fixed list (`schema.OFF_CHAIN`): `math-semantics` (an equation is compared by what KaTeX
+renders: `present.latex`), `reverse-direction` (it asks what the page holds that the gold does not:
+`no_invented_text`), `structure-only` (markup, counts or labels: `layout_kind`, `layout_absent`, `max_tables`,
+`empty_cell_ratio`, `no_block_in_cell`, `min_alt_images`). Text a row locates still goes through chain matching
+(`heading_levels` and `list_markers` locate their text on the chain). `format` is `pending`: a named exception until
+its measurement decides. A test (`tests/package/test_schema.py`) fails when a row is off the chain without a reason.
+
 Every test that reads page text reads it through the one chain (the same folds: Arabic yeh and kaf, chillu,
 variation selectors, footnote marks, wrapped words, short struck runs). The reader audit aligned the types that
 had their own reading:

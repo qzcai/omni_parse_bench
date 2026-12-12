@@ -100,10 +100,10 @@ ROWS: tuple[Row, ...] = (
          "empty cells over all cells of a table (20 or more)", NOT_EXISTS, "", BLANK, "cell"),
     _row("no_block_in_cell", "no_block_in_cell", "tables", "html", (), (), "markup", "off chain",
          "block markup in a cell", NOT_EXISTS, "", BLANK, "cell"),
-    _row("list_markers", "list_markers", "format", "html", ("items",), ("items",), "markup lines", "off chain (text read by the chain's folds)",
+    _row("list_markers", "list_markers", "format", "html", ("items",), ("items",), "markup lines", "Words (text located by the chain; levels and markers are markup)",
          "each item is a line, in order, of an ol item or after a written marker", ALL, "0", FAIL),
     _row("heading_levels", "heading_levels", "format", "html", ("headings",), ("headings",), "markup headings",
-         "off chain (text read by the chain's folds)", "each text is a heading element; the levels order as the gold's depths", ALL, "0", FAIL),
+         "Words (text located by the chain; levels and markers are markup)", "each text is a heading element; the levels order as the gold's depths", ALL, "0", FAIL),
     _row("figure_text", "figure_text", "figure", "html", ("content",), ("content",), "flat with image alt text",
          "Words (Cased with exact_case)", "match_k(content), as present; a number or latex as present reads it", EXISTS, "content",
          FAIL),
@@ -114,6 +114,28 @@ ROWS: tuple[Row, ...] = (
     _row("format", "format.absent", "format", "html", ("before", "span", "after"), ("span",), "marks", "off chain (marks fold)",
          "context match (locator); the span carries a mark the test says is off (claim)", LOCATOR_NOT, "0", FAIL),
 )
+
+# The reader-uniformity law (docs/scoring/reader.md, "Who reads how"): a row that reads text reads it on the
+# chain, or says here why not, from this fixed list. Any text a row locates goes through chain matching.
+MATH, REVERSE, STRUCTURE, PENDING = "math-semantics", "reverse-direction", "structure-only", "pending"
+REASONS = {
+    MATH: "equations are compared by what KaTeX renders, not as text",
+    REVERSE: "asks what the page holds that the gold does not, so there is no gold text to locate",
+    STRUCTURE: "reads markup, counts or labels, not text",
+    PENDING: "a listed exception until its measurement decides (named in test_schema)",
+}
+OFF_CHAIN: dict[str, str] = {
+    "present.latex": MATH,
+    "no_invented_text": REVERSE,
+    "layout_kind": STRUCTURE,
+    "layout_absent": STRUCTURE,
+    "max_tables": STRUCTURE,
+    "empty_cell_ratio": STRUCTURE,
+    "no_block_in_cell": STRUCTURE,
+    "min_alt_images": STRUCTURE,
+    "format": PENDING,
+    "format.absent": PENDING,
+}
 
 SCHEMA: dict[str, Row] = {r.name: r for r in ROWS}
 TYPES = tuple(dict.fromkeys(r.type for r in ROWS))

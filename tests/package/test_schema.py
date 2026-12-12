@@ -125,3 +125,39 @@ def test_a_negative_format_test_is_a_locator_and_a_claim():
     assert not layout_format.format_mark(t, bold)[0]           # the claim has a witness
     assert not layout_format.format_mark(t, absent_target)[0]  # the locator has none
     assert not layout_format.format_mark(t, views.html(""))[0]
+
+
+# ---------------------------------------------------------------------------- the reader-uniformity law
+
+def test_every_row_reads_on_the_chain_or_says_why_not():
+    """Hunter's law (12-12): a row reads text on the chain (its point is Id, Text, Cased or Words), or it has a
+    reason from the fixed list in `schema.OFF_CHAIN`; a row that says it is off the chain without a reason, a
+    reason that is not on the list, and a reason on a row that is on the chain all fail. So a new type or a new
+    text reader cannot be added without one."""
+    chain_points = ("Id", "Text", "Cased", "Words")
+    for r in schema.ROWS:
+        on_chain = r.point.startswith(chain_points)
+        if on_chain:
+            assert r.name not in schema.OFF_CHAIN, f"{r.name} is on the chain: drop its reason"
+        else:
+            assert r.point.startswith("off chain"), f"{r.name}: point {r.point!r} is neither a chain point nor off chain"
+            assert schema.OFF_CHAIN.get(r.name) in schema.REASONS, (
+                f"{r.name} reads off the chain without a written reason: add it to schema.OFF_CHAIN with one of "
+                f"{sorted(schema.REASONS)}")
+    assert set(schema.OFF_CHAIN) <= {r.name for r in schema.ROWS}
+
+
+def test_the_pending_bucket_is_named():
+    """`format` is a listed exception until the measurement decides; nothing else is pending."""
+    pending = {name for name, why in schema.OFF_CHAIN.items() if why == schema.PENDING}
+    assert pending == {"format", "format.absent"}
+
+
+def test_the_reasons_are_the_agreed_exceptions():
+    """present.latex (math semantics), no_invented_text (reverse direction), the six structure types."""
+    by = {}
+    for name, why in schema.OFF_CHAIN.items():
+        by.setdefault(why, set()).add(name)
+    assert by[schema.MATH] == {"present.latex"} and by[schema.REVERSE] == {"no_invented_text"}
+    assert by[schema.STRUCTURE] == {"layout_kind", "layout_absent", "max_tables", "empty_cell_ratio",
+                                    "no_block_in_cell", "min_alt_images"}

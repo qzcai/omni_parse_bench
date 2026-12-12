@@ -36,8 +36,8 @@ roles from it, the runner reads the gate on an empty output from it, and this pa
 | max_tables | html | markup | off chain | table elements | not_exists | - | blank |
 | empty_cell_ratio | html | grid | off chain | empty cells over all cells of a table (20 or more) | not_exists | - | blank |
 | no_block_in_cell | html | markup | off chain | block markup in a cell | not_exists | - | blank |
-| list_markers | html | markup lines | off chain (text read by the chain's folds) | each item is a line, in order, of an ol item or after a written marker | all | 0 | fail |
-| heading_levels | html | markup headings | off chain (text read by the chain's folds) | each text is a heading element; the levels order as the gold's depths | all | 0 | fail |
+| list_markers | html | markup lines | Words (text located by the chain; levels and markers are markup) | each item is a line, in order, of an ol item or after a written marker | all | 0 | fail |
+| heading_levels | html | markup headings | Words (text located by the chain; levels and markers are markup) | each text is a heading element; the levels order as the gold's depths | all | 0 | fail |
 | figure_text | html | flat with image alt text | Words (Cased with exact_case) | match_k(content), as present; a number or latex as present reads it | exists | content | fail |
 | min_alt_images | html | markup | off chain | images with non-blank alt text | count | - | fail |
 | format | html | marks | off chain (marks fold) | context match; the span carries the marks; no spill | exists | 0 | fail |
