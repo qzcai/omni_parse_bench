@@ -1253,3 +1253,35 @@ def test_a_width_variant_is_its_narrow_form_in_a_quantity_and_a_fraction(wide, w
     shape = "add 1{}2 cup" if narrow == "/" else ("5{}" if narrow == "%" else "{}5")
     g_sign, p_sign = {"gold": (wide, narrow), "page": (narrow, wide), "both": (wide, wide)}[where]
     assert runners.present(TC.Present(TC.Text(shape.format(g_sign), 0)), views.html(f"<p>{shape.format(p_sign)}</p>"))[0]
+
+
+@relation(HOLDS, domain="a repeat claim over a page with 1 to 3 plain copies and 1 to 2 struck ones, in paragraphs, list items or cells, the count as written, without the struck copies, or neither")
+@given(st.integers(1, 3), st.integers(1, 2), st.sampled_from(["<p>{}</p>", "<li>{}</li>", "<table><tr><td>{}</td></tr></table>"]))
+def test_a_repeat_count_is_the_count_of_either_reading_of_struck_text(plain, struck, shape):
+    """A repeat claim passes with the count of the page as written (struck copies counted) and with the count of the
+    page without its struck copies, and fails with another count. [M592]
+    Why it matters for a score: struck text is optional, so both counts are the page's."""
+    from omni_parse_bench.scorers.unit_tests import repeat as rp
+    from omni_parse_bench.scorers.unit_tests import text_claims as TC
+
+    body = "".join(shape.format("Ann Lee") for _ in range(plain)) + "".join(shape.format("<s>Ann Lee</s>") for _ in range(struck))
+    if "<li>" in shape:
+        body = f"<ul>{body}</ul>"
+    page = views.html(body)
+    holds = lambda n: rp.repeat(rp.Repeat(TC.Text("Ann Lee", 0), n), page)[0]
+    assert holds(plain) and holds(plain + struck) and not holds(plain + struck + 1)
+
+
+@relation(HOLDS, domain="a 16 to 24 word passage the gold has once, written twice, a footnote mark (raised run, symbol or bracket) inside its second copy at any word")
+@given(st.integers(16, 24), st.integers(1, 15), st.sampled_from(["<sup>1</sup>", "<sup>*</sup>", "<sup>†</sup>", " [2]"]))
+def test_a_footnote_mark_inside_a_repeated_passage_does_not_hide_the_repeat(n, at, mark):
+    """`no_excess_repeats` fails a passage written twice that the page prints once, with or without a footnote mark
+    inside one copy. [M593]
+    Why it matters for a score: a mark is free; it cannot hide a loop."""
+    from omni_parse_bench.scorers.unit_tests import no_excess as NE
+
+    words = [f"w{chr(97 + i)}x" for i in range(n)]
+    plain = " ".join(words)
+    marked = " ".join(words[:at]) + mark + " " + " ".join(words[at:])
+    page = views.html(f"<p>{plain}</p><p>{marked}</p>")
+    assert not NE.no_excess_repeats(NE.NoExcessRepeats(plain), page)[0]

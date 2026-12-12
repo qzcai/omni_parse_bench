@@ -36,6 +36,9 @@ UNSEGMENTED = re.compile("[\u0e00-\u0eff\u0f00-\u0fff\u1000-\u109f\u1780-\u17ff\
 _MATH_DELIMITED = re.compile(r"\\\(.*?\\\)|\\\[.*?\\\]", re.S)
 # Note: a hyphen between two letters, in the word or at a line end with the line broken after it, joins
 # them ("self-aware", "self-<br>aware" and "selfaware" are one word), on the gold and the output alike.
+# Note: a footnote mark (a raised digit run or symbol, `[12]`) is free: it is no word of a run
+_FOOTNOTE_MARK = re.compile(r"\s*(?:\d{1,3}|[*\u2020\u2021\u00a7\u00b6#]{1,3})\s*")
+_FOOTNOTE_BRACKET = re.compile(r"\[\s*\d{1,3}\s*\]")
 _JOINED = re.compile(r"(?<=[^\W\d_])[-\u2010\u2011]\s*(?=[^\W\d_])")
 
 
@@ -94,9 +97,12 @@ def _repeat_text(html: str) -> str:
         el.replace_with(caption.extract() if caption else "")
     for el in soup.find_all(class_="img-text"):
         el.decompose()
+    for el in soup.find_all("sup"):     # a footnote mark is free: it splits no run of words
+        if _FOOTNOTE_MARK.fullmatch(el.get_text()):
+            el.decompose()
     s = _MATH_DELIMITED.sub(" ", views.text(str(soup), alt=False))
     for m in reversed(mathspans.find(s)):
         s = s[:m.start] + " " + s[m.end:]
-    return s
+    return _FOOTNOTE_BRACKET.sub("", s)
 
 

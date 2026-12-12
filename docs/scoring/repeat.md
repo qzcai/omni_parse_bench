@@ -60,6 +60,9 @@ length; and, as at any count, an empty output has no copy, so it passes a test o
 | | difference | gold | output | verdict | case |
 |---|---|---|---|---|---|
 | B | a copy in a heading counts: the test cannot tell a printed repeat from a loop | `Total` ×2 | `<h1>Total</h1><p>Total</p>` | pass | `rep-heading-copy` |
+| I | a struck copy is a copy on the page as written: plain and struck count two | `Ann Lee` ×2 | `<p>Ann Lee</p><p><s>Ann Lee</s></p>` | pass | `rep-struck-copy-printed` |
+| I | and none on the page without it: plain and struck count one | `Ann Lee` ×1 | `<p>Ann Lee</p><p><s>Ann Lee</s></p>` | pass | `rep-struck-copy-out` |
+| P | neither reading gives three | `Ann Lee` ×3 | `<p>Ann Lee</p><p><s>Ann Lee</s></p>` | fail | `rep-struck-copy-three` |
 | I | two copies, two expected | `Total` ×2 | `<p>Total</p><p>Total</p>` | pass | `rep-pass` |
 | I | letter case | `Total` ×1 | `TOTAL` | pass | `rep-case` |
 | P | a space inside a word costs an edit (law: space_charged_words) | `Total Due` ×1 | `To tal Due` | fail | `rep-spacing` |
@@ -156,7 +159,7 @@ Each reason is the text a failed test records, with `{x}` for text from the page
 <!-- why:repeat-rules -->
 | reason | rule | cases |
 |---|---|---|
-| `{x} appears {n}x, not {n}x` | [How it reads](#how-it-reads) | `rep-spacing`, `rep-sign`, `rep-missing`, `rep-extra`, `rep-longer-word` (+26 more) |
+| `{x} appears {n}x, not {n}x` | [How it reads](#how-it-reads) | `rep-struck-copy-three`, `rep-spacing`, `rep-sign`, `rep-missing`, `rep-extra` (+27 more) |
 <!-- /why -->
 
 ## See also

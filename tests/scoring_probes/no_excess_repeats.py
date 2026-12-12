@@ -18,6 +18,8 @@ TABLES = [
         excess("rx-reordered", "I", "its blocks in another order", PAGE, f"<p>{B}</p><p>{A}</p>", shown_gold=G),
         excess("rx-markup", "I", "spacing, case and markup", PAGE, f"<p><b>THE COMMITTEE</b> met  on Monday to review the budget and the plans for the new library downtown.</p><p>{B}</p>", shown_gold=G),
         excess("rx-printed-twice", "I", "a passage the page prints twice, written twice", f"{A} {A}", f"<p>{A}</p><p>{A}</p>", shown_gold="the first sentence, twice"),
+        excess("rx-loop-mark-inside-copy", "P", "a loop whose second copy holds a raised footnote mark: the mark splits no run", A, f"<p>{A}</p><p>{A.replace(' review', '<sup>1</sup> review')}</p>", shown_gold="the first sentence"),
+        excess("rx-loop-bracket-inside-copy", "P", "the same with a bracketed mark", A, f"<p>{A}</p><p>{A.replace(' review', ' [2] review')}</p>", shown_gold="the first sentence"),
         excess("rx-short-repeat", "I", "a phrase shorter than 16 words written twice", SHORT, f"<p>{SHORT}</p><p>{SHORT}</p>"),
         excess("rx-dropped", "I", "text left out (other tests miss it)", PAGE, f"<p>{A}</p>", shown_gold=G),
         excess("rx-empty-blank", "I", "nothing written, on a blank page (its gold holds a `page_near_empty` test)", PAGE, "", shown_gold=G, blank=True),

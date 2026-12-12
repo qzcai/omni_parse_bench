@@ -6,6 +6,9 @@ TABLES = [
     table(
         "repeat-rules",
         repeat("rep-heading-copy", "B", "a copy in a heading counts: the test cannot tell a printed repeat from a loop", "Total", 2, "<h1>Total</h1><p>Total</p>"),
+        repeat("rep-struck-copy-printed", "I", "a struck copy is a copy on the page as written: plain and struck count two", "Ann Lee", 2, "<p>Ann Lee</p><p><s>Ann Lee</s></p>"),
+        repeat("rep-struck-copy-out", "I", "and none on the page without it: plain and struck count one", "Ann Lee", 1, "<p>Ann Lee</p><p><s>Ann Lee</s></p>"),
+        repeat("rep-struck-copy-three", "P", "neither reading gives three", "Ann Lee", 3, "<p>Ann Lee</p><p><s>Ann Lee</s></p>"),
         repeat("rep-pass", "I", "two copies, two expected", "Total", 2, "<p>Total</p><p>Total</p>"),
         repeat("rep-case", "I", "letter case", "Total", 1, "TOTAL"),
         repeat("rep-spacing", "P", "a space inside a word costs an edit (law: space_charged_words)", "Total Due", 1, "To tal Due"),

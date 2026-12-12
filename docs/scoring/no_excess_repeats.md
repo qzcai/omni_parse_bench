@@ -104,6 +104,8 @@ What the test ignores:
 | I | its blocks in another order | the page's two sentences | `<p>Members asked for a second estimate before the vote.</p><p>The committee met on Monday to review the budget and the plans for the new library downtown.</p>` | pass | `rx-reordered` |
 | I | spacing, case and markup | the page's two sentences | `<p><b>THE COMMITTEE</b> met  on Monday to review the budget and the plans for the new library downtown.</p><p>Members asked for a second estimate before the vote.</p>` | pass | `rx-markup` |
 | I | a passage the page prints twice, written twice | the first sentence, twice | `<p>The committee met on Monday to review the budget and the plans for the new library downtown.</p><p>The committee met on Monday to review the budget and the plans for the new library downtown.</p>` | pass | `rx-printed-twice` |
+| P | a loop whose second copy holds a raised footnote mark: the mark splits no run | the first sentence | `<p>The committee met on Monday to review the budget and the plans for the new library downtown.</p><p>The committee met on Monday to<sup>1</sup> review the budget and the plans for the new library downtown.</p>` | fail | `rx-loop-mark-inside-copy` |
+| P | the same with a bracketed mark | the first sentence | `<p>The committee met on Monday to review the budget and the plans for the new library downtown.</p><p>The committee met on Monday to [2] review the budget and the plans for the new library downtown.</p>` | fail | `rx-loop-bracket-inside-copy` |
 | I | a phrase shorter than 16 words written twice | `Total due on receipt of this invoice.` | `<p>Total due on receipt of this invoice.</p><p>Total due on receipt of this invoice.</p>` | pass | `rx-short-repeat` |
 | I | text left out (other tests miss it) | the page's two sentences | `<p>The committee met on Monday to review the budget and the plans for the new library downtown.</p>` | pass | `rx-dropped` |
 | I | nothing written, on a blank page (its gold holds a `page_near_empty` test) | the page's two sentences, on a page with a `page_near_empty` test | `""` | pass | `rx-empty-blank` |
@@ -182,7 +184,7 @@ Each reason is the text a failed test records, with `{x}` for text from the page
 <!-- why:repeats -->
 | reason | rule | cases |
 |---|---|---|
-| `{x} appears {n}x, and its words more often than the page prints them (e.g. {x} {n}x, the page {n}x)` | [How it reads](#how-it-reads) | `rx-duplicate`, `rx-loop`, `rx-loop-word`, `rx-page-twice`, `rx-printed-twice-three` (+3 more) |
+| `{x} appears {n}x, and its words more often than the page prints them (e.g. {x} {n}x, the page {n}x)` | [How it reads](#how-it-reads) | `rx-loop-mark-inside-copy`, `rx-loop-bracket-inside-copy`, `rx-duplicate`, `rx-loop`, `rx-loop-word` (+5 more) |
 <!-- /why -->
 
 ## See also

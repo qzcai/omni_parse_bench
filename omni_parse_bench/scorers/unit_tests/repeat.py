@@ -61,6 +61,13 @@ def repeat(t: Repeat, v: views.Html) -> Mark:
             count += 1
             end = window.last
             placed.append((out[window.first].start, out[window.last].end))
+    # struck text is optional: the count is also read with the struck copies as written (a struck copy is a
+    # copy) and, from the page without its struck text, there; a count that any reading gives is the page's
+    # (law `either_reading`, as a positive claim passes on either)
+    also: set[int] = set()
+    if not whole:
+        printed = _count(chain.windows(gold, out, point, 0, rules=rules), out, lead)
+        also.add(printed)
     if isinstance(t.content, Text) and (prose := _text_groups_page(v.html)) is not None:
         # law `text_groups_are_prose`: the words of a text-mode group in a span that also holds math are
         # prose wherever they stand, so each is a place of the claim: counted once, so where the page's own
@@ -77,7 +84,21 @@ def repeat(t: Repeat, v: views.Html) -> Mark:
                 end = window.last
                 held[owners[out2[window.first].block]] = held.get(owners[out2[window.first].block], 0) + 1
         count += _beyond(held, bodies, placed, getattr(out, "text", ""))
+    if t.expected_count in also and count != t.expected_count:
+        count = t.expected_count
     return _mark(count == t.expected_count, f"{text[:50]!r} appears {count}x, not {t.expected_count}x")
+
+
+def _count(found, out, lead) -> int:
+    """The non-overlapping places among the windows `found`, none opening on a list's printed number (unless
+    it is the claim's own first token `lead`)."""
+    count, end = 0, -1
+    for window in sorted(found, key=lambda w: (w.first, w.last)):
+        opens = out[window.first]
+        if window.first > end and ("enumerator" not in opens.markup or opens.text == lead):
+            count += 1
+            end = window.last
+    return count
 
 
 def _text_groups_page(html: str) -> tuple[str, list[int], list[str]] | None:

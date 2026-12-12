@@ -866,6 +866,9 @@ ord-compound	pass
 ord-case-hyphen	pass
 ## repeat-rules
 rep-heading-copy	pass
+rep-struck-copy-printed	pass
+rep-struck-copy-out	pass
+rep-struck-copy-three	fail	'Ann Lee' appears 1x, not 3x
 rep-pass	pass
 rep-case	pass
 rep-spacing	fail	'Total Due' appears 0x, not 1x
@@ -1042,6 +1045,8 @@ rx-faithful	pass
 rx-reordered	pass
 rx-markup	pass
 rx-printed-twice	pass
+rx-loop-mark-inside-copy	fail	'the committee met on monday to review the budget and the plans for the new libra' appears 2x, and its words more often than the page prints them (e.g. 'the' 8x, the page 4x)
+rx-loop-bracket-inside-copy	fail	'the committee met on monday to review the budget and the plans for the new libra' appears 2x, and its words more often than the page prints them (e.g. 'the' 8x, the page 4x)
 rx-short-repeat	pass
 rx-dropped	pass
 rx-empty-blank	pass
