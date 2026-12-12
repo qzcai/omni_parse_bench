@@ -75,6 +75,10 @@ cell-locator-digit-letter, cell-pivot-blank).
   own heading: the last cell of a row has no `right_heading` (case cell-edge-self), and a `<th>` with no other
   heading on its walk reads the cell at the edge (case cell-heading-self).
 - A cell that covers several rows or columns has the heading cells its walk reaches (the cells at the end of the walk only when it reaches none): a plain cell on the top row is no heading while a `<th>` beside it is (cases cell-heading-span-not-edge, cell-heading-span-reached).
+- A table nested in a cell is a table of its own: it holds its own rows, a neighbour (`down`, `right`, `end`) stays
+  inside it and ends at its edge. Its cells
+  are under the `headings` over the cell that holds it, in the table around it, before any of its own (cases
+  cell-nested-heading, cell-nested-heading-other, cell-nested-down-edge).
 - `left`, `right`, `left_heading` and `right_heading` follow the order of the cells in the html, not their place on
   the page, and `dir="rtl"` is not read. A right-to-left row written in reading order has its first cell at the
   right edge, so its `left_heading` is the label at the right edge (cases cell-rtl-reading-order, cell-dir-rtl).
@@ -118,6 +122,16 @@ The fixtures the cases use:
 <!-- /cases -->
 
 `A[x → y]` is table A with `x` replaced by `y`.
+
+Nested tables:
+
+<!-- cases:cell-nested -->
+| | difference | gold | output | verdict | case |
+|---|---|---|---|---|---|
+| I | a cell of a nested table is under the headings over the cell that holds the table | `Wages`, headings `Income` | `<table><thead><tr><th>Income</th><th>Costs</th></tr></thead><tr><td><table><tr><td>Wages</td><td>$ 5</td></tr><tr><td>Rents</td><td>$ 7</td></tr></table></td><td>x</td></tr><tr><td>After</td><td>y</td></tr></table>` | pass | `cell-nested-heading` |
+| P | ...and not under the headings over another column | `Wages`, headings `Costs` | `<table><thead><tr><th>Income</th><th>Costs</th></tr></thead><tr><td><table><tr><td>Wages</td><td>$ 5</td></tr><tr><td>Rents</td><td>$ 7</td></tr></table></td><td>x</td></tr><tr><td>After</td><td>y</td></tr></table>` | fail: `cells matching 'Wages' found, but: not under the headings 'Costs'` | `cell-nested-heading-other` |
+| I | a nested table ends at its last row: nothing is below its cell (the row of the table around it is not) | `Rents`, down `end` | `<table><thead><tr><th>Income</th><th>Costs</th></tr></thead><tr><td><table><tr><td>Wages</td><td>$ 5</td></tr><tr><td>Rents</td><td>$ 7</td></tr></table></td><td>x</td></tr><tr><td>After</td><td>y</td></tr></table>` | pass | `cell-nested-down-edge` |
+<!-- /cases -->
 
 What the test ignores:
 

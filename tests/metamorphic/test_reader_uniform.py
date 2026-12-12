@@ -397,6 +397,35 @@ def test_reading_nested_tables_costs_at_worst_the_square_of_their_depth(depth):
     assert large < 6 * small, (small, large)
 
 
+@relation(HOLDS, domain="5 headings x 2 nesting depths x a table around: a cell of a table nested in a cell", pool=None)
+@given(st.sampled_from(["Income", "Monthly Household Income", "Costs", "Assets", "Zone 1"]), st.integers(1, 2))
+def test_a_nested_table_is_its_own_table_under_the_headings_of_the_cell_that_holds_it(heading, depth):
+    """A cell of a table nested (to any depth) in a cell is under the headings over the cell that holds the table, and not under the other headings of the table around it; and a neighbour of it (`down`, `end`) stays inside the nested table, so its last row has nothing below it however many rows the table around has. [M569]
+    Why it matters for a score: a table written in a cell of a form is read as the table it is, not as a part of the table that holds it."""
+    inner = "<table><tr><td>Wages</td></tr><tr><td>Rents</td></tr></table>"
+    for _ in range(depth - 1):
+        inner = f"<table><tr><td>{inner}</td><td>z</td></tr></table>"
+    other = "Other"
+    page = (f"<table><thead><tr><th>{heading}</th><th>{other}</th></tr></thead>"
+            f"<tr><td>{inner}</td><td>x</td></tr><tr><td>After</td><td>y</td></tr></table>")
+
+    def run(**args):
+        t = table_cells.TableCell(args.pop("cell"), args.pop("rel", {}), 0, tuple(args.pop("headings", ())), None, (),
+                                  args.pop("shapes", {}))
+        return table_cells.table_cell(t, views.html(page))[0]
+
+    assert run(cell="Wages", headings=(heading,))
+    assert not run(cell="Wages", headings=(other,))
+    assert run(cell="Rents", shapes={"down": {"end": True}})
+    assert not run(cell="Wages", shapes={"down": {"end": True}})
+    # a label in the last row of the nested table has a blank value cell: nothing of the table around is below it
+    d = {"id": "a", "test_type": "blank_field", "output_type": "html", "derivation": "computed", "tags": ["table"],
+         "args": {"label": {"text": "Rents", "max_diffs": 0}, "stops": [{"text": "Zzz", "max_diffs": 0}]},
+         "settings": {}}
+    blank = _tests.parse("p", {"tests": [d]})[0]
+    assert runners.run(blank.test_type, blank.params, views.html(page))[0]
+
+
 @relation(HOLDS, domain="200 random cells (words, raised marks, struck text, math, breaks, leaders) against 3 golds and 3 budgets, in content and locator reading, the early exits on and off", pool=None)
 @settings(max_examples=8, deadline=None)
 @given(st.integers(0, 2**31))

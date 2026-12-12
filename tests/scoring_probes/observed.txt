@@ -1502,6 +1502,10 @@ ma-invisible-alt	fail	0 images carry alt text, fewer than 1
 ma-code-image	fail	0 images carry alt text, fewer than 1
 ma-pre-image	fail	0 images carry alt text, fewer than 1
 ma-text-only	fail	0 images carry alt text, fewer than 1
+## cell-nested
+cell-nested-heading	pass
+cell-nested-heading-other	fail	cells matching 'Wages' found, but: not under the headings 'Costs'
+cell-nested-down-edge	pass
 ## cell-ignored
 cell-match	pass
 cell-struck-css	pass

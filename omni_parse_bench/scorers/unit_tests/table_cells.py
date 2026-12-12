@@ -80,7 +80,7 @@ def _table_cell(t: TableCell, v: views.Html) -> Mark:
         return (_one_of(cell, table.text[rc], thr, t.cell)
                 and not [1 for k, want in expected.items()
                          if _relation(table, rc, k, want, t.max_diffs, t.relations[k], (cell, thr, t.cell))]
-                and not _structure(t, table, rc))
+                and not _structure(t, table, rc, ts))
     def again(other: tables.Table) -> bool:
         """Whether a table holds a second full anchor candidate: a cell that is the anchor."""
         return not other.hidden and any(is_anchor(other, rc) for rc in other.text)
@@ -108,7 +108,7 @@ def _table_cell(t: TableCell, v: views.Html) -> Mark:
             # groups) is read for it only to give a reason, and only for the first `WHY_LIMIT` reasons of a
             # test (a diagnostic, not a verdict); reading it costs the cells above and beside the cell
             if not failed or len(reasons) < WHY_LIMIT:
-                failed += _structure(t, table, rc)
+                failed += _structure(t, table, rc, ts)
             if failed:
                 reasons += failed
                 continue
@@ -752,11 +752,31 @@ def _heading_cells(t: TableCell, table: tables.Table, rc: tables.Cell) -> list[l
             if _one_of(cell, x, thr, t.cell, lines=False)]
 
 
-def _structure(t: TableCell, table: tables.Table, rc: tables.Cell) -> list[str]:
+def _outer_headings(table: tables.Table, ts: tuple[tables.Table, ...]) -> list[str]:
+    """The headings a nested table inherits: the cells over the cell that holds it, in the table around it, and what
+    that table inherits in turn, outermost first (the tables around are walked outward, not by recursion: a page
+    nests them thousands deep)."""
+    out: list[list[str]] = []
+    seen: set[int] = set()
+    while table.parent is not None and id(table) not in seen:
+        seen.add(id(table))
+        k, holder = table.parent
+        table = ts[k]
+        out.append([table.text[c] for c in tables.above(table, holder)])
+    return [h for level in reversed(out) for h in level]
+
+
+def _structure(
+    t: TableCell, table: tables.Table, rc: tables.Cell, ts: tuple[tables.Table, ...] = (),
+) -> list[str]:
     """Why the cell at `rc` isn't under `headings`, in `section` or in `row_groups`."""
     if not (t.headings or t.section or t.row_groups): return []
     out = []
-    if t.headings and not any(_under(t, table, cells) for cells in _heading_cells(t, table, rc)):
+    if t.headings and not any(_under(t, table, cells) for cells in _heading_cells(t, table, rc)) and not (
+        table.parent is not None and ts and (lead := _outer_headings(table, ts))
+        and any(_in_order(t.headings, [*lead, *(table.text[c] for c in cells)], t.max_diffs)
+                for cells in _heading_cells(t, table, rc))
+    ):
         out.append(f"not under the headings {' > '.join(t.headings)!r}")
     if t.row_groups:
         beside = [table.text[c] for c in tables.beside(table, rc)]

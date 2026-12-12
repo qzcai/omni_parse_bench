@@ -460,6 +460,23 @@ pages, and [tests/metamorphic/README.md](../../tests/metamorphic/README.md) (the
   `tests/metamorphic/test_release_defects.py::test_a_footnote_mark_ending_a_locator_cell_is_free`, `M472`, `M473`,
   `tests/metamorphic/test_verbatim.py::test_an_anchor_is_found_however_it_is_spaced_or_styled_or_glued`.
 
+### P25. A table nested in a cell is a table of its own
+
+- **Statement.** A `<table>` inside a `<td>` or `<th>` holds its own rows, and only those: a cell is read once, by the
+  table it belongs to. A neighbour of a cell (`down`, `right`, `up`, `left`, `end`) stays inside its table and ends at the
+  table's edge, with nothing beyond it (the row after the table around is not below a nested cell). The cells of a nested
+  table are under the `headings` over the cell that holds the table, in the table around it (and, outward, in the tables
+  around that), before any heading of their own.
+- **Scope.** `table_cell` (every relation and the headings, section and row groups), `blank_field`, `empty_cell_ratio`
+  and every type that reads a table's cells ([table_cell.md](table_cell.md)).
+- **Why.** A form or a report writes a table in a cell of another; reading the inner rows as rows of the outer table
+  made a nested cell take its neighbours from the outer table (the wrong left heading, the next row of another table as
+  the value below) and cost memory in proportion to the depth.
+- **Source.** The OPB overseer, 12-12 (the B measurement of the tip: 75 verdicts that the old model failed and 7 that
+  the heading inheritance fixed; the 12-run rescore of fb591c40 against 331d1fd7: 0 pass-to-fail, 70 fail-to-pass).
+- **Enforcement.** `M569`, case rows `cell-nested-heading`, `cell-nested-heading-other`, `cell-nested-down-edge`
+  ([table_cell.md](table_cell.md)), `tests/tables/test_deep_nesting.py`.
+
 ## The relations that prove the principles
 
 The relations (`tests/metamorphic`) a principle rests on, as the certificate numbers them; the *Enforcement* line of each
@@ -475,6 +492,7 @@ the old cliff relations (replaced by `M601`) described the two-word cap and are 
 | P22 page fidelity | `M583` (Greek other than kappa), `M584` (enclosed numerals), `M590` (fractions), `M587`, `M12c`, `M438`, `M439` |
 | P23 combs and marks | `M581` (inline markup on a comb); candidate M571 for the either-reading rule (strict xfail until it is picked) |
 | P24 locators anchor, claims grade | `M472`, `M473`, `tests/tables/test_relation_locators.py` |
+| P25 a table nested in a cell is a table of its own | `M569` |
 
 ## Not yet principles
 

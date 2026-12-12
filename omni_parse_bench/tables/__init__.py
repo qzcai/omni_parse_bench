@@ -54,6 +54,7 @@ class Table(NamedTuple):
     column_headed: bool = False   # the first row is a row of column headings (a blank corner cell allowed)
     hidden: bool = False   # the table sits in an element the page does not draw (`<template>`)
     follower: int | None = None   # the index (in `parse`'s result) of the table written right after this one
+    parent: tuple[int, Cell] | None = None   # the table around this one (its index) and the cell holding it
 
 
 def parse(html: str) -> tuple[Table, ...]:
@@ -61,48 +62,52 @@ def parse(html: str) -> tuple[Table, ...]:
     return _parse(html)
 
 
-def _row_ranges(soup) -> tuple[list, dict[int, tuple[int, int]], set[int], set[int], set[int]]:
+def _row_ranges(soup) -> tuple[list, dict[int, list], set[int], set[int], set[int]]:
     """Every `<tr>` of the page in document order, for each `<table>` (by id) the slice of them that lie
     under it, the `<tr>` ids inside a `<thead>`, the element ids that contain a `<table>`, and the element
     ids that contain a raw newline in text or attrs."""
     trs: list = []
-    ranges: dict[int, tuple[int, int]] = {}
     in_thead: set[int] = set()
     has_table: set[int] = set()
     has_nl: set[int] = set()
-    stack = [(soup, iter(soup.contents), len(trs), False, False, False)]
+    own: dict[int, list] = {}   # each table's own `<tr>`: those whose nearest table it is
+    stack = [(soup, iter(soup.contents), len(trs), False, False, False, None)]
     while stack:
-        el, kids, start, thead, saw_tbl, saw_nl = stack[-1]
+        el, kids, start, thead, saw_tbl, saw_nl, owner = stack[-1]
         kid = next(kids, None)
         if kid is None:
             stack.pop()
             if el.name == "table":
-                ranges[id(el)] = (start, len(trs))
                 saw_tbl = True
             if saw_tbl:
                 has_table.add(id(el))
             if saw_nl:
                 has_nl.add(id(el))
             if (saw_tbl or saw_nl) and stack:
-                e2, k2, s2, th2, st2, sn2 = stack[-1]
-                stack[-1] = (e2, k2, s2, th2, st2 or saw_tbl, sn2 or saw_nl)
+                e2, k2, s2, th2, st2, sn2, o2 = stack[-1]
+                stack[-1] = (e2, k2, s2, th2, st2 or saw_tbl, sn2 or saw_nl, o2)
             continue
         name = getattr(kid, "name", None)
         if name is None:
             if not saw_nl and "\n" in kid:
-                e2, k2, s2, th2, st2, _ = stack[-1]
-                stack[-1] = (e2, k2, s2, th2, st2, True)
+                e2, k2, s2, th2, st2, _, o2 = stack[-1]
+                stack[-1] = (e2, k2, s2, th2, st2, True, o2)
             continue
         if name == "tr":
             trs.append(kid)
+            if owner is not None:
+                own[owner].append(kid)
             if thead:
                 in_thead.add(id(kid))
+        if name == "table":
+            own[id(kid)] = []
         kid_nl = bool(kid.attrs) and any(
             "\n" in (v if isinstance(v, str) else " ".join(v))
             for v in kid.attrs.values() if v is not None
         )
-        stack.append((kid, iter(kid.contents), len(trs), thead or name == "thead", False, kid_nl))
-    return trs, ranges, in_thead, has_table, has_nl
+        stack.append((kid, iter(kid.contents), len(trs), thead or name == "thead", False, kid_nl,
+                      id(kid) if name == "table" else owner))
+    return trs, own, in_thead, has_table, has_nl
 
 
 _READS_CTX: contextvars.ContextVar[_CellReads | None] = contextvars.ContextVar("_READS_CTX", default=None)
@@ -112,25 +117,25 @@ _READS_CTX: contextvars.ContextVar[_CellReads | None] = contextvars.ContextVar("
 def _parse(html: str) -> tuple[Table, ...]:
     out: list[Table] = []
     tags: list = []
+    spot: dict[int, tuple[int, int]] = {}   # each cell (by id): its row and its place among the row's cells
     # Note: a soup of its own, because <br> tags are rewritten in place below.
     soup = _fresh_soup(html)
-    # A table's rows are all the `<tr>` under it, a nested table's among them, so a cell is read once for every
-    # table around it. A cell is read in place (its `<br>` tags and raw newlines are rewritten), so its first
+    # A table's rows are its own `<tr>` (those whose nearest table it is), so a cell is read once, by its own table. A cell is read in place (its `<br>` tags and raw newlines are rewritten), so its first
     # reading differs from the next ones and every later one is the second: each cell is read twice at most,
     # whatever the depth (`_CellReads`), and a row's head-ness once.
-    trs, rows_of, thead_trs, has_table, has_nl = _row_ranges(soup)
+    _, rows_of, thead_trs, has_table, has_nl = _row_ranges(soup)
     reads = _CellReads(thead_trs, has_table, soup, has_nl)
     tok = _READS_CTX.set(reads)
     try:
         for tag in soup.find_all("table"):
-            # the `<tr>` under the table in document order, from one scan of the page (not one per table around a row)
-            lo, hi = rows_of[id(tag)]
-            rows = trs[lo:hi]
+            # the table's own `<tr>` (a nested table's rows are its own), from one scan of the page
+            rows = rows_of[id(tag)]
             specs = []
             for r, tr in enumerate(rows):
                 in_thead = reads.in_thead(tr)
                 row = []
-                for td in reads.cells_of(tr):
+                for i, td in enumerate(reads.cells_of(tr)):
+                    spot[id(td)] = (r, i)
                     spec, raw_rowspan = reads.cell_spec(td, in_thead)
                     if raw_rowspan is None:
                         row.append(spec)
@@ -146,8 +151,21 @@ def _parse(html: str) -> tuple[Table, ...]:
         _READS_CTX.reset(tok)
     where = {id(tag): i for i, tag in enumerate(tags)}
     return tuple(t._replace(follower=where.get(id(_next_table(tag))), column_headed=_column_headed(tag),
-                            hidden=_hidden(tag))
+                            hidden=_hidden(tag), parent=_parent(tag, out, where, spot))
                  for t, tag in zip(out, tags, strict=True))
+
+
+def _parent(tag, out: list[Table], where: dict[int, int], spot: dict[int, tuple[int, int]]):
+    """The table around `tag` (its index) and the cell of it that holds `tag`, or None: a table in no cell, or one
+    whose cell or table has no grid."""
+    holder = tag.find_parent(["td", "th"])
+    around = holder.find_parent("table") if holder is not None else None
+    if around is None or id(around) not in where or id(holder) not in spot:
+        return None
+    k = where[id(around)]
+    r, i = spot[id(holder)]
+    firsts = sorted(c for c in out[k].covers if c[0] == r)
+    return (k, firsts[i]) if i < len(firsts) else None
 
 
 parse.cache_clear = _parse.cache_clear   # type: ignore[attr-defined]

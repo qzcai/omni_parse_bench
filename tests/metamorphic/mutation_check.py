@@ -1,5 +1,5 @@
 # ruff: noqa: E501
-"""Mutation check: each relation of M126 to M144, M150 to M159, M160 to M167, M170 to M173, M174 to M177 and M196 to M198 and M407 to M416 and M454 to M457, M428 and M458 to M539, M536, M537, M560, M561, M562, M563, M564, M570, M571, M603, M604, M573 to M577, M589, M540 to M546, M550 to M552, M590 to M594, M601, M640 to M643, M610 to M612, M620 to M624, M700 to M705, M800, M801, M596 and M580 to M588 M660, M661 must FAIL when the scorer rule it pins is removed or changed.
+"""Mutation check: each relation of M126 to M144, M150 to M159, M160 to M167, M170 to M173, M174 to M177 and M196 to M198 and M407 to M416 and M454 to M457, M428 and M458 to M539, M536, M537, M560, M561, M562, M563, M564, M570, M571, M603, M604, M573 to M577, M589, M540 to M546, M550 to M552, M590 to M594, M601, M640 to M643, M610 to M612, M620 to M624, M700 to M705, M800, M801, M596 and M580 to M588 M660, M661 M569 must FAIL when the scorer rule it pins is removed or changed.
 
 Not a test file (pytest does not collect it). From the repository root:
 
@@ -446,6 +446,12 @@ MUTATIONS: list[tuple[str, str, str, str]] = [
     ('M562', 'tables/__init__.py',
      '        if not seen:\n            seen.append(self._read(td, in_thead))',
      '        if True:\n            seen.append(self._read(td, in_thead))'),
+    ('M569', 'scorers/unit_tests/table_cells.py',
+     '        table.parent is not None and ts and (lead := _outer_headings(table, ts))',
+     '        False and (lead := _outer_headings(table, ts))'),
+    ('M569', 'tables/__init__.py',
+     '                      id(kid) if name == "table" else owner))',
+     '                      owner if owner is not None else id(kid) if name == "table" else None))'),
     ('M563', 'chain/__init__.py',
      '    return EARLY_EXIT and equiv.current() is None and covered - len(a) > k\n',
      '    return EARLY_EXIT and equiv.current() is None and covered > k\n'),

@@ -28,7 +28,16 @@ def show(name: str, old: str = "", new: str = "") -> str:
     return f"{name}" + (f"[`{old}` → `{new}`]" if old else "")
 
 
+NESTED = "<table><thead><tr><th>Income</th><th>Costs</th></tr></thead><tr><td><table><tr><td>Wages</td><td>$ 5</td></tr><tr><td>Rents</td><td>$ 7</td></tr></table></td><td>x</td></tr><tr><td>After</td><td>y</td></tr></table>"
+
+
 TABLES = [
+    table(
+        "cell-nested",
+        cell("cell-nested-heading", "I", "a cell of a nested table is under the headings over the cell that holds the table", "Wages", NESTED, headings=("Income",)),
+        cell("cell-nested-heading-other", "P", "...and not under the headings over another column", "Wages", NESTED, headings=("Costs",), why=True),
+        cell("cell-nested-down-edge", "I", "a nested table ends at its last row: nothing is below its cell (the row of the table around it is not)", "Rents", NESTED, down=END),
+    ),
     table(
         "cell-ignored",
         cell("cell-match", "I", "the cell as printed", "1,240", A, show=show("A")),
