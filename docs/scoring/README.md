@@ -107,7 +107,7 @@ These terms mean one thing on every page.
 - **the chain**: the gold and the output are read as tokens by one reader and compared at one scoring point of
   Id < Text < Cased < Words, by one edit distance ([chain.md](chain.md)).
   - Text folds typography (dashes, quotes, ligatures, full-width digits, leaders) and reads math as text.
-  - Cased also drops footnote marks and frees a line break (a block break only beside punctuation or a symbol).
+  - Cased frees a line break (a block break only beside punctuation or a symbol) and the gold's spaces. Footnote marks are free at every point unless a test turns `marks_free` off.
   - Words also folds case. An arg with `exact_case` is read at Cased instead.
   - Diacritics, punctuation and digits are kept at every point.
   - A quantity (`$5.00`, `4.8%`, `10kg`) matches only its own spelling.
@@ -158,7 +158,7 @@ these, before any rule is read:
 | blind spot | example | test types | shown by |
 |---|---|---|---|
 | where on the page the string is | `42` is found in `Page 42 of 100` | `present`, `repeat` | (case num-context) |
-| styling | struck-through text still counts; bold and italic are dropped | every html test but `format` | (case text-strike) |
+| styling | bold and italic are dropped; a struck run of at most two words and 20 characters is optional, a longer one counts (reader.md) | every html test but `format` | (case text-strike) |
 | table structure, outside `table_cell` | two adjacent cells read as one string | `present`, `order` | (case text-table-flat) |
 | image alt text | a figure's label written only as an image's `alt` is not found, and an `absent` test passes on one; only `figure_text` reads alt text (and `min_alt_images` counts it) | every html test but `figure_text` and `min_alt_images` | (case ft-absent-in-alt) |
 | the slack of an edit budget | with 1 edit, `ab` is found in `a` | `present` | (case text-short-fuzzy) |

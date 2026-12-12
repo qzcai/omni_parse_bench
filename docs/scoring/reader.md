@@ -12,6 +12,17 @@ change what a test can see. The table lists the basic rules; the sections below 
 | `sup_exponent` | A `<sup>` (or a Unicode superscript) right after a digit is an exponent and part of the number: `10<sup>2</sup>` and `10²` are both `10^2`, never `10` and a footnote mark. |
 | `tokens` | Text is read as tokens at grapheme-cluster edges (below), not as characters. |
 | `text_fold` | The Id to Text fold (compatibility forms, typography, invisible characters, leaders, look-alike symbols) runs between the quantity scan and word tokenization, so Text tokens are fixed once per output. A quantity keeps its spelling through it. |
+| `dash_signs` | Dash characters (en, em, minus, ...) read as one `-`, character for character, so offsets stay; an em dash was never a line-break hyphen. |
+| `separator_dash` | A spaced dash between two numbers (`10 - 20`) is a separator, not the sign of the second number. |
+| `window_edges` | A character beside a quantity at the edge of a window is held with the quantity: a match may not start or end inside it. |
+
+Fold operations of the Id to Text step (`reading/fold.py`, `FOLD`, run once in this order): `nfc`, `primes`,
+`nfkc`, `greek` (a Greek look-alike in a Latin word), `wingdings` (check boxes), `chillu`, `arabic_joining`
+(Arabic and Persian yeh and kaf), `invisible` (invisible, private-use and bidi characters, variation
+selectors), `boxes`, `bullets` (only at a line start), `leaders` (runs of dots, dashes, underscores),
+`typography` (dash, quote, space and arrow families), `ellipsis_cjk`, `middot` (decimal), `aliases` (look-alike
+symbols), `whitespace` and `nfkc_again`. Every text claim reads all of them; a test that reads page text
+without them is a defect (see "Who reads how").
 
 The text view (`views.html`) applies `visibility` and `alt_text_out`. Every text claim on the chain reads all of
 the reader's rules (`reader.RULES`). The rules of the chain itself are in [chain.md](chain.md).
@@ -62,6 +73,12 @@ had their own reading:
 | `blank_field` | label in a table cell (footnote mark free), struck entries (element or overlay letters) | none |
 | `table_cell` | section row (footnote mark free) | a trailing `...` is text in the cell itself, free only in a relation's text |
 | `verbatim` | a short struck run is optional | a flat wrap `develop- ers` and a footnote mark in the region are text |
+
+`format` reads differently: it finds its span by the marks fold (`math/marks.py`), which is aligned by position
+with the per-character marks of the page, so it is not the chain's reading; the difference is recorded, not
+removed. Struck text is read by one rule, everywhere: a struck run (`<s>`, `<strike>`, `<del>`, letters with a
+strike overlay `U+0335`/`U+0336`, a `line-through` style) of at most two words and 20 characters is optional
+(law `struck_is_optional`), a longer one is text; the page as written is read as well.
 
 (cases `hl-wrap-flat`, `lm-footnote-mark`, `ni-arabic-kaf`, `blank-cell-footnote-label`, `blank-struck-overlay`,
 `cell-section-footnote-mark`, `vb-struck-glued`, `vb-wrap-flat-is-text`, `cell-content-leader`; relations M526, M527)

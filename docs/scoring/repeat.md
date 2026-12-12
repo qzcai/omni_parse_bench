@@ -19,7 +19,7 @@ Family: text. Reads: `html`. Tests in the dataset: <!-- count:type.repeat -->10,
 
 ## How it reads
 
-The test folds the gold and the page text, drops the gold's spaces and allows any spacing between its characters.
+The test is a chain claim (the same reader and folds as `present`, [reader.md](reader.md)). It folds the gold and the page text, drops the gold's spaces and allows any spacing between its characters, so a space the gold has between letters is charged to no one.
 It counts matches that are whole words: no letter or digit may be glued to either end, except one of a script
 written without spaces between words (Han, kana, Hangul, Thai, Lao, Khmer, Myanmar, Tibetan), where no space ends a word, so `一年里的第` counts in `一年里的第一季` (case
 rep-cjk-neighbor) while `Тест` does not count in `Тестов` (case rep-cyrillic-glued). Latin, Cyrillic, Greek,
