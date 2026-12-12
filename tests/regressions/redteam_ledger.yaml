@@ -684,3 +684,25 @@ entries:
   principle: P3
   relation: M596
   fixed_in: by-design-2026-12-12
+- id: format-caret-exponent-is-sup
+  found_by: gemini-redteam
+  finding: "span 2 sup is not found in x^2 + 1 (a typed caret exponent is a raised run, as <sup> and a Unicode superscript are)"
+  test_type: format
+  args: {before: {text: "x"}, span: {text: "2", max_diffs: 0}, after: {text: "+ 1"}}
+  settings: {marks: [sup]}
+  output: "<p>x^2 + 1</p>"
+  expect: pass
+  principle: P16
+  relation: M601
+  fixed_in: 27386a55
+- id: format-allcaps-span-is-exact
+  found_by: gemini-redteam
+  finding: "bold US is found in <b>us</b> (the letters search ignored an all-caps word's case)"
+  test_type: format
+  args: {before: {text: "in"}, span: {text: "US", max_diffs: 0}}
+  settings: {marks: [bold]}
+  output: "<p>in <b>us</b></p>"
+  expect: fail
+  principle: P12
+  relation: M601
+  fixed_in: 27386a55

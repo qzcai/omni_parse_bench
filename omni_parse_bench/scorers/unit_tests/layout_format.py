@@ -218,8 +218,12 @@ def _caps_exact(found: dict, toks: list, pp: list[int], flat: marks.Marked, p: F
     """The places by letters, kept where the page's all-caps words are exact as present reads them: a context
     word the test writes in capitals (`US`) is found in capitals only (the letters are searched in lower
     case, the page's own case is checked here, on the letters of the chain's tokens)."""
-    written = "".join(c for x in (p.before, p.span, p.after) for c in (x or "") if c.isalnum())
-    caps = [(m.start(), m.end()) for m in re.finditer(r"[^\W\d_]{2,}", written) if m[0].isupper()]
+    written, caps = "", []
+    for x in (p.before, p.span, p.after):    # a word of one part is a word of its own (`in` + `US`)
+        part = "".join(c for c in (x or "") if c.isalnum())
+        caps += [(len(written) + m.start(), len(written) + m.end())
+                 for m in re.finditer(r"[^\W\d_]{2,}", part) if m[0].isupper()]
+        written += part
     if not caps or not found:
         return found
     page = [c for t in toks for c in (t.canon if t.cls == "Math" else t.text) if c.isalnum()]
