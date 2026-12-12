@@ -140,3 +140,14 @@ def test_every_entrys_gold_is_a_well_formed_test(e):
     entry is malformed: the xfail would hide it)."""
     _tests.parse("p", {"tests": [{"id": "a", "test_type": e["test_type"], "output_type": "html", "derivation": "authored",
                                   "tags": [], "args": expand(e["args"]), "settings": e.get("settings") or {}}]})
+
+
+ALIASES = yaml.safe_load((Path(__file__).with_name("redteam_ledger.yaml")).read_text())["relation_aliases"]
+
+
+def test_every_relation_alias_names_a_relation_that_exists_and_no_retired_one_is_alive():
+    """A collapsed relation (audit pass 3) stays an alias in the ledger: its target is in the registry, and the old id is not (it was retired, not left behind)."""
+    from metamorphic.common import RELATIONS
+    import metamorphic.test_either_reading  # noqa: F401  (registers M601)
+    assert not [t for t in set(ALIASES.values()) if t not in RELATIONS], "alias target missing"
+    assert not [old for old in ALIASES if old in RELATIONS], "a retired relation is still registered"

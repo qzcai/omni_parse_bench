@@ -7,6 +7,9 @@
 #   pending: {branch, sha}    a fix that has not landed here: the test is a strict xfail, so it errors the moment the fix lands
 #                             without this entry being updated
 # `kind: open` marks a ruled-open edge (documented tradeoff): kept for the record, not run.
+# relation_aliases: ids of relations that were collapsed into a generated one (audit pass 3, G7): an entry may still name the old id.
+# The target must exist in the registry (a lint below).
+relation_aliases: {M313: M601, M502: M601, M503: M601, M527: M601, M570: M601, M571: M601, M572: M601}
 entries:
 - id: latex-added-term
   found_by: math-redteam
@@ -706,3 +709,73 @@ entries:
   principle: P12
   relation: M601
   fixed_in: 27386a55
+- id: mark-glued-by-gold-bone-man
+  found_by: pykatex
+  finding: "a footnote letter glued by the gold: gold 'bOne man' vs page '<sup>b</sup>One man' (a regression of the raised-run-whole rule)"
+  test_type: present
+  args: {content: {text: "bOne man", max_diffs: 0}}
+  output: "<p><sup>b</sup>One man</p>"
+  expect: pass
+  principle: P23
+  relation: M601
+  pending: {branch: hunter/opb-w-pykatex, sha: a1a7fda2}
+- id: mark-glued-by-gold-bone
+  found_by: pykatex
+  finding: "as mark-glued-by-gold-bone-man, gold 'bOne'"
+  test_type: present
+  args: {content: {text: "bOne", max_diffs: 0}}
+  output: "<p><sup>b</sup>One man</p>"
+  expect: pass
+  principle: P23
+  relation: M601
+  pending: {branch: hunter/opb-w-pykatex, sha: a1a7fda2}
+- id: mark-glued-by-gold-aone-man
+  found_by: pykatex
+  finding: "as mark-glued-by-gold-bone-man, the letter a"
+  test_type: present
+  args: {content: {text: "aOne man", max_diffs: 0}}
+  output: "<p><sup>a</sup>One man</p>"
+  expect: pass
+  principle: P23
+  relation: M601
+  pending: {branch: hunter/opb-w-pykatex, sha: a1a7fda2}
+- id: mark-spaced-by-gold-b-one-man
+  found_by: pykatex
+  finding: "gold 'b One man' vs '<sup>b</sup>One man' passes (must keep)"
+  test_type: present
+  args: {content: {text: "b One man", max_diffs: 0}}
+  output: "<p><sup>b</sup>One man</p>"
+  expect: pass
+  principle: P23
+  relation: M601
+  fixed_in: 4ec6a372
+- id: exponent-not-a-longer-word-glyph
+  found_by: pykatex
+  finding: "gold x² is not found in x²y (must keep)"
+  test_type: present
+  args: {content: {text: "x²", max_diffs: 0}}
+  output: "<p>x²y</p>"
+  expect: fail
+  principle: P23
+  relation: M601
+  fixed_in: 4ec6a372
+- id: exponent-not-a-longer-word-sup
+  found_by: pykatex
+  finding: "gold x² is not found in x<sup>2</sup>y (must keep)"
+  test_type: present
+  args: {content: {text: "x²", max_diffs: 0}}
+  output: "<p>x<sup>2</sup>y</p>"
+  expect: fail
+  principle: P23
+  relation: M601
+  fixed_in: 4ec6a372
+- id: exponent-hidden-not-dropped
+  found_by: pykatex
+  finding: "gold xy is not found in x<sup>2</sup>y: a power glued into a word is no mark (must keep)"
+  test_type: present
+  args: {content: {text: "xy", max_diffs: 0}}
+  output: "<p>x<sup>2</sup>y</p>"
+  expect: fail
+  principle: P23
+  relation: M601
+  fixed_in: 4ec6a372
