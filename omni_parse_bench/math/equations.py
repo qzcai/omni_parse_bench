@@ -4,19 +4,17 @@ what it renders, `spans` finds the math in an output, `appears` says whether a t
 """
 from __future__ import annotations
 
-import atexit
 import bisect
 import contextvars
 import functools
 import html as _html
-import json
 import re
-import threading
 import unicodedata
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
 from omni_parse_bench.chain import equiv
+from omni_parse_bench.math import _pykatex
 from omni_parse_bench.reading import normalize, views
 
 KATEX = Path(__file__).parent / "katex" / "katex.js"   # KaTeX 0.16.22, MIT (LICENSE beside it)
@@ -25,16 +23,6 @@ KATEX = Path(__file__).parent / "katex" / "katex.js"   # KaTeX 0.16.22, MIT (LIC
 # control sequence" for a macro the source never wrote, so recovery deletes nothing and the whole span
 # reads as empty). It is redefined to its math symbol in either mode.
 _LETTERLIKE = {"ℂ": "C", "ℍ": "H", "ℕ": "N", "ℙ": "P", "ℚ": "Q", "ℝ": "R", "ℤ": "Z"}
-_RENDER = """(tex, display) => {
-  try {
-    const macros = {"\\\\coloneq": "\\\\coloneqq", "\\\\Coloneq": "\\\\Coloneqq",
-                    "\u00b7": "\\\\TextOrMath{$\\\\cdotp$}{\\\\cdotp}", ...LETTERLIKE};
-    return {mathml: katex.renderToString(tex, {output: "mathml", displayMode: display, strict: "ignore",
-                                                throwOnError: true, trust: false, macros})};
-  } catch (e) {
-    return {error: String(e.message || e).slice(0, 300)};
-  }
-}"""
 _NS = "{http://www.w3.org/1998/Math/MathML}"
 # Note: bold is dropped, so a bold script or fraktur letter is its plain script or fraktur letter.
 _KEPT_FONTS = {"double-struck": "double-struck", "script": "script", "fraktur": "fraktur",
@@ -79,13 +67,15 @@ _LATEX = re.compile(r"\\[A-Za-z]|[\^_]")
 _WORD = re.compile(r"(?<![\\\w])[^\W\d_]{3,}")
 _BRACED = re.compile(r"\{[^{}]*\}")
 _MAX_UNDEFINED = 5
-# Note: KaTeX reads nested groups, and a run of \dots (each looks ahead at the next), by recursion. Deep
-# enough, the embedded V8 overruns its thread's stack and kills the whole process (SIGBUS, exit 138) instead
-# of raising. Two bounds: math nested more than MAX_NESTING groups deep (`{`, \left, \begin) does not render,
-# and V8 itself stops at STACK_KB (the backstop for what the count does not see: \dots\dots.., \sqrt\sqrt..).
-# Both read as "does not render": no symbols, as for a span with an error.
+# Note: KaTeX reads nested groups, and a run of \dots (each looks ahead at the next), by recursion, and a
+# huge input takes long or much memory. Bounds, each reading as "does not render" (no symbols, as for a span
+# with an error): math nested more than MAX_NESTING groups deep (`{`, \left, \begin); and per call, in
+# QuickJS itself (the backstop for what the count does not see: \dots\dots.., \sqrt\sqrt.., a 5M-char
+# span), STACK_KB of stack, MEMORY_MB of heap and TIME_MS of CPU time. A call cut off drops its context.
 MAX_NESTING = 64
-STACK_KB = 256
+STACK_KB = 1024
+TIME_MS = 5000
+MEMORY_MB = 256
 _GROUP = re.compile(r"\\[{}]|\\(?:left|begin)(?![A-Za-z])|\\(?:right|end)(?![A-Za-z])|[{}]")
 # Between spans: whitespace only (soft), or prose (hard); a full stop, comma or semicolon right after
 # a span (its own token). The tokens aren't symbols KaTeX makes.
@@ -100,27 +90,25 @@ _OPS = frozenset("=<>≤≥≠≈∼≃≅≡∝≪≫∈∉∋⊂⊆⊃⊇→�
 
 
 class _KaTeX:
-    """KaTeX in an embedded V8 (mini-racer), shared by the threads of a scoring run."""
+    """KaTeX in QuickJS (pykatex), one thread-local context per worker thread, no global lock; each call has
+    time, memory and stack limits."""
 
     def __init__(self) -> None:
-        import py_mini_racer
-
-        py_mini_racer.init_mini_racer(flags=(*py_mini_racer.DEFAULT_V8_FLAGS, f"--stack-size={STACK_KB}"),
-                                      ignore_duplicate_init=True)
-        # Note: a V8 context runs one call at a time, so the threads take turns.
-        self.lock = threading.Lock()
-        self.ctx = py_mini_racer.MiniRacer()
-        self.ctx.eval(KATEX.read_text())
+        self.limits = _pykatex.Limits(time_limit_ms=TIME_MS, memory_limit_mb=MEMORY_MB, max_stack_kb=STACK_KB)
         macros = {ch: "\\TextOrMath{" + letter + "}{\\mathbb{" + letter + "}}"
                   for ch, letter in _LETTERLIKE.items()}
         macros.update({"\\mbox": "\\text", "\\mathds": "\\mathbb"})
-        self.ctx.eval(f"var LETTERLIKE = {json.dumps(macros, ensure_ascii=True)}")
-        self.ctx.eval(f"var render = {_RENDER}")
+        self.macros = {"\\coloneq": "\\coloneqq", "\\Coloneq": "\\Coloneqq",
+                       "\u00b7": "\\TextOrMath{$\\cdotp$}{\\cdotp}", **macros}
 
     def render(self, tex: str, display: bool) -> dict:
         if _too_deep(tex): return {"error": "nested too deeply"}
-        with self.lock:
-            return self.ctx.call("render", tex, display)
+        try:
+            return {"mathml": _pykatex.render(
+                tex, output="mathml", display_mode=display, strict="ignore", throw_on_error=True, trust=False,
+                macros=self.macros, katex_js=KATEX, limits=self.limits)}
+        except Exception as e:  # KaTeXError, or QuickJS aborting on a limit
+            return {"error": str(e)[:300]}
 
     def mathml(self, tex: str, display: bool) -> str | None:
         # A raw percent in math is a printed sign, unless escaping it makes valid TeX fail to render.
@@ -128,11 +116,6 @@ class _KaTeX:
         if escaped != tex:
             if mathml := self.render(escaped, display).get("mathml"): return mathml
         return self.render(tex, display).get("mathml")
-
-    def close(self) -> None:
-        # Note: takes the lock, so a thread mid-call finishes before the context goes away.
-        with self.lock:
-            self.ctx.close()
 
 
 def _too_deep(tex: str) -> bool:
@@ -148,11 +131,7 @@ def _too_deep(tex: str) -> bool:
 
 @functools.cache
 def _katex() -> _KaTeX:
-    katex = _KaTeX()
-    # Note: closed here, while Python can still run threads. Left to its finalizer at interpreter exit, the
-    # context joins its event-loop thread, which can't take the GIL by then, and the process never exits.
-    atexit.register(katex.close)
-    return katex
+    return _KaTeX()
 
 
 def symbols(tex: str, display: bool = False) -> tuple[str, ...] | None:

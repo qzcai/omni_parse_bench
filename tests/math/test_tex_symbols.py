@@ -162,3 +162,20 @@ def test_printed_braces_do_not_count_toward_the_nesting_bound():
 def test_a_test_whose_own_equation_is_too_deep_says_it_does_not_render():
     deep = r"\frac{1}{" * (equations.MAX_NESTING + 1) + "x" + "}" * (equations.MAX_NESTING + 1)
     assert equations.appears(deep, "<p>$x$</p>") == (False, "the test's LaTeX doesn't render")
+
+
+# ---------------------------------------------------------------------- the cost bound on one KaTeX call
+def test_a_five_million_character_span_is_cut_off_within_the_limit():
+    import time
+    tex = "x+" * 2_500_000
+    start = time.monotonic()
+    assert equations.symbols(tex) is None                  # cut off: reads as no math
+    assert time.monotonic() - start < 8
+    assert equations.symbols("x^2 + y") is not None        # the thread's next call gets a fresh context
+
+
+def test_each_thread_reads_math_on_its_own_context_without_a_global_lock():
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(4) as pool:
+        got = list(pool.map(lambda n: equations.symbols(f"x_{n} + y"), range(32)))
+    assert all(g is not None for g in got) and len(set(got)) == 32

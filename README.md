@@ -174,6 +174,8 @@ unit_tests.score({"html": "<p>Quarterly revenue rose 12% on the year.</p>"}, tes
 
 A verdict is `pass` or `fail`, with `why` saying what went wrong. The API reference is [docs/API.md](https://github.com/datalab-to/omni_parse_bench/blob/main/docs/API.md).
 
+**Cost is bounded.** Equations are read by KaTeX in QuickJS (`quickjs-ng`), one context per thread and no lock between threads. Each call is limited to 1024 KB of stack, 256 MB of memory and 5 seconds of CPU time; a call that reaches a limit is cut off and its span reads as no math, so one huge or looping output costs a bounded amount and never hangs or kills a run ([details](https://github.com/datalab-to/omni_parse_bench/blob/main/docs/scoring/present-latex.md)).
+
 ## Docs
 
 - [API](https://github.com/datalab-to/omni_parse_bench/blob/main/docs/API.md): the scorer, harness and dataset in code

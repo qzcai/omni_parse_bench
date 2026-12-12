@@ -1,9 +1,10 @@
-"""Relations of LaTeX symbols in the text view (M190, M191), and of math nested too deeply to render (M192,
-M193)."""
+"""Relations of LaTeX symbols in the text view (M190, M191), of math nested too deeply to render (M192,
+M193), and of the cost bound on one KaTeX call (M537)."""
 from __future__ import annotations
 
 import subprocess
 import sys
+from pathlib import Path
 
 from hypothesis import example, given
 from hypothesis import strategies as st
@@ -99,3 +100,35 @@ def test_nesting_up_to_the_bound_renders_and_past_it_does_not(depth, shape):
            "frac": "\\frac{1}{" * depth + "x" + "}" * depth}[shape]
     # When KaTeX reads it; Then it renders exactly when the depth is within the bound
     assert (equations.symbols(tex) is not None) == (depth <= equations.MAX_NESTING)
+
+
+HUGE = ["'x+' * 2_500_000", "'x' * 5_000_000", "'{' * 60 + 'x' * 5_000_000 + '}' * 60",
+        "r'\\dots' * 1_000_000"]
+
+
+@relation(HOLDS, domain=f"{len(HUGE)} spans of 5 million characters, each in its own process")
+@given(st.sampled_from(HUGE))
+@example(span=HUGE[0])
+def test_a_span_of_millions_of_characters_is_cut_off_within_the_limits_and_reads_as_no_math(span):
+    """A math span of five million characters is cut off by the engine's time, memory or stack limit
+    (`equations.TIME_MS`, `MEMORY_MB`, `STACK_KB`) and reads as no math: the call returns within the time
+    limit and a margin, the span gives no symbols, the page's other math still counts, and the same thread
+    reads ordinary math after the cut-off. [M537]
+    Why it matters for a score: one huge output must cost a bounded time and memory, never hang the run."""
+    # Given a page of an ordinary equation and a huge span
+    # Note: -I drops PYTHONPATH, so the child is pointed at the package this test imported (the mutation
+    # check's copy of it)
+    code = (f"import sys, time\n"
+            f"sys.path.insert(0, {str(Path(equations.__file__).parents[2])!r})\n"
+            f"from omni_parse_bench.math import equations\n"
+            f"tex = {span}\n"
+            "t = time.monotonic()\n"
+            "cut = equations.symbols(tex)\n"
+            "took = time.monotonic() - t\n"
+            "html = '<p>$x^2 + y$</p><p>$' + tex + '$</p>'\n"
+            "print(cut, took < 8, equations.appears('x^2 + y', html), "
+            "equations.symbols('a+b') is not None)\n")
+    # When a process reads it; Then it ends in bounded time, the span reads as no math, the rest still reads
+    out = subprocess.run([sys.executable, "-I", "-c", code], capture_output=True, text=True, timeout=60)
+    assert out.returncode == 0, (out.returncode, out.stderr[-300:])
+    assert out.stdout.strip() == "None True (True, '') True", out.stdout

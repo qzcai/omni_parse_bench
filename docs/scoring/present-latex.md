@@ -110,7 +110,14 @@ bars compare as a double bar, so `||x||` and `\lVert x\rVert` match. This also f
   now renders as no math, so a test whose equation is on the page's other spans still passes, and one that
   needed that span fails with `no math in the output` (case tex-too-deep). A gold equation that deep is refused
   as one that does not render. A run of unbraced commands (`\sqrt\sqrt...`, `\dots\dots...`) is bounded by the
-  engine's own stack limit (256 KB), with the same result.
+  engine's own stack limit (1024 KB), with the same result.
+- **One KaTeX call has a bounded cost.** KaTeX runs in QuickJS (`quickjs-ng`, through the vendored pykatex runtime
+  in `omni_parse_bench/math/_pykatex/`), one context per worker thread and no lock between threads. Each call is
+  limited to 1024 KB of stack (`equations.STACK_KB`), 256 MB of memory (`MEMORY_MB`) and 5 seconds of CPU time
+  (`TIME_MS`); a call that reaches a limit is cut off, its context is dropped, and its span reads as no math, as
+  for a span with an error (case tex-too-big, a span of five million characters). So one huge or looping output
+  costs at most 5 seconds and 256 MB per span, never a hung or killed run. Real equations are far below the
+  limits.
 
 These glyph folds do not infer mathematical meaning: for example a long arrow can match a short arrow, and
 an explicitly limited Σ can match a summation sign. Angle brackets stay distinct from inequality signs, and ℓ from `l`.
@@ -242,6 +249,7 @@ What it penalizes:
 | P | case counts in an equation: the same `x^2` as a text arg would pass `X^2` | `x^2` | `$X^2$` | fail | `tex-case-counts` |
 | P | letter case | `x^2` | `$X^2$` | fail: `equation not found (4 symbols; the output's math has 4)` | `tex-case` |
 | P | math nested more than 64 groups deep is not read | `x` | `$\frac{1}{\frac{1}{…x…}}$`, 65 levels | fail | `tex-too-deep` |
+| P | a span of five million characters is cut off by the time or memory limit and not read | `x` | `$x+x+…$`, 5 million characters | fail | `tex-too-big` |
 | P | a different exponent | `x^2` | `$x^3$` | fail | `tex-symbol` |
 | P | another number of primes before an exponent | `{p'}^2` | `$p''^2$` | fail | `tex-prime-count` |
 | P | a nested exponent for a joined one | `{p^a}^b` | `$p^{ab}$` | fail | `tex-nested-exponent` |
@@ -316,7 +324,7 @@ Each reason is the text a failed test records, with `{x}` for text from the page
 | reason | rule | cases |
 |---|---|---|
 | `equation not found ({n} symbols; the output's math has {n})` | [How it reads](#how-it-reads) | `tex-added-plus`, `tex-added-minus`, `tex-added-quotient`, `tex-added-product`, `tex-prefix-plus` (+39 more) |
-| `no math in the output` | [How it reads](#how-it-reads) | `tex-too-deep`, `tex-unicode-fence-parens`, `tex-unknown-five`, `tex-no-math`, `tex-one-symbol` (+2 more) |
+| `no math in the output` | [How it reads](#how-it-reads) | `tex-too-deep`, `tex-too-big`, `tex-unicode-fence-parens`, `tex-unknown-five`, `tex-no-math` (+3 more) |
 <!-- /why -->
 
 ## See also

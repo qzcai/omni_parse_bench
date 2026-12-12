@@ -1,5 +1,5 @@
 # ruff: noqa: E501
-"""Mutation check: each relation of M126 to M144, M150 to M159, M160 to M167, M170 to M173, M174 to M177 and M196 to M198 and M407 to M416 and M454 to M457, M428 and M458 to M539 must FAIL when the scorer rule it pins is removed or changed.
+"""Mutation check: each relation of M126 to M144, M150 to M159, M160 to M167, M170 to M173, M174 to M177 and M196 to M198 and M407 to M416 and M454 to M457, M428 and M458 to M539 and M537 must FAIL when the scorer rule it pins is removed or changed.
 
 Not a test file (pytest does not collect it). From the repository root:
 
@@ -149,6 +149,9 @@ MUTATIONS: list[tuple[str, str, str, str]] = [
     ('M539', 'chain/cell_build/spacing.py',
      '            or _cjk_cjk(tokens, i)    # a locator is never stricter than the claim: CJK|CJK blank is free',
      '            or False'),
+    ('M537', 'math/equations.py',
+     'TIME_MS = 5000\nMEMORY_MB = 256',
+     'TIME_MS = 600000\nMEMORY_MB = 65536'),
     ('M512', 'scorers/unit_tests/text_claims.py',
      "    return len(s) == 1 and unicodedata.category(s) in (\"So\", \"Sm\")\n",
      "    return len(s) >= 1 and unicodedata.category(s[:1]) in (\"So\", \"Sm\", \"Lu\", \"Nd\")\n"),

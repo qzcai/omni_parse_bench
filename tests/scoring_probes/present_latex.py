@@ -103,6 +103,7 @@ TABLES = [
         latex("tex-case-counts", "P", "case counts in an equation: the same `x^2` as a text arg would pass `X^2`", "x^2", "$X^2$"),
         latex("tex-case", "P", "letter case", "x^2", "$X^2$", why=True),
         latex("tex-too-deep", "P", "math nested more than 64 groups deep is not read", "x", r"$" + r"\frac{1}{" * 65 + "x" + "}" * 65 + "$", show="`$\\frac{1}{\\frac{1}{…x…}}$`, 65 levels"),
+        latex("tex-too-big", "P", "a span of five million characters is cut off by the time or memory limit and not read", "x", "$" + "x+" * 2_500_000 + "$", show="`$x+x+…$`, 5 million characters"),
         latex("tex-symbol", "P", "a different exponent", "x^2", "$x^3$"),
         latex("tex-prime-count", "P", "another number of primes before an exponent", r"{p'}^2", "$p''^2$"),
         latex("tex-nested-exponent", "P", "a nested exponent for a joined one", r"{p^a}^b", "$p^{ab}$"),

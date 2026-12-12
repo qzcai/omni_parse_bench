@@ -450,7 +450,7 @@ omni_parse_bench/
   tables/         HTML tables as grids of cells, with neighbors and headings (from olmOCR's parser):
                   __init__.py the parser, grid.py where each cell sits, reads.py its headings and labels
   math/equations.py    equations compared by what KaTeX renders them to
-  math/katex/     KaTeX (MIT), run in an embedded V8 (mini-racer)
+  math/katex/     KaTeX (MIT), run in QuickJS (quickjs-ng) by the vendored pykatex runtime (math/_pykatex/)
   reading/markdown.py     markdown → HTML, the one converter the harness runs on every provider's markdown
   harness/        producing predictions:
     adapter.py    Parser: an omni-bench-core adapter for a document, written for one page (SUPPORTS, keys,

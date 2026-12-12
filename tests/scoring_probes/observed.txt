@@ -579,6 +579,7 @@ tex-prefix-product	fail	equation not found (3 symbols; the output's math has 5)
 tex-case-counts	fail	equation not found (4 symbols; the output's math has 4)
 tex-case	fail	equation not found (4 symbols; the output's math has 4)
 tex-too-deep	fail	no math in the output
+tex-too-big	fail	no math in the output
 tex-symbol	fail	equation not found (4 symbols; the output's math has 4)
 tex-prime-count	fail	equation not found (7 symbols; the output's math has 8)
 tex-nested-exponent	fail	equation not found (7 symbols; the output's math has 5)
