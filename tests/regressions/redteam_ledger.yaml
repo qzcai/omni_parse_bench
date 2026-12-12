@@ -47,7 +47,7 @@ entries:
   expect: pass
   principle: P22
   relation: M266
-  pending: {branch: hunter/opb-w-pykatex, sha: 14872328}
+  fixed_in: b4d3c8ed
 - id: frac-vs-slash
   found_by: math-redteam
   finding: "gold \\frac{1}{2} is found as plain 1/2"
@@ -57,7 +57,7 @@ entries:
   expect: pass
   principle: P22
   relation: M266
-  pending: {branch: hunter/opb-w-pykatex, sha: 14872328}
+  fixed_in: b4d3c8ed
 - id: frac-date-is-not-a-fraction
   found_by: math-redteam
   finding: "1/2/2026 is a date, not the fraction 1/2"
@@ -77,7 +77,7 @@ entries:
   expect: fail
   principle: P22
   relation: M302
-  pending: {branch: hunter/opb-w-pykatex, sha: f9b9a35f}
+  fixed_in: e9a5a667
 - id: caret-exponent-boundary
   found_by: math-redteam
   finding: "gold x² is not found in x^23 (the whole exponent is the claim)"
@@ -97,7 +97,7 @@ entries:
   expect: fail
   principle: P16
   relation: M223
-  pending: {branch: hunter/opb-w-pykatex, sha: 031e6407}
+  fixed_in: 5ec8e77c
 - id: mixed-script-caps
   found_by: math-redteam
   finding: "gold ABCא is not found in abcא (a caseless letter does not make the word all-caps-free)"
@@ -107,7 +107,7 @@ entries:
   expect: fail
   principle: P16
   relation: M15b
-  pending: {branch: hunter/opb-w-unif, sha: cf66cab5}
+  fixed_in: ef91fea6
 - id: css-line-through
   found_by: math-redteam
   finding: "a span with text-decoration:line-through is a struck run (reader.md): gold A B is found in A <span>done</span> B"
@@ -117,7 +117,7 @@ entries:
   expect: pass
   principle: P3
   relation: M52
-  pending: {branch: hunter/opb-1.11.3, sha: 5b337e8a}
+  fixed_in: 5b337e8a
 - id: wrapped-list-item
   found_by: math-redteam
   finding: "a numbered list item wrapped at a hyphen (Introduc-<br>tion) is the item Introduction, as present reads it"
@@ -127,7 +127,7 @@ entries:
   expect: pass
   principle: P3
   relation: M451
-  pending: {branch: hunter/opb-1.11.3, sha: 5b337e8a}
+  fixed_in: 5b337e8a
 - id: heading-over-cap-markup
   found_by: math-redteam
   finding: "an h1 with a 2200-character attribute and a footnote mark (Related<sup>1</sup> work) is the heading Related work"
@@ -139,7 +139,7 @@ entries:
   expect: pass
   principle: P3
   relation: M418
-  pending: {branch: hunter/opb-1.11.3, sha: 60b3e962}
+  fixed_in: 60b3e962
 - id: no-invented-math-command
   found_by: math-redteam
   finding: "faithful $\\alpha$ level written for gold alpha level is not invented text (a math command is the symbol it writes)"
@@ -179,7 +179,7 @@ entries:
   expect: pass
   principle: P3
   relation: M451
-  pending: {branch: hunter/opb-1.11.3, sha: unfixed-at-3a03989f}
+  fixed_in: 9a2c55c8
 - id: numbered-lines-with-hyphen-break
   found_by: math-redteam
   finding: "two numbered lines <p>1. Alpha-<br>2. Beta</p> are two list items, not one joined word"
@@ -230,7 +230,7 @@ entries:
   expect: pass
   principle: P3
   relation: M99
-  pending: {branch: hunter/opb-1.11.3, sha: 9071803b}
+  fixed_in: 9071803b
 - id: comb-bars-in-a-label-cell
   found_by: math-redteam
   finding: "a blank label written as a bar comb (|1|8|5|0|5| :) in a cell is the label 18505 :"
@@ -240,7 +240,7 @@ entries:
   expect: pass
   principle: P3
   relation: M99
-  pending: {branch: hunter/opb-1.11.3, sha: 5b337e8a}
+  fixed_in: 5b337e8a
 - id: no-invented-struck-letter
   found_by: math-redteam
   finding: "faithful Smith<del>x</del> repeated 20 times is not invented text against gold Smithx (a short struck run is the page's alternative)"
@@ -270,7 +270,7 @@ entries:
   expect: pass
   principle: P22
   relation: M266
-  pending: {branch: hunter/opb-w-pykatex, sha: d02ab250}
+  fixed_in: 8fb54a43
 - id: turkish-dotted-capital-i
   found_by: comb-redteam
   finding: "gold İSTANBUL is not found in ISTANBUL (Turkish dotted and dotless i are distinct letters; ruling of 12-12 13:41)"
@@ -280,7 +280,7 @@ entries:
   expect: fail
   principle: P16
   relation: M15b
-  pending: {branch: hunter/opb-w-unif, sha: 2b77f334}
+  fixed_in: 10d560ef
 - id: mongolian-free-variation-selector
   found_by: comb-redteam
   finding: "gold ᠮ + U+180B (Mongolian free variation selector) is not found in ᠮ: the selector picks a visible glyph variant, so it is kept (ruling 12-12 13:46: only what is invisible is dropped)"
@@ -301,7 +301,7 @@ entries:
   expect: fail
   principle: P16
   relation: M223
-  pending: {branch: hunter/opb-w-pykatex, sha: 7cef80bc}
+  fixed_in: c84bb04e
 - id: exp-x_s_2_e_y
   found_by: pykatex
   finding: gold x² is not found in x<sup>2</sup>y (the whole exponent is the claim)
@@ -312,7 +312,7 @@ entries:
   expect: fail
   principle: P16
   relation: M223
-  pending: {branch: hunter/opb-w-pykatex, sha: 7cef80bc}
+  fixed_in: c84bb04e
 - id: exp-xc2x
   found_by: pykatex
   finding: gold x² is not found in x^2x (the whole exponent is the claim)
@@ -356,7 +356,7 @@ entries:
   expect: pass
   principle: P16
   relation: M223
-  pending: {branch: hunter/opb-w-pykatex, sha: 7cef80bc}
+  fixed_in: c84bb04e
 - id: exp-holds-6
   found_by: pykatex
   finding: gold x² is found in x<sup>2</sup>
@@ -400,7 +400,7 @@ entries:
   expect: fail
   principle: P22
   relation: M302
-  pending: {branch: hunter/opb-w-pykatex, sha: f9b9a35f}
+  fixed_in: e9a5a667
 - id: tex-percent-10
   found_by: pykatex
   finding: gold x=1 is not found in $x=1‰$ (a written percent or permille is part of the quantity)
@@ -411,7 +411,7 @@ entries:
   expect: fail
   principle: P22
   relation: M302
-  pending: {branch: hunter/opb-w-pykatex, sha: f9b9a35f}
+  fixed_in: e9a5a667
 - id: tex-percent-11
   found_by: pykatex
   finding: gold x=1 is not found in $x=1\permil$ (a written percent or permille is part of the quantity)
@@ -422,7 +422,7 @@ entries:
   expect: fail
   principle: P22
   relation: M302
-  pending: {branch: hunter/opb-w-pykatex, sha: f9b9a35f}
+  fixed_in: e9a5a667
 - id: tex-frac-percent
   found_by: pykatex
   finding: gold x=\frac12 is not found in x=1/2%
@@ -488,7 +488,7 @@ entries:
   expect: pass
   principle: P22
   relation: M266
-  pending: {branch: hunter/opb-w-pykatex, sha: d02ab250}
+  fixed_in: 8fb54a43
 - id: tex-fraction-yes-18
   found_by: pykatex
   finding: gold \frac12 is found in $1⁄2$
@@ -499,7 +499,7 @@ entries:
   expect: pass
   principle: P22
   relation: M266
-  pending: {branch: hunter/opb-w-pykatex, sha: d02ab250}
+  fixed_in: 8fb54a43
 - id: persian-zwnj-separates-morphemes
   found_by: comb-redteam
   finding: "gold می\u200cخواهم (a ZWNJ between morphemes) is not found in میخواهم: a joiner that separates morphemes is drawn, so it is kept (fold op 8, carve-out a)"
@@ -585,7 +585,7 @@ entries:
   expect: fail
   principle: P16
   relation: M15b
-  pending: {branch: hunter/opb-1.11.3, sha: final-fold-pending}
+  fixed_in: 10d560ef
 - id: caret-sup-glyph-equal
   found_by: comb-redteam
   finding: 'gold 10^2 vs 10²: R5: caret, sup and glyph are one exponent'
@@ -596,7 +596,7 @@ entries:
   expect: pass
   principle: P16
   relation: M15b
-  pending: {branch: hunter/opb-1.11.3, sha: final-fold-pending}
+  fixed_in: 5ec8e77c
 - id: inert-joiner-dropped
   found_by: math-redteam
   finding: "a ZWJ between Latin letters is inert and dropped: gold a\u200db is found in ab (control for the ZWNJ ruling)"

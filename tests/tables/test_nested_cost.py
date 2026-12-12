@@ -1,3 +1,4 @@
+# ruff: noqa: E501
 """Reading nested tables costs no more than the size of what they hold (a table holds the rows of the tables nested in it)."""
 import time
 

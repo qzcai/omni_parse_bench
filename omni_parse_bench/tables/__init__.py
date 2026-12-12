@@ -1,3 +1,4 @@
+# ruff: noqa: E501
 """HTML tables as grids of cells, for the table test types: `parse` reads every table of an output into a
 `Table`; `heading`, `above`, `beside` and `section` read a cell's place off the grid.
 

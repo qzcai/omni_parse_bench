@@ -378,16 +378,9 @@ def test_every_text_row_reads_the_page_through_one_window_function():
         src = inspect.getsource(module)
         banned = r"^\s*(import|from)\s+(difflib|rapidfuzz|Levenshtein|editdistance|jellyfish)"
         if name == "table_cells":
-            # the one other matcher, rapidfuzz, only words the reason of a cell already judged a failure
-            tree = ast.parse(src)
-            calls = [(f.name, n.lineno) for f in ast.walk(tree) if isinstance(f, ast.FunctionDef)
-                     for n in ast.walk(f) if isinstance(n, ast.Call) and getattr(n.func, "id", "") == "_cell_ratio"]
-            relation_fn = next(f for f in ast.walk(tree) if isinstance(f, ast.FunctionDef) and f.name == "_relation")
-            returns_ok = [n.lineno for n in ast.walk(relation_fn) if isinstance(n, ast.Return)
-                          and isinstance(n.value, ast.Constant) and n.value.value == ""]
-            assert {c[0] for c in calls} == {"_relation"} and min(c[1] for c in calls) > max(returns_ok), calls
-            inside = ast.get_source_segment(src, next(f for f in ast.walk(tree) if isinstance(f, ast.FunctionDef) and f.name == "_cell_ratio"))
-            assert len(re.findall(r"\bfuzz\.", src)) == len(re.findall(r"\bfuzz\.", inside))
+            # no other matcher: the reason of a failed cell is worded by the chain's own edit count (eb9084a7),
+            # so the module imports no matcher library at all
+            assert not re.search(banned, src, re.M), name
         else:
             assert not re.search(banned, src, re.M), name
         used[name] = chain_calls(module)
