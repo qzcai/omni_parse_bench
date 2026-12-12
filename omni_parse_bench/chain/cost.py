@@ -83,6 +83,11 @@ _APART = "\u0000"  # the comparison key of an `apart` cell: equal only to anothe
 
 
 def _sub(g: Cell, o: Cell, rules: frozenset[str]) -> int:
+    if (
+        g.caps and g.kind == o.kind == "c" and g.sym == o.sym and g.caps != (o.caps or o.sym)
+        and not (g.glue or o.glue) and "all_caps_exact" in rules
+    ):
+        return 1  # a word of capitals in the gold keeps its case at Words (`US` is not `us`)
     if g.kind != o.kind and (isinstance(g.sym, equiv.Mapped) or isinstance(o.sym, equiv.Mapped)):
         # a letter args.equiv mapped is an ordinary letter: against a cell of any other role (a unit's
         # letter, a digit, a glued code) it is compared as it was spelled, so a class never reaches into a

@@ -695,8 +695,8 @@ def test_a_unit_with_an_exponent_is_case_exact_at_every_level(gold, out, point, 
 
 
 def test_a_unit_with_an_exponent_matches_itself_and_a_word_stays_case_free():
-    assert found("M² REVENUE", "M² REVENUE", "Cased") and found("M² REVENUE", "M² revenue", "Words")
-    assert found("m² of area", "m² OF AREA", "Words") and found("M REVENUE", "m revenue", "Words")
+    assert found("M² REVENUE", "M² REVENUE", "Cased") and found("M² revenue", "M² REVENUE", "Words")
+    assert found("m² of area", "m² OF AREA", "Words") and found("m revenue", "M REVENUE", "Words")
 
 
 def test_a_unit_exponent_written_as_a_glyph_or_a_dash_is_the_same_unit():

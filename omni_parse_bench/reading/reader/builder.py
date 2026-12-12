@@ -58,6 +58,7 @@ _CODE_TEXT = CODE_TEXT
 
 
 _TAGS_NOT_MARKUP = frozenset({_SOFT, _MATH_SEG, _MATH_FOLD, _CODE_TEXT})
+_OWN_MEANING = frozenset({"sup", "sub", _MATH_SEG})  # markup that has a meaning of its own: no comb crosses it
 
 
 _SCAN_CHARACTERS = (SUP_OPEN, SUP_CLOSE, SOFT_BREAK)
@@ -184,8 +185,10 @@ class _Builder:
             if "\\" in s and ("\\$" in s or "\\%" in s):
                 s = mathread.escaped_plain(s)
             s = s.translate(_UNIT_CHARACTERS).replace("\\%", "%")  # `\%` and `\$` read plain
-            if "comb_runs" in self.rules:
-                # one box per character: the characters joined
+            if "comb_runs" in self.rules and (markup & _OWN_MEANING or has_numeral(s, forms=True)):
+                # one box per character: the characters joined. A text with no markup of its own meaning (a
+                # raised or lowered run, a math span) is read on its whole line, inline markup removed
+                # (`_comb_line`: `1 <b>2</b> 3` is `1 2 3`); an enclosed numeral is read here, on its node
                 if has_numeral(s, forms=True):
                     # an enclosed numeral is a box of its number (`8 A ②` is `8 A 2`): the comb is read on
                     # the folded text, and kept only when it joins something
@@ -267,6 +270,8 @@ class _Builder:
         index = len(self.doc.blocks)
         emitted = False
         for line in lines:
+            if "comb_runs" in self.rules and "quantity_spec" in self.rules:
+                line[:] = self._comb_line(line)
             while line and line[-1][0] == " ":
                 line.pop()
             if line and line[-1][0][-1:] in (" ", "\t", "\f"):
@@ -287,6 +292,45 @@ class _Builder:
         if emitted:
             self.doc.blocks.append(Block(kind, cell, first, len(self.doc.tokens)))
             self._last_block = index
+
+    def _comb_line(self, line: list) -> list:
+        """A line's segments with each comb joined, read over the text of the line with inline markup removed
+        (reader rule 4: `1 <b>2</b> 3` is `1 2 3`, a comb of `123`). A run of segments that carry a raised or
+        lowered form or a math span is read on its own: that markup has a meaning. Every character keeps the
+        markup it had; the blanks and bars the join deletes take theirs."""
+        out: list = []
+        run: list = []
+        for seg in line + [None]:
+            if seg is not None and not (seg[1] & _OWN_MEANING):
+                run.append(seg)
+                continue
+            out.extend(self._comb_run(run) if run else run)
+            run = []
+            if seg is not None:
+                out.append(seg)
+        return out
+
+    def _comb_run(self, run: list) -> list:
+        text = "".join(t for t, _ in run)
+        joined = join_combs(text, "spaced_separators" not in self.rules)
+        if joined == text:
+            return run
+        marks = [m for t, m in run for _ in t]
+        kept, x = [], 0
+        for ch in joined:
+            while x < len(text) and text[x] != ch:
+                x += 1
+            if x == len(text):
+                return run  # not a deletion of characters: leave the line as it is
+            kept.append(x)
+            x += 1
+        out: list = []
+        for x in kept:
+            if out and out[-1][1] == marks[x]:
+                out[-1] = (out[-1][0] + text[x], marks[x])
+            else:
+                out.append((text[x], marks[x]))
+        return out
 
     def _add(self, cls, text, canon, block, line, markup, cell, script="", math=False, soft=False) -> None:
         start = self._offset

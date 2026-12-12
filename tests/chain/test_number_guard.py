@@ -116,7 +116,7 @@ def test_the_neighbors_headings_section_and_row_groups_of_a_cell_are_exact_too()
 def test_the_why_says_a_number_differs():
     ok, why = table_cells.table_cell(table_cells.TableCell("a", {"up": "Total 12"}, 1),
                            views.html("<table><tr><td>Total 13</td></tr><tr><td>a</td></tr></table>"))
-    assert not ok and "other numbers" in why
+    assert not ok and "doesn't match 'total 12'" in why
     ok, why = text_claims.order(text_claims.Order("Total: 40", "ZZZ", 0), views.html("<p>Total: 400</p><p>ZZZ</p>"))
     # law (order.md): the why reads `[chain] 'before' text '..' not found within k edits` (case ord-digit-edge)
     assert not ok and why == "[chain] 'before' text 'Total: 40' not found within 0 edits"

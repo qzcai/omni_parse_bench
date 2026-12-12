@@ -453,3 +453,36 @@ def test_a_digit_fraction_is_one_fraction_stacked_slashed_or_as_a_glyph(glyph, c
         assert not found(context.format(gold), f"${context.format(other)}$"), (gold, other)
     for out in forms[1:]:
         assert found(context.format(forms[0]), context.format(out)), (forms[0], out)
+CAPS_TYPES = ("present", "heading_levels", "list_markers", "blank_field", "table_cell")
+
+
+@relation(HOLDS, domain="4 words of capitals (2 to 5 letters), 3 spellings of the page (as is, lower case, title case), 3 gold readings (the capitals, the title-case word, the lower-case word), read by 5 text-reading types", pool=None)
+@given(st.sampled_from(["US", "UN", "NASA", "COVID"]))
+def test_a_gold_word_of_capitals_keeps_its_case_in_every_text_reading_type(word):
+    """A gold word of capitals (two letters or more) is found on a page that writes it in capitals and not on one that writes it in lower case or title case, by `present`, `heading_levels`, `list_markers`, a `blank_field` label and a `table_cell` section alike; a gold word in title case or lower case still meets every spelling. [M582]
+    Why it matters for a score: `US` and `us` are two words (the pronoun, the country); a reader that folds the case of a capitals word passes a page that changed it (docs/scoring/reader.md, rule `all_caps_exact`)."""
+    for kind in CAPS_TYPES:
+        assert verdicts(f"the {word} market", f"the {word} market")[kind], (kind, word)
+        for other in (word.lower(), word.title()):
+            assert not verdicts(f"the {word} market", f"the {other} market")[kind], (kind, word, other)
+    for kind in CAPS_TYPES:
+        for gold in (word.title(), word.lower()):
+            for page in (word, word.lower(), word.title()):
+                assert verdicts(f"the {gold} market", f"the {page} market")[kind], (kind, gold, page)
+
+
+@relation(HOLDS, domain="4 combs (3 to 6 boxes, digits and capitals), any one box or run of boxes wrapped in b, i, em, strong or span, read by `present` on a gold of the joined characters", pool=None)
+@given(st.sampled_from(["123", "4057", "AB12CD", "185052"]), st.data(), st.sampled_from(["b", "i", "em", "strong", "span"]))
+def test_inline_markup_on_a_comb_box_changes_no_verdict(joined, data, tag):
+    """On a comb written one box per character with blanks, `present` gives the same verdict for a gold of the characters joined (found) and for a gold that changes one character (not found) whether or not any run of boxes is wrapped in `b`, `i`, `em`, `strong` or `span`. [M585]
+    Why it matters for a score: inline markup changes no text (docs/scoring/reader.md, rule 4); a comb read per text node fails a page that bolds one box."""
+    boxes = list(joined)
+    lo = data.draw(st.integers(0, len(boxes) - 1))
+    hi = data.draw(st.integers(lo + 1, len(boxes)))
+    plain = " ".join(boxes)
+    marked = " ".join(boxes[:lo]) + (" " if lo else "") + f"<{tag}>" + " ".join(boxes[lo:hi]) + f"</{tag}>" + (" " if hi < len(boxes) else "") + " ".join(boxes[hi:])
+    wrong = ("9" if joined[0] != "9" else "8") + joined[1:]
+    for page in (plain, marked):
+        view = views.html(f"<p>{page}</p>")
+        assert runners.run("present", parse("present", {"content": a(joined)}), view)[0], page
+        assert not runners.run("present", parse("present", {"content": a(wrong)}), view)[0], page

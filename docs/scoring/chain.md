@@ -17,7 +17,7 @@ The gold and the output are read at the same scoring point, and the point fixes 
 | Id | every character the reader holds | nothing |
 | Text | typography folded (the reader's fold); footnote marks kept | a wrapped hyphen of the output |
 | Cased | footnote marks deleted | a space of the gold; a space between two Hangul syllables or two phrase-spaced clusters (both sides); a line break; a block break, except between two letters or digits |
-| Words | case of words folded, `İ` as `i` first; a quantity keeps its case | the same as Cased |
+| Words | case of words folded, `İ` as `i` first, except a gold word of capitals (`all_caps_exact`); a quantity keeps its case | the same as Cased |
 
 The tokens are folded to Text when the output is read, so the points differ only in the edits they make free. A
 footnote mark is free at every point unless `marks_free` is off for the test; no test calls Id.
@@ -34,6 +34,7 @@ OSA (Damerau-Levenshtein without repeated edits of one stretch) over grapheme cl
 | `window_edges` | a match may start or end at a letter / non-letter boundary inside a glued run (`¾` is found in `a¾`), never inside a digit run or at a letter / digit seam (`5` is not found in `a105`, `kg` not in `5kg`). |
 | `qty_space_free` | the blank between a quantity and its unit is free in the output from Cased on, in the gold always (`5 kg` and `5kg` find each other; case `text-qty-space`). |
 | `final_sigma` | `ς` at the end of a word is `σ`, either way round (case `text-final-sigma`). |
+| `all_caps_exact` | a gold word that is all capitals (two cased letters or more: `US`, `NASA`, `ΚΟΣΜΟΣ`) keeps its case at Words, in every claim that reads there (`present`, `order`, `repeat`, `table_cell`, `figure_text`, heading and list text): `US` is not found as `us` or `Us`, one edit a letter against a budget. A gold word in lower or mixed case (`us`, `Us`) keeps the case-free reading and meets any spelling, and so does one capital letter (`A`). Cases `text-caps-word-exact`, `text-caps-word-lowered`, `text-caps-word-mixed-gold`, `text-caps-word-single`, `text-caps-word-page-caps`, `cell-caps-exact`. |
 | `sup_digits` | a mark of 1 to 3 digits glued after a letter (`m<sup>2</sup>`) is read as either a footnote mark or the gold's glued digit (`m²`, `Leng¹`); a different digit does not match (cases `text-sup-digit-glued`, `text-sup-digit-other`). |
 | `group_seam` | a cell seam is the blank of a gold digit group (`1 000` finds `<td>1</td><td>000</td>`), never a glued gold's (`1000` does not; cases `text-group-seam-spaced`, `text-group-seam-glued`). |
 | `currency_join`, `sign_join` | a currency sign or a sign and its number split by a cell or block break read as the gold's blank, which is not free (`$ 5` finds `<p>$</p><p>5</p>`, `$5` does not; a `<br>` is not such a break). Add-only: a join only turns a fail into a pass. |

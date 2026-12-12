@@ -499,7 +499,9 @@ def distinct(t) -> bool:
     """Whether no neighbor's text reads like the cell (else the neighbor is a second place the cell matches,
     and the test may pass there)."""
     cell = table_cells._fold_cell(t.params.cell)
-    return all(table_cells._cell_ratio(cell, table_cells._fold_cell(x)) < 0.5
+    from rapidfuzz import fuzz   # the test's own pick of data: no neighbor within half of the cell's letters
+
+    return all(fuzz.ratio(cell, table_cells._fold_cell(x)) / 100.0 < 0.5
                for k, x in t.params.relations.items() if k in SIDES)
 
 

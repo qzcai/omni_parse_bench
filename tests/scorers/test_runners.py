@@ -218,7 +218,7 @@ def test_number_reads_separators(token, core):
 
 def test_order_reads_folded_text():
     v = html("<p>Alpha section</p><p>Beta section</p>")
-    assert text_claims.order(text_claims.Order("ALPHA section", "beta SECTION", 1), v)[0]
+    assert text_claims.order(text_claims.Order("alpha section", "beta section", 1), v)[0]
 
 
 def test_repeat_does_not_count_a_longer_word():

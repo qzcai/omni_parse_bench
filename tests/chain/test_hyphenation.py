@@ -62,7 +62,7 @@ def test_a_compound_in_capitals_keeps_both_readings():
     # optional there, as in lower case, and a heading in capitals still matches the compound.
     for wrapped in ("SELF- AWARE", "self- aware"):
         assert present("self-aware", wrapped) and present("selfaware", wrapped)
-        assert present(wrapped, "self-aware") and present(wrapped, "selfaware")
+        assert present(wrapped, wrapped.replace("- ", "-")) and present(wrapped, wrapped.replace("- ", ""))
     # A capital after a word in mixed case keeps the hyphen: the compound, not the joined word.
     assert present("self-aware", "Self- Aware") and not present("selfaware", "Self- Aware")
 

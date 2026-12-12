@@ -77,6 +77,13 @@ What the test ignores:
 | I | one to three of `† ‡ * § ¶` glued to a word is a footnote mark, free like a raised one | `Total revenue` | `Total† revenue` | pass | `text-glued-footnote` |
 | I | a raised `#` is a footnote mark, free like a raised `*` | `Smith and Jones` | `<p>Smith<sup>#</sup> and Jones</p>` | pass | `text-raised-hash-mark` |
 | P | a `#` glued to a word is text (`C#`), not a footnote mark: only a raised one is | `Smith and Jones` | `<p>Smith# and Jones</p>` | fail | `text-glued-hash-is-text` |
+| I | a gold word of capitals meets the same capitals | `the US market` | `<p>the US market</p>` | pass | `text-caps-word-exact` |
+| P | a gold word of capitals (two letters or more) keeps its case at Words: `US` is not `us` | `the US market` | `<p>the us market</p>` | fail | `text-caps-word-lowered` |
+| I | a gold word with a lower-case letter keeps the case-free reading: `Us` meets `us` | `the Us market` | `<p>the us market</p>` | pass | `text-caps-word-mixed-gold` |
+| I | one capital letter is not a word of capitals: `A` meets `a` | `A plan` | `<p>a plan</p>` | pass | `text-caps-word-single` |
+| I | a lower-case gold word meets the page's capitals | `the us market` | `<p>the US market</p>` | pass | `text-caps-word-page-caps` |
+| I | a comb with inline markup on one box is the same comb (reader rule 4) | `123` | `<p>1 <b>2</b> 3</p>` | pass | `text-comb-inline-markup` |
+| P | a raised box is not inline markup: it has a meaning of its own, and joins no comb | `123` | `<p>1 <sup>2</sup> 3</p>` | fail | `text-comb-raised-box` |
 | P | an asterisk between operands is text | `5 3` | `5*3` | fail | `text-glued-footnote-between` |
 | I | inside a number `’` and `'` are one grouping separator | `CHF 1'250.00` | `CHF 1’250.00` | pass | `text-number-apostrophe` |
 | P | a space grouping is another spelling | `CHF 1'250.00` | `CHF 1 250.00` | fail | `text-number-space-grouping` |
@@ -719,7 +726,7 @@ Each reason is the text a failed test records, with `{x}` for text from the page
 <!-- why:text -->
 | reason | rule | cases |
 |---|---|---|
-| `[chain] {x} not found within {n} edits at {point}` | [How it reads](#how-it-reads); [Numbers are exact](#numbers-are-exact); [The digit edge](#the-digit-edge) | `text-arabic-yeh-final`, `text-unit-exponent-other`, `text-unit-chain-other`, `text-chillu-other`, `text-cdot-text-group-other` (+131 more) |
+| `[chain] {x} not found within {n} edits at {point}` | [How it reads](#how-it-reads); [Numbers are exact](#numbers-are-exact); [The digit edge](#the-digit-edge) | `text-arabic-yeh-final`, `text-unit-exponent-other`, `text-unit-chain-other`, `text-chillu-other`, `text-cdot-text-group-other` (+133 more) |
 | `{x} is followed by {x} to the end of the page` | [Blank fields](#blank-fields-blank_after) | `blank-checkbox-checked`, `invent-amount`, `invent-hint-word`, `invent-comb-digit`, `invent-comb-letter` (+6 more) |
 | `{x} is followed by {x} before the next field` | [Blank fields](#blank-fields-blank_after) | `blank-value-far`, `invent-repeated-one-filled`, `invent-repeated-cell-paragraph`, `invent-value`, `invent-na` (+1 more) |
 | `{x} cell's value cell ({side}) holds {x}` | [Blank fields](#blank-fields-blank_after) | `invent-repeated-row`, `invent-table-right-column-below`, `invent-table-two-right`, `invent-table-below-blank-right`, `invent-table-two-down` (+8 more) |

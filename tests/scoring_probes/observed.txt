@@ -41,6 +41,13 @@ text-subscript-bracket-other	fail	[chain] 'Mg(OH)₂ x' not found within 0 edits
 text-glued-footnote	pass
 text-raised-hash-mark	pass
 text-glued-hash-is-text	fail	[chain] 'Smith and Jones' not found within 0 edits at Words
+text-caps-word-exact	pass
+text-caps-word-lowered	fail	[all_caps_exact] 'the US market' not found within 0 edits at Words
+text-caps-word-mixed-gold	pass
+text-caps-word-single	pass
+text-caps-word-page-caps	pass
+text-comb-inline-markup	pass
+text-comb-raised-box	fail	[chain] '123' not found within 0 edits at Words
 text-glued-footnote-between	fail	[chain] '5 3' not found within 0 edits at Words
 text-number-apostrophe	pass
 text-number-space-grouping	fail	[chain] "CHF 1'250.00" not found within 0 edits at Words
@@ -1236,6 +1243,7 @@ ma-text-only	fail	0 images carry alt text, fewer than 1
 cell-match	pass
 cell-struck-css	pass
 cell-case	pass
+cell-caps-exact	fail	no cell matching 'TOTAL' in any table
 cell-bold	pass
 cell-alt-beside	pass
 cell-line	pass

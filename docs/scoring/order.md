@@ -57,7 +57,7 @@ system wrote it.
 | P | a digit continues a number | `Total: 40` before `ZZZ` | `<p>Total: 400</p><p>ZZZ</p>` | fail: `[chain] 'before' text 'Total: 40' not found within 0 edits` | `ord-digit-edge` |
 | I | a footnote marker inside the phrase is free (law: marks_free) | `Smith and Jones` before `ZZZ` | `<p>Smith[1] and Jones</p><p>ZZZ</p>` | pass | `ord-footnote` |
 | I | hyphenated compound broken at a line end | `self-aware` before `ZZZ` | `<p>self- aware</p><p>ZZZ</p>` | pass | `ord-compound` |
-| I | a line-end hyphen in capitals reads as in lower case | `RE- M` before `ZZZ` | `<p>re- m</p><p>ZZZ</p>` | pass | `ord-case-hyphen` |
+| I | a line-end hyphen in capitals reads as in lower case | `RE- M` before `ZZZ` | `<p>RE- M</p><p>ZZZ</p>` | pass | `ord-case-hyphen` |
 <!-- /cases -->
 
 ## How it compares with `present`

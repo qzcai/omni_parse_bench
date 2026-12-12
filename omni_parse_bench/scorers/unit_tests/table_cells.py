@@ -14,6 +14,7 @@ from omni_parse_bench.reading import normalize, views
 from omni_parse_bench.reading.reader import htmltree as reading
 from omni_parse_bench import tables
 from omni_parse_bench.chain import equiv
+from omni_parse_bench.chain.cell_build.words import is_allcaps, is_short_string
 
 Mark = tuple[bool, str]
 
@@ -230,7 +231,10 @@ def _chain_cell_cached(want: str, got: str, k: int, markup: str = "", locator: b
     # read as they are
     bare_want, bare_got = _blanks_free(want), _blanks_free(got)
     bare_markup = _blanks_free(markup, tags=True) if markup else markup
-    if any(
+    # (the blanks gone, a word of capitals runs into its neighbours and loses the case the chain keeps for it:
+    # each one of the gold must stand written so in the text)
+    if (bare_want in bare_got if is_short_string(want) else all(
+        w in bare_got for w in _CAPS_WORDS.findall(want) if is_allcaps(w))) and any(
         _chain_cell_under(bare_want, bare_got, k, bare_markup, rules)
         for rules in (None, policy.locator_rules(policy.RELATION))
     ):
@@ -241,6 +245,9 @@ def _chain_cell_cached(want: str, got: str, k: int, markup: str = "", locator: b
     if (bare, bare_markup) != (got, markup):
         return _chain_cell_cached(want, bare, k, bare_markup, True, declared)
     return False
+
+
+_CAPS_WORDS = re.compile(r"[^\W\d_]+")
 
 
 # the footnote marks present reads as free at the end of a text (present-text.md, "Footnote markers"):

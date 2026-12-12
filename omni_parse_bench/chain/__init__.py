@@ -8,7 +8,8 @@ both) and which edits are free:
             output free
     Cased   footnote marks deleted; a space of the gold free; a space between two Hangul syllables or two
             phrase-spaced clusters free on both sides; a line or block break free
-    Words   case of words folded (`lower()`, with `İ` as `i` first); a quantity keeps its case
+    Words   case of words folded (`lower()`, with `İ` as `i` first), a gold word of capitals kept; a quantity
+            keeps its case
 
 `windows` is the one search: the output's windows, at token edges, within `k` edits of the gold under the OSA
 distance over grapheme clusters. A quantity is one atomic symbol: it matches its own spelling for nothing and
