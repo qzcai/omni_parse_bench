@@ -91,7 +91,6 @@ FEATURES = {"struck": struck, "comb": comb, "raised": raised}
 LENGTHS = [1, 2, 3, 4, 5, 8, 12, 13, 20, 21, 30, 45]
 # (feature, type) -> why a type does not read a feature as `present` does
 EXCEPT = {
-    ("struck-style", "table_cell"): "OPEN (found by this generator, 12-12): a `line-through` style span is no struck run for a table_cell (`without_struck` reads the elements s, strike, del only); ledger entry struck-style-table-cell",
     ("raised", "verbatim"): "verbatim reads a footnote mark inside the region as text (verbatim.md, The comparison)",
 }
 
@@ -140,8 +139,6 @@ def test_a_positive_claim_passes_on_either_reading_at_any_length(feature, kind):
     check = TYPES[kind]
     for n in LENGTHS:
         for inner, passes, fails in FEATURES[feature](n):
-            if feature == "struck" and "line-through" in inner and ("struck-style", kind) in EXCEPT:
-                continue
             for r in passes:
                 if not check(r, inner):
                     bad.append(("must pass", n, r, inner))
