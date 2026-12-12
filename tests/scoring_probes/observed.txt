@@ -990,7 +990,7 @@ fm-own-none	pass
 fm-font-resets	pass
 fm-closed-head	fail	the span lacks ['bold']
 fm-head-bare-text	pass
-fm-unclosed-comment	fail	the context is not in the output
+fm-unclosed-comment	pass
 fm-cdata	pass
 fm-markdown-html	pass
 fm-neg-marked	fail	the span carries ['bold']
@@ -1010,7 +1010,7 @@ fm-math-bold-absent	fail	the span carries ['bold']
 fm-math-bold-neighbour	fail	['bold'] runs onto the text around the span
 fm-unicode-sup	pass
 fm-unicode-sub	pass
-fm-glyph-mixed	fail	the context is not in the output
+fm-glyph-mixed	pass
 fm-glyph-plain-digit	fail	the span lacks ['sup']
 fm-glyph-sub-for-sup	fail	the span lacks ['sup']
 fm-glyph-neighbour	fail	['sup'] runs onto the text around the span
@@ -1039,7 +1039,7 @@ fm-latex-underline	pass
 fm-latex-strike	pass
 fm-latex-bold-absent	fail	the span carries ['bold']
 fm-latex-bold-neighbour	fail	['bold'] runs onto the text around the span
-fm-in-math	fail	the context is not in the output
+fm-in-math	fail	the span lacks ['bold']
 fm-in-code	pass
 fm-hidden	fail	the context is not in the output
 fm-style-cancelled	fail	the span lacks ['bold']
@@ -1051,9 +1051,9 @@ fm-wrap-flat	pass
 fm-math-span	pass
 fm-wrong-order	fail	the context is not in the output
 fm-sub-for-sup	fail	the span lacks ['sup']
-fm-word-edge	fail	the context is not in the output
+fm-word-edge	pass
 fm-a-copy	pass
-fm-spacing-edge	fail	the context is not in the output
+fm-spacing-edge	pass
 fm-case-blind	pass
 fm-neg-all-copies	fail	the span carries ['bold']
 fm-code-pre	pass

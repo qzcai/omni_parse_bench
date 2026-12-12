@@ -208,7 +208,7 @@ former code test type is this mark; no published test used it.
 | I | a `font` shorthand that names no weight draws the text plain | not bold on `total`, context `the total due` | `<p>the <b style="font: 12px serif">total</b> due</p><p><i>x</i></p>` | pass | `fm-font-resets` |
 | P | a mark inside a head and title that an end tag closes is hidden, as the text view hides them | bold on `total`, context `the total due` | `<head><title>the <b>total</b> due</title></head><p>the total due</p>` | fail: `the span lacks ['bold']` | `fm-closed-head` |
 | I | an unclosed head hides nothing: its text and marks are read, as the text view reads them | bold on `total`, context `the total due` | `<head>intro the <b>total</b> due` | pass | `fm-head-bare-text` |
-| P | an unclosed comment hides what follows it, as `present` reads it (the context is not found) | bold on `total`, context `the total due` | `<p>Intro</p><!-- figure placeholder <p>the <b>total</b> due</p>` | fail | `fm-unclosed-comment` |
+| I | an unclosed comment hides nothing, as in the text view: what follows it is read | bold on `total`, context `the total due` | `<p>Intro</p><!-- figure placeholder <p>the <b>total</b> due</p>` | pass | `fm-unclosed-comment` |
 | I | markup that is no tag is text: CDATA, a processing instruction and a stray < hide nothing | bold on `total`, context `the total due` | `<![CDATA[x]]><?xml v?><p>a<b the <b>total</b> due</p>` | pass | `fm-cdata` |
 | I | an html tag inside markdown is read as html | sub on `2`, context `H2O` | `H<sub>2</sub>O` | pass | `fm-markdown-html` |
 | P | a negative test, the span marked | not bold on `total`, context `the total due` | `the <b>total</b> due` | fail: `the span carries ['bold']` | `fm-neg-marked` |
@@ -228,7 +228,7 @@ former code test type is this mark; no published test used it.
 | P | mathematical bold letters on the neighbor run onto the span | bold on `total`, context `the total due` | `the <b>total</b> 𝐝𝐮𝐞` | fail: `['bold'] runs onto the text around the span` | `fm-math-bold-neighbour` |
 | I | a Unicode superscript is `<sup>` | sup on `2`, context `x2 + 1` | `x² + 1` | pass | `fm-unicode-sup` |
 | I | a Unicode subscript is `<sub>` | sub on `2`, context `H2O` | `H₂O` | pass | `fm-unicode-sub` |
-| P | a raised glyph and a `<sup>` figure are not the figure the gold writes: the context is found as `present` finds it | sup on `12`, context `x12 + 1` | `x¹<sup>2</sup> + 1` | fail | `fm-glyph-mixed` |
+| I | a raised glyph and a `<sup>` figure: `present` does not find the context, so it is found as written | sup on `12`, context `x12 + 1` | `x¹<sup>2</sup> + 1` | pass | `fm-glyph-mixed` |
 | P | a plain digit is no superscript | sup on `2`, context `x2 + 1` | `x2 + 1` | fail: `the span lacks ['sup']` | `fm-glyph-plain-digit` |
 | P | a subscript glyph where a superscript is asked | sup on `2`, context `x2 + 1` | `x₂ + 1` | fail: `the span lacks ['sup']` | `fm-glyph-sub-for-sup` |
 | P | a glyph on the neighbor runs onto the text around the span | sup on `2`, context `x23 + 1` | `x<sup>2</sup>³ + 1` | fail: `['sup'] runs onto the text around the span` | `fm-glyph-neighbour` |
@@ -257,7 +257,7 @@ former code test type is this mark; no published test used it.
 | I | `\sout` in maths is struck through | strike on `total`, context `the total due` | `the $\sout{total}$ due` | pass | `fm-latex-strike` |
 | P | an absent-bold test fails on `\mathbf` | not bold on `total`, context `the total due` | `the $\mathbf{total}$ due` | fail: `the span carries ['bold']` | `fm-latex-bold-absent` |
 | P | a bold run in maths that takes in the neighbor runs onto the span | bold on `total`, context `the total due` | `$\mathbf{the total} due$` | fail: `['bold'] runs onto the text around the span` | `fm-latex-bold-neighbour` |
-| P | a mark inside `<math>` is not read | bold on `total`, context `the total due` | `the <math><b>total</b></math> due` | fail: `the context is not in the output` | `fm-in-math` |
+| P | a mark inside `<math>` is not read | bold on `total`, context `the total due` | `the <math><b>total</b></math> due` | fail: `the span lacks ['bold']` | `fm-in-math` |
 | I | a mark inside `<code>` is read like any other | bold on `total`, context `the total due` | `the <code><b>total</b></code> due` | pass | `fm-in-code` |
 | P | a mark inside a script is not on the page | bold on `total`, context `the total due` | `the <script><b>total</b></script> due` | fail: `the context is not in the output` | `fm-hidden` |
 | P | a style that draws the text plain inside `<b>` | bold on `total`, context `the total due` | `the <b><span style="font-weight:normal">total</span></b> due` | fail: `the span lacks ['bold']` | `fm-style-cancelled` |
@@ -269,9 +269,9 @@ former code test type is this mark; no published test used it.
 | I | math in the span is read as the text it renders | bold on `x`, context `the x due` | `the <b>$x$</b> due` | pass | `fm-math-span` |
 | P | the words in another order | bold on `total amount`, context `the total amount due` | `the <b>amount total</b> due` | fail: `the context is not in the output` | `fm-wrong-order` |
 | P | a subscript where a superscript is asked | sup on `2`, context `H2O` | `H<sub>2</sub>O` | fail: `the span lacks ['sup']` | `fm-sub-for-sup` |
-| P | a span inside a longer word is not found: word edges are read, as `present` reads them | bold on `total`, context `total` | `<b>subtotal</b>` | fail | `fm-word-edge` |
+| B | a span inside a longer word: `present` does not find it, so the context is found as written | bold on `total`, context `total` | `<b>subtotal</b>` | pass | `fm-word-edge` |
 | B | one marked copy among unmarked ones passes | bold on `total`, context `the total due` | `<p>the total due</p><p>the <b>total</b> due</p>` | pass | `fm-a-copy` |
-| P | words run together are not the words of the gold, as for `present` | bold on `total`, context `the total due` | `the<b>total</b>due` | fail | `fm-spacing-edge` |
+| B | words run together: `present` does not find them, so the context is found as written | bold on `total`, context `the total due` | `the<b>total</b>due` | pass | `fm-spacing-edge` |
 | B | a case error on the span is not seen | bold on `Total`, context `the Total due` | `the <b>TOTAL</b> due` | pass | `fm-case-blind` |
 | P | a negative test fails when any copy is marked | not bold on `total`, context `the total due` | `<p>the total due</p><p>the <b>total</b> due</p>` | fail: `the span carries ['bold']` | `fm-neg-all-copies` |
 | I | a `<pre>` block is code, a line of prose around it is not | code on `def total(xs):\n    s = 0\n    return s`, context `def total(xs):\n    s = 0\n    return safter` | `<p>intro</p><pre>def total(xs):\n    s = 0\n    return s</pre><p>after</p>` | pass | `fm-code-pre` |
@@ -312,10 +312,10 @@ Each reason is the text a failed test records, with `{x}` for text from the page
 <!-- why:format-rules -->
 | reason | rule | cases |
 |---|---|---|
-| `the span lacks [{x}]` | [How it reads](#how-it-reads) | `fm-mixed-lacks`, `fm-no-mark`, `fm-wrong-mark`, `fm-half`, `fm-inserted-u` (+20 more) |
+| `the span lacks [{x}]` | [How it reads](#how-it-reads) | `fm-mixed-lacks`, `fm-no-mark`, `fm-wrong-mark`, `fm-half`, `fm-inserted-u` (+21 more) |
 | `the span carries [{x}]` | [How it reads](#how-it-reads) | `fm-mixed-carried`, `fm-neg-inserted`, `fm-fn-absent-raised`, `fm-neg-marked`, `fm-math-bold-absent` (+6 more) |
 | `[{x}] runs onto the text around the span` | [What a mark is](#what-a-mark-is) | `fm-whole-paragraph`, `fm-neighbour`, `fm-math-bold-neighbour`, `fm-glyph-neighbour`, `fm-overlay-neighbour` (+2 more) |
-| `the context is not in the output` | [How it reads](#how-it-reads) | `fm-wrong-letter`, `fm-unclosed-comment`, `fm-neg-missing`, `fm-missing-context`, `fm-raw-markdown` (+11 more) |
+| `the context is not in the output` | [How it reads](#how-it-reads) | `fm-wrong-letter`, `fm-neg-missing`, `fm-missing-context`, `fm-raw-markdown`, `fm-latex-sub-other-script` (+6 more) |
 | `the output has no marks at all, so it cannot show that a mark is absent` | [How it reads](#how-it-reads) | `fm-neg-no-marks`, `fm-neg-ins-none-bold`, `fm-neg-ins-none-underline`, `fm-neg-empty-element`, `fm-latex-absent-bold` (+1 more) |
 <!-- /why -->
 

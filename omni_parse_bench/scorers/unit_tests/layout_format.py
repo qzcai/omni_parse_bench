@@ -93,16 +93,45 @@ def format_mark(p: Format, v: views.Html) -> Mark:
     return marks.check(flat, p.before or "", p.span, p.after or "", p.marks, p.absent,
                        _places(p, v.html, flat))
 
+# the most letters one reader may hold that the other does not, at one place, when the two are aligned
+# (a list number, an alt text, an input value): the cost is linear, len * (2 * BAND + 1) at most
+ALIGN_BAND = 64
+
+
+def _align(a: Sequence[str], b: Sequence[str]) -> dict[int, int]:
+    """Map each index of `a` to the index of `b` holding the same letter, walking both in step: where they
+    differ, the nearest next agreement within ALIGN_BAND letters on either side is taken (the extra letters
+    of one reader are skipped); with none, a folded letter (one for one) maps. Linear: each step looks at
+    most 2 * ALIGN_BAND + 1 letters ahead."""
+    out: dict[int, int] = {}
+    i = j = 0
+    while i < len(a) and j < len(b):
+        if a[i] == b[j]:
+            out[i] = j
+            i, j = i + 1, j + 1
+            continue
+        for d in range(1, ALIGN_BAND + 1):
+            if j + d < len(b) and a[i] == b[j + d] and a[i : i + 3] == b[j + d : j + d + 3]:
+                j += d    # letters only the marks reader holds
+                break
+            if i + d < len(a) and a[i + d] == b[j] and a[i + d : i + d + 3] == b[j : j + 3]:
+                i += d    # letters only the chain holds
+                break
+        else:
+            out[i] = j    # a folded letter: one for one
+            i, j = i + 1, j + 1
+    return out
+
 
 def _places(p: Format, html: str, flat: marks.Marked) -> list[tuple[int, int, int, int]] | None:
     """Where the context (before + span + after) stands in the marks reader's text, as `present` finds it:
     the chain's windows at Words on the output's tokens (a wrapped word, a folded letter, math are read as
     everywhere), each mapped to the marks reader's characters through the letters and digits both readers
     hold (aligned where they differ: a list's numbers, an alt text, an input's value are one reader's only).
-    None only when the span has no letter or digit (footnote symbols): the context is then found as
-    written."""
-    import difflib
-
+    None when the span has no letter or digit (footnote symbols), or no window of the chain holds the context
+    (a span that starts or ends inside a word of the output, `l'<i>Histoire`; spacing or dashes that
+    differ from the page's): the context is then found as written, as before, so a test the page's markup
+    answers is never lost to the stricter locator."""
     from omni_parse_bench import chain
     from omni_parse_bench.scorers.unit_tests import text_claims
 
@@ -119,14 +148,8 @@ def _places(p: Format, html: str, flat: marks.Marked) -> list[tuple[int, int, in
     for n, i in enumerate(owner):
         first_of.setdefault(i, n)
     ms = [flat.text[k] for k in pos]
-    if cs == ms:
-        to_m = None
-    else:    # the two readers hold different letters: map the chain's to the marks reader's where they agree
-        to_m = {}
-        for tag, a0, a1, b0, b1 in difflib.SequenceMatcher(None, cs, ms, autojunk=False).get_opcodes():
-            if tag == "equal" or (tag == "replace" and a1 - a0 == b1 - b0):    # a folded letter: one for one
-                for d in range(a1 - a0):
-                    to_m[a0 + d] = b0 + d
+    low = [c.lower() for c in cs]    # the marks reader reads in lower case
+    to_m = None if low == ms else _align(low, ms)
 
     def at(n: int) -> int | None:
         return n if to_m is None else to_m.get(n)
@@ -146,7 +169,7 @@ def _places(p: Format, html: str, flat: marks.Marked) -> list[tuple[int, int, in
                 continue
             found[start, end] = (pos[mapped[0]], pos[mapped[1]] if lb else pos[mapped[0]],
                                  pos[mapped[2]] + 1, pos[mapped[3]] + 1)
-    return sorted(found.values())
+    return sorted(found.values()) or None    # none found: the context is found as written (add-only)
 
 
 def _area(b: Sequence[float]) -> float:
