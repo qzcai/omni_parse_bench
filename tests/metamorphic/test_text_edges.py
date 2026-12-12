@@ -161,26 +161,29 @@ for _atomic, _legacy in _CHILLU_PAIRS:
 _CHILLU_SAME += [("ക്ലിക്ക് ചെയ്ത്",
                   "ക്ലിക്ക്\u200c ചെയ്ത്\u200c"),
                  ("സാധിക്കില്ല",
-                  "സാധിക്കി\u200dല്\u200cല")]
+                  "സാധിക്കി\u200dല്ല")]    # a ZWJ after a vowel sign draws nothing
 _CHILLU_WRONG = [("എഴുതാൻ", "എഴുതാൽ"),    # ൻ against ൽ
                  ("എഴുതാൻ", "എഴുതാന്\u200d".replace("ന", "ല")),
                  ("എഴുതാൻ", "എഴുതാന"),            # no virama: ന
-                 ("എഴുതാൻ", "എഴുതാന\u200d")]
+                 ("എഴുതാൻ", "എഴുതാന\u200d"),
+                 ("സാധിക്കില്ല", "സാധിക്കില്\u200cല")]    # a ZWNJ after a virama before a consonant is drawn
 _PERSIAN = [("می\u200cخواهم", "میخواهم"),
             ("میخواهم", "می\u200cخواهم")]
 
 
 @relation(HOLDS, domain=f"{len(_CHILLU_SAME)} Malayalam texts with a chillu atomic or as consonant + virama + ZWJ "
-                        f"(both directions) or with a ZWJ or ZWNJ between letters, {len(_CHILLU_WRONG)} with another "
-                        f"chillu or a missing virama, and {len(_PERSIAN)} Persian texts with and without a ZWNJ (equal, as before)")
+                        f"(both directions) or with a ZWJ that draws nothing, {len(_CHILLU_WRONG)} with another "
+                        f"chillu, a missing virama or a ZWNJ after a virama, and {len(_PERSIAN)} Persian texts with and without a ZWNJ between joining letters (not equal)")
 def test_a_chillu_is_one_letter_however_it_is_encoded_and_indic_joiners_are_free():
     """In Indic scripts a chillu written atomic (U+0D7A-U+0D7F) or as consonant + virama + ZWJ is one letter,
-    and a ZWJ or ZWNJ beside an Indic letter is no text, in every claim, on either side; a different chillu
-    (`ൻ` against `ൽ`) or a missing virama (`ന`) fails; a ZWNJ is no text elsewhere either (Persian), as before. [M330]
+    and a ZWJ or ZWNJ after a chillu letter is no text, in every claim, on either side; a different chillu
+    (`ൻ` against `ൽ`) or a missing virama (`ന`) fails; a ZWNJ between two Arabic-script letters that join is
+    drawn (Persian `می‌خواهم` is not `میخواهم`): the joiners are dropped only where they draw nothing
+    (reading/joiners.py, M586). [M330]
     Why it matters for a score: an OCR that wrote the legacy sequence or a ZWNJ failed the same Malayalam word."""
     assert not _agree(_CHILLU_SAME, True)
     assert not _agree(_CHILLU_WRONG, False)
-    assert not _agree(_PERSIAN, True)
+    assert not _agree(_PERSIAN, False)
 
 
 _CDOT_GOLDS = [("3 kJ·mol", "kJ", "mol", ""), ("−252.79 kJ·mol⁻¹", "kJ", "mol", "^{-1}"),

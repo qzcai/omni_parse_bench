@@ -70,7 +70,7 @@ WRITTEN = ["​", "‍", "­", "⁠", "‎", "‪", "⁦", "﻿", "", ""]
 @relation(HOLDS, domain="3 words x every position x 10 invisible or private-use characters, 4 visible ones "
                         "put there instead, and the Arabic number sign")
 def test_invisible_and_private_use_characters_inside_a_word_change_no_text_verdict():
-    """A zero-width space or joiner, a soft hyphen, a word joiner, a bidi control, a byte-order mark or a
+    """A zero-width space, a joiner that draws nothing (ZWNJ or ZWJ between Latin letters: `reading/joiners.py`), a soft hyphen, a word joiner, a bidi control, a byte-order mark or a
     private-use character put anywhere inside a word leaves a `present` text test for the word passing; a
     visible character put in the same place fails it; the visible number signs that are format characters (the
     Arabic `\u0600`) are kept, so a test that has one fails on a page without it. [M127]
