@@ -62,6 +62,18 @@ What the test ignores:
 | I | a raised `0` of TeX inside a run of digits after a letter run is that digit (it never raised an error) | `Centre - KK0000` | `<p>Centre - KK$^{0}$000</p>` | pass | `text-tex-zero-in-digits` |
 | I | a signed exponent after two one-letter units joined by a blank, written raised (law: unit exponent) | `g L−1` | `<p>g L<sup>−1</sup></p>` | pass | `text-unit-exponent-raised` (M317) |
 | I | the same exponent written with raised glyphs | `g L−1` | `g L⁻¹` | pass | `text-unit-exponent-glyph` |
+| P | a raised run is one atom: a longer caret exponent is another exponent | `x²` | `<p>x^23</p>` | fail | `text-raised-longer-caret` |
+| P | a longer run of superscript glyphs is another exponent | `x²` | `<p>x²³</p>` | fail | `text-raised-longer-glyph` |
+| P | a longer `<sup>` run is another exponent | `x²` | `<p>x<sup>23</sup></p>` | fail | `text-raised-longer-sup` |
+| P | a bare caret takes the maximal run of digits and letters: `x^2x` is `x` raised to `2x` | `x²` | `<p>x^2x</p>` | fail | `text-raised-letter-caret` |
+| P | the gold's whole run must be the output's: a shorter exponent is another exponent | `x^23` | `<p>x²</p>` | fail | `text-raised-shorter-caret` |
+| P | the same for a gold of glyphs and a shorter `<sup>` run | `x²³` | `<p>x<sup>2</sup></p>` | fail | `text-raised-shorter-sup` |
+| P | a raised run is a letter at a word edge: `x²` is not in `x²y`, as `cat` is not in `cats` | `x²` | `<p>x²y</p>` | fail | `text-raised-word-edge` |
+| P | the same for a `<sup>` run | `x²` | `<p>x<sup>2</sup>y</p>` | fail | `text-raised-word-edge-sup` |
+| P | and a caret exponent | `x^2` | `<p>x^2y</p>` | fail | `text-raised-word-edge-caret` |
+| P | a caret with a space after it is a literal caret, not an exponent | `a ^ b` | `<p>a b</p>` | fail | `text-caret-spaced` |
+| P | a caret with no base is a literal caret | `^2` | `<p>2</p>` | fail | `text-caret-alone` |
+| P | another typed exponent is another exponent | `x^4` | `<p>x<sup>5</sup></p>` | fail | `text-caret-other` |
 | P | another exponent digit is another exponent | `g L−2` | `<p>g L<sup>−1</sup></p>` | fail | `text-unit-exponent-other` (M317) |
 | I | a chain of unit exponents, each written raised, is the gold chain written plain (law: unit exponent chain) | `kon (M−1s−1)` | `<p>kon (M<sup>−1</sup>s<sup>−1</sup>)</p>` | pass | `text-unit-chain-raised` (M328, M334) |
 | I | the same chain as TeX with blanks inside the math | `kon (M−1s−1)` | `$k_{on}$ (M $^{-1}$ s $^{-1}$ )` | pass | `text-unit-chain-tex-spaced` |
@@ -89,6 +101,12 @@ What the test ignores:
 | I | a kappa in a Latin word is the `k` (the one Greek letter read as Latin) | `the NFkB pathway is on` | `<p>the NFκB pathway is on</p>` | pass | `text-greek-kappa` |
 | P | another Greek letter stays Greek in a Latin word: `ρ` is not `p` | `the pi value is on` | `<p>the ρi value is on</p>` | fail | `text-greek-rho` |
 | P | a Greek capital Nu is not `N` | `the TIN value is on` | `<p>the TIΝ value is on</p>` | fail | `text-greek-nu-capital` |
+| I | the Turkish capital `İ` is the letter whose lower case is `i` and a dot above | `the İstanbul trip` | `<p>the i̇stanbul trip</p>` | pass | `text-turkish-dotted-capital` |
+| P | `İ` is not `I`, and not a plain `i` | `the İstanbul trip` | `<p>the Istanbul trip</p>` | fail | `text-turkish-dotted-plain-i` |
+| P | a plain `I` is not `İ` | `the Istanbul trip is long` | `<p>the İstanbul trip is long</p>` | fail | `text-turkish-dotted-plain-i-reverse` |
+| I | the dotless `ı` is the lower case of `I` | `the ıstanbul trip` | `<p>the Istanbul trip</p>` | pass | `text-turkish-dotless-capital` |
+| P | and of no other letter: `ı` is not `i` | `the ıstanbul trip` | `<p>the istanbul trip</p>` | fail | `text-turkish-dotless-plain-i` |
+| I | `I` and `i` keep their case-free reading | `the Istanbul trip` | `<p>the istanbul trip</p>` | pass | `text-turkish-latin-case` |
 | P | an asterisk between operands is text | `5 3` | `5*3` | fail | `text-glued-footnote-between` |
 | I | inside a number `’` and `'` are one grouping separator | `CHF 1'250.00` | `CHF 1’250.00` | pass | `text-number-apostrophe` |
 | P | a space grouping is another spelling | `CHF 1'250.00` | `CHF 1 250.00` | fail | `text-number-space-grouping` |
@@ -125,6 +143,15 @@ What the test ignores:
 | I | a hyphen (also U+2010, U+2011) with a blank on each side, after a word and before a number, is a separator (rule separator_dash) | `net - 5` | `<p>net ‑ 5</p>` | pass | `text-separator-dash` |
 | I | a match may start at a letter / non-letter boundary inside a glued run (rule window_edges) | `¾` | `<p>a¾</p>` | pass | `text-window-letter-edge` |
 | I | a number after a letter and a hyphen is found without the sign (rule window_edges) | `5` | `<p>x-5</p>` | pass | `text-window-sign-split` |
+| I | a typed caret exponent the gold writes as text is the raised run, so math holds it | `x^2` | `$x^2$` | pass | `text-caret` |
+| I | a longer raised run is one atom in each form: the caret form of x²³ | `x^23` | `<p>x²³</p>` | pass | `text-raised-whole-caret` |
+| I | and the `<sup>` form | `x^23` | `<p>x<sup>23</sup></p>` | pass | `text-raised-whole-sup` |
+| I | a typed caret exponent is the raised run, as a Unicode superscript is (law caret-is-superscript) | `10^2` | `<p>10²</p>` | pass | `text-caret-glyph` |
+| I | a typed caret exponent is the raised run, as `<sup>` is | `x^4` | `<p>x<sup>4</sup></p>` | pass | `text-caret-sup` |
+| I | the same, with the caret on the output's side | `x⁴` | `<p>x^4</p>` | pass | `text-caret-sup-gold` |
+| I | a caret exponent glued to a unit reads as the raised digit does (either reading: a footnote mark or the glued digit) | `kg/m^2` | `<p>kg/m2</p>` | pass | `text-caret-unit` |
+| I | a signed caret exponent | `m^-1` | `<p>m⁻¹</p>` | pass | `text-caret-sign` |
+| I | a braced caret exponent is read without its braces | `x^{n}` | `<p>x<sup>n</sup></p>` | pass | `text-caret-braced` |
 | I | a raised digit glued after a letter is a footnote mark or the gold's glued digit (rule sup_digits) | `m²` | `<p>m<sup>2</sup></p>` | pass | `text-sup-digit-glued` |
 | I | the gold may spell the raised digit as a plain digit | `Leng1` | `<p>Leng<sup>1</sup></p>` | pass | `text-sup-digit-plain` |
 | I | a final sigma is the sigma (rule final_sigma) | `λόγοσ` | `<p>λόγος</p>` | pass | `text-final-sigma` |
@@ -248,7 +275,6 @@ What it penalizes:
 | P | a `×` between two operands is no box | `2 × 3` | `<p>2 ☒ 3</p>` | fail | `text-checkbox-product` |
 | P | a look-alike character | `l` | `1` | fail | `text-homoglyph` |
 | P | markdown stars printed in html inside a word (glued to its end they are a footnote mark) | `Total Due` | `To**tal** Due` | fail | `text-literal-stars` |
-| P | a `^` the gold writes as text | `x^2` | `$x^2$` | fail | `text-caret` |
 | P | a struck run longer than two words or 20 characters stays text, so it is not left out (law: struck text is optional only when short) | `Smith and Jones` | `<p>Smith <del>wrong text that is long here</del> and Jones</p>` | fail | `text-strike-long` |
 | P | a raised run of more than 3 characters is page text, not a free mark (law: affiliation marks) | `Smith and Jones` | `<p>Smith <sup>wrong text</sup> and Jones</p>` | fail | `text-sup-long-run` (M323) |
 | P | a raised word of 4 to 12 characters not after a struck run is page text | `this little entry` | `<p>this little <sup>tiny</sup> entry</p>` | fail | `text-sup-not-after-strike` |
@@ -739,7 +765,7 @@ Each reason is the text a failed test records, with `{x}` for text from the page
 <!-- why:text -->
 | reason | rule | cases |
 |---|---|---|
-| `[chain] {x} not found within {n} edits at {point}` | [How it reads](#how-it-reads); [Numbers are exact](#numbers-are-exact); [The digit edge](#the-digit-edge) | `text-arabic-yeh-final`, `text-unit-exponent-other`, `text-unit-chain-other`, `text-chillu-other`, `text-cdot-text-group-other` (+142 more) |
+| `[chain] {x} not found within {n} edits at {point}` | [How it reads](#how-it-reads); [Numbers are exact](#numbers-are-exact); [The digit edge](#the-digit-edge) | `text-arabic-yeh-final`, `text-raised-longer-caret`, `text-raised-longer-glyph`, `text-raised-longer-sup`, `text-raised-letter-caret` (+156 more) |
 | `{x} is followed by {x} to the end of the page` | [Blank fields](#blank-fields-blank_after) | `blank-checkbox-checked`, `invent-amount`, `invent-hint-word`, `invent-comb-digit`, `invent-comb-letter` (+6 more) |
 | `{x} is followed by {x} before the next field` | [Blank fields](#blank-fields-blank_after) | `blank-value-far`, `invent-repeated-one-filled`, `invent-repeated-cell-paragraph`, `invent-value`, `invent-na` (+1 more) |
 | `{x} cell's value cell ({side}) holds {x}` | [Blank fields](#blank-fields-blank_after) | `invent-repeated-row`, `invent-table-right-column-below`, `invent-table-two-right`, `invent-table-below-blank-right`, `invent-table-two-down` (+8 more) |

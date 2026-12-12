@@ -460,7 +460,7 @@ def is_allcaps(text: str) -> bool:
 
 def lower(c: str) -> str:
     if c == "İ":
-        return "i\u0307"  # the Unicode lower case of the Turkish capital: `i` and a dot above, never a plain `i`
+        return "i\u0307"  # the Unicode lower case of the Turkish capital: `i` and a dot above, never a plain `i`  # noqa: E501
     low = c.lower()
     return low if len(low) == len(c) else c
 
