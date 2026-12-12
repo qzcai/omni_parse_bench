@@ -460,4 +460,4 @@ cliff relations `M313`, `M527`, `M534` and `M535` describe the replaced two-word
 Left out because no source rules them yet: an exact policy for a gold `max_diffs`, the heading cap and the
 struck/leader predicate rewrite (1212-sonnet-strike), the table-cell ratio matcher and the `#` mark
 (1212-sonnet-unif), the leader glyphs other than dots (middle dots, dashes, underscores: chain.md reads three dashes as a
-leader, the decision says four glyphs, 1212-sonnet-unif), the fold proofs (1212-sonnet-proofs), the vendored KaTeX (1212-sonnet-pykatex).
+leader, the decision says four glyphs, 1212-sonnet-strike), the fold proofs (1212-sonnet-proofs), the vendored KaTeX (1212-sonnet-pykatex).
