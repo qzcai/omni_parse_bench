@@ -1292,25 +1292,25 @@ cell-extra-decimal	fail	no cell matching '5' in any table
 cell-stars	fail	no cell matching '1,240' in any table
 cell-math-digit	fail	no cell matching '90.8' in any table
 cell-list-line-other	fail	no cell matching 'Medical (7)' in any table
-cell-right-heading-wrong	fail	cells matching '1,240' found, but: right_heading 'sum' doesn't match 'total' (0.00)
-cell-rtl-page-order	fail	cells matching '1,240' found, but: left_heading '٣' doesn't match 'المجموع' (0.00)
+cell-right-heading-wrong	fail	cells matching '1,240' found, but: right_heading 'sum' doesn't match 'total' (5 edits, 0 allowed)
+cell-rtl-page-order	fail	cells matching '1,240' found, but: left_heading '٣' doesn't match 'المجموع' (over 8 edits)
 cell-heading-self	pass
 cell-edge-self	fail	cells matching '5' found, but: no right_heading cell
 cell-heading-own-row	pass
-cell-heading-other-row	fail	cells matching '5' found, but: right_heading 'z' doesn't match 'h' (0.00)
+cell-heading-other-row	fail	cells matching '5' found, but: right_heading 'z' doesn't match 'h' (1 edits, 0 allowed)
 cell-neighbour-line	pass
-cell-neighbour-line-lost	fail	cells matching '1.8' found, but: up '5 50' doesn't match '50' (0.67)
+cell-neighbour-line-lost	fail	cells matching '1.8' found, but: up '5 50' doesn't match '50' (over 8 edits)
 cell-neighbour-line-aligned	pass
-cell-neighbour-line-misaligned	fail	cells matching 'A' found, but: right '5 50' doesn't match '50' (0.67)
+cell-neighbour-line-misaligned	fail	cells matching 'A' found, but: right '5 50' doesn't match '50' (over 8 edits)
 cell-neighbour-line-touching	pass
-cell-neighbour-line-two-away	fail	cells matching '1.8' found, but: up '5 50' doesn't match '5' (0.40)
-cell-neighbour-line-number	fail	cells matching '1.8' found, but: up '50 500' doesn't match '5' (0.29)
-cell-up-wrong	fail	cells matching '1,300' found, but: up '1,240' doesn't match '9' (0.00)
-cell-top-heading-wrong	fail	cells matching '1,240' found, but: top_heading 'total' doesn't match 'year' (0.22)
+cell-neighbour-line-two-away	fail	cells matching '1.8' found, but: up '5 50' doesn't match '5' (over 8 edits)
+cell-neighbour-line-number	fail	cells matching '1.8' found, but: up '50 500' doesn't match '5' (over 8 edits)
+cell-up-wrong	fail	cells matching '1,300' found, but: up '1,240' doesn't match '9' (over 8 edits)
+cell-top-heading-wrong	fail	cells matching '1,240' found, but: top_heading 'total' doesn't match 'year' (4 edits, 0 allowed)
 cell-headings-swapped	fail	cells matching '5' found, but: not under the headings 'A > Group'
 cell-digit	fail	no cell matching '1,240' in any table
 cell-digit-moved	fail	no cell matching '1,240' in any table
-cell-digit-neighbor	fail	cells matching '1,300' found, but: up '1,241' has other numbers than '1,240'
+cell-digit-neighbor	fail	cells matching '1,300' found, but: up '1,241' doesn't match '1,240' (over 8 edits)
 cell-sign-lost	fail	no cell matching '-4.8' in any table
 cell-sign-added	fail	no cell matching '4.8' in any table
 cell-accounting-brackets	pass
@@ -1327,7 +1327,7 @@ cell-insertions	fail	no cell matching 'abcdefghij' in any table
 cell-short	fail	no cell matching 'ab' in any table
 cell-locator-letter	fail	cells matching '5' found, but: not under the headings 'P value'
 cell-locator-raised-other-digit	fail	cells matching '5' found, but: not under the headings 'Alleles (bp) 1'
-cell-locator-two-dots	fail	cells matching '5' found, but: left_heading 'hettinger..' doesn't match 'hettinger' (0.90)
+cell-locator-two-dots	fail	cells matching '5' found, but: left_heading 'hettinger..' doesn't match 'hettinger' (2 edits, 0 allowed)
 cell-locator-digit-gap	fail	cells matching '5' found, but: not under the headings '10 20'
 cell-locator-digit-letter	pass
 cell-locator-digit-letter-added	pass

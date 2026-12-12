@@ -9,7 +9,6 @@ import re
 from collections.abc import Callable, Sequence
 from typing import Literal, NamedTuple
 
-from rapidfuzz import fuzz
 
 from omni_parse_bench.reading import normalize, views
 from omni_parse_bench.reading.reader import htmltree as reading
@@ -18,14 +17,6 @@ from omni_parse_bench.chain import equiv
 
 Mark = tuple[bool, str]
 
-
-# Note: a ratio test (`_cell_threshold`, the failure reasons) allowing k edits in an n-character string passes
-# at ratio 1 - k/n, and rapidfuzz returns exactly that ratio for k substitutions, which in binary lands a
-# hair under it.
-EPS = 1e-9
-
-
-TABLE_MIN_RATIO = 0.5
 
 
 class TableCell(NamedTuple):
@@ -180,7 +171,7 @@ class _Threshold(float):
 
 
 def _cell_threshold(cell: str, max_diffs: int) -> float:
-    thr = _Threshold(max(TABLE_MIN_RATIO, 1.0 - max_diffs / max(1, len(cell))))
+    thr = _Threshold(max(0.0, 1.0 - max_diffs / max(1, len(cell))))
     thr.k = max_diffs
     return thr
 
@@ -380,12 +371,16 @@ def _unit_spaces_gone(cell: str) -> str:
     return _SPACED_WORD.sub(lambda m: m[1] if m[1].lower() in _UNITS_FOLDED else m[0], cell)
 
 
-def _cell_ratio(a: str, b: str) -> float:
-    """How alike two folded cells are, also with their spaces removed ("1: 1" and "1:1")."""
-    # a space the cell gains or loses is an edit of the whole cell, except the one between a
-    # number and its unit, percent or currency sign, which is free
-    a2, b2 = _unit_spaces_gone(a), _unit_spaces_gone(b)
-    return max(fuzz.ratio(a, b), fuzz.ratio(a2, b2)) / 100.0
+REASON_EDITS = 8   # the most edits the failure reason looks for
+
+
+def _edits_needed(want: str, got: str, raw: str) -> int | None:
+    """The fewest edits (up to `REASON_EDITS`) with which the chain reads the relation text `got` as `want`
+    (`_one_of`, the verdict's own reading), or None: the nearest a failing relation came, for the reason."""
+    for k in range(REASON_EDITS + 1):
+        if _one_of(want, got, _cell_threshold(want, k), raw, lines=False, locator=True):
+            return k
+    return None
 
 
 # how many reasons of one test name the closest heading (the walk that finds it is one per failing cell)
@@ -421,7 +416,6 @@ def _relation(table: tables.Table, rc: tables.Cell, kind: str, want: str, max_di
         # beside for up and down: a value over empty cells spans them.
         over = "up" if kind in ("left", "right") else "left"
         cells = {_stand_in(table, c, over) for c in getattr(table, kind)[rc]}
-    texts = [_fold_cell(table.text[c]) for c in cells]
     # Note: the numbers of a neighbor or heading are exact too (`_one_of`). A neighbor may match by one of
     # its lines (`<br>`), aligned with the line the cell matched by (`_neighbour_ok`); a heading is read
     # whole.
@@ -430,12 +424,15 @@ def _relation(table: tables.Table, rc: tables.Cell, kind: str, want: str, max_di
             return ""
     elif any(_neighbour_ok(want, table.text[c], thr, raw, kind, table.text[rc], *anchor) for c in cells):
         return ""
-    if not texts:
+    if not cells:
         return f"no {kind} cell"
-    best = max(texts, key=lambda x: _cell_ratio(want, x))
-    if _cell_ratio(want, best) >= thr - EPS:
-        return f"{kind} {best!r} has other numbers than {want!r}"
-    return f"{kind} {best!r} doesn't match {want!r} ({_cell_ratio(want, best):.2f})"
+    # the nearest cell is the one the chain reads in the fewest edits, not a second matcher's ratio
+    need = {c: _edits_needed(want, table.text[c], raw) for c in sorted(cells)}
+    best = min(need, key=lambda c: REASON_EDITS + 1 if need[c] is None else need[c])
+    text = _fold_cell(table.text[best])
+    if need[best] is None:
+        return f"{kind} {text!r} doesn't match {want!r} (over {REASON_EDITS} edits)"
+    return f"{kind} {text!r} doesn't match {want!r} ({need[best]} edits, {thr.k} allowed)"
 
 
 def _neighbour_ok(want: str, got: str, thr: float, raw: str, kind: str, cell_got: str, cell: str,
