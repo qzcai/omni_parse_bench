@@ -1044,7 +1044,7 @@ ANCHORS = ["add 1/2 cup", "add ½ cup", "code |A|B|C|D| end", "Smith and Jones [
 @relation(HOLDS, domain="9 anchors that end in a quantity and its unit, a footnote mark, a leader, a comb of barred boxes or plain words, as the start anchor and as the end anchor, with a body of text between, on the page that writes all three as written", pool=None)
 @given(st.sampled_from(ANCHORS), st.sampled_from(ANCHORS), st.sampled_from(["BODYTEXT", "some words here"]))
 def test_a_page_that_writes_the_anchors_and_the_content_passes_verbatim(start, end, body):
-    """A `verbatim` test whose start anchor, content and end anchor are written on the page, in that order, passes on that page, whatever the anchors end in (a quantity and its unit, a footnote mark, a leader, a comb of barred boxes): the anchors and the content are located on one reading of the page, and what an anchor writes is the anchor's, not the region's. [M605]
+    """A `verbatim` test whose start anchor, content and end anchor are written on the page, in that order, passes on that page, whatever the anchors end in (a quantity and its unit, a footnote mark, a leader, a comb of barred boxes): the anchors and the content are located on one reading of the page, and what an anchor writes is the anchor's, not the region's. [M610]
     Why it matters for a score: a page identical to its gold must pass every test written from it."""
     if start == end:
         return
