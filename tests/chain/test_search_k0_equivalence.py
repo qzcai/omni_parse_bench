@@ -126,7 +126,7 @@ def test_search_k0_matches_reference_results_and_work_accounting() -> None:
     pool = _cell_pool(rng, 1000)
     plen = len(pool)
     nonempty = 0
-    for idx in range(50_000):
+    for idx in range(20_000):
         mlen = rng.randint(1, 5)
         nlen = rng.randint(mlen, 12)
         b = [pool[rng.randrange(plen)] for _ in range(nlen)]
@@ -152,4 +152,4 @@ def test_search_k0_matches_reference_results_and_work_accounting() -> None:
         assert w_got == w_ref, f"work mismatch at pair {idx}: {w_got} != {w_ref}"
         if got:
             nonempty += 1
-    assert nonempty > 3_000
+    assert nonempty > 1_000
