@@ -693,3 +693,17 @@ def test_an_inert_joiner_inserted_anywhere_changes_no_verdict(text, joiner, data
             assert verdicts(drawn, drawn)[kind], (kind, repr(drawn))
             assert not verdicts(drawn, drawn.replace("‌", "").replace("‍", ""))[kind], (kind, repr(drawn))
             assert not verdicts(drawn.replace("‌", "").replace("‍", ""), drawn)[kind], (kind, repr(drawn))
+
+
+@relation(HOLDS, domain="9 gold and page pairs read by `present` and by a `blank_field` label: all-caps case, a circled numeral, a Greek letter (κ and another), a joiner (inert and drawn), `İ` against `I`", pool=None)
+@given(st.sampled_from([
+    ("Date of BIRTH", "Date of birth"), ("Date of birth", "Date of BIRTH"), ("Total ①", "Total 1"), ("Total 1", "Total ①"),
+    ("NFκB", "NFkB"), ("Naρe", "Nape"), ("Nape", "Naρe"), ("Name", "Na‌me"), ("Na‌me", "Name"),
+    ("می‌خواهم", "میخواهم"), ("میخواهم", "می‌خواهم"), ("İstanbul", "Istanbul"), ("Istanbul", "İstanbul"),
+]))
+def test_the_blank_field_label_agrees_with_present_on_case_and_folds(pair):
+    """A `blank_field` label is found exactly where `present` finds it, for case (an all-caps word is exact), an enclosed numeral, Greek letters, joiners and the Turkish dotted capital. (The dotless `ı` against `I` is the one open difference: a label inside a table cell is found by the text fold of `blank_fields._regions`, not by the chain.) [M587]
+    Why it matters for a score: one reading of a text for every claim type."""
+    gold, page = pair
+    v = verdicts(gold, page)
+    assert v["blank_field"] == v["present"], (pair, v["blank_field"], v["present"])
