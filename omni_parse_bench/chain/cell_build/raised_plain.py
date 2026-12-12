@@ -102,6 +102,9 @@ def raised_digits(out: list[Cell], tokens: list[Token], gold: bool) -> None:
     """Runs after `raised_numbers`, at Cased and Words. A raised digit (a glyph, a mark, a math span's
     exponent) is read as the plain digit it stands for. A math span's exponent sign is read as the gold's
     printed sign."""
+    # the first cell that is no blank: no edit below makes a blank of a cell or a cell of a blank, so "a cell
+    # before x is no blank" is `first_cell < x`, not a scan of everything before x for each cell
+    first_cell = next((k for k, b in enumerate(out) if b.kind != "s"), len(out))
     for x, c in enumerate(out):
         if (
             c.kind == "m" and not c.apart and not gold and c.sym in _SUPERSCRIPTS and x
@@ -132,6 +135,6 @@ def raised_digits(out: list[Cell], tokens: list[Token], gold: bool) -> None:
                 out[x - 1] = out[x - 1]._replace(end=False, glue=True, touch=True)
         elif (
             c.kind == "m" and c.sym in _SUPERSCRIPTS and tokens[c.tok].cls == MATH
-            and any(b.kind != "s" for b in out[:x])
+            and first_cell < x
         ):
             out[x] = c._replace(sym=str(_SUPERSCRIPTS.index(c.sym)), kind="d", up=True)

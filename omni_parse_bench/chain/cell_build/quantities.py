@@ -318,6 +318,7 @@ def _literal_math_edges(out: list[Cell], tokens: list[Token], gold: bool, rules:
             i = j
     # in the literal reading no window opens inside a math span (its cells cost what they
     # cost elsewhere)
+    run_end = None
     for x, c in enumerate(out):
         if tokens[c.tok].math and not gold:
             # a window neither starts nor ends inside the span: only at its opening and closing `$`
@@ -336,11 +337,13 @@ def _literal_math_edges(out: list[Cell], tokens: list[Token], gold: bool, rules:
                         or (tokens[c.tok - 1].text[-1:] == "\\" and tokens[c.tok - 1].end == t.start)
                     )
                 )
-                last = c.tok
-                while last + 1 < len(tokens) and raised_pair(tokens[last], tokens[last + 1]):
-                    # the glyphs of one raised run (`m¹⁰`) are one token after `glyph_marks`: the edge is
-                    # after the run's last glyph
-                    last += 1
+                # the glyphs of one raised run (`m¹⁰`) are one token after `glyph_marks`: the edge is after
+                # the run's last glyph (found once for all the tokens, right to left, not by a scan per cell)
+                if run_end is None:
+                    run_end = list(range(len(tokens)))
+                    for k in range(len(tokens) - 2, -1, -1):
+                        if raised_pair(tokens[k], tokens[k + 1]): run_end[k] = run_end[k + 1]
+                last = run_end[c.tok]
                 # nor at the caret or brace that opens an exponent
                 edge_r = (
                     (
