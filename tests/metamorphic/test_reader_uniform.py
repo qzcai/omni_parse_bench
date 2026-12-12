@@ -1367,3 +1367,24 @@ def test_a_cell_and_an_equation_number_are_term_boundaries(gold, env, label):
     assert not found(f"(a) {gold}")
     # a gold's own full stop after a bracket is the multiplication dot of an old print, which the page types \\cdot
     assert _latex_found("[a].c=1", views.html("<p>$[a]\\cdot c=1$</p>"))[0]
+
+
+CELL_ROWS = [(("Total", "60 +", "5432", "32.0", "818"), "Total 60+ 5432 32.0 818"), (("a", "372", "221"), "a 372 221"), (("n", "3.0", "818", "4"), "n 3.0 818 4"),
+             (("Cannabis (n = 22464)", "Opiates (n = 9632)"), "Cannabis (n=22464) Opiates (n=9632)"), (("x", "54", "818"), "x 54 818")]
+
+
+@relation(HOLDS, domain="5 rows of table cells (a symbol cell `60 +`, 3-digit cells after a number, a header with `n = 22464`), read as a verbatim region and an anchor, against `present` on the same text and page", pool=None)
+@given(st.sampled_from(CELL_ROWS))
+def test_a_verbatim_region_reads_a_row_of_cells_as_present_does(row):
+    """The text of a table row (its cells joined by blanks) is found as the region of a `verbatim` test, and as an end anchor, exactly where `present` finds it: a symbol cell and a blank beside `+` or `=`, and 3-digit cells after a number (`32.0 818`, `372 221`) are no digit group (an ASCII space never groups); a gold that groups digits with a no-break space is not the two cells. [M614]
+    Why it matters for a score: a gold text taken from a table row is the row's cells joined by blanks; a region that reads a seam as a group fails every such row."""
+    cells, text = row
+    html = "<table><tr>" + "".join(f"<td>{c}</td>" for c in cells) + "</table>"
+    page = f"<p>ZZSTART</p>{html}<p>ZZEND</p>"
+    present = runners.run("present", parse("present", {"content": a(text)}), views.html(page))[0]
+    region = runners.run("verbatim", parse("verbatim", {"start": a("ZZSTART"), "content": a(text), "end": a("ZZEND")}), views.html(page))[0]
+    words = text.split()
+    anchor = runners.run("verbatim", parse("verbatim", {"start": a("ZZSTART"), "content": a(" ".join(words[:-2])), "end": a(" ".join(words[-2:]))}), views.html(f"<p>ZZSTART</p>{html}"))[0]
+    assert present and region and anchor, (text, present, region, anchor)
+    cells2 = "<table><tr><td>Total</td><td>1</td><td>000</td></tr></table>"
+    assert not runners.run("verbatim", parse("verbatim", {"start": a("ZZSTART"), "content": a("Total 1\u00a0000"), "end": a("ZZEND")}), views.html(f"<p>ZZSTART</p>{cells2}<p>ZZEND</p>"))[0]

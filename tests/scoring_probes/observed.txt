@@ -982,6 +982,9 @@ vb-anchor-mark-end	pass
 vb-anchor-leader-end	pass
 vb-anchor-comb-end	pass
 vb-tag-upper-case	pass
+vb-cells-row-groups	pass
+vb-cells-anchor-groups	pass
+vb-cells-nbsp-group	fail	between 'ZZSTART' and 'ZZEND' holds 'Total 1 000' where the gold has 'Total 1 000' (max_diffs 0)
 vb-anchor-caret	pass
 vb-struck-glued	pass
 vb-struck-entry	pass

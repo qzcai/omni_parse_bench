@@ -36,6 +36,7 @@ WRAP = "\x00"
 # ("Self-<br>aware"), but an output that joins the word ("Selfaware") or splits it ("Self aware") loses it,
 # and the test would fail on the layout rather than on the region. The loader refuses it.
 WRAPS = re.compile(r"[^\W\d_]-")
+_BLANK_GROUP = re.compile(r"\d[\u00a0\u202f\u2009]\d")  # (as text_claims: a gold that groups digits with a no-break or thin space)
 
 
 def verbatim(t: Verbatim, v: views.Html) -> Mark:
@@ -162,6 +163,10 @@ def _chain_verbatim(t: Verbatim, v: views.Html) -> Mark:
 def _region_check(t: Verbatim, out: list, at_text: bool = False) -> Mark:
     from omni_parse_bench import chain
     free = policy.locator_rules(policy.CONTENT)  # no seam rule; a footnote mark in the region is content
+    if not _BLANK_GROUP.search(t.content or ""):
+        # as every text claim reads a page (`text_claims.claim_rules`): an ASCII space never groups digits, so the
+        # seam of two cells is the blank of `123 456` and `372 221` (a row of a table is read as its cells)
+        free = free - {"group_seam"}
     # anchors are LOCATED, not scored: a gold space deleted in one stays free; the content between
     # them is scored
     located = policy.locator_rules(policy.LOCATED)
@@ -238,6 +243,8 @@ def _anchor_copies(out: list, located: Any, text: str, longer: str | None = None
     the LOCATED rules; not those spaced across a wrapped word, nor (with `longer`) those inside a copy of the
     longer text."""
     from omni_parse_bench import chain
+    if not _BLANK_GROUP.search(text):
+        located = located - {"group_seam"}  # (an ASCII space never groups: the anchor `30.42 118` meets two cells)
     gold_tokens = chain.tokens_of_gold(text)
     ws = _anchor_windows(gold_tokens, out, located, text)
     ws = [_with_written_tail(w, gold_tokens, out, text) for w in ws]

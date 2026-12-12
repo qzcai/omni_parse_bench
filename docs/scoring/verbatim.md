@@ -122,6 +122,9 @@ What the test ignores:
 | I | and one that ends in a leader | `ZZSTART` … `Line Regulation ....`: `BODYTEXT` | `<p>ZZSTART BODYTEXT Line Regulation ....</p>` | pass | `vb-anchor-leader-end` |
 | I | and one that holds a comb of barred boxes | `ZZSTART` … `code \|A\|B\|C\|D\| end`: `BODYTEXT` | `<p>ZZSTART BODYTEXT code \|A\|B\|C\|D\| end</p>` | pass | `vb-anchor-comb-end` |
 | I | a tag name is read in any case: `<SUP>` is `<sup>` | `ZZSTART` … `ZZEND`: `val R² ok` | `<p>ZZSTART val R<SUP>2</SUP> ok ZZEND</p>` | pass | `vb-tag-upper-case` |
+| I | a row read as its cells: an ASCII space never groups digits, so `32.0 818` and `372 221` meet the cells `32.0`|`818` and `372`|`221` (law group_seam, as `present` reads a text) | `ZZSTART` … `ZZEND`: `Total 60+ 5432 32.0 818 372 221` | `<p>ZZSTART</p><table><tr><th>Total</th><th>60 +</th><td>5432</td><td>32.0</td><td>818</td><td>372</td><td>221</td></tr></table><p>ZZEND</p>` | pass | `vb-cells-row-groups` |
+| I | and an end anchor over such cells: `30.42 118` is found in the cells `30.42`|`118` | `ZZSTART` … `30.42 118`: `BODY` | `<p>ZZSTART BODY</p><table><tr><td>30.42</td><td>118</td></tr></table>` | pass | `vb-cells-anchor-groups` |
+| P | but a gold that groups digits with a no-break space keeps the seam: `1 000` is not the cells `1` and `000` | `ZZSTART` … `ZZEND`: `Total 1 000` | `<p>ZZSTART</p><table><tr><th>Total</th><td>1</td><td>000</td></tr></table><p>ZZEND</p>` | fail | `vb-cells-nbsp-group` |
 | I | an exponent written with a caret reads the same in the content and on the page | `ZZSTART` … `ZZEND`: `value x^2 here` | `<p>ZZSTART value x^2 here ZZEND</p>` | pass | `vb-anchor-caret` |
 | I | a short struck run glued to a word is optional, as `present` reads it (law struck_is_optional) | `Date of birth:` … `Place of birth:`: `Ann` | `<p>Name:</p><p>Date of birth: Ann<s>x</s></p><p>Place of birth: Paris</p>` | pass | `vb-struck-glued` |
 | I | a crossed-out entry in a blank field is no value | `Date of birth:` … `Place of birth:`: nothing | `<p>Name: Ann Lee</p><p>Date of birth: <del>N/A</del></p><p>Place of birth: Paris</p>` | pass | `vb-struck-entry` |
@@ -270,7 +273,7 @@ Each reason is the text a failed test records, with `{x}` for text from the page
 <!-- why:verbatim -->
 | reason | rule | cases |
 |---|---|---|
-| `{where} holds {x} where the gold has {x} (max_diffs {n})` | [How it reads](#how-it-reads) | `vb-alt-region`, `vb-filled`, `vb-filler`, `vb-dash`, `vb-mask-filled` (+31 more) |
+| `{where} holds {x} where the gold has {x} (max_diffs {n})` | [How it reads](#how-it-reads) | `vb-cells-nbsp-group`, `vb-alt-region`, `vb-filled`, `vb-filler`, `vb-dash` (+32 more) |
 | `start {x} not found whole, at a word edge` | [How it reads](#how-it-reads) | `vb-no-start` |
 | `end {x} not found whole, at a word edge` | [How it reads](#how-it-reads) | `vb-no-end` |
 | `no end {x} after start {x}` | [How it reads](#how-it-reads) | `vb-end-first` |
