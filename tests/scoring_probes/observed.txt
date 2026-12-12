@@ -33,6 +33,24 @@ text-sup-bracket-long	pass
 text-sup-glyph-long	pass
 text-sup-word-run	pass
 text-sup-changed-digit	fail	[chain] 'kg/m3' not found within 0 edits at Words
+text-mark-after-fraction-sup	pass
+text-mark-after-fraction-bracket	pass
+text-mark-after-fraction-dagger	pass
+text-mark-after-fraction-quarter	pass
+text-mark-after-fraction-letters	pass
+text-mark-after-fraction-long	pass
+text-mark-inside-cjk	pass
+text-mark-after-middot-word	pass
+text-mark-between-number-and-unit	pass
+text-mark-bracket-between-number-and-unit	pass
+text-mark-two-adjacent	pass
+text-mark-leading-heading	pass
+text-mark-leading-item	pass
+text-currency-fullwidth-yen	pass
+text-currency-fullwidth-yen-gold	pass
+text-currency-fullwidth-pound	pass
+text-currency-fullwidth-dollar	pass
+text-small-em-dash-not-a-sign	fail	[qty_atomic] '-5' not found within 0 edits at Words
 text-unit-caps-lower	pass
 text-unit-caps-molar	pass
 text-unit-caps-other	fail	[chain] '775 mm' not found within 0 edits at Words
@@ -1477,6 +1495,9 @@ cell-left-unit-case	fail	cells matching 'X' found, but: left '775 nm conc' doesn
 cell-left-unit-same	pass
 cell-heading-unit-case	fail	cells matching 'X' found, but: not under the headings '50 mW'
 cell-heading-unit-caps	pass
+cell-struck-cell-keeps-column	fail	cells matching '5' found, but: not under the headings 'ColA'
+cell-struck-cell-own-column	pass
+cell-struck-nested-left	pass
 cell-left	pass
 cell-right-heading	pass
 cell-right-heading-last	pass

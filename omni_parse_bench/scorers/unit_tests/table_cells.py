@@ -13,7 +13,6 @@ from typing import Literal, NamedTuple
 
 
 from omni_parse_bench.reading import leaders, normalize, views
-from omni_parse_bench.reading.reader import htmltree as reading
 from omni_parse_bench import tables
 from omni_parse_bench.chain import equiv
 from omni_parse_bench.chain.cell_build.words import is_allcaps
@@ -34,23 +33,14 @@ class TableCell(NamedTuple):
     shapes: dict[Literal["up", "down", "left", "right"], Literal["empty", "end"]] = {}
 
 
-_STRUCK_ELEMENT = re.compile(r"<(s|strike|del)\b[^>]*>.*?</\1\s*>", re.I | re.S)
-# an element with an inline line-through style: the same predicate as the reader's (`htmltree.is_struck`)
-_STRUCK_STYLED = re.compile(
-    r"<(\w+)\b[^>]*\bstyle\s*=\s*[\"'][^\"']*" + reading.STRUCK_STYLE.pattern
-    + r"[^\"']*[\"'][^>]*>.*?</\1\s*>", re.I | re.S)
-_STRUCK_LETTER = re.compile("[^\u0332\u0335\u0336][\u0332]*[\u0335\u0336][\u0332\u0335\u0336]*")
-_STRUCK_LETTER_RUN = re.compile(f"(?:{_STRUCK_LETTER.pattern})+")
-
-
 def without_struck(html: str) -> str | None:
-    """The page without its struck-through text (`<s>`, `<strike>`, `<del>`, letters drawn with a strike
-    overlay), a struck run of any length (struck text is optional: the page is read as it is and without it);
-    None when there is none."""
-    bare = _STRUCK_ELEMENT.sub("", html)
-    bare = _STRUCK_STYLED.sub("", bare)
-    bare = _STRUCK_LETTER_RUN.sub("", bare)
-    return None if bare == html else bare
+    """The page without its struck-through text (`<s>`, `<strike>`, `<del>`, a `line-through` style, letters
+    drawn with a strike overlay), a struck run of any length, removed on the parsed tree through the reader's
+    own definition of struck (the table keeps every cell: a fully struck cell is an empty one); None when
+    there is none."""
+    from omni_parse_bench.reading.reader.htmltree import strike_free_html
+
+    return strike_free_html(html)
 
 
 def table_cell(t: TableCell, v: views.Html) -> Mark:

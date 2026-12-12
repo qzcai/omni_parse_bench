@@ -142,6 +142,9 @@ What the test ignores:
 | I | the same locator unit in its own case, blanks free | `X`, left `775nm conc` | `<table><tr><td>775 nm conc</td><td>X</td></tr></table>` | pass | `cell-left-unit-same` |
 | P | a heading's unit is exact in its case: `50 mW` is not `50 MW` | `X`, headings `50 mW` | `<table><tr><th>50 MW</th></tr><tr><td>X</td></tr></table>` | fail | `cell-heading-unit-case` |
 | I | an all-caps unit on the page carries no case: `775 nM` is read on `775 NM` | `X`, headings `775 nM conc` | `<table><tr><th>775 NM conc</th></tr><tr><td>X</td></tr></table>` | pass | `cell-heading-unit-caps` |
+| P | a struck cell stays a cell: the value is not in the column its struck neighbour leaves | `5`, headings `ColA` | `<table><tr><th>ColA</th><th>ColB</th></tr><tr><td><s>999</s></td><td>5</td></tr></table>` | fail | `cell-struck-cell-keeps-column` |
+| I | the value under its own column, a struck cell before it | `5`, headings `ColB` | `<table><tr><th>ColA</th><th>ColB</th></tr><tr><td><s>999</s></td><td>5</td></tr></table>` | pass | `cell-struck-cell-own-column` |
+| I | a struck run with a nested element is struck whole: the neighbour is the text before it | `5`, left `ok` | `<table><tr><td>ok <span style="text-decoration:line-through"><span>old</span> junk</span></td><td>5</td></tr></table>` | pass | `cell-struck-nested-left` |
 | I | the cell to the left | `1,240`, left `2024` | A | pass | `cell-left` |
 | I | the heading cell at the end of the row | `1,240`, right_heading `Total` | `<table><tr><td>1,240</td><th>Total</th></tr></table>` | pass | `cell-right-heading` |
 | I | no heading cell: the last cell of the row | `1,240`, right_heading `3` | `<table><tr><td>1,240</td><td>3</td></tr></table>` | pass | `cell-right-heading-last` |
@@ -431,9 +434,15 @@ Each reason is the text a failed test records, with `{x}` for text from the page
 | reason | rule | cases |
 |---|---|---|
 | `no tables found` | [How it reads](#how-it-reads) | `cell-no-table` |
+<<<<<<< HEAD
 | `no cell matching {x} in any table` | [How it reads](#how-it-reads) | `cell-caps-exact`, `cell-content-leader`, `cell-content-ellipsis-th`, `cell-leader-page-3`, `cell-leader-gold-3` (+25 more) |
 | `cells matching {x} found, but: not under the headings {x}` | [How it reads](#how-it-reads) | `cell-heading-unit-case`, `cell-span-lines-other-column`, `cell-span-lines-too-many`, `cell-locator-headings-3`, `cell-locator-headings-footnote-marks` (+9 more) |
 | `cells matching {x} found, but: {relation} {x} doesn't match {x} ({n})` | [How it reads](#how-it-reads) | `cell-right-heading-wrong`, `cell-rtl-page-order`, `cell-heading-other-row`, `cell-neighbour-line-lost`, `cell-neighbour-line-misaligned` (+5 more) |
+=======
+| `no cell matching {x} in any table` | [How it reads](#how-it-reads) | `cell-caps-exact`, `cell-content-leader`, `cell-changed`, `cell-format`, `cell-extra-text` (+16 more) |
+| `cells matching {x} found, but: not under the headings {x}` | [How it reads](#how-it-reads) | `cell-heading-unit-case`, `cell-struck-cell-keeps-column`, `cell-span-lines-other-column`, `cell-span-lines-too-many`, `cell-headings-swapped` (+3 more) |
+| `cells matching {x} found, but: {relation} {x} doesn't match {x} (over {n} edits)` | [How it reads](#how-it-reads) | `cell-left-unit-case`, `cell-rtl-page-order`, `cell-neighbour-line-lost`, `cell-neighbour-line-misaligned`, `cell-neighbour-line-two-away` (+3 more) |
+>>>>>>> c3c0680f (1.11.3: a footnote mark composes with the folds of the text it follows (chain._mark_free_reading: one more, add-only reading of the page fully folded with its marks left out, symbol marks glued after one with them, built for the page as printed and for each of its other readings; a wall of more than 3 marks, a unit's exponent, a mark inside a word or between two numbers stay; a raised digit run set apart before a unit (`50<sup>1</sup> μm`) is a mark in the marks reading): `½<sup>1</sup>`, `½[1]`, `½†`, `¼<sup>1</sup>`, `¹/₄<sup>a</sup>`, `¾<sup>abcd</sup>`, `中文<sup>1</sup>测试`, `A·B<sup>1</sup>`, `50<sup>1</sup> μm`, `Smith<sup>1</sup>†`; full-width currency signs fold by NFKC in a quantity (￥ ￡ ￠ ＄ ￦: qty_canon); table_cells.without_struck is on the parsed tree (htmltree.strike_free_html: no regex over HTML, a nested struck run is removed whole, every cell stays, an iterative walk); rows text-mark-*, text-currency-fullwidth-*, text-small-em-dash-not-a-sign, cell-struck-*; M578 (composition, 2 mutants killed), M579 (nested struck, 1), M502/M503 retargeted to the tree)
 | `cells matching {x} found, but: no {relation} cell` | [Empty cells and the end of a table](#empty-cells-and-the-end-of-a-table) | `cell-edge-self`, `cell-empty-copy`, `cell-empty-shifted`, `cell-empty-colspan`, `cell-empty-edge` (+1 more) |
 | `cells matching {x} found, but: {relation} {x} has other numbers than {x}` | [How it reads](#how-it-reads) | `cell-locator-ellipsis`, `cell-locator-ellipsis-th`, `cell-digit-neighbor` |
 | `cells matching {x} found, but: not in the section {x} (nearest above: {x})` | [How it reads](#how-it-reads) | `cell-locator-section-3`, `cell-section-wrong`, `cell-section-data-row` |

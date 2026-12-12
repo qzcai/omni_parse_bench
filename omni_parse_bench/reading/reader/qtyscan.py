@@ -252,6 +252,9 @@ _SUP_MARK = regex.compile(rf"{SUP_OPEN}\s*(?:\d{{1,3}}|[*†‡§¶#]{{1,3}})\s*
 _SUP_EXPONENT = regex.compile(rf"{SUP_OPEN}\s*([-−]?\d+)\s*{SUP_CLOSE}")
 
 
+_COMPAT_CURRENCY = frozenset("\uffe5\uffe1\uffe0\uff04\uffe6")
+
+
 def _canon_digit(ch: str) -> str:
     return "0123456789"[ord(ch) - 0xFF10] if "０" <= ch <= "９" else ch
 
@@ -302,6 +305,8 @@ def qty_canon(text: str) -> str:
             out.append("+")
         elif c == "％":
             out.append("%")
+        elif c in _COMPAT_CURRENCY:
+            out.append(unicodedata.normalize("NFKC", c))     # `￥` is `¥`, `＄` is `$`, `￡` is `£` (NFKC)
         elif c in "．·∙・･":
             out.append(".")
         elif c == "\u2019" and out and out[-1].isdigit() and text[i + 1 : i + 2].isdigit():

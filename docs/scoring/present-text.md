@@ -69,6 +69,24 @@ What the test ignores:
 | I | a glued run of four raised glyphs after a name is a mark | `Smith` | `<p>Smith⁴⁵⁶⁷</p>` | pass | `text-sup-glyph-long` |
 | I | a raised word after a name is a mark, removed | `Smith and` | `<p>Smith<sup>abcd</sup> and</p>` | pass | `text-sup-word-run` |
 | P | a raised digit changed is another digit (no mark reading helps the gold's) | `kg/m3` | `<p>kg/m<sup>2</sup></p>` | fail | `text-sup-changed-digit` |
+| I | a raised mark after a fraction glyph is a mark (`½<sup>1</sup>`), as at any other host | `add 1/2 cup` | `<p>add ½<sup>1</sup> cup</p>` | pass | `text-mark-after-fraction-sup` |
+| I | a bracketed mark after a fraction glyph | `add 1/2 cup` | `<p>add ½[1] cup</p>` | pass | `text-mark-after-fraction-bracket` |
+| I | a dagger after a fraction glyph | `add 1/2 cup` | `<p>add ½† cup</p>` | pass | `text-mark-after-fraction-dagger` |
+| I | a raised mark after `¼` | `add 1/4 cup` | `<p>add ¼<sup>1</sup> cup</p>` | pass | `text-mark-after-fraction-quarter` |
+| I | a raised letter run after a raised-digit fraction | `add ¹/₄ cup` | `<p>add ¹/₄<sup>a</sup> cup</p>` | pass | `text-mark-after-fraction-letters` |
+| I | a long raised run after `¾` | `add 3/4 cup` | `<p>add ¾<sup>abcd</sup> cup</p>` | pass | `text-mark-after-fraction-long` |
+| I | a raised mark between two CJK characters, each a word of its own | `中文测试结果` | `<p>中文<sup>1</sup>测试结果</p>` | pass | `text-mark-inside-cjk` |
+| I | a raised mark after a word folded with a middot | `A·B` | `<p>A·B<sup>1</sup></p>` | pass | `text-mark-after-middot-word` |
+| I | a raised mark between a number and its unit, set apart from the unit | `50 μm` | `<p>50<sup>1</sup> μm</p>` | pass | `text-mark-between-number-and-unit` |
+| I | a bracketed mark between a number and its unit | `50 μm` | `<p>50 [1] μm</p>` | pass | `text-mark-bracket-between-number-and-unit` |
+| I | a raised mark and a dagger side by side are one optional run | `Smith and` | `<p>Smith<sup>1</sup>† and</p>` | pass | `text-mark-two-adjacent` |
+| I | a raised mark glued before the first word of a heading | `Introduction` | `<h1><sup>1</sup>Introduction</h1>` | pass | `text-mark-leading-heading` |
+| I | a raised mark glued before the first word of a list item | `Hello world` | `<ul><li><sup>1</sup>Hello world</li></ul>` | pass | `text-mark-leading-item` |
+| I | a full-width yen sign is the yen sign (NFKC) | `paid ¥500` | `<p>paid ￥500</p>` | pass | `text-currency-fullwidth-yen` |
+| I | the same, the gold written full-width | `paid ￥500` | `<p>paid ¥500</p>` | pass | `text-currency-fullwidth-yen-gold` |
+| I | a full-width pound sign is the pound sign | `£5` | `<p>￡5</p>` | pass | `text-currency-fullwidth-pound` |
+| I | a full-width dollar sign is the dollar sign | `$5` | `<p>＄5</p>` | pass | `text-currency-fullwidth-dollar` |
+| P | a small em dash (NFKC: an em dash) is no minus sign | `-5` | `<p>﹘5</p>` | fail | `text-small-em-dash-not-a-sign` |
 | I | an all-caps unit carries no case: `nm` is found in `NM` | `775 nm` | `<p>775 NM</p>` | pass | `text-unit-caps-lower` |
 | I | an all-caps unit reads as any member of its case-fold set: `nM` too | `775 nM` | `<p>775 NM</p>` | pass | `text-unit-caps-molar` |
 | P | an all-caps unit reads as no other unit (`mm` is not `NM`) | `775 mm` | `<p>775 NM</p>` | fail | `text-unit-caps-other` |
@@ -856,7 +874,11 @@ Each reason is the text a failed test records, with `{x}` for text from the page
 <!-- why:text -->
 | reason | rule | cases |
 |---|---|---|
+<<<<<<< HEAD
 | `[chain] {x} not found within {n} edits at {point}` | [How it reads](#how-it-reads); [Numbers are exact](#numbers-are-exact); [The digit edge](#the-digit-edge) | `text-arabic-yeh-final`, `text-gershayim-kept`, `text-sup-changed-digit`, `text-unit-caps-other`, `text-unit-mixed-case` (+175 more) |
+=======
+| `[chain] {x} not found within {n} edits at {point}` | [How it reads](#how-it-reads); [Numbers are exact](#numbers-are-exact); [The digit edge](#the-digit-edge) | `text-arabic-yeh-final`, `text-sup-changed-digit`, `text-small-em-dash-not-a-sign`, `text-unit-caps-other`, `text-unit-mixed-case` (+148 more) |
+>>>>>>> c3c0680f (1.11.3: a footnote mark composes with the folds of the text it follows (chain._mark_free_reading: one more, add-only reading of the page fully folded with its marks left out, symbol marks glued after one with them, built for the page as printed and for each of its other readings; a wall of more than 3 marks, a unit's exponent, a mark inside a word or between two numbers stay; a raised digit run set apart before a unit (`50<sup>1</sup> μm`) is a mark in the marks reading): `½<sup>1</sup>`, `½[1]`, `½†`, `¼<sup>1</sup>`, `¹/₄<sup>a</sup>`, `¾<sup>abcd</sup>`, `中文<sup>1</sup>测试`, `A·B<sup>1</sup>`, `50<sup>1</sup> μm`, `Smith<sup>1</sup>†`; full-width currency signs fold by NFKC in a quantity (￥ ￡ ￠ ＄ ￦: qty_canon); table_cells.without_struck is on the parsed tree (htmltree.strike_free_html: no regex over HTML, a nested struck run is removed whole, every cell stays, an iterative walk); rows text-mark-*, text-currency-fullwidth-*, text-small-em-dash-not-a-sign, cell-struck-*; M578 (composition, 2 mutants killed), M579 (nested struck, 1), M502/M503 retargeted to the tree)
 | `{x} is followed by {x} to the end of the page` | [Blank fields](#blank-fields-blank_after) | `blank-checkbox-checked`, `invent-amount`, `invent-hint-word`, `invent-comb-digit`, `invent-comb-letter` (+6 more) |
 | `{x} is followed by {x} before the next field` | [Blank fields](#blank-fields-blank_after) | `blank-value-far`, `invent-repeated-one-filled`, `invent-repeated-cell-paragraph`, `invent-value`, `invent-na` (+1 more) |
 | `{x} cell's value cell ({side}) holds {x}` | [Blank fields](#blank-fields-blank_after) | `invent-repeated-row`, `invent-table-right-column-below`, `invent-table-two-right`, `invent-table-below-blank-right`, `invent-table-two-down` (+8 more) |

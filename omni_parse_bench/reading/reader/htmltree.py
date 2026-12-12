@@ -540,6 +540,41 @@ def _walker_class():
     return Walker
 
 
+def strike_free_html(h: str) -> str | None:
+    """The page's HTML without its struck text, removed on the parsed tree: the content of every struck
+    element (`<s>`, `<strike>`, `<del>`, a `line-through` style, however deep it nests) and every letter
+    drawn with a strike overlay. The elements stay, so a table keeps every cell (a struck one is empty).
+    None when nothing is struck."""
+    root = _parse(h)
+    changed = False
+
+    struck = is_struck
+
+    def bare(text: str | None) -> str | None:
+        nonlocal changed
+        if text and not text.isascii() and _STRIKE_OVERLAY.search(text):
+            changed = True
+            return "".join(p for n, p in enumerate(_STRUCK.split(text)) if not n % 2)
+        return text
+
+    stack = [root]
+    while stack:     # (a loop, not a recursion: a page may nest thousands deep)
+        el = stack.pop()
+        if struck(el):
+            if len(el) or el.text:
+                changed = True
+            for child in list(el):
+                el.remove(child)
+            el.text = None
+            continue
+        el.text = bare(el.text)
+        for child in el:
+            child.tail = bare(child.tail)
+            stack.append(child)
+
+    return _serialize(root) if changed else None
+
+
 def _serialize(el) -> str:
     from html5lib.serializer import HTMLSerializer
 

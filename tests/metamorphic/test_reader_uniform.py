@@ -1192,3 +1192,40 @@ def test_a_prime_after_a_braced_subscripted_base_reads_as_after_the_bare_base(ba
     assert found(gold, page) and found(page, gold), (gold, page)
     assert not found(gold, f"{{{base}_{{z}}}}{prime}")
     assert not found(gold, f"{{{base}_{{{sub}}}}}")
+
+
+# ------------------------------------------------------------------------------ M578: a mark composes with every fold
+
+@relation(HOLDS, domain="a gold of a fraction (½, ¼, ¾), an all-fold word (A·B), CJK characters or a number and its unit, a page with a footnote mark (raised run, bracket, dagger) after or between its parts")
+@given(st.sampled_from([("add 1/2 cup", "add ½{m} cup"), ("add 1/4 cup", "add ¼{m} cup"), ("A·B", "A·B{m}"),
+                        ("中文测试结果", "中文{m}测试结果"), ("50 μm", "50{m} μm"), ("Smith and", "Smith{m} and")]),
+       st.sampled_from(["<sup>1</sup>", "<sup>12</sup>", "<sup>*</sup>", "<sup>†</sup>", "†"]))
+def test_a_footnote_mark_composes_with_the_folds_of_the_text_it_follows(pair, mark):
+    """The gold is found on a page that writes a footnote mark where a fold reads (after a fraction glyph, a
+    middot, between CJK characters, between a number and its unit). [M578]
+    Why it matters for a score: a mark is optional; it cannot depend on how the text around it is folded."""
+    gold, page = pair
+    if mark == "†" and ("50" in gold or "中" in gold):     # (a bare dagger is no mark between two CJK characters)
+        return
+    from omni_parse_bench.scorers.unit_tests import text_claims as TC
+
+    assert runners.present(TC.Present(TC.Text(gold, 0)), views.html(f"<p>{page.format(m=mark)}</p>"))[0]
+
+
+# ------------------------------------------------------------------------------ M579: a struck run is removed whole, on the tree
+
+@relation(HOLDS, domain="a struck run written as `<s>`, `<del>` or a line-through span, with a nested element of the same kind or another inside it, in a paragraph and in a table cell")
+@given(st.sampled_from(["<s>{}</s>", "<del>{}</del>", '<span style="text-decoration:line-through">{}</span>']),
+       st.sampled_from(["old <b>junk</b>", "<span>old</span> junk", "a <s>b</s> c", "<i>x</i><u>y</u>"]))
+def test_a_struck_run_with_nested_elements_is_removed_whole_and_its_cell_stays(tag, inner):
+    """A blank-field label followed by a struck run with elements inside it is blank (the whole run is struck), and
+    a table whose first cell is struck keeps that cell, so the value stays under its own column. [M579]
+    Why it matters for a score: the struck run ends at its own closing tag, however its content nests."""
+    from omni_parse_bench.scorers.unit_tests import table_cells as tc
+    from omni_parse_bench.scorers.unit_tests import text_claims as TC
+
+    struck = tag.format(inner)
+    assert runners.present(TC.Present(TC.Text("Date", 0), blank_after=True), views.html(f"<p>Date {struck}</p>"))[0]
+    table = f"<table><tr><th>ColA</th><th>ColB</th></tr><tr><td>{struck}</td><td>5</td></tr></table>"
+    assert tc.table_cell(tc.TableCell("5", {}, 0, headings=("ColB",)), views.html(table))[0]
+    assert not tc.table_cell(tc.TableCell("5", {}, 0, headings=("ColA",)), views.html(table))[0]

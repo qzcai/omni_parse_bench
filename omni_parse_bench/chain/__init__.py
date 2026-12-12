@@ -529,6 +529,15 @@ _MARKS_HTML = re.compile(
 )
 
 
+_SUP_BEFORE_UNIT = re.compile(r"(\d\s*)<sup>\s*(\d{1,3})\s*</sup>(\s+)([^\W\d_]+)")
+
+
+def _apart_mark(m: re.Match) -> str:
+    if m[4] not in quantity.UNITS:
+        return m[0]
+    return f"{m[1]}<sup>{'†' * len(m[2])}</sup>{m[3]}{m[4]}"
+
+
 def _shape(tokens) -> list[tuple[str, str]]:
     return [(t.cls, t.text) for t in tokens]
 
@@ -637,6 +646,8 @@ def _with_alts(
     have = {(w.first, w.last) for w in found}
     placed: list[Window] = []
     for removed, alt in alts.items():
+        if point == "Text" and "nomark" in removed:
+            continue      # (at Text a mark costs its characters: only from Cased on is it free)
         more = _windows_read(_gold_for(gold, removed), alt, point, k, whole=whole, rules=rules)
         if whole:
             if more and not found:
@@ -1864,11 +1875,15 @@ def tokens_of_output(html: str, in_cell: bool = False) -> list[Token]:
             features.append("struck")
     if read.combed:
         features.append("comb")
+    marks_html = html
     if _MARKS_HTML.search(html):
-        if _shape(_read_output(html, rules | {"marks_any"})) != _shape(read):
+        # a raised digit run between a number and its unit, set apart from the unit (`50<sup>1</sup> μm`) is
+        # a mark where the page is read with every raised run one (the same length, so offsets stay)
+        marks_html = _SUP_BEFORE_UNIT.sub(_apart_mark, html)
+        if _shape(_read_output(marks_html, _feature_rules(rules, {"marks"}))) != _shape(read):
             features.append("marks")
     for removed in _reading_sets(features):
-        alt = _read_output(html, _feature_rules(rules, removed))
+        alt = _read_output(marks_html if "marks" in removed else html, _feature_rules(rules, removed))
         reading = _Reading(alt)
         reading.text = alt.text
         if removed == {"struck"}:
@@ -1878,6 +1893,7 @@ def tokens_of_output(html: str, in_cell: bool = False) -> list[Token]:
                 tokens.alts = {}
             tokens.alts[removed] = reading
     _case_readings(tokens)
+    _mark_free_reading(tokens)
     if "quantity_spec" in rules and "math_spans" in rules and any(t.cls == MATH for t in tokens):
         tokens.literal = _literal(tokens, _read_output(html, rules - {"math_spans"}))
         tokens.folded = _literal_fold(tokens, _read_output(html, (rules - {"math_spans"}) | {"math_fold"}))
@@ -1886,6 +1902,87 @@ def tokens_of_output(html: str, in_cell: bool = False) -> list[Token]:
     if page is not None:
         page[key] = tokens
     return tokens
+
+
+_MARK_SYMBOLS = frozenset("\u2020\u2021*\u00a7\u00b6#")
+
+
+_OPERATORS = frozenset("+\u2212=\u00d7\u00f7<>\u2264\u2265-")
+_RAISED_GLYPHS = frozenset("\u2070\u00b9\u00b2\u00b3\u2074\u2075\u2076\u2077\u2078\u2079\u207a\u207b")
+
+
+def _droppable_mark(base: list, i: int, key: frozenset) -> bool:
+    """Whether the Mark `base[i]` is left out of the mark-free reading: a mark of the page that is no exponent
+    (a raised glyph after a letter in the marks reading, the raised digit of a listed unit or of an operand of
+    a listed operator: those readings are the older laws') and is not inside a word or between two numbers
+    (it never joins or splits them)."""
+    t = base[i]
+    if "marks" in key and set(t.text) <= _RAISED_GLYPHS:
+        return False
+    # a wall of marks is no footnote: more than a few in a row (blanks between) stay,
+    # so words are not joined across it
+    lo = hi = i
+    while lo > 0 and base[lo - 1].cls in (MARK, SPACE):
+        lo -= 1
+    while hi + 1 < len(base) and base[hi + 1].cls in (MARK, SPACE):
+        hi += 1
+    if sum(1 for x in base[lo:hi + 1] if x.cls == MARK) > 3:
+        return False
+    before = [x for x in base[:i] if x.cls != SPACE][-3:]
+    after = next((x for x in base[i + 1:] if x.cls != SPACE), None)
+    host = before[-1] if before else None
+    if (
+        host is not None and host.cls == WORD and host.text in quantity.UNITS and "marks" not in key
+        and not (len(before) >= 2 and before[-2].cls == SYM and before[-2].text in "\u00b7\u22c5")
+    ):
+        return False    # the exponent of a unit (`J<sup>1</sup>`), but not of a word between middots (`A·B`)
+    if (
+        len(before) >= 2 and before[-1].cls == WORD and before[-2].cls == SYM
+        and before[-2].text in _OPERATORS
+    ):
+        return False
+    glued_before = host is not None and host.end == t.start and host.cls in (WORD, QTY)
+    glued_after = i + 1 < len(base) and base[i + 1].start == t.end and base[i + 1].cls in (WORD, QTY)
+    if glued_before and glued_after and not (host.script or base[i + 1].script):
+        return False    # inside a word: it costs its character (a CJK character is a word of its own)
+    if host is not None and host.cls == QTY and after is not None and after.cls == QTY:
+        return False    # between two numbers: never joins them
+    return True
+
+
+def _mark_free_reading(tokens: _Reading) -> None:
+    """The page's tokens with every footnote Mark left out, the symbol marks glued after one with it
+    (`Smith<sup>1</sup>†`) and the blank that followed it merged into the one before. Add-only, one more
+    reading on the tokens the folds have already read: a mark that sits where a fold reads (`½<sup>1</sup>`,
+    `中文<sup>1</sup>测试`, `A·B<sup>1</sup>`) is left out of the folded text as of the plain one. Each of
+    the page's other readings (struck out, combs as written, raised runs marks) gets its own mark-free one."""
+    readings = [(frozenset(), tokens)]
+    readings += [(k, v) for k, v in list((tokens.alts or {}).items())]
+    if tokens.bare is not None:
+        readings.append((frozenset({"struck"}), tokens.bare))
+    for key, base in readings:
+        if not any(t.cls == MARK for t in base):
+            continue
+        out: list = []
+        after_mark = False
+        dropped = False
+        for i, t in enumerate(base):
+            if t.cls == MARK and _droppable_mark(base, i, key):
+                after_mark = dropped = True
+                continue
+            if after_mark and t.cls == SYM and t.text in _MARK_SYMBOLS:
+                continue
+            after_mark = False
+            if t.cls == SPACE and out and out[-1].cls == SPACE:
+                continue
+            out.append(t)
+        if not dropped:
+            continue
+        alt = _Reading(out)
+        alt.text = getattr(base, "text", "")
+        if tokens.alts is None:
+            tokens.alts = {}
+        tokens.alts[key | {"nomark"}] = alt
 
 
 def _case_readings(tokens: _Reading) -> None:
