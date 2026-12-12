@@ -29,6 +29,7 @@ KNOWN: dict[tuple[str, str], str] = {
 # (gold, page, family) pairs on which the verdict depends on the container today: all `blank_field` (a label in a cell reads a comb, a caret,
 # a unit exponent, a final sigma, a mark, a fill line or math apart from the same label in a paragraph); owner: principles (rt-46, rt-47, neon sweep wave 1)
 KNOWN_CONTAINER: set[tuple[str, str, str]] = {
+    ('Name', 'Vu<br>Name', 'blank_field'), ('Name', 'Vu <br> Name', 'blank_field'),
 ('κόσμος world', 'κόςμος world', 'blank_field'),
 ('Name here', 'Name ___ here', 'blank_field'),
 ('rate kg^{-1} s', 'rate kg^-1 s', 'blank_field'),
@@ -81,6 +82,8 @@ def test_a_known_identity_failure_still_fails(s, kind):
 
 
 ALL_PAIRS = [(a, b) for (_, a), (_, b) in zip(STRINGS[::2], STRINGS[1::2])] + [(b, a) for (_, a), (_, b) in zip(STRINGS[::2], STRINGS[1::2])]
+# a value on a `<br>` line above the label: the field is not blank in a paragraph, and must not be in a cell (principles, c301c7f5)
+ALL_PAIRS += [("Name", "Vu<br>Name"), ("Name", "Vu <br> Name")]
 PAIRS = ALL_PAIRS
 
 
