@@ -753,6 +753,9 @@ tex-percent-after-plain	fail	no math in the output
 tex-permille-after	fail	equation not found (3 symbols; the output's math has 4)
 tex-percent-gold-comment	pass
 tex-percent-gold-printed	pass
+tex-stop-after-bracket	pass
+tex-stop-cdot	fail	equation not found (3 symbols; the output's math has 7)
+tex-stop-between-letters	fail	equation not found (3 symbols; the output's math has 5)
 tex-product-before	fail	equation not found (3 symbols; the output's math has 4)
 tex-product-function	fail	equation not found (3 symbols; the output's math has 6)
 tex-product-fraction	fail	equation not found (3 symbols; the output's math has 6)

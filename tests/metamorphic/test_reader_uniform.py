@@ -1081,3 +1081,20 @@ def test_the_case_of_a_tag_name_never_changes_a_verdict(page):
         for case in (str.upper, lambda n: n[0].upper() + n[1:].lower()):
             other = verdicts(gold, page, lambda pg, case=case: _TAG_NAME.sub(lambda m: m[1] + case(m[2]), pg))
             assert other == base, (gold, page, case("x"), {k: (base[k], other[k]) for k in base if base[k] != other[k]})
+
+
+@relation(HOLDS, domain="3 equations x 3 closing brackets x 2 full stops", pool=None)
+@given(st.sampled_from(["x=1", "a=b", "y=2z"]), st.sampled_from(["(c)", "[c]", "\\left(c\\right)"]),
+       st.sampled_from([".", ". "]))
+def test_a_full_stop_after_a_bracket_is_a_boundary_and_a_cdot_is_not(gold, bracket, stop):
+    """A bare `.` after a closing bracket and before a letter ends a sentence: the equation after it is found
+    (`$(0,2).x=1$` holds `x=1`), as after a comma; `\\cdot` is a multiplication, which continues the term
+    (`$(c)\\cdot x=1$` does not), and a point between single letters stays a product. [M624]
+    Why it matters for a score: a model that glues two equations with a full stop must still be credited for each."""
+    def found(tex):
+        return _latex_found(gold, views.html(f"<p>{tex}</p>"))[0]
+
+    assert found(f"${bracket}{stop}{gold}$"), (bracket, stop)
+    assert found(f"${bracket},{gold}$")
+    assert not found(f"${bracket}\\cdot {gold}$")
+    assert not found(f"$c.{gold}$")

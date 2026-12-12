@@ -38,7 +38,8 @@ _PRIMES = str.maketrans({"′": "'", "″": "''", "‴": "'''"})
 _MATH_ALIASES = str.maketrans({"⟶": "→", "⟼": "↦", "⟵": "←", "⟹": "⇒", "⟸": "⇐", "⟺": "⇔", "⟷": "↔",
                                "⊲": "◃", "⊳": "▹", "⫋": "⊊", "⫌": "⊋", "⫅": "⊆", "⫆": "⊇"})
 _BIG_OPERATORS = {"⋃": "∪", "⋂": "∩", "⨁": "⊕", "⨂": "⊗", "⨀": "⊙", "⋁": "∨", "⋀": "∧", "⨆": "⊔"}
-_DOTS, _VDOTS = {"⋯", "·", "."}, {"⋮", "⋱", "⋰"}
+_POINT = "\0."    # a bare `.` before `_points` settles it
+_DOTS, _VDOTS = {"⋯", "·", ".", _POINT}, {"⋮", "⋱", "⋰"}
 _INVISIBLE = {"⁡", "⁢", "⁣", "⁤", "​"}
 _DROPPED = {"mspace", "mphantom", "annotation", "annotation-xml", "none", "mprescripts"}
 # Note: only the spans the text view does not write as math: MathML with no TeX in it, and an environment.
@@ -284,12 +285,31 @@ def _from_mathml(mathml: str, roles: bool | None = None) -> tuple[str, ...] | No
     token = _UNIT_ROLES.set(roles)
     try:
         root = ET.fromstring(re.sub(r"^<span[^>]*>|</span>$", "", mathml.strip()))
-        got = _flatten(root)
+        got = _points(_flatten(root))
         return _unit_roles(got) if roles else got
     except (ET.ParseError, RecursionError):    # Note: or MathML nested past Python's own limit
         return None
     finally:
         _UNIT_ROLES.reset(token)
+
+
+def _points(xs: tuple[str, ...]) -> tuple[str, ...]:
+    """A bare `.` is a point, `·`, as a decimal or between single letters (`a.x`, as `a\\cdot x`); after a
+    closing bracket and before a letter it is a sentence's full stop, a boundary as a comma is (a
+    multiplication dot is written `\\cdot`): `(0,2).\\Omega_2=1` holds `\\Omega_2=1`."""
+    if _POINT not in xs: return xs
+    out = list(xs)
+    for i, x in enumerate(xs):
+        if x == _POINT:
+            before = next((t for t in reversed(xs[:i]) if t != _SPACE), "")
+            after = next((t for t in xs[i + 1:] if t != _SPACE), "")
+            stop = before in (")", "]", "}") and after[:1].isalpha() and not after.startswith(_GAP)
+            out[i] = _GAP + "·" if stop else "·"
+    merged: list[str] = []
+    for x in out:    # three points are an ellipsis (`_canonical`, which ran before the point was settled)
+        if x == "·" and merged[-2:] == ["·", "·"]: merged[-2:] = ["⋯"]
+        else: merged.append(x)
+    return tuple(merged)
 
 
 def _unit_roles(xs: tuple[str, ...]) -> tuple[str, ...]:
@@ -572,6 +592,7 @@ def _transpose(xs: list[str]) -> list[str]:
 
 
 def _leaf(tag: str, text: str, e: ET.Element) -> list[str]:
+    if text == ".": return [_POINT]
     if tag == "mo" and e.get("fence") == "true": text = {"<": "⟨", ">": "⟩"}.get(text, text)
     text = "".join(ch for ch in text if ch not in _INVISIBLE and not ch.isspace()).translate(_ALIASES)
     text = text.translate(_MATH_ALIASES)

@@ -284,6 +284,22 @@ What it penalizes:
 | P | a per mille sign continues it too | `x=1` | `$x=1‰$` | fail | `tex-permille-after` |
 | I | a gold's own raw percent has the comment as its fallback reading: `x=1% \text{.}` passes `$x=1$` | `x=1% \text{.}` | `$x=1$` | pass | `tex-percent-gold-comment` |
 | I | and its printed reading: the same gold passes `$x=1\%\text{.}$` | `x=1% \text{.}` | `$x=1\%\text{.}$` | pass | `tex-percent-gold-printed` |
+<<<<<<< HEAD
+=======
+| I | a bare full stop after a closing bracket and before a letter ends a sentence, a boundary as a comma is | `x=1` | `$(a).x=1$` | pass | `tex-stop-after-bracket` |
+| P | a multiplication dot is written \cdot: it continues the term | `x=1` | `$(a)\cdot x=1$` | fail | `tex-stop-cdot` |
+| P | a point between single letters stays a product: `a.x` is a·x | `x=1` | `$a.x=1$` | fail | `tex-stop-between-letters` |
+| P | a number before the match makes an implicit product: `x=1` is not in `2x=1` | `x=1` | `$2x=1$` | fail | `tex-product-before` |
+| P | a function applied to the match | `x=1` | `$\sin x=1$` | fail | `tex-product-function` |
+| P | a fraction before the match | `x=1` | `$\frac{1}{2}x=1$` | fail | `tex-product-fraction` |
+| P | a letter right after the match continues its last term | `x=1` | `$x=1y$` | fail | `tex-product-after` |
+| P | an opening bracket after the match applies it | `x=1` | `$x=1 (a)$` | fail | `tex-product-bracket-after` |
+| P | a postfix factorial continues the last term | `a=b` | `$a=b!$` | fail | `tex-product-factorial` |
+| I | a comma ends a term: the equation inside a list of equations | `x=1` | `$a, x=1$` | pass | `tex-product-list` |
+| I | a relation before the match is a term boundary | `x=1` | `$a=x=1$` | pass | `tex-product-chain` |
+| I | two spans are two terms, whatever the blank between them | `x=1` | `$x=1$ $y$` | pass | `tex-product-two-spans` |
+| I | a space command ends the term | `x=1` | `$x=1\quad y$` | pass | `tex-product-quad` |
+>>>>>>> 166788eb (1.11.3: present.latex: a bare '.' after a closing bracket and before a letter is a full stop and a term boundary (as a comma), never a multiplication dot (overseer ruling; liteparse '(0,2).Omega_2=...' flip): \cdot stays a product, a point between single letters or digits stays a point (a.x, 1.5); 3 rows, relation M624 + mutant killed)
 | P | a raw percent in math is a printed sign when the escaped form renders, not a comment | `x=1` | `$x=1%$` | fail | `tex-percent-raw` |
 | P | a different exponent | `x^2` | `$x^3$` | fail | `tex-symbol` |
 | P | another number of primes before an exponent | `{p'}^2` | `$p''^2$` | fail | `tex-prime-count` |
@@ -358,8 +374,13 @@ Each reason is the text a failed test records, with `{x}` for text from the page
 <!-- why:latex -->
 | reason | rule | cases |
 |---|---|---|
+<<<<<<< HEAD
 | `equation not found ({n} symbols; the output's math has {n})` | [How it reads](#how-it-reads) | `tex-added-plus`, `tex-added-minus`, `tex-added-quotient`, `tex-added-product`, `tex-prefix-plus` (+44 more) |
 | `no math in the output` | [How it reads](#how-it-reads) | `tex-too-deep`, `tex-too-big`, `tex-fraction-plain-unparenthesized`, `tex-fraction-edge-left`, `tex-fraction-edge-right` (+9 more) |
+=======
+| `equation not found ({n} symbols; the output's math has {n})` | [How it reads](#how-it-reads) | `tex-exponent-caret-signed-other`, `tex-exponent-caret-signed-math`, `tex-letter-beside`, `tex-bare-line`, `tex-added-plus` (+56 more) |
+| `no math in the output` | [How it reads](#how-it-reads) | `tex-fraction-case-other`, `tex-too-deep`, `tex-too-big`, `tex-fraction-plain-unparenthesized`, `tex-fraction-edge-left` (+10 more) |
+>>>>>>> 166788eb (1.11.3: present.latex: a bare '.' after a closing bracket and before a letter is a full stop and a term boundary (as a comma), never a multiplication dot (overseer ruling; liteparse '(0,2).Omega_2=...' flip): \cdot stays a product, a point between single letters or digits stays a point (a.x, 1.5); 3 rows, relation M624 + mutant killed)
 <!-- /why -->
 
 ## See also
