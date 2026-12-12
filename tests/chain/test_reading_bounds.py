@@ -36,3 +36,10 @@ def test_a_page_of_combs_at_every_word_reads_in_bounded_time(unit):
     plain = _cost(_page(unit.replace(" ", "_").replace("<s>", "").replace("</s>", "")))
     combed = _cost(_page(unit))
     assert combed <= RATIO * plain, (combed, plain)
+
+
+@pytest.mark.parametrize("unit", ["A<sup>12</sup> ", "w <sup>abcd</sup> x [1234] ", "a\u00b2\u00b3 <s>x</s> 1 2 "])
+def test_a_page_of_marks_at_every_word_reads_in_bounded_time(unit):
+    plain = _cost(_page("".join(ch for ch in unit.replace("<sup>", "_").replace("</sup>", "_"))))
+    marked = _cost(_page(unit))
+    assert marked <= RATIO * plain, (marked, plain)

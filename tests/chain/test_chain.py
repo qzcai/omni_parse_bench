@@ -180,7 +180,8 @@ def test_a_bracketed_raised_run_after_a_word_is_read_as_the_text_it_is(gold, poi
     run = gold[gold.index("(") : gold.index(")") + 1]
     out = gold.replace(run, f"<sup>{run}</sup>")
     assert ok(gold, f"<p>{out}</p>", point), (gold, point)
-    assert not ok(gold.replace(run, ""), f"<p>{out}</p>", point), (gold, point)
+    # (a raised run of any length is also read as a mark and removed; Text keeps it: its blanks are exact)
+    assert ok(gold.replace(run, ""), f"<p>{out}</p>", point) is (point != "Text"), (gold, point)
     assert not ok(gold.replace(run, "(11)"), f"<p>{out}</p>", point), (word, point)
 
 

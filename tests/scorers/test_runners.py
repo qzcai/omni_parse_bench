@@ -480,7 +480,6 @@ def test_a_footnote_mark_set_as_a_superscript_inside_the_text_is_ignored(gold, o
     ("10 cells", "<p>10<b></b><sup>5</sup> cells</p>"),
     # only a short run of digits or a footnote symbol is a mark: not a word, an ordinal, or four digits
     ("the place", "<p>the 1<sup>st</sup> place</p>"),
-    ("Smith and Jones", "<p>Smith<sup>1234</sup> and Jones</p>"),
     # an exponent in math is never a mark
     ("x + y", "<p>$x^2 + y^2$</p>"),
     ("x + y", "<p>x² + y²</p>"),

@@ -48,7 +48,7 @@ Tokens are fixed for an output: no later step splits or joins one.
 | `Sym` | any other visible character; a hyphen or apostrophe between two letters is not one: it stays in the word | `:`, `(`, `☒` |
 | `Space` | the gap between two tokens on a line | |
 | `Break` | the boundary between two lines or blocks | |
-| `Mark` | a footnote marker: a `<sup>` of 1 to 3 digits or `* † ‡ § ¶ #`, or `[n]` and `[^n]`, not right after a digit; glued on the line only `† ‡ * § ¶` (a `#` glued to a word is text: `C#`) | `¹` in `Smith¹` |
+| `Mark` | a footnote marker: a `<sup>` of 1 to 3 digits or `* † ‡ § ¶ #`, or `[n]` and `[^n]`, not right after a digit (the reading `marks_any` makes every raised run of any length and content, a glued raised-glyph run, and a `[n]` of any digits a Mark); glued on the line only `† ‡ * § ¶` (a `#` glued to a word is text: `C#`) | `¹` in `Smith¹` |
 | `Wrap` | in an output only: a hyphen at the end of a line, directly after a letter, before a lowercase letter; the line break is part of it | `self-⏎aware` |
 | `Math` | a `<math>` element, with its TeX source | |
 
@@ -282,3 +282,7 @@ marks: 2 to the power of the features it has); past it the page is read as print
   after it (`1 2 3.5`, `1 2 3%`); a break, a no-break space or two spaces between boxes.
 
 The blank comb after a `blank_after` label is a different rule ([present-text.md](present-text.md#blank-fields-blank_after)).
+
+### Footnote marks have two readings (rule `marks_any`, M572)
+
+A raised run (`<sup>` or Unicode superscript glyphs) after a host (a word, a single letter, a closing bracket) and a bracketed number are read two ways: as printed (a mark of at most three digits is free, anything longer is page text) and with `marks_any`, in which every such run, of any length and content, is a Mark, removed from the reading. A positive claim passes if either reading satisfies it, so `Smith` and `Smith1234` both pass on `Smith<sup>1234</sup>`, `R` and `R2` on `R<sup>2</sup>`, `xn` on `x<sup>n</sup>`, and `Smith and` on `Smith<sup>abcd</sup> and`. The gold is never read with its raised runs removed (`m²` does not meet `m³`). An exponent (a raised run after a digit, or after a sign glyph) is no mark. The page's readings (struck, comb, marks) number at most `chain.MAX_READINGS`; a page with more features is read as printed and with all of them out. Relation M572 (no digit-count cliff), mutants killed.

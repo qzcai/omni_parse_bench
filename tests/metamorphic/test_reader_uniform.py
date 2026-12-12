@@ -824,3 +824,20 @@ def test_a_barred_run_reads_each_cell_as_one_box_a_trailing_letter_too(digits, l
     assert runners.run("verbatim", parse("verbatim", {"start": a("ZZSTART"), "content": a(gold), "end": a("ZZEND")}),
                        views.html(f"<p>ZZSTART {page} ZZEND</p>"))[0], (gold, page)
     assert not runners.run("present", parse("present", {"content": a(text)}), views.html(f"<p>N° {'_'.join(boxes)}</p>"))[0]
+
+
+# ------------------------------------------------------------------------------ M572: a footnote mark has no length limit
+
+@relation(HOLDS, domain="a raised run or a bracketed number of 1 to 9 digits (the old cliff at 3 and 4 digits among them) after a word, a letter, a closing bracket, as `<sup>`, a raised glyph run and `[n]`, read by present and table_cell as a mark and as text", pool=None)
+@given(st.integers(1, 9), st.sampled_from(["Smith", "R", "(a+b)"]), st.sampled_from(["sup", "glyph", "bracket", "word"]))
+def test_adding_or_removing_one_mark_digit_never_flips_a_positive_claim(digits, host, form):
+    """A positive claim passes on a page whose host word carries a raised or bracketed number of any length, read as a footnote mark (the claim is the host alone) and read as text (the claim is the host with its digits), and one digit more or fewer does not change that. [M572]
+    Why it matters for a score: a limit on the digits of a mark is a cliff (a three-digit mark is free, a four-digit one is text); both readings are always read and a positive claim passes on either."""
+    run = "".join(str((7 * k + 3) % 10) for k in range(digits))
+    shown = {"sup": f"{host}<sup>{run}</sup>", "glyph": host + run.translate(str.maketrans("0123456789", "⁰¹²³⁴⁵⁶⁷⁸⁹")),
+             "bracket": f"{host} [{run}]", "word": f"{host}<sup>x{run}y</sup>"}[form]
+    # (a closing bracket as host with a raised run of 3 digits meeting the digits as text is the older R2 law's corner)
+    for gold in (host, host + run) if form in ("sup", "glyph") and not host.endswith(")") else (host,):
+        assert runners.run("present", parse("present", {"content": a(gold)}), views.html(f"<p>{shown}</p>"))[0], (gold, shown)
+        assert runners.run("table_cell", parse("table_cell", {"cell": a(gold)}), views.html(f"<table><tr><td>{shown}</td></tr></table>"))[0], (gold, shown)
+        # (`verbatim` keeps its documented rule: a footnote mark inside the region is text)

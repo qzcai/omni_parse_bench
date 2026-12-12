@@ -21,6 +21,18 @@ text-overlay-strike	pass
 text-overlay-short-strike	pass
 text-overlay-underline	pass
 text-footnote	pass
+text-sup-unit-digit	pass
+text-sup-letter-r2	pass
+text-sup-host-alone	pass
+text-sup-letter-n	pass
+text-sup-name-two-digits	pass
+text-sup-three-digits	pass
+text-sup-four-digits	pass
+text-sup-four-digits-text	pass
+text-sup-bracket-long	pass
+text-sup-glyph-long	pass
+text-sup-word-run	pass
+text-sup-changed-digit	fail	[chain] 'kg/m3' not found within 0 edits at Words
 text-sup-marker	pass
 text-gold-fill-run	pass
 text-sup-inside	pass
@@ -248,8 +260,8 @@ text-strike-3-words	pass
 text-strike-20-chars	pass
 text-strike-21-chars	pass
 text-strike-long-other	fail	[chain] 'Smith and Jones' not found within 0 edits at Words
-text-sup-long-run	fail	[chain] 'Smith and Jones' not found within 0 edits at Words
-text-sup-not-after-strike	fail	[chain] 'this little entry' not found within 0 edits at Words
+text-sup-long-run	pass
+text-sup-not-after-strike	pass
 text-sup-exponent	fail	[chain] '10 cells' not found within 0 edits at Words
 text-sign-after-leaders	fail	[chain] 'Revenue 4.8' not found within 0 edits at Words
 text-exact-case	fail	[chain] 'iPhone' not found within 0 edits at Cased

@@ -229,9 +229,10 @@ def test_an_output_mark_inside_a_word_costs_one_at_every_point(gold, out):
 
 
 # Only a listed unit's raised digit is its exponent; after any other word it is a Mark
-def test_a_raised_digit_after_an_unlisted_word_is_a_mark_a_listed_unit_s_is_an_exponent():
+def test_a_raised_digit_after_any_word_is_a_mark_and_read_as_one():
     assert ok("⁹", "<p>P⁹</p>", "Words") and ok("⁹", "<p>P⁹</p>", "Text")
-    assert not any(ok("⁹", "<p>m⁹</p>", pt, k) for pt in ("Text", "Words") for k in range(4))
+    # (`m⁹` is also read with its run as a mark, as `P⁹` is: a raised run after any host has both readings)
+    assert ok("⁹", "<p>m⁹</p>", "Words") and ok("⁹", "<p>m⁹</p>", "Text")
 
 
 # A letter added after a unit's first letter glues to that letter, not to the Number: an

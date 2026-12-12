@@ -35,6 +35,7 @@ from .qtyscan import (
     _DATE,
     _DECIMAL_POINTS,
     _FOOTNOTE_ANY,
+    _FOOTNOTE_ANY_LENGTH,
     _FOOTNOTE_BRACKET,
     _LEAD_DOTS,
     _MINUS,
@@ -45,6 +46,7 @@ from .qtyscan import (
     _SPACE_BEFORE_UNIT,
     _SUP_DIGITS,
     _SUP_MARK,
+    _SUP_MARK_ANY,
     _blank,
     _date_fields,
     _digit_after_code,
@@ -223,7 +225,7 @@ class _LineScan:
         # a sup run: a footnote mark, or an exponent the quantity scan did not take, or plain text
         if c == SUP_OPEN:
             after_digit = i > 0 and _is_digit(u[i - 1])
-            m = _SUP_MARK.match(u, i)
+            m = (_SUP_MARK_ANY if "marks_any" in self.rules else _SUP_MARK).match(u, i)
             # a raised run with no digit (`1.57<sup>***</sup>`) is no exponent: it is a Mark after a
             # number too
             if (
@@ -255,6 +257,8 @@ class _LineScan:
         c = u[i]
         # a bracketed footnote marker, not between digits
         pattern = _FOOTNOTE_BRACKET if "mark_space" not in rules else _FOOTNOTE_ANY
+        if "marks_any" in rules:
+            pattern = _FOOTNOTE_ANY_LENGTH
         if c == "[" and (m := pattern.match(u, i)):
             if self._in_code(i):
                 return None   # a bracketed list in code is a value (`[1, 832, 3, 3]`), not a citation
@@ -375,7 +379,16 @@ class _LineScan:
         """A superscript-glyph footnote mark: the end of what it reads at `i`, or None when it is not here."""
         u, n, spec = self.u, self.n, self.spec
         c = u[i]
-        if spec and c in _SUP_DIGITS and (i == 0 or u[i - 1].isspace() or u[i - 1] == SOFT_BREAK):
+        if spec and c in _SUP_DIGITS and (
+            i == 0 or u[i - 1].isspace() or u[i - 1] == SOFT_BREAK
+            # (`marks_any`: a raised glyph run after its host is a mark too, but not an exponent: no sign)
+            or (
+                "marks_any" in self.rules
+                and not _is_digit(u[i - 1])
+                and u[i - 1] not in _SUP_DIGITS
+                and u[i - 1] not in "\u207a\u207b"
+            )
+        ):
             j = i + 1
             while j < n and u[j] in _SUP_DIGITS:
                 j += 1

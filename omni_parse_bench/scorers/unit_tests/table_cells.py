@@ -258,7 +258,12 @@ def _spans_cell(chain, gold, out, k: int, rules, content: bool) -> bool:
     and a page agree on every reading (a block break before a unit, a split currency sign, a number inside a
     quantity), and the cell differs only in holding nothing else."""
     if not content or not any(t.cls in chain.CONTENT for t in gold):
-        return chain.equal(gold, out, chain.WORDS, k, rules=rules)
+        if chain.equal(gold, out, chain.WORDS, k, rules=rules):
+            return True
+        # a gold of marks only (`[25]`) is read as `present` reads it: the page's other readings (struck text
+        # out, a raised run a mark) are in the windows of `match`, which `equal` does not read
+        if not content or not gold or any(t.cls != chain.MARK for t in gold):
+            return False
     with chain.spanning():
         return chain.match(gold, out, chain.WORDS, k, rules=rules)
 

@@ -235,6 +235,17 @@ _FOOTNOTE_LIST = regex.compile(r"\[\s*\d{1,3}(?:\s*[,;\u2013-]\s*\d{1,3})+\s*\]"
 _FOOTNOTE_ANY = regex.compile(_FOOTNOTE_BRACKET.pattern + "|" + _FOOTNOTE_LIST.pattern)
 
 
+# the footnote marks of the reading in which a digit run has no limit (`marks_any`; a page is read in it
+# beside the reading with a mark of at most three digits):
+# a raised run of any length and content (digits, letters, symbols), `[12345]`, `[12, 13, 14, 15]`
+_FOOTNOTE_ANY_LENGTH = regex.compile(
+    r"\[\^\s*\w{1,3}\s*\]|\[\s*\d+\s*\]|\[\s*\d+(?:\s*[,;\u2013-]\s*\d+)+\s*\]"
+)
+
+
+_SUP_MARK_ANY = regex.compile(rf"{SUP_OPEN}[^{SUP_OPEN}{SUP_CLOSE}]+{SUP_CLOSE}")
+
+
 _SUP_MARK = regex.compile(rf"{SUP_OPEN}\s*(?:\d{{1,3}}|[*†‡§¶#]{{1,3}})\s*{SUP_CLOSE}")
 
 

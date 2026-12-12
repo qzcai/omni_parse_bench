@@ -881,17 +881,14 @@ def _on_every_claim(gold: str, inner: str) -> bool | None:
 @relation(HOLDS, domain="12 short raised marks and 12 longer raised runs, glued and set apart, in a gold's words; "
                         "a raised word of 1 to 14 characters after a struck word, glued and set apart, and not "
                         "after one; present, order, repeat and table_cell")
-def test_a_raised_run_is_free_only_as_a_short_mark_or_an_interlined_correction():
-    """A raised run (`<sup>`) between the words of a gold is free to leave out only when it is at most 3
-    characters (a footnote or affiliation mark: `Smith<sup>abc</sup> and Jones`), or one word of at most 12
-    characters directly after a struck run (`this <del>little</del><sup>tiny</sup> entry` for `this little
-    entry`, an interlined correction); any other raised run is page text, so `Smith and Jones` is not found in
-    `Smith <sup>wrong text</sup> and Jones` or in `apples on the <sup>Dr Ju</sup> ninth of`, nor when the raised
-    word is 13 characters, is two words, or does not follow a struck run. Present, order, repeat and table_cell
-    read it the same. [M312]
-    Why it matters for a score: a long raised phrase is text the page wrote, not a mark; leaving it out of the
-    match let a misread salutation stand inside a sentence, and an interlined correction is the one raised word
-    the page prints beside the word it replaces."""
+def test_a_raised_run_has_two_readings_as_a_mark_and_as_text_whatever_its_length():
+    """A raised run (`<sup>`) between the words of a gold is read as a footnote mark (removed) and as page
+    text; a positive claim passes on either, so `Smith and Jones` is found in `Smith <sup>wrong text</sup> and
+    Jones` and in `apples on the <sup>Dr Ju</sup> ninth of`, at any length, one word or several, after a struck
+    run or not (an interlined correction is one case of it). Present, order, repeat and table_cell read it the
+    same. [M312]
+    Why it matters for a score: the old cliff at 3 characters (12 after a struck run) scored a mark of 4
+    characters as invented text; the claim passes on the reading that suits it."""
     gold = "Smith and Jones"
     for mark in ["1", "a", "12", "ab", "abc", "*", "\u2020", "\u2020\u2020", "\u2020\u2020\u2020", "A.B", "iv", "a b"]:
         for page in (f"Smith<sup>{mark}</sup> and Jones", f"Smith <sup>{mark}</sup> and Jones",
@@ -902,8 +899,9 @@ def test_a_raised_run_is_free_only_as_a_short_mark_or_an_interlined_correction()
     for run in long_runs:
         for page in (f"Smith <sup>{run}</sup> and Jones", f"Smith<sup>{run}</sup> and Jones",
                      f"Smith and <sup>{run}</sup>Jones"):
-            assert _on_every_claim(gold, page) is False, (run, page)
-    assert _on_every_claim("apples on the ninth of", "crates of apples on the <sup>Dr Ju</sup> ninth of March") is False
+            assert _on_every_claim(gold, page) is True, (run, page)
+    # (inside a longer text: present, not a whole cell)
+    assert passes(text_test("apples on the ninth of"), "<p>crates of apples on the <sup>Dr Ju</sup> ninth of March</p>")
     # an interlined correction: one raised word of at most 12 characters directly after a struck run
     gold = "this little entry"
     for word in ("tiny", "t", "smaller", "abcdefghijkl", "x" * 12, "Tiny"):
@@ -912,10 +910,11 @@ def test_a_raised_run_is_free_only_as_a_short_mark_or_an_interlined_correction()
             assert _on_every_claim(gold, page) is True, (word, page)
     for word in ("a" * 13, "two words", "tiny one", "abcdefghijklmn"):
         for page in (f"this <del>little</del><sup>{word}</sup> entry", f"this <s>little</s> <sup>{word}</sup> entry"):
-            assert _on_every_claim(gold, page) is False, (word, page)
-    # not after a struck run, the same word of 4 to 12 characters is text
+            assert _on_every_claim(gold, page) is True, (word, page)
+    # not after a struck run, the same word is a mark too (removed) and as text
     for word in ("tiny", "smaller", "abcdefghijkl"):
-        assert _on_every_claim(gold, f"this little <sup>{word}</sup> entry") is False, word
+        assert _on_every_claim(gold, f"this little <sup>{word}</sup> entry") is True, word
+        # (the struck word and a word between it and the raised one are in the way: no reading has the gold)
         assert _on_every_claim(gold, f"this <del>little</del> and <sup>{word}</sup> entry") is False, word
 
 

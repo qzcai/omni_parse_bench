@@ -119,7 +119,7 @@ def _rules(rules: Iterable[str] | None) -> frozenset[str]:
     # reading markers, not rules
     markers = {
         "math_fold", "math_blanks", "in_cell", "math_reading", "strike_free", "spaced_separators",
-        "slash_bounds",
+        "slash_bounds", "marks_any",
     }
     if unknown := rules - set(RULES) - markers:
         raise KeyError(f"unknown rule {sorted(unknown)}; known: {RULES}")
