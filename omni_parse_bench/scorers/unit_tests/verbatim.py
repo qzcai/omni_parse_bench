@@ -68,15 +68,15 @@ _RAISED = "\u2070\u00b9\u00b2\u00b3\u2074\u2075\u2076\u2077\u2078\u2079"
 _LOWERED = "\u2080\u2081\u2082\u2083\u2084\u2085\u2086\u2087\u2088\u2089"
 _SCRIPT_FORMS = {
     "sup": (
-        re.compile(r"<sup>(\d{1,3})</sup>"), re.compile(r"\$\^(?:\{(\d{1,3})\}|(\d))\$"),
+        re.compile(r"<sup>(\d{1,3})</sup>", re.I), re.compile(r"\$\^(?:\{(\d{1,3})\}|(\d))\$"),
         re.compile(f"[{_RAISED}]+"), _RAISED,
     ),
     "sub": (
-        re.compile(r"<sub>(\d{1,3})</sub>"), re.compile(r"\$_(?:\{(\d{1,3})\}|(\d))\$"),
+        re.compile(r"<sub>(\d{1,3})</sub>", re.I), re.compile(r"\$_(?:\{(\d{1,3})\}|(\d))\$"),
         re.compile(f"[{_LOWERED}]+"), _LOWERED,
     ),
 }
-_SCRIPTS = re.compile(rf"<su[pb]>\d|\$[\^_]|[{_RAISED}{_LOWERED}]")
+_SCRIPTS = re.compile(rf"<su[pb]>\d|\$[\^_]|[{_RAISED}{_LOWERED}]", re.I)
 
 
 def _script_readings(html: str) -> list[str]:
@@ -95,8 +95,8 @@ def _script_readings(html: str) -> list[str]:
     return [glyph, element]
 
 
-_GLUED_SUP = re.compile(r"(?<=[^\W\d_])<sup>(\d{1,3})</sup>")
-_RAISED = str.maketrans("0123456789", "\u2070\u00b9\u00b2\u00b3\u2074\u2075\u2076\u2077\u2078\u2079")
+_GLUED_SUP = re.compile(r"(?<=[^\W\d_])<sup>(\d{1,3})</sup>", re.I)
+_RAISED_TABLE = str.maketrans("0123456789", "\u2070\u00b9\u00b2\u00b3\u2074\u2075\u2076\u2077\u2078\u2079")
 
 
 def _chain_verbatim(t: Verbatim, v: views.Html) -> Mark:
@@ -130,7 +130,7 @@ def _chain_verbatim(t: Verbatim, v: views.Html) -> Mark:
     if not result[0] and _GLUED_SUP.search(v.html):
         # the raised figure as its glyph (`Mg<sup>2</sup>` is `Mg²`, as `present` reads it): add-only
         page = empty_page.NOTHING.sub("", v.html).replace(WRAP, "\ufffd")
-        glyphs = _GLUED_SUP.sub(lambda m: m.group(1).translate(_RAISED), page)
+        glyphs = _GLUED_SUP.sub(lambda m: m.group(1).translate(_RAISED_TABLE), page)
         other = _region_check(t, chain.tokens_of_output(glyphs), at_text=True)
         if other[0]:
             return other

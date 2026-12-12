@@ -121,6 +121,7 @@ What the test ignores:
 | I | and one that writes a footnote mark | `ZZSTART` … `Smith and Jones [1]`: `BODYTEXT` | `<p>ZZSTART BODYTEXT Smith and Jones [1]</p>` | pass | `vb-anchor-mark-end` |
 | I | and one that ends in a leader | `ZZSTART` … `Line Regulation ....`: `BODYTEXT` | `<p>ZZSTART BODYTEXT Line Regulation ....</p>` | pass | `vb-anchor-leader-end` |
 | I | and one that holds a comb of barred boxes | `ZZSTART` … `code \|A\|B\|C\|D\| end`: `BODYTEXT` | `<p>ZZSTART BODYTEXT code \|A\|B\|C\|D\| end</p>` | pass | `vb-anchor-comb-end` |
+| I | a tag name is read in any case: `<SUP>` is `<sup>` | `ZZSTART` … `ZZEND`: `val R² ok` | `<p>ZZSTART val R<SUP>2</SUP> ok ZZEND</p>` | pass | `vb-tag-upper-case` |
 | I | an exponent written with a caret reads the same in the content and on the page | `ZZSTART` … `ZZEND`: `value x^2 here` | `<p>ZZSTART value x^2 here ZZEND</p>` | pass | `vb-anchor-caret` |
 | I | a short struck run glued to a word is optional, as `present` reads it (law struck_is_optional) | `Date of birth:` … `Place of birth:`: `Ann` | `<p>Name:</p><p>Date of birth: Ann<s>x</s></p><p>Place of birth: Paris</p>` | pass | `vb-struck-glued` |
 | I | a crossed-out entry in a blank field is no value | `Date of birth:` … `Place of birth:`: nothing | `<p>Name: Ann Lee</p><p>Date of birth: <del>N/A</del></p><p>Place of birth: Paris</p>` | pass | `vb-struck-entry` |

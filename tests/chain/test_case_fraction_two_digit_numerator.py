@@ -1,3 +1,4 @@
+# ruff: noqa: E501
 """Open finding (v1.2, owner: unif): a case fraction with a TWO-digit raised numerator after a word.
 
 `1/4` is found in `a¹/₄` (the glued form of the fraction stands anywhere), but `10/10` is not found in `a¹⁰/₁₀`:

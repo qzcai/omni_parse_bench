@@ -102,7 +102,7 @@ def symbol_cells(
             first = False
         written = ""
         if r >= RANK[CASED] and word and "final_sigma" in rules and c == "ς":
-            c = "Σ" if _capital_word(t.text) else "σ"  # a positional letterform, not case: `ς` and `σ` are one letter from Cased on, even where the case is kept
+            c = "Σ" if _capital_word(t.text) else "σ"  # a positional letterform, not case: `ς` and `σ` are one letter from Cased on, even where the case is kept  # noqa: E501
         if r >= RANK[WORDS] and word:
             written = "σ" if c == "ς" else c  # (the case is the letter's, not its form)
             c = "".join(lower(x) for x in c) if len(c) > 1 else lower(c)

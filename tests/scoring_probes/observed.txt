@@ -920,6 +920,7 @@ vb-anchor-unit-end	pass
 vb-anchor-mark-end	pass
 vb-anchor-leader-end	pass
 vb-anchor-comb-end	pass
+vb-tag-upper-case	pass
 vb-anchor-caret	pass
 vb-struck-glued	pass
 vb-struck-entry	pass

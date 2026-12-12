@@ -2,6 +2,8 @@
 """M526: the text-reading types read a page as `present` does (the reader audit, docs/scoring/reader.md, "Who reads how")."""
 from __future__ import annotations
 
+import re
+
 from hypothesis import assume, given, settings
 from hypothesis import strategies as st
 
@@ -40,9 +42,9 @@ def a(s):
 a_ = a
 
 
-def verdicts(gold: str, out: str) -> dict[str, bool]:
+def verdicts(gold: str, out: str, tags=lambda page: page) -> dict[str, bool]:
     def run(kind, params, page):
-        return runners.run(kind, params, views.html(page))[0]
+        return runners.run(kind, params, views.html(tags(page)))[0]
     long_gold, long_out = (gold + " . ") * 14, (out + " . ") * 14
     return {
         "present": run("present", parse("present", {"content": a(gold)}), f"<p>{out}</p>"),
@@ -1055,3 +1057,21 @@ def test_a_page_that_writes_the_anchors_and_the_content_passes_verbatim(start, e
         return
     got = runners.run("verbatim", params, views.html(page))
     assert got[0], (start, end, body, got)
+
+
+_TAG_NAME = re.compile(r"(</?)([a-zA-Z][a-zA-Z0-9]*)")
+
+
+@relation(HOLDS, domain="7 text-reading types, a page of 8 inline spellings (raised and lowered figures, struck, bold, a break, a link) with the tag names in lower case, in upper case and in mixed case", pool=None)
+@given(st.sampled_from(["val R<sup>2</sup> ok", "x<sub>1</sub> and y<sub>2</sub>", "the <b>bold</b> word", "one<br>two", "a <s>struck</s> run", "see <a href=\"u\">the link</a> now", "Smith<sup>1</sup> and Jones", "H<sub>2</sub>O is water"]))
+def test_the_case_of_a_tag_name_never_changes_a_verdict(page):
+    """Every type that reads text reaches the same verdict on a page whose tag names are in lower case, in upper case (`<SUP>`) and in mixed case (`<Sup>`): HTML tag names are case-insensitive, so no type reads the raw html case-sensitively. [M612]
+    Why it matters for a score: a page written in upper-case tags (an old converter) is the same page."""
+    plain = re.sub(r"<[^>]*>", "", page).replace("\n", " ")
+    glyphs = re.sub(r"<sup>(\d)</sup>", lambda m: "\u00b2\u00b3\u00b9"[int(m[1]) % 3] if m[1] in "123" else m[1], page)
+    glyphs = re.sub(r"<sub>(\d)</sub>", lambda m: chr(0x2080 + int(m[1])), glyphs)
+    for gold in (plain, re.sub(r"<[^>]*>", "", glyphs)):  # (the figure as its raised or lowered glyph, too)
+        base = verdicts(gold, page)
+        for case in (str.upper, lambda n: n[0].upper() + n[1:].lower()):
+            other = verdicts(gold, page, lambda pg, case=case: _TAG_NAME.sub(lambda m: m[1] + case(m[2]), pg))
+            assert other == base, (gold, page, case("x"), {k: (base[k], other[k]) for k in base if base[k] != other[k]})

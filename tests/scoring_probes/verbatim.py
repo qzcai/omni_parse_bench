@@ -18,6 +18,7 @@ TABLES = [
         verbatim("vb-anchor-mark-end", "I", "and one that writes a footnote mark", "ZZSTART", "Smith and Jones [1]", "BODYTEXT", "<p>ZZSTART BODYTEXT Smith and Jones [1]</p>"),
         verbatim("vb-anchor-leader-end", "I", "and one that ends in a leader", "ZZSTART", "Line Regulation ....", "BODYTEXT", "<p>ZZSTART BODYTEXT Line Regulation ....</p>"),
         verbatim("vb-anchor-comb-end", "I", "and one that holds a comb of barred boxes", "ZZSTART", "code |A|B|C|D| end", "BODYTEXT", "<p>ZZSTART BODYTEXT code |A|B|C|D| end</p>"),
+        verbatim("vb-tag-upper-case", "I", "a tag name is read in any case: `<SUP>` is `<sup>`", "ZZSTART", "ZZEND", "val R² ok", "<p>ZZSTART val R<SUP>2</SUP> ok ZZEND</p>"),
         verbatim("vb-anchor-caret", "I", "an exponent written with a caret reads the same in the content and on the page", "ZZSTART", "ZZEND", "value x^2 here", "<p>ZZSTART value x^2 here ZZEND</p>"),
         verbatim("vb-struck-glued", "I", "a short struck run glued to a word is optional, as `present` reads it (law struck_is_optional)", D, P, "Ann", FORM.replace("Name: Ann Lee", "Name:").replace("Date of birth: {}", "Date of birth: Ann<s>x</s>")),
         verbatim("vb-struck-entry", "I", "a crossed-out entry in a blank field is no value", D, P, None, FORM.format("<del>N/A</del>")),

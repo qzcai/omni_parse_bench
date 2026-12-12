@@ -1,3 +1,4 @@
+# ruff: noqa: E501
 """The Unicode case fraction: a raised numerator, a `/` (or U+2044) with no blank, a lowered denominator
 (`¹/₄`, `<sup>1</sup>/<sub>4</sub>`) is one Fraction `1/4`, the reading of the vulgar glyph `¼`. After a
 digit it is a mixed number, like `1¼`. It is one whatever stands before it (`a¹/₄` holds `1/4`, as `a¼` holds
