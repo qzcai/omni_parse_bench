@@ -841,3 +841,21 @@ def test_adding_or_removing_one_mark_digit_never_flips_a_positive_claim(digits, 
         assert runners.run("present", parse("present", {"content": a(gold)}), views.html(f"<p>{shown}</p>"))[0], (gold, shown)
         assert runners.run("table_cell", parse("table_cell", {"cell": a(gold)}), views.html(f"<table><tr><td>{shown}</td></tr></table>"))[0], (gold, shown)
         # (`verbatim` keeps its documented rule: a footnote mark inside the region is text)
+
+
+# ------------------------------------------------------------------------------ M573: an all-caps unit carries no case
+
+@relation(HOLDS, domain="numbers of 1 to 4 digits before an all-caps unit whose case-fold set has several members (`NM`: nm, nM), present and table_cell, with and without a struck run beside it")
+@given(st.integers(1, 9999), st.sampled_from(["nm", "nM"]), st.booleans())
+def test_an_all_caps_unit_reads_as_every_member_of_its_case_fold_set_and_a_mixed_case_one_as_itself(n, unit, struck):
+    """A positive claim with the unit `nm` or `nM` passes on the page's all-caps `NM`; the page's `nm` meets `nM`
+    in no claim, and the gold's `mm` never meets `NM`. [M573]
+    Why it matters for a score: an all-caps unit has no case to compare, and the fold set holds two units."""
+    extra = "<del>old</del> " if struck else ""
+    for page in (f"<p>{extra}{n} NM</p>",):
+        assert runners.run("present", parse("present", {"content": a(f"{n} {unit}")}), views.html(page))[0], (n, unit)
+        assert runners.run("table_cell", parse("table_cell", {"cell": a(f"{n} {unit}")}),
+                           views.html(f"<table><tr><td>{n} NM</td></tr></table>"))[0], (n, unit)
+    other = "nM" if unit == "nm" else "nm"
+    assert not runners.run("present", parse("present", {"content": a(f"{n} {unit}")}), views.html(f"<p>{n} {other}</p>"))[0]
+    assert not runners.run("present", parse("present", {"content": a(f"{n} mm")}), views.html(f"<p>{n} NM</p>"))[0]

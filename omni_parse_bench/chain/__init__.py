@@ -1876,6 +1876,7 @@ def tokens_of_output(html: str, in_cell: bool = False) -> list[Token]:
             if tokens.alts is None:
                 tokens.alts = {}
             tokens.alts[removed] = reading
+    _case_readings(tokens)
     if "quantity_spec" in rules and "math_spans" in rules and any(t.cls == MATH for t in tokens):
         tokens.literal = _literal(tokens, _read_output(html, rules - {"math_spans"}))
         tokens.folded = _literal_fold(tokens, _read_output(html, (rules - {"math_spans"}) | {"math_fold"}))
@@ -1884,6 +1885,32 @@ def tokens_of_output(html: str, in_cell: bool = False) -> list[Token]:
     if page is not None:
         page[key] = tokens
     return tokens
+
+
+def _case_readings(tokens: _Reading) -> None:
+    """An all-caps unit written after a number (`775 NM`) carries no case: one more reading of the page for
+    each member of its case-fold set (`nm`, `nM`), with every such unit read as that member (add-only: the
+    page as printed is read as before). At most as many readings as the largest set (3 at most)."""
+    found = []
+    last = None
+    for i, t in enumerate(tokens):
+        if t.cls == WORD and last is not None and last.cls == QTY and t.start >= last.end:
+            if quantity.case_members(t.text):
+                found.append(i)
+        if t.cls not in (SPACE,):
+            last = t
+    if not found:
+        return
+    members = sorted({m for i in found for m in quantity.case_members(tokens[i].text)})
+    for m in members:
+        alt = _Reading(tokens)
+        alt.text = getattr(tokens, "text", "")
+        for i in found:
+            if m in quantity.case_members(tokens[i].text):
+                alt[i] = dataclasses.replace(tokens[i], text=m, canon=m)
+        if tokens.alts is None:
+            tokens.alts = {}
+        tokens.alts[frozenset({f"case:{m}"})] = alt
 
 
 def claim_cost(text: str) -> int | None:

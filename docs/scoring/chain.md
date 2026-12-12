@@ -187,7 +187,7 @@ A unit is a run of exact cells, one per letter, and a word written after a numbe
 a unit (an exact member of U; at Words a unique case-fold of one, for a spelling that is no member) is also read as
 that unit (`quantity.identity`). A reserved form (`quantity.RESERVED`, set P: `V`, `in`, `at`, `m`...) stays a word
 too: its cells equal the letters of the same word and the unit's. So `12 V` is not `12 W` at any budget, `mV` is
-not `MV`, `775 nm` is found in `775 NM` at Words (the fold is add-only: the bare number `775` also passes), and
+not `MV`, `775 nm` is found in `775 NM` at Words (the fold is add-only: the bare number `775` also passes), and so is `775 nM`: an all-caps page unit carries no case, so it is read once as each member of its case-fold set (cases text-unit-caps-lower, text-unit-caps-molar; a mixed-case page unit stays exact, `775 nm` is not in `775 nM`, case text-unit-mixed-case; relation M573), and
 `4.8 at home` still equals `4.8 At home` at Words. The vocabulary is `math/quantity_tables.json`: the signed U (778
 spellings) and P v2 (92 forms). A sign before the number (`-`, `−`, `+`, `±`) changes none of this: `±100ppm` is found in `±100PPM` as `100ppm` is in `100PPM`, and `-5nm` is not found in `-5NM` as `5nm` is not in `5NM` (relation M511). A source line break between a number and its unit matches the gold's blank, and the unit stays exact letter by letter (`50 W/kg` is found in `50\nW/kg`, not in `50\nW/g`); a `<br>` is a break, and does not bind. A listed unit with a negative exponent written in a math span (`24 $h^{-1}$`, `$kg^{-1}$`) reads as `24 h-1` and `kg-1` do.
 

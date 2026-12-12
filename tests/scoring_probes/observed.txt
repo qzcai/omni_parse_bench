@@ -33,6 +33,10 @@ text-sup-bracket-long	pass
 text-sup-glyph-long	pass
 text-sup-word-run	pass
 text-sup-changed-digit	fail	[chain] 'kg/m3' not found within 0 edits at Words
+text-unit-caps-lower	pass
+text-unit-caps-molar	pass
+text-unit-caps-other	fail	[chain] '775 mm' not found within 0 edits at Words
+text-unit-mixed-case	fail	[chain] '775 nm' not found within 0 edits at Words
 text-sup-marker	pass
 text-gold-fill-run	pass
 text-sup-inside	pass

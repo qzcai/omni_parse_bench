@@ -44,6 +44,18 @@ def identity(word: str, *, fold: bool) -> str | None:
     return members[0]
 
 
+def case_members(word: str) -> tuple[str, ...]:
+    """The members of U an all-caps word that is no member could stand for: an all-caps unit carries no case
+    (`NM` is `nm` or `nM`), so it is read as each member of its case-fold set (one reading each), when the set
+    holds more than one member and names no reserved form. Empty for a mixed-case word or a member."""
+    if word in UNITS or not word.isalpha() or word != word.upper():
+        return ()
+    members = _folds().get(word.casefold(), ())
+    if len(members) < 2 or any(m.casefold() == r.casefold() for m in members for r in RESERVED):
+        return ()
+    return members
+
+
 def reserved(word: str) -> bool:
     """Whether the word is in P: after a number across one space it is a Word with a unit candidate, not a
     unit."""
