@@ -687,6 +687,9 @@ def test_a_raised_run_is_one_atom_in_all_its_forms(base, gold_exp, page_exp):
         for page in forms(page_exp):
             assert found(gold, page) == (gold_exp == page_exp), (gold, page)
     assert not found(f"{base}{gold_exp.translate(glyphs)}", f"{base}^{gold_exp}x")
+    # the blank the page reads beside a raised run is layout, no part of the run: a footnote letter the gold
+    # copies glued to its word (`bOne`) is found in `<sup>b</sup>One`, as `b One` is
+    assert found(f"b{base}", f"<sup>b</sup>{base}") and found(f"b {base}", f"<sup>b</sup>{base}")
 
 
 @relation(HOLDS, domain="3 words x 3 bases x 3 forms of a raised digit, a letter right after or after a blank", pool=None)

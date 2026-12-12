@@ -356,7 +356,8 @@ def raised_run_tails(out: list[Cell], tokens: list[Token], gold: bool) -> None:
     if gold: return
     for x in range(1, len(out)):
         c, p = out[x], out[x - 1]
-        if not c.free or c.tail or c.tok >= len(tokens): continue
+        # a blank is the layout beside the run (`<sup>b</sup>One` reads `b One`), never a character of it
+        if not c.free or c.tail or c.kind == "s" or c.tok >= len(tokens): continue
         t = tokens[c.tok]
         same_mark = p.tok == c.tok and t.cls in (MARK, WORD) and "sup" in t.markup
         glyphs = p.kind == "d" and c.kind == "d" and p.up and c.up and not c.start

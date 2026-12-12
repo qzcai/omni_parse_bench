@@ -148,6 +148,9 @@ text-window-letter-edge	pass
 text-window-sign-split	pass
 text-caret	pass
 text-raised-whole-caret	pass
+text-raised-label-glued	pass
+text-raised-label-glued-mid	pass
+text-raised-label-glued-spaced	pass
 text-raised-whole-sup	pass
 text-caret-glyph	pass
 text-caret-sup	pass

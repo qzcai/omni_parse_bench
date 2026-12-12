@@ -175,6 +175,9 @@ What the test ignores:
 | I | a number after a letter and a hyphen is found without the sign (rule window_edges) | `5` | `<p>x-5</p>` | pass | `text-window-sign-split` |
 | I | a typed caret exponent the gold writes as text is the raised run, so math holds it | `x^2` | `$x^2$` | pass | `text-caret` |
 | I | a longer raised run is one atom in each form: the caret form of x²³ | `x^23` | `<p>x²³</p>` | pass | `text-raised-whole-caret` |
+| I | a footnote letter the gold copies glued to its word (`bOne`) is found in `<sup>b</sup>One`: the blank the page reads beside a raised run is layout, never a character of the run | `bOne man` | `<p><sup>b</sup>One man</p>` | pass | `text-raised-label-glued` |
+| I | the same after a sentence, as a verbatim gold writes it | `women. bOne man` | `<p>women. <sup>b</sup>One man</p>` | pass | `text-raised-label-glued-mid` |
+| I | and the gold that writes the blank | `b One man` | `<p><sup>b</sup>One man</p>` | pass | `text-raised-label-glued-spaced` |
 | I | and the `<sup>` form | `x^23` | `<p>x<sup>23</sup></p>` | pass | `text-raised-whole-sup` |
 | I | a typed caret exponent is the raised run, as a Unicode superscript is (law caret-is-superscript) | `10^2` | `<p>10²</p>` | pass | `text-caret-glyph` (M591) |
 | I | a typed caret exponent is the raised run, as `<sup>` is | `x^4` | `<p>x<sup>4</sup></p>` | pass | `text-caret-sup` (M591) |
