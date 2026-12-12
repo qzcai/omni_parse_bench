@@ -510,3 +510,13 @@ entries:
   principle: P16
   relation: M442
   pending: {branch: hunter/opb-1.11.3, sha: not-landed-at-734db227}
+- id: persian-zwnj-second-repro
+  found_by: math-redteam
+  finding: "gold می\u200cروم is not found in میروم (second repro of the ZWNJ ruling); cause: reading/normalize.py drops every Cf joiner"
+  test_type: present
+  args: {content: {text: "می\u200cروم", max_diffs: 0}}
+  output: "<p>میروم</p>"
+  expect: fail
+  principle: P16
+  relation: M442
+  pending: {branch: hunter/opb-1.11.3, sha: not-landed-at-d5faa83e}
