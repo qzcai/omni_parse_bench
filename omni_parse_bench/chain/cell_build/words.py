@@ -65,7 +65,8 @@ def symbol_cells(
     # the test's own equivalent letters (args.equiv), read after the point's fold and the role
     eq = equiv.current() if r >= RANK[TEXT] else None
     body = t.canon if t.cls in (QTY, MATH) else t.text
-    parts = _CLUSTER.findall(body)
+    is_ascii = body.isascii() and "\r" not in body
+    parts = list(body) if is_ascii else _CLUSTER.findall(body)
     edges = "word_edges" in rules
     glue = "glue_edges" in rules and word
     wrap_edge = "wrap_edge" in rules and edges
@@ -102,10 +103,14 @@ def symbol_cells(
         if r >= RANK[CASED] and word and "final_sigma" in rules and c == "ς":
             c = "Σ" if _capital_word(t.text) else "σ"  # a positional letterform, not case: `ς` and `σ` are one letter from Cased on, even where the case is kept  # noqa: E501
         if r >= RANK[WORDS] and word:
-            written = "σ" if c == "ς" else c  # (the case is the letter's, not its form)
-            c = "".join(lower(x) for x in c) if len(c) > 1 else lower(c)
-            if "final_sigma" in rules and c == "ς":
-                c = "σ"  # the capital has one lower case: ΚΟΣΜΟΣ is κοσμος
+            if is_ascii:
+                written = c
+                c = c.lower()
+            else:
+                written = "σ" if c == "ς" else c  # (the case is the letter's, not its form)
+                c = "".join(lower(x) for x in c) if len(c) > 1 else lower(c)
+                if "final_sigma" in rules and c == "ς":
+                    c = "σ"  # the capital has one lower case: ΚΟΣΜΟΣ is κοσμος
         if (
             cased and t.cls == SYM and c in "\u2212\u2010\u2011\u2012\u2013\u2014\u2015\ufe63\uff0d"
             and "quantity_spec" in rules

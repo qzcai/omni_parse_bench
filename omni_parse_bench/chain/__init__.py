@@ -1637,10 +1637,30 @@ def _comma_numbers(toks: list[Token]) -> set[int]:
     }
 
 
-def _list_commas(toks: list[Token], closed: bool) -> set[int]:
+def _page_bracket_commas(out: list[Token]) -> tuple[list[bool], set[int], set[int]]:
+    """Cached `(bracket_context(out), _comma_numbers(out), _list_commas(out, True))` per page run."""
+    page = _PAGE_RUN.get()
+    if page is not None:
+        key = ("bracket_commas", id(out))
+        cached = page.get(key)
+        if cached is not None and cached[0] is out:
+            return cached[1]
+    inside = lists.bracket_context(out)
+    cn = _comma_numbers(out)
+    lc = _list_commas(out, True, inside=inside)
+    res = (inside, cn, lc)
+    if page is not None:
+        page[("bracket_commas", id(out))] = (out, res)
+    return res
+
+
+def _list_commas(toks: list[Token], closed: bool, *, inside: list[bool] | None = None) -> set[int]:
     """The comma tokens of a number list (a `,` beside a number, a blank allowed) that stand inside a closed
     bracket (`closed`) or outside every closed bracket (law `bracket_decimal`, as the quantity `a,b` is)."""
-    inside = lists.bracket_context(toks)
+    if not any(t.cls == SYM and t.text == "," for t in toks):
+        return set()
+    if inside is None:
+        inside = lists.bracket_context(toks)
     out = set()
     for i, t in enumerate(toks):
         if t.cls != SYM or t.text != "," or inside[i] is not closed:
@@ -1666,14 +1686,20 @@ def _windows_under(
     # two readings of the page's closed bracket, each with its own gold: a number written `a,b` (`47,5`), and
     # a number list written with blanks (`7, 8`) that the gold leaves outside a closed bracket (a bracket the
     # gold leaves open, or closes unmatched): `(7, 8` is found in `(7, 8)`
-    inside = lists.bracket_context(out)
+    gold_cn = _comma_numbers(gold)
+    gold_lc = _list_commas(gold, False)
+    if not gold_cn and not gold_lc:
+        return found
+    inside, page_cn, page_lc = _page_bracket_commas(out)
     kinds = []
-    for gold_commas, page_commas in (
-        (_comma_numbers(gold), _comma_numbers(out)), (_list_commas(gold, False), _list_commas(out, True)),
-    ):
-        split = {i for i in page_commas if inside[i]}
-        if gold_commas and split:
-            kinds.append((page_commas, split))
+    if gold_cn:
+        split = {i for i in page_cn if inside[i]}
+        if split:
+            kinds.append((page_cn, split))
+    if gold_lc:
+        split = {i for i in page_lc if inside[i]}
+        if split:
+            kinds.append((page_lc, split))
     if not kinds:
         return found
     seen = {(w.first, w.last, w.lo, w.hi): w for w in found}
