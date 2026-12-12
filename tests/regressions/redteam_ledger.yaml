@@ -509,7 +509,7 @@ entries:
   expect: fail
   principle: P16
   relation: M442
-  pending: {branch: hunter/opb-1.11.3, sha: 883c5d27}
+  pending: {branch: hunter/opb-w-unif, sha: 883c5d27}
 - id: persian-zwnj-second-repro
   found_by: math-redteam
   finding: "gold می\u200cروم is not found in میروم (second repro of the ZWNJ ruling); cause: reading/normalize.py drops every Cf joiner"
@@ -519,7 +519,7 @@ entries:
   expect: fail
   principle: P16
   relation: M442
-  pending: {branch: hunter/opb-1.11.3, sha: 883c5d27}
+  pending: {branch: hunter/opb-w-unif, sha: 883c5d27}
 - id: fullstop-ideographic
   found_by: comb-redteam
   finding: 'gold a。b vs a.b: R3: 。 folds only between digits'
