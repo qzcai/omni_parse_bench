@@ -72,6 +72,17 @@ def test_every_principle_has_its_fields_and_an_enforcement_entry(n):
         assert re.search(r"Hunter \d\d-\d\d", p["fields"]["Source"]), f"P{n} cites Hunter without a date"
 
 
+PENDING_HUNTER = {15, 16}     # the principles Hunter has not finished drafting: they may lack an enforcement
+
+
+@pytest.mark.parametrize("n", [pytest.param(n, marks=pytest.mark.xfail(
+    reason="the principle is pending Hunter's draft or its enforcement is not merged yet", strict=True))
+    if n in PENDING_HUNTER else n for n in sorted(principles())])
+def test_no_principle_lacks_its_enforcement(n):
+    enf = principles()[n]["fields"]["Enforcement"]
+    assert "MISSING" not in enf and "PENDING" not in enf, f"P{n} ({principles()[n]['title']}) is {'MISSING' if 'MISSING' in enf else 'PENDING'}: {enf[-300:]}"
+
+
 # ----------------------------------------------------------------------------------- the entries are real
 @cache
 def _defs(path: str) -> dict[str, int]:

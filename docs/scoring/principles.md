@@ -333,22 +333,20 @@ pages, and [tests/metamorphic/README.md](../../tests/metamorphic/README.md) (the
   printed one is read as different. Number notation stays exact (spelling decides: `1,000`, `1000`, `1.000` and `1,5`
   are four numbers). It is the parent of P11 (digit scripts), P12 (case) and the enclosed-numeral (`①` is not `1`) and
   Greek-`κ` decisions.
-  One fold is allowed, *same mark, one glyph*: a vulgar-fraction glyph equals its typeset fraction in math
-  (`½` is `\frac{1}{2}`), and in text `¼` is `1/4`; the slash form is a different notation from the typeset one
-  in math (`1/2` is not `\frac{1}{2}`).
+  One fold is allowed, a single fraction-notation equivalence: the slash form, the stacked form and the glyph are one
+  fraction, in math and in plain text (`1/2` is `\frac{1}{2}` is `½`; `¼` is `1/4`).
 - **Scope.** Every type that compares text, numbers or symbols.
 - **Why.** A scorer that normalizes a notation credits a system for what the page does not say.
-- **Source.** Hunter 12-12 (decision on D5, and the vulgar-fraction glyph, via the OPB overseer).
+- **Source.** Hunter 12-12 (decision on D5, and the fraction equivalence, via the OPB overseer).
 - **Enforcement.**
   `M12c` (a number matches its separators as written), `M438`, `M439` (digit scripts), `M15a` (exact case),
   `tests/metamorphic/test_script_spellings.py::test_another_digit_or_the_other_script_still_fails`,
   `tests/chain/test_digits_exact.py::test_the_documented_consequences`,
   `lint:numeric-normalizer` (a `float(`, `Decimal(` or separator-stripping `.replace` outside `reading/` and `chain/`
   is a hit, except the pinned debt).
-  MISSING: relations for `①` against `1`, Greek `κ` against `k`, and the fraction glyph (`½` against `\frac{1}{2}`
-  and against `1/2` in math), owned by 1212-sonnet-unif with their changes. Open conflict: today `\frac{a}{b}` equals
-  `a/b` in math (`tests/math/test_latex_fraction_unicode.py::test_a_stacked_fraction_equals_its_slash_form_in_both_directions`,
-  cases `tex-fraction-stacked`, `tex-fraction-unparenthesized`), which the glyph decision does not say how to treat.
+  MISSING: relations for `①` against `1` and Greek `κ` against `k`, and for the glyph side of the fraction
+  equivalence (`½` against `\frac{1}{2}` and `1/2`), owned by 1212-sonnet-unif with their changes. The stacked and
+  slash forms already agree in math (`tests/math/test_latex_fraction_unicode.py::test_a_stacked_fraction_equals_its_slash_form_in_both_directions`).
 
 ## Not yet principles
 
