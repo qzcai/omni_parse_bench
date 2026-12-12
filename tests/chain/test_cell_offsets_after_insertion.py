@@ -29,7 +29,7 @@ def test_the_mixed_seam_is_protected_where_it_is_after_the_sign_blank_is_inserte
 @pytest.mark.parametrize("point", POINTS)
 @pytest.mark.parametrize("gold", [True, False])
 def test_no_window_starts_at_the_digit_after_a_formulas_sign_when_a_spaced_sign_came_before(point, gold):
-    cells = chain.cells(reader.tokenize("\u2212 5 x^-2"), point, gold=gold)
+    cells = chain.cells(reader.tokenize("\u2212 5 x ^-2"), point, gold=gold)
     assert any(c.sym == "\u2423" for c in cells)
     assert cells[-1].sym == "2" and not cells[-1].start and cells[-2].sym == "-"
 

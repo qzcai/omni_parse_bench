@@ -53,6 +53,7 @@ RULES = (
     "space_charged",
     "window_edges",
     "comb_runs",
+    "caret_exponent",
 )
 
 

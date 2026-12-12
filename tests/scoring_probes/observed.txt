@@ -26,6 +26,9 @@ text-sup-inside	pass
 text-tex-zero-in-digits	pass
 text-unit-exponent-raised	pass
 text-unit-exponent-glyph	pass
+text-caret-spaced	fail	[chain] 'a ^ b' not found within 0 edits at Words
+text-caret-alone	fail	[chain] '^2' not found within 0 edits at Words
+text-caret-other	fail	[chain] 'x^4' not found within 0 edits at Words
 text-unit-exponent-other	fail	[chain] 'g L−2' not found within 0 edits at Words
 text-unit-chain-raised	pass
 text-unit-chain-tex-spaced	pass
@@ -95,6 +98,13 @@ text-dash-sign-fold	pass
 text-separator-dash	pass
 text-window-letter-edge	pass
 text-window-sign-split	pass
+text-caret	pass
+text-caret-glyph	pass
+text-caret-sup	pass
+text-caret-sup-gold	pass
+text-caret-unit	pass
+text-caret-sign	pass
+text-caret-braced	pass
 text-sup-digit-glued	pass
 text-sup-digit-plain	pass
 text-final-sigma	pass
@@ -202,7 +212,6 @@ text-checkbox-code	fail	[chain] 'a[x]' not found within 0 edits at Words
 text-checkbox-product	fail	[chain] '2 × 3' not found within 0 edits at Words
 text-homoglyph	fail	[chain] 'l' not found within 0 edits at Words
 text-literal-stars	fail	[chain] 'Total Due' not found within 0 edits at Words
-text-caret	fail	[chain] 'x^2' not found within 0 edits at Words
 text-strike-long	fail	[chain] 'Smith and Jones' not found within 0 edits at Words
 text-sup-long-run	fail	[chain] 'Smith and Jones' not found within 0 edits at Words
 text-sup-not-after-strike	fail	[chain] 'this little entry' not found within 0 edits at Words

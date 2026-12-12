@@ -15,6 +15,7 @@ from .charscripts import _is_digit
 from .qtyscan import SOFT_BREAK, SUP_CLOSE, SUP_OPEN, _UNIT_CHARACTERS
 from .wraps import _join_wraps  # noqa: F401
 from .combs import join_combs
+from .carets import raise_carets
 from ..normalize import fold_numerals_mapped, has_numeral
 from .linescan import GLUED_MARKS, _tokenize_line  # noqa: F401
 from .foldmap import _fold_records  # noqa: F401
@@ -381,6 +382,8 @@ class _Builder:
                 "sub" in m or "sup" in m for t, m in segments if t.strip()
             )
             segments, maths = mathread.project_math(segments, escaped, self.rules, self.output, baseline)
+            if "caret_exponent" in self.rules:
+                segments = raise_carets(segments, lambda m: _MATH_SEG in m or _MATH_FOLD in m)
             u, mk, back = _scan_text(segments, self.rules)
             self._records = []
             self._emit_line(u, mk, back, maths, block, cell)

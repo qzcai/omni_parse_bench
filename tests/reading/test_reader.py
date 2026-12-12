@@ -277,7 +277,7 @@ def qtys(s: str) -> list[str]:
         ("−5", ["-5"]),
         ("－5", ["-5"]),
         ("3．14", ["3.14"]),
-        ("1e3 and 10^2", ["1e3", "10", "2"]),
+        ("1e3 and 10^2", ["1e3", "10^2"]),  # noqa: E501  (a caret exponent is the raised run `10²`)
         ("1e-3", ["1e-3"]),
         ("2E5", ["2E5"]),
         ("10²", ["10^2"]),
@@ -530,7 +530,7 @@ def test_the_dash_of_a_unit_exponent_is_a_symbol_when_the_rule_is_on():
     kinds = lambda s: [t.cls for t in reader.tokenize(s)]  # noqa: E731
     assert kinds("kg -1") == ["Word", "Space", "Qty"]  # a space keeps it a sign
     assert kinds("kg{-1}") == ["Word", "Sym", "Sym", "Qty", "Sym"]
-    assert kinds("kg^{-1}") == ["Word", "Sym", "Sym", "Sym", "Qty", "Sym"]
+    assert kinds("kg^{-1}") == kinds("kg\u207b\u00b9") == ["Word", "Sym", "Qty"]  # noqa: E501  (a caret exponent is the glyph form)
     assert kinds("kg-1") == ["Word", "Sym", "Qty"]  # unchanged
     assert kinds("temperature -1") == ["Word", "Space", "Qty"]  # not a unit word: a negative number
     assert kinds("5 kg -1")[-1] == "Qty" and kinds("5 kg -1")[-2] == "Space"  # a digit before the unit

@@ -9,6 +9,7 @@ from metamorphic.common import HOLDS, escaped, every_real_test, more_evidence, o
 from omni_parse_bench.reading import views
 from omni_parse_bench.scorers.unit_tests import headings as _headings
 from omni_parse_bench.scorers.unit_tests import table_cells
+from omni_parse_bench.scorers.unit_tests import text_claims
 from omni_parse_bench.scorers.unit_tests.text_claims import _latex_found
 from omni_parse_bench.scorers.unit_tests import runners
 from omni_parse_bench.scorers.unit_tests import tests as _tests
@@ -560,3 +561,29 @@ def test_the_turkish_i_letters_pair_by_case_only(rest, frame):
         assert not read("ı", "İ", kind), kind
         assert read("I", "i", kind) and read("i", "I", kind), kind
         assert not read("I", "İ", kind) and not read("I", "i̇", kind), kind
+
+
+CARETS = [("10", "2"), ("x", "4"), ("m", "-1"), ("kg/m", "2"), ("s", "-2"), ("E", "3"), ("a", "n")]
+SUPERSCRIPTS = str.maketrans("0123456789-n", "\u2070\u00b9\u00b2\u00b3\u2074\u2075\u2076\u2077\u2078\u2079\u207b\u207f")
+
+
+@relation(HOLDS, domain=f"{len(CARETS)} base and exponent pairs x 3 forms on either side x 2 contexts", pool=None)
+@given(st.sampled_from(CARETS), st.sampled_from(["{}", "the value is {} here"]))
+def test_a_superscript_written_as_a_caret_a_sup_or_a_unicode_glyph_never_flips_a_verdict(pair, context):
+    """A power written as `base^exp`, as `base<sup>exp</sup>` or with Unicode superscripts is one syntax: a
+    `present` text test whose gold is a caret or a glyph form is found in a page that writes any of the three, and a page
+    that writes another exponent fails each. [M591]
+    Why it matters for a score: a typed caret is a superscript; grading them differently is unfair (law
+    `caret-is-superscript`)."""
+    base, exp = pair
+    gold_forms = [f"{base}^{exp}", f"{base}{exp.translate(SUPERSCRIPTS)}"]
+    pages = [*gold_forms, f"{base}<sup>{exp}</sup>"]
+    other = f"{base}<sup>7</sup>"
+
+    def found(gold, page):
+        return text_claims.found(text_claims.Text(gold, 0), views.html(f"<p>{context.format(page)}</p>"))[0]
+
+    for gold in gold_forms:
+        for page in pages:
+            assert found(gold, page), (gold, page)
+        assert not found(gold, other), (gold, other)

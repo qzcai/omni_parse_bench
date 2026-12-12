@@ -10,6 +10,7 @@ change what a test can see. The table lists the basic rules; the sections below 
 | `alt_text_out` | Image alt text (an `alt` attribute, a markdown `![..](..)`) is not page text. A figure contributes its caption. |
 | `cell_windows` | A window of text never joins two table rows, nor a cell and text outside every table; adjacent cells of one row may form one window, their seam read as one blank (`row_windows`). Paragraphs and lines do not stop one. |
 | `sup_exponent` | A `<sup>` (or a Unicode superscript) right after a digit is an exponent and part of the number: `10<sup>2</sup>` and `10²` are both `10^2`, never `10` and a footnote mark. |
+| `caret_exponent` | A typed caret exponent outside math is a raised run, as `<sup>` and a Unicode superscript are (law `caret-is-superscript`): `10^2` is `10²` is `10<sup>2</sup>`, `x^4` is `x⁴`, `m^-1` is `m⁻¹`. See [A caret exponent](#a-caret-exponent-rule-caret_exponent). |
 | `tokens` | Text is read as tokens at grapheme-cluster edges (below), not as characters. |
 | `text_fold` | The Id to Text fold (compatibility forms, typography, invisible characters, leaders, look-alike symbols) runs between the quantity scan and word tokenization, so Text tokens are fixed once per output. A quantity keeps its spelling through it. |
 | `dash_signs` | An en dash, em dash or minus sign is read as one `-`, character for character, so offsets stay; an em dash was never a line-break hyphen (case `text-dash-sign-fold`). |
@@ -214,6 +215,21 @@ A bullet glyph (`•`, `‣`, `◦`, `▪`, `▶`, `∙`, `●`) that starts a l
 
 A bullet that starts the gold's first line or any line of it is free to leave out too (a list marker): a gold
 `• CORTLAND` finds a page that writes the item as a list. An inline bullet in the gold stays text.
+
+### A caret exponent (rule `caret_exponent`)
+
+A typed caret exponent is the same syntax as a superscript, so it is graded as one, on the gold and the output alike
+(law `caret-is-superscript`; `omni_parse_bench/reading/reader/carets.py`, the one place). Outside math, `base^exp` is
+the base followed by a raised run: `10^2` is `10²`, `x^4` is `x⁴`, `m^-1` is `m⁻¹`, `x^{n+1}` is `x` and the raised
+`n+1`. The exponent is a braced group (read without its braces), a parenthesized group (read with its parentheses)
+or a run of digits and letters with an optional leading sign. The base is the character right before the caret: a
+letter, a digit or a closing bracket. A caret with no base (`^2`), with a space after it (`a ^ b`) or with no
+exponent stays a literal caret. An exponent that has Unicode superscript glyphs is written as them, and the rest
+as a `<sup>` run, so the run then follows every rule of a raised run (the quantity exponent, the either reading of
+a raised run glued to a word: `kg/m^2` is found in `kg/m2`). Text in `<sup>`, `<sub>` and `<code>`, and the
+inside of a math span (`$x^2$`, `\(..\)`), is left alone; a math span holds the same raised run in its own reading.
+Cases: `text-caret`, `text-caret-glyph`, `text-caret-sup`, `text-caret-sup-gold`, `text-caret-unit`,
+`text-caret-sign`, `text-caret-braced` (I) and `text-caret-spaced`, `text-caret-alone`, `text-caret-other` (P).
 
 ## Math and combs
 
