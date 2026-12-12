@@ -178,6 +178,9 @@ What the test ignores:
 | I | a footnote letter the gold copies glued to its word (`bOne`) is found in `<sup>b</sup>One`: the blank the page reads beside a raised run is layout, never a character of the run | `bOne man` | `<p><sup>b</sup>One man</p>` | pass | `text-raised-label-glued` |
 | I | the same after a sentence, as a verbatim gold writes it | `women. bOne man` | `<p>women. <sup>b</sup>One man</p>` | pass | `text-raised-label-glued-mid` |
 | I | and the gold that writes the blank | `b One man` | `<p><sup>b</sup>One man</p>` | pass | `text-raised-label-glued-spaced` |
+| I | a caret exponent is read across inline markup, as the words of a line are: `x^<b>2</b>` is `x^2` | `x^2` | `<p>x^<b>2</b></p>` | pass | `text-caret-across-markup` |
+| I | a base in markup | `x^2` | `<p><b>x</b>^2</p>` | pass | `text-caret-across-markup-base` |
+| I | a caret in markup | `x^2` | `<p>x<b>^</b>2</p>` | pass | `text-caret-across-markup-caret` |
 | I | and the `<sup>` form | `x^23` | `<p>x<sup>23</sup></p>` | pass | `text-raised-whole-sup` |
 | I | a typed caret exponent is the raised run, as a Unicode superscript is (law caret-is-superscript) | `10^2` | `<p>10²</p>` | pass | `text-caret-glyph` (M591) |
 | I | a typed caret exponent is the raised run, as `<sup>` is | `x^4` | `<p>x<sup>4</sup></p>` | pass | `text-caret-sup` (M591) |

@@ -647,9 +647,15 @@ def _spans(html: str) -> list[tuple[str, bool, int, int]]:
     # Note: a bare line is a line with no span in it.
     for m in _BARE.finditer("".join(taken)):
         # Note: Unicode math in plain text (√x, ∑ᵢ₌₁ⁿ xᵢ) is a candidate as the LaTeX it writes.
-        if _bare(tex := _unitex(_html.unescape(m["bare"]).strip())):
+        bare = _CASE_FRACTION.sub(_case_fraction, _html.unescape(m["bare"]))
+        if _bare(tex := _SIGNED_EXPONENT.sub(r"^{\1\2}", _unitex(bare.strip()))):
             out.append((tex, True, m.start(), m.end()))
     return sorted(out, key=lambda x: x[2])
+
+
+# Note: a sign right before an unbraced exponent of a typed line is the exponent's (`m^-1` is `m^{-1}`, as
+# `m⁻¹` is); TeX reads `x^-1` as `x^{-}1`, so only a line with no delimiters is changed.
+_SIGNED_EXPONENT = re.compile(r"(?<=[^\W_)\]}])\^([-\u2212+])([^\W_]+)")
 
 
 def _bare(tex: str) -> bool:
@@ -993,6 +999,19 @@ _SCRIPTS = {ch: (kind, unicodedata.normalize("NFKC", ch))
 _HTML_SCRIPT = re.compile(r"<(sup|sub)\b[^<>]*>(.*?)</\1>", re.I | re.S)
 
 
+# Note: a case fraction, a raised numerator over a lowered denominator (`¹/₄`, `<sup>1</sup>/<sub>4</sub>`),
+# is the fraction `1/4` the text writes (law `fraction-slash`: `½` = `1/2` = `1⁄2` = `\\frac{1}{2}`, so too).
+_CASE_FRACTION = re.compile(
+    r"(?<![\w^_])(?:<sup>\s*(\d+)\s*</sup>|([\u2070\u00b9\u00b2\u00b3\u2074-\u2079]+))\s*[/\u2044]\s*"
+    r"(?:<sub>\s*(\d+)\s*</sub>|([\u2080-\u2089]+))", re.I)
+_CASE_DIGITS = str.maketrans("\u2070\u00b9\u00b2\u00b3\u2074\u2075\u2076\u2077\u2078\u2079"
+                             "\u2080\u2081\u2082\u2083\u2084\u2085\u2086\u2087\u2088\u2089", "0123456789" * 2)
+
+
+def _case_fraction(m: re.Match) -> str:
+    return f"{(m[1] or m[2]).translate(_CASE_DIGITS)}/{(m[3] or m[4]).translate(_CASE_DIGITS)}"
+
+
 def in_text(test_tex: str, html: str) -> bool:
     """Whether the test's equation is in the output's text, with its scripts written as scripts: the
     text read as symbols, each math span as what it renders ("ex$(n, C_5)$")."""
@@ -1007,7 +1026,8 @@ def in_text(test_tex: str, html: str) -> bool:
         out += [s[end:start], mark]
         end = stop
     script = lambda m: f"{'^' if m[1].lower() == 'sup' else '_'}{{{m[2]}}}"  # noqa: E731
-    s = _HTML_SCRIPT.sub(script, "".join(out) + s[end:])
+    s = _CASE_FRACTION.sub(_case_fraction, "".join(out) + s[end:])
+    s = _HTML_SCRIPT.sub(script, s)
     text = views.text(s)
     return _search(want, [_HARD, *_big_operators(_text_tokens(text, parts)), _HARD], words=True)
 
@@ -1050,11 +1070,13 @@ def _text_tokens(text: str, parts: dict[str, tuple[str, ...]]) -> list[str]:
             i = j
             continue
         elif ch in "^_" and i + 1 < len(text) and not text[i + 1].isspace():
-            j = text.find("}", i) + 1 if text[i + 1] == "{" else i + 2
+            # Note: a sign right before the unbraced exponent is its own ("m^-1" is m^{-1}, as "m⁻¹" is).
+            signed = text[i + 1] in "-\u2212+" and text[i + 2:i + 3].isalnum()
+            j = text.find("}", i) + 1 if text[i + 1] == "{" else i + 2 + signed
             j = j or len(text)
             # Note: unbraced digits after ^ or _ are one script ("x^23" is x^{23}, never x^{2}3).
-            while text[i + 1].isdigit() and j < len(text) and (text[j].isdigit() or text[j] == "." and
-                                                              text[j + 1:j + 2].isdigit()): j += 1
+            while text[i + 1 + signed].isdigit() and j < len(text) and (
+                    text[j].isdigit() or text[j] == "." and text[j + 1:j + 2].isdigit()): j += 1
             body = _chars(text[i + 1:j].strip("{}"))
             out += [f"{ch}(", *(_transpose(body) if ch == "^" else body), ")"]
             i = j

@@ -22,6 +22,7 @@ import, as the reader imports `mathspans`), so `reader` and `chain` may import t
 """
 from __future__ import annotations
 
+import bisect
 import functools
 import re
 
@@ -197,8 +198,18 @@ def across(segs: list, plain: str, found: list) -> tuple[list, list[str]]:
     out: list = []
     srcs: list[str] = []
 
+    ends = [b for _, b, _ in bounds]
+
+    def overlapping(lo: int, hi: int):
+        """The bounds with a < hi and b > lo, found by bisection (a page with many spans re-read whole for
+        each is quadratic)."""
+        k = bisect.bisect_right(ends, lo)
+        while k < len(bounds) and bounds[k][0] < hi:
+            yield bounds[k]
+            k += 1
+
     def copy(lo: int, hi: int) -> None:
-        for a, b, markup in bounds:
+        for a, b, markup in overlapping(lo, hi):
             x, y = max(a, lo), min(b, hi)
             if x < y:
                 out.append((plain[x:y], markup))
@@ -208,7 +219,7 @@ def across(segs: list, plain: str, found: list) -> tuple[list, list[str]]:
         if s0 < cur:
             continue
         copy(cur, s0)
-        common = frozenset.intersection(*[m for a, b, m in bounds if a < s1 and b > s0])
+        common = frozenset.intersection(*[m for _, _, m in overlapping(s0, s1)])
         out.append((builder._MATH_FILL, common | {builder._MATH_SEG}))
         srcs.append(plain[s0:s1])
         cur = s1

@@ -151,6 +151,9 @@ text-raised-whole-caret	pass
 text-raised-label-glued	pass
 text-raised-label-glued-mid	pass
 text-raised-label-glued-spaced	pass
+text-caret-across-markup	pass
+text-caret-across-markup-base	pass
+text-caret-across-markup-caret	pass
 text-raised-whole-sup	pass
 text-caret-glyph	pass
 text-caret-sup	pass
@@ -671,6 +674,12 @@ tex-fraction-parenthesized	pass
 tex-fraction-glyph	pass
 tex-fraction-glyph-in	pass
 tex-fraction-glyph-bare	pass
+tex-fraction-case-glyph	pass
+tex-fraction-case-sup	pass
+tex-fraction-case-other	fail	no math in the output
+tex-exponent-caret-signed	pass
+tex-exponent-caret-signed-other	fail	equation not found (5 symbols; the output's math has 5)
+tex-exponent-caret-signed-math	fail	equation not found (5 symbols; the output's math has 5)
 tex-fraction-plain	pass
 tex-fraction-plain-parenthesized	pass
 tex-fraction-slash-char	pass

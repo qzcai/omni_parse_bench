@@ -921,3 +921,82 @@ def test_a_locators_unit_case_is_exact_in_a_neighbour_and_a_heading(units, n, le
                              views.html(f"<table><tr><th>{n} {page} conc</th></tr><tr><td>X</td></tr></table>"))[0]
     assert holds(mine, mine) and holds(other, other)
     assert not holds(mine, other) and not holds(other, mine)
+
+
+# ------------------------------------------------------------------------------ M595 to M597: carets across markup, cost, case fractions
+
+TYPED = ["x^2", "m^-1", "10^2", "x^{n+1}", "a^b", "(a+b)^2"]
+
+
+@relation(HOLDS, domain="6 typed caret exponents x every contiguous slice of the text in <b> (every split position, "
+                        "the caret at the end or the start of a segment, the exponent alone, the base alone)", pool=None)
+@given(st.sampled_from(TYPED), st.data())
+def test_a_caret_exponent_is_read_across_inline_markup(typed, data):
+    """A gold that writes a caret exponent is found in a page that writes the same characters with any stretch of
+    them in `<b>`: the exponent is read on the line's text, as its words are. [M595]
+    Why it matters for a score: where a model puts its markup is no part of what the page writes."""
+    a = data.draw(st.integers(0, len(typed)))
+    b = data.draw(st.integers(a, len(typed)))
+    page = f"{typed[:a]}<b>{typed[a:b]}</b>{typed[b:]}"
+    assert text_claims.found(text_claims.Text(typed, 0), views.html(f"<p>{page}</p>"))[0], page
+
+
+CARET_CONSTRUCTS = ["x^{", "x^(", "x^{a^{", "$a$ x^2 ", "\\( x^2 ", "x^<b>2</b> ", "x^2 ", "$x^2$ y^3 ", "x<sup>2</sup> $a$ "]
+
+
+@relation(HOLDS, domain="9 constructs around a caret (unclosed brace or parenthesis, nested, between math spans, "
+                        "bracketed math, split by markup, in math and in `<sup>`) x a page of n and of 2n of them", pool=None)
+def test_the_cost_of_caret_constructs_grows_in_proportion_to_the_page():
+    """Grading a page of `n` and one of `2n` of the same caret construct: the second costs at most 2.8 times the
+    first (a path that rescans the line for each caret, each brace or each math span costs 4). [M596]
+    Why it matters for a score: grading time depends on the page's size alone (law `bounded_pages`)."""
+    import time
+
+    def took(n):
+        page = views.html("<p>" + unit * n + "</p>")
+        t0 = time.process_time()
+        text_claims.found(text_claims.Text("a b", 0), page)
+        return time.process_time() - t0
+
+    for unit in CARET_CONSTRUCTS:
+        small, large = took(500), took(1000)
+        assert large < 2.8 * max(small, 0.1), (unit, small, large)
+    # the read of math spans across the markup of a line: n spans over n segments, not n spans times n segments
+    from omni_parse_bench.math import mathread
+
+    def across(n):
+        segs = [("ab", frozenset({"b"})) if i % 2 else ("cd", frozenset()) for i in range(2 * n)]
+        plain = "".join(t for t, _ in segs)
+        found = [(4 * i, 4 * i + 3) for i in range(n)]
+        t0 = time.process_time()
+        mathread.across(segs, plain, found)
+        return time.process_time() - t0
+
+    assert across(40000) < 2.8 * max(across(20000), 0.05), "mathread.across"
+
+
+@relation(HOLDS, domain="digits 1-9 x numerator/denominator pairs written as `a/b`, `<sup>a</sup>/<sub>b</sub>` and glyphs; "
+                        "signed exponents `x^-n` against the braced, glyph and `<sup>` forms", pool=None)
+@given(st.integers(1, 9), st.integers(2, 9), st.integers(1, 9))
+def test_a_case_fraction_and_a_typed_signed_exponent_are_what_they_spell(a, b, n):
+    """`\\frac{a}{b}` is found in `a/b`, `<sup>a</sup>/<sub>b</sub>` and the glyph case fraction, and not in another
+    fraction; `x^{-n}` is found in `x^-n`, `x⁻ⁿ` (digits) and `x<sup>-n</sup>`, and not in another exponent. [M597]
+    Why it matters for a score: ½ = 1/2 = 1⁄2 = `\\frac{1}{2}` extends to the case form, and `m^-1` is `m⁻¹`."""
+    sup, sub = str.maketrans("0123456789", "\u2070\u00b9\u00b2\u00b3\u2074\u2075\u2076\u2077\u2078\u2079"), \
+        str.maketrans("0123456789", "\u2080\u2081\u2082\u2083\u2084\u2085\u2086\u2087\u2088\u2089")
+
+    def found(tex, page):
+        return text_claims.found(text_claims.Latex(tex), views.html(f"<p>{page}</p>"))[0]
+
+    def fractions(num, den):
+        return (f"{num}/{den}", f"<sup>{num}</sup>/<sub>{den}</sub>", f"{num}".translate(sup) + "/" + f"{den}".translate(sub))
+
+    frac = rf"\frac{{{a}}}{{{b}}}"
+    for page, other in zip(fractions(a, b), fractions(a, b % 9 + 1), strict=True):
+        assert found(frac, page), (frac, page)
+        assert not found(frac, other), (frac, other)
+    exp = rf"x^{{-{n}}}"
+    pages = lambda k: (f"x^-{k}", f"x<sup>-{k}</sup>", "x\u207b" + f"{k}".translate(sup))  # noqa: E731
+    for page, other in zip(pages(n), pages(n % 9 + 1), strict=True):
+        assert found(exp, page), (exp, page)
+        assert not found(exp, other), (exp, other)

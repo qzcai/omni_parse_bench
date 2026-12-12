@@ -87,19 +87,29 @@ def _unit_exponents(out: list[Cell], tokens: list[Token]) -> list[tuple[int, int
 def _bare_math_exponents(out: list[Cell], tokens: list[Token], pieces: list) -> None:
     """Make the raised digit of a math span that is only a letter with it (`$x^2$`) a digit of the word,
     as in `x<sup>2</sup>`. An operator beside the operand keeps it an exponent."""
-    for tok in {c.tok for c in out if c.kind == "m"}:
+    # the cells and pieces of each token, found once (a page of many math spans re-read per span is quadratic)
+    cells_of: dict[int, list[int]] = {}
+    for p, c in enumerate(out):
+        if c.kind == "m":
+            cells_of.setdefault(c.tok, []).append(p)
+    pieces_of: dict[int, list[int]] = {}
+    for x, (i, _) in enumerate(pieces):
+        if i in cells_of:
+            pieces_of.setdefault(i, []).append(x)
+    for tok in cells_of:
         t = tokens[tok]
         if t.cls != MATH or not MATH_LETTER_EXPONENT.fullmatch(t.text):
             continue
-        at = [x for x, (i, _) in enumerate(pieces) if i == tok]
+        at = pieces_of.get(tok)
         if not at:
             continue
         after = at[-1] + 1 + (at[-1] + 1 < len(pieces) and pieces[at[-1] + 1][1].cls == SPACE)
         bef = at[0] - 1 - (at[0] - 1 >= 0 and pieces[at[0] - 1][1].cls == SPACE)
         if _operator_at(pieces, after, False) or _operator_at(pieces, bef, True):
             continue
-        for p, c in enumerate(out):
-            if c.tok == tok and c.kind == "m" and len(c.sym) == 1 and c.sym in _SUPERSCRIPTS:
+        for p in cells_of[tok]:
+            c = out[p]
+            if len(c.sym) == 1 and c.sym in _SUPERSCRIPTS:
                 out[p] = c._replace(cont=True)
 
 
