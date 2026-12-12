@@ -473,3 +473,27 @@ def test_anchor_search_is_shared_but_longer_anchor_filter_is_per_claim(monkeypat
     assert len(all_copies) == 2
     assert len(filtered) == 1
     assert calls == 2  # alpha is shared; alpha beta is searched for the second claim
+
+
+def test_anchor_cache_holds_reference_against_id_reuse():
+    """Holding `out` in the `page_run` cache entry prevents CPython from freeing `out` and reusing its
+    `id()` for a later page/list with different tokens."""
+    import gc
+
+    from omni_parse_bench import chain
+    from omni_parse_bench.chain import policy
+
+    located = policy.locator_rules(policy.LOCATED)
+    with chain.page_run():
+        first_out = list(chain.tokens_of_output("<p>alpha beta alpha</p>"))
+        first_id = id(first_out)
+        w1 = verbatim._anchor_copies(first_out, located, "alpha")
+        assert len(w1) == 2
+        del first_out
+        gc.collect()
+        # Allocate many fresh token lists with different content; none can reuse `first_id` or get stale w1
+        for k in range(200):
+            other = list(chain.tokens_of_output(f"<p>gamma {k} delta</p>"))
+            assert id(other) != first_id
+            assert verbatim._anchor_copies(other, located, "alpha") == []
+            del other

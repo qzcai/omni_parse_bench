@@ -297,7 +297,7 @@ def _search(a: list[Cell], b: list[Cell], k: int, *, whole: bool, osa: bool, rul
 ANCHOR_SLICES = True
 
 # A group shorter than this many cells is searched whole: slicing it saves less than finding the slices costs.
-_SLICE_MIN_CELLS = 256
+_SLICE_MIN_CELLS = 2000
 
 # Slices that cover more than this share of a group are not worth it: the group is searched whole.
 _SLICE_MAX_SHARE = 0.5
