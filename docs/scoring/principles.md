@@ -165,23 +165,25 @@ pages, and [tests/metamorphic/README.md](../../tests/metamorphic/README.md) (the
   (no Hunter decision on the edge rule: doc and commits only).
 - **Enforcement.** `M530` (both edges; mutants killed), case rows listed in `tests/metamorphic/relation_cases.json`.
 
-### P10. Struck text is optional, text and math alike
+### P10. Struck text is optional on either reading, text and math alike
 
 - **Statement.** A struck run (`<s>`, `<strike>`, `<del>`, letters with a strike overlay `U+0335`/`U+0336`, a
-  `line-through` style) of at most two words and 20 characters is optional: a gold finds the page with it and without
-  it, in text and in math; a longer run is text. A page struck through entirely, or a claim written only in struck
-  text, is not a place of the claim unless the gold strikes it.
+  `line-through` style) is optional for a positive claim, whatever its length: a gold finds the page read with the
+  struck text and read without it, in text and in math. An `absent` test of gold text holds as printed (the struck
+  text is on the page, so a forbidden reading in it is found), and `no_invented_text` accepts either reading of the
+  output's struck text. A claim written only in struck text is not a place of the claim unless the gold strikes it.
 - **Scope.** Every type that reads page text.
-- **Why.** A crossed-out correction is not content; a struck sentence is printed text.
-- **Source.** Law `struck_is_optional` ([reader.md](reader.md) "Who reads how"); [chain.md](chain.md).
+- **Why.** A crossed-out correction may be read or skipped; the scorer must not choose for the model.
+- **Source.** Hunter 12-12 (D6, via the OPB overseer); replaces the earlier cap of two words and 20 characters
+  (law `struck_is_optional`, [reader.md](reader.md)).
 - **Enforcement.**
   `tests/chain/test_struck_optional.py::test_a_gold_passes_the_page_with_the_struck_text_and_without_it`,
   `tests/chain/test_struck_optional.py::test_a_gold_that_holds_the_struck_text_passes_the_page_with_it`,
-  `tests/chain/test_struck_optional.py::test_struck_text_in_the_middle_of_a_line_and_in_a_number`,
   `tests/metamorphic/test_struck_text.py::test_inserting_struck_text_anywhere_never_turns_a_text_pass_into_a_fail`,
-  `tests/metamorphic/test_fold_steps_and_table_rules.py::test_a_struck_run_is_dropped_only_up_to_two_words_and_twenty_characters`,
-  `M313`, `M527`.
-  MISSING: math struck (`\cancel`, `\sout` are read as not struck, an open row); 1212-sonnet-strike owns the predicate.
+  `lint:predicate-home`.
+  MISSING: relations for the either-reading rule (long runs, `absent`, `no_invented_text`, math), owned by
+  1212-sonnet-quant; the old cliff tests (`test_a_struck_run_is_dropped_only_up_to_two_words_and_twenty_characters`,
+  M313, M527) describe the replaced rule and change with it. 1212-sonnet-strike owns the predicate.
 
 ### P11. No digit-script equivalence
 
@@ -253,9 +255,18 @@ pages, and [tests/metamorphic/README.md](../../tests/metamorphic/README.md) (the
 
 ### P16. The fold
 
-- **Status.** PENDING Hunter: the principle is being drafted (paper index). Today's behaviour: folding twice is folding
-  once (M1a to M1e); 1212-sonnet-proofs owns the idempotence proofs.
-- **Enforcement.** PENDING.
+- **Statement.** The fold merges only one letter or mark drawn in two forms (encoding, width, ligature, regional
+  form, a compatibility glyph that is its own decomposition: `™` is `TM`, `¼` is `1/4`, `½` is `\frac{1}{2}` is `1/2`),
+  and layout that is not text (invisible characters, a wrap, footnote marks, leaders). It never folds which letter,
+  script, case, notation, number format or value is written: `①` is not `1`, Greek folds only as `κ` in a Latin word,
+  all-caps and short strings are exact, `1,000` is not `1000`.
+- **Scope.** The Id to Text fold (`reading/fold.py`) and every claim read through it.
+- **Why.** The fold forgives how a thing is drawn, never what is written (P22).
+- **Source.** Hunter 12-12 (the decisions of P11, P12, P22 and the fraction and enclosed-numeral decisions, gathered by
+  the OPB overseer).
+- **Status.** PENDING: awaiting Hunter's sign-off on this wording.
+- **Enforcement.** PENDING. Today: folding twice is folding once (M1a to M1e), owned by 1212-sonnet-proofs;
+  `lint:normalizer-home` keeps a private fold out of the types.
 
 ## Process
 
@@ -347,6 +358,19 @@ pages, and [tests/metamorphic/README.md](../../tests/metamorphic/README.md) (the
   MISSING: relations for `①` against `1` and Greek `κ` against `k`, and for the glyph side of the fraction
   equivalence (`½` against `\frac{1}{2}` and `1/2`), owned by 1212-sonnet-unif with their changes. The stacked and
   slash forms already agree in math (`tests/math/test_latex_fraction_unicode.py::test_a_stacked_fraction_equals_its_slash_form_in_both_directions`).
+
+### P23. Combs and footnote marks are optional on either reading
+
+- **Statement.** A filled comb and a footnote mark are optional on either reading, under the rule of P10: for a
+  positive claim a gold finds the page read with them and read without them; an `absent` test of gold text holds as
+  printed; `no_invented_text` accepts either reading.
+- **Scope.** Combs (`reading/reader/combs.py`) and footnote marks (P2), every type that reads page text.
+- **Why.** A printed box per character or a note mark is layout, not content, and a model may write it either way.
+- **Source.** Hunter 12-12 (D6, via the OPB overseer).
+- **Enforcement.** `tests/reading/test_comb_fields.py::test_a_present_comb_is_its_characters_joined`,
+  `tests/metamorphic/test_format_and_style.py::test_a_footnote_mark_after_the_answer_does_not_change_a_present_verdict`,
+  `lint:predicate-home`.
+  MISSING: the either-reading relations for combs and marks, owned by 1212-sonnet-quant.
 
 ## Not yet principles
 
