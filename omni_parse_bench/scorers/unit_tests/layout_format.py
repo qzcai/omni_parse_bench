@@ -200,7 +200,8 @@ def _places(p: Format, html: str, flat: marks.Marked) -> list[tuple[int, int, in
         def at(n: int, to_m=to_m) -> int | None:
             return n if to_m is None else to_m.get(n)
 
-        tiers.append((low, at, pp))
+        raw = [c for t in toks for c in (t.canon if t.cls == "Math" else t.text) if c.isalnum()]
+        tiers.append((low, at, pp, raw if len(raw) == len(low) else None))
 
         for sep in ("", " "):
             context = sep.join(x for x in (p.before, p.span, p.after) if x)
@@ -234,11 +235,18 @@ def _places(p: Format, html: str, flat: marks.Marked) -> list[tuple[int, int, in
         # the context as the chain's letters, where the page holds digits of marks between them (the context
         # only locates the span): the same placing, on the readers' own letters
         pat = re.compile(r"\d*".join(re.escape(c) for c in want_gold))
-        for low, at, pp in tiers:
+        written, caps = _capital_words(p)
+        for low, at, pp, raw in tiers:
             for m in itertools.islice(pat.finditer("".join(low)), MAX_LETTER_PLACES):
                 idx = _subsequence(low, m.start(), m.end(), want_gold)
-                ends = (idx[0], idx[gb] if gb else idx[0], idx[gb + gs - 1], idx[-1]) if idx else ()
-                mapped = [at(n) for n in ends] or [None]
+                if not idx or any(not _mark_digit(flat, pp, at, n) for n in range(idx[0], idx[-1])
+                                  if n not in set(idx)):
+                    continue
+                if raw is not None and not all("".join(raw[i] for i in idx[x:y]) == written[x:y]
+                                               for x, y in caps):
+                    continue
+                ends = (idx[0], idx[gb] if gb else idx[0], idx[gb + gs - 1], idx[-1])
+                mapped = [at(n) for n in ends]
                 if None in mapped:
                     continue
                 place = (pp[mapped[0]], pp[mapped[1]] if gb else pp[mapped[0]],
@@ -285,16 +293,46 @@ def _subsequence(low: list[str], start: int, end: int, want: str) -> list[int] |
     return out
 
 
+def _capital_words(p: Format) -> tuple[str, list[tuple[int, int]]]:
+    """The letters of the context as written, and where its words of capitals stand in them (a word of one
+    part is a word of its own: `in` + `US`)."""
+    written, caps = "", []
+    for x in (p.before, p.span, p.after):
+        for word in re.findall(r"[^\W_]+", _gold_letters_raw(x, " ")):
+            if len(re.sub(r"\d", "", word)) >= 2 and word.isupper():
+                caps.append((len(written), len(written) + len(word)))
+            written += word
+    return written, caps
+
+
+def _gold_letters_raw(text: str | None, between: str = "") -> str:
+    """The letters and digits of a test's text as written (case kept), maths as the text it renders; the words
+    of the text are kept apart by `between`."""
+    from omni_parse_bench import chain
+
+    if not text:
+        return ""
+    with chain.slash_bounds(text):
+        toks = chain.tokens_of_gold(text)
+    shown = ((t.canon if t.cls == "Math" else t.text) for t in toks)
+    return between.join("".join(c for c in x if c.isalnum()) for x in shown)
+
+
+def _mark_digit(flat: marks.Marked, pp: list[int], at, n: int) -> bool:
+    """Whether the page letter `n` of the chain is a digit of a footnote mark (raised, or in brackets)."""
+    k = at(n)
+    if k is None or k >= len(pp):
+        return False
+    f = pp[k]
+    raised = bool(flat.marks[f] & {"sup", "sub"})
+    return flat.text[f].isdigit() and (raised or flat.text[max(0, f - 1)] in "[(")
+
+
 def _caps_exact(found: dict, toks: list, pp: list[int], flat: marks.Marked, p: Format) -> dict:
     """The places by letters, kept where the page's all-caps words are exact as present reads them: a context
     word the test writes in capitals (`US`) is found in capitals only (the letters are searched in lower
     case, the page's own case is checked here, on the letters of the chain's tokens)."""
-    written, caps = "", []
-    for x in (p.before, p.span, p.after):    # a word of one part is a word of its own (`in` + `US`)
-        part = "".join(c for c in (x or "") if c.isalnum())
-        caps += [(len(written) + m.start(), len(written) + m.end())
-                 for m in re.finditer(r"[^\W\d_]{2,}", part) if m[0].isupper()]
-        written += part
+    written, caps = _capital_words(p)
     if not caps or not found:
         return found
     page = [c for t in toks for c in (t.canon if t.cls == "Math" else t.text) if c.isalnum()]
