@@ -577,7 +577,8 @@ def _reading_sets(features: list[str]) -> list[frozenset[str]]:
 def _subsequence_origin(base: str, variant: str) -> list[int]:
     """For each offset of `variant`, the offset in `base` of the character it is: `variant` is `base` with
     characters left out or blanks and box bars added (a struck run, a comb's boxes joined or as
-    written). A blank maps to the character that follows it; the offset after the end maps to the end of `base`."""
+    written). A blank maps to the character that follows it; the offset after the end maps to the end of
+    `base`."""
     origin: list[int] = []
     j, n = 0, len(base)
     for ch in variant:
