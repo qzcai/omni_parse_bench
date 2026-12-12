@@ -2093,7 +2093,14 @@ def _literal(tokens: list[Token], read) -> list[Token]:
     return out
 
 
-_HAS_SLASH = re.compile(r"(?<!<)/(?!>)|[\u2044\u00bc-\u00be\u2150-\u215e\u2189]|\\frac|&#(?:47|x2[fF]);")
+_HAS_SLASH = re.compile(
+    r"(?<!<)/(?!>)"
+    r"|[\u2044\u2215\uff0f\u29f8\u00bc-\u00be\u2100\u2101\u2105\u2106\u2150-\u215f\u2189]"
+    r"|\\frac"
+    r"|&(?:sol|frasl);"
+    r"|&#0*(?:47|8260|8725|10744|65295)(?![0-9])"
+    r"|&#[xX]0*(?:2[fF]|2044|2215|29[fF]8|[fF][fF]0[fF])(?![0-9A-Fa-f])"
+)
 
 
 def tokens_of_output(html: str, in_cell: bool = False) -> list[Token]:
