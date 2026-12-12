@@ -404,7 +404,7 @@ def test_a_digit_fraction_is_one_fraction_stacked_slashed_or_as_a_glyph(glyph, c
     """Writing a digit fraction as `\\frac{n}{d}` (or `\\tfrac`, `\\dfrac`), as `n/d` or as its Unicode glyph never
     flips `present.latex`: in a context, each form as the gold is found in each form as the output (in `$..$`),
     a typeset gold is also found in the slash form or the glyph written as plain text outside `$`, and another
-    fraction is not found. [M539]
+    fraction is not found. [M590]
     Why it matters for a score: 1/2, \\frac{1}{2} and \u00bd are one fraction to a reader (law `vulgar-fraction-glyph`)."""
     n, d = GLYPHS[glyph]
     forms = [f"{command}{{{n}}}{{{d}}}", f"{n}/{d}", glyph]
