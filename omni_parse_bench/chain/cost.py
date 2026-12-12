@@ -257,10 +257,10 @@ def _sub(g: Cell, o: Cell, rules: frozenset[str]) -> int:
             q, d = (g, o) if g.kind == "q" else (o, g)
             if (
                 len(q.sym) == 2 and q.sym[0] in "-\u2212" and q.sym[1:] == d.sym and d.sym.isdigit()
-                and q.start and q.end and not d.free
+                and q.start and q.end and not d.free and q.touch
             ):
-                # outside unit context the exponent's digit is a digit of a code (`kg-1`, `kg1`):
-                # its hyphen is the one edit
+                # outside unit context the exponent's digit is a digit of a code (`kg-1`, `kg1`): its hyphen,
+                # glued to the letters before it, is free; a sign after a blank (`I -5`) is a sign, and exact
                 return 0
         if g.kind == o.kind == "n" and g.sym != o.sym and g.sym.isspace() and o.sym.isspace():
             return 1  # the separator of a digit group in another space (NBSP for ASCII): one edit at Text

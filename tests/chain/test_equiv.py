@@ -231,7 +231,7 @@ def test_long_s_and_f_work_as_ordinary_letters_and_s_unit_stays():
 @pytest.mark.parametrize("claim, output", [
     ("100 I", "700 I"),                             # a digit differs: never reachable through a class
     ("I 5%", "J 6%"),
-    pytest.param("I -5", "J 5", marks=pytest.mark.xfail(reason="not a comb defect: the gold `I -5` already matches the page `I5` and `I 5` at 887fb330 (a space and a sign between a code letter and a digit read as the code's hyphen); with the class I~J declared, the two-box comb `J 5` is `J5`. The present runner fails it where the sign is read (`A -5` vs `A 5`); the identifier-hyphen rule is v1.2 work")),    # a sign
+    ("I -5", "J 5"),                                # a sign
     ("I $5", "J €5"),                                # currency
     ("I 1,000", "J 1.000"),                          # a separator
     ("I 5 m²", "J 5 m"),                             # unit exponent

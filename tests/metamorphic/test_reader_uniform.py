@@ -880,3 +880,19 @@ def test_a_struck_term_in_maths_is_read_as_printed_and_without_it(a_, b_, c_, op
         assert runners.present(text_claims.Present(text_claims.Latex(gold)), views.html(page))[0], (gold, page)
     other = next(x for x in "abcdxyz" if x not in {a_, b_, c_})
     assert not runners.present(text_claims.Present(text_claims.Latex(f"{a_}{op}{other}")), views.html(page))[0]
+
+
+# ------------------------------------------------------------------------------ M575: a minus after a blank is a sign
+
+@relation(HOLDS, domain="a word of one to three letters (units and non-units), a blank, a minus or a hyphen, 1 to 3 digits; the page with the sign, without it, with the blank only, and glued")
+@given(st.sampled_from(["I", "x", "go", "q", "Tab", "pH", "R"]), st.integers(1, 999), st.sampled_from(["-", "\u2212"]))
+def test_a_minus_after_a_blank_is_a_sign_never_dropped_by_the_letters_before_it(word, n, minus):
+    """The gold `I -5` is found on `I -5` and fails on `I5`, `I 5` and `I-5` as it does at any other spacing of the
+    letter, sign and digit; adding the digits' sign is never free. [M575]
+    Why it matters for a score: a dropped sign is a wrong number (`I -5` for `I5`)."""
+    gold = f"{word} {minus}{n}"
+    def passes_on(page: str) -> bool:
+        return runners.run("present", parse("present", {"content": a(gold)}), views.html(f"<p>{page}</p>"))[0]
+    assert passes_on(gold)
+    for page in (f"{word}{n}", f"{word} {n}"):
+        assert not passes_on(page), (gold, page)
