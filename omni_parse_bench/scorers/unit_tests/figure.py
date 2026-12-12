@@ -6,7 +6,7 @@ from __future__ import annotations
 import re
 from typing import NamedTuple
 
-from omni_parse_bench.reading import views
+from omni_parse_bench.reading import normalize, views
 from omni_parse_bench.reading.reader import htmltree
 from omni_parse_bench.scorers.unit_tests import text_claims
 
@@ -37,11 +37,29 @@ _MD_IMAGE = re.compile(r"!\[([^\]]*)\]\([^)]*\)")
 
 def alt_images(v: views.Html) -> int:
     """How many images of the output carry alt text that is not blank: `<img alt>` elements and markdown
-    images `![alt](src)`; an alt of white space only is blank."""
+    images `![alt](src)`; an alt of white space only, or of characters that draw nothing (a zero-width
+    space, any Default_Ignorable_Code_Point), is blank. `<code>` and `<pre>` hold literal text: a
+    markdown image written in them is no image."""
     page = v.kept or v.html
     root = htmltree._parse(page)
-    n = sum(1 for el in root.iter("img") if (el.attrib.get("alt") or "").strip())
-    return n + sum(1 for m in _MD_IMAGE.finditer("".join(root.itertext())) if m[1].strip())
+    n = sum(1 for el in root.iter("img") if _visible(el.attrib.get("alt") or ""))
+    prose = "".join(_prose(root))
+    return n + sum(1 for m in _MD_IMAGE.finditer(prose) if _visible(m[1]))
+
+
+def _prose(el) -> list[str]:
+    """The text of `el` outside `<code>` and `<pre>` (their tails stay: they follow the element)."""
+    out = [] if el.tag in ("code", "pre") else [el.text or ""]
+    for child in el:
+        out += _prose(child)
+        out.append(child.tail or "")
+    return out if el.tag not in ("code", "pre") else []
+
+
+def _visible(alt: str) -> bool:
+    """Whether an alt text has content that draws: after the invisible characters are dropped, something other
+    than white space is left."""
+    return bool(normalize.invisible(alt).strip())
 
 
 def min_alt_images(t: MinAltImages, v: views.Html) -> Mark:

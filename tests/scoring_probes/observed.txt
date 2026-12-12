@@ -1449,6 +1449,10 @@ ma-empty-alt	fail	0 images carry alt text, fewer than 1
 ma-space-alt	fail	0 images carry alt text, fewer than 1
 ma-too-few	fail	1 images carry alt text, fewer than 2
 ma-markdown-empty	fail	0 images carry alt text, fewer than 1
+ma-zwsp-alt	fail	0 images carry alt text, fewer than 1
+ma-invisible-alt	fail	0 images carry alt text, fewer than 1
+ma-code-image	fail	0 images carry alt text, fewer than 1
+ma-pre-image	fail	0 images carry alt text, fewer than 1
 ma-text-only	fail	0 images carry alt text, fewer than 1
 ## cell-ignored
 cell-match	pass

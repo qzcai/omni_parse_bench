@@ -156,5 +156,11 @@
   "fm-span-math",
   "fm-span-fn-sup",
   "fm-span-fn-bracket"
+ ],
+ "M706": [
+  "ma-code-image",
+  "ma-invisible-alt",
+  "ma-pre-image",
+  "ma-zwsp-alt"
  ]
 }

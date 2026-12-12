@@ -1,5 +1,5 @@
 # ruff: noqa: E501
-"""M700 to M705: the number classes that were an accident of a library before the 12-12 survey named them
+"""M700 to M706: the number classes that were an accident of a library before the 12-12 survey named them
 (docs/scoring/present-number.md, "The number classes"; the full table is tests/numbers/test_number_classes.py)."""
 from __future__ import annotations
 
@@ -8,6 +8,7 @@ from hypothesis import strategies as st
 
 from metamorphic.common import HOLDS, relation
 from metamorphic.gate1 import number, para, present
+from omni_parse_bench.reading import views
 from omni_parse_bench.scorers.unit_tests import numbers
 
 ROMAN = {chr(0x2160 + i): letters for i, letters in enumerate(
@@ -107,3 +108,21 @@ def test_a_default_ignorable_character_inside_a_word_changes_nothing_unless_a_de
         passes = present(word, para(word[:3] + c + word[3:]))
         assert passes is (c not in KEPT_IGNORABLES), hex(ord(c))
     assert not present("한글", para("한ㅤ글"))
+
+
+@relation(HOLDS, domain="12 alts that draw nothing (white space, each ignorable character) and 3 wrappers (an img alt, a markdown image in a paragraph, one in code or pre), against an alt with text", pool=None)
+@given(st.sampled_from(["​", "͏", "⁠", "﻿", "­", "ㅤ", " ​ ", "᠋​"[1:], "︀", "\U000e0001", "឴", " "]),
+       st.sampled_from(["img", "md", "code", "pre"]))
+def test_an_alt_that_draws_nothing_and_a_markdown_image_in_code_count_for_no_image(blank, wrapper):
+    """`min_alt_images` counts an image only when its alt text has content that draws (an alt of zero-width or other ignorable characters has none), and never counts a markdown image written inside `<code>` or `<pre>` (their content is literal text). [M706]
+    Why it matters for a score: an invisible alt is no description, and a code sample that shows markdown is no image on the page."""
+    from omni_parse_bench.scorers.unit_tests import figure
+
+    def n(html):
+        return figure.alt_images(views.html(html))
+
+    assert n(f'<img alt="{blank}">') == 0 and n(f"<p>![{blank}](x.png)</p>") == 0
+    assert n('<img alt="a chart">') == 1 and n("<p>![a chart](x.png)</p>") == 1
+    assert n("<code>![a chart](x.png)</code>") == 0 and n("<pre>![a chart](x.png)</pre>") == 0
+    if wrapper == "img":
+        assert n(f'<img alt="{blank}"><img alt="a chart">') == 1
