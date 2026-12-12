@@ -47,7 +47,7 @@ pages, and [tests/metamorphic/README.md](../../tests/metamorphic/README.md) (the
   `* † ‡ § ¶ #`, `[n]`; home `reading/views.py` and the reader), *wrap* (a hyphen at a line end or flat,
   `reading/reader/wraps.py`), *comb* (`reading/reader/combs.py`), *look-alike* (`reading/fold.py`, the `aliases`
   and `greek` operations), *dash family* and *math span* delimiters (any class of dashes, hyphens or math delimiters is
-  defined in `reading/` or `chain/`, the math span in `math/`).
+  defined in `reading/`, `chain/` or the math reader `math/`).
 - **Scope.** `omni_parse_bench/` outside the home modules.
 - **Why.** Two definitions of one concept drift, and then two types give two verdicts on one page.
 - **Source.** Hunter 12-12 (the challenge to formalize every principle); [reader.md](reader.md) "Who reads how" ("Struck
@@ -339,14 +339,14 @@ pages, and [tests/metamorphic/README.md](../../tests/metamorphic/README.md) (the
   `tests/package/test_doc_counts.py::test_the_markers_show_the_recorded_counts`,
   `tests/metamorphic/test_certificate.py::test_the_certificate_is_current`.
 
-### P20. Normalization lives in `reading/` and `chain/`
+### P20. Normalization lives in `reading/`, `chain/` and `math/`
 
 - **Statement.** A function that normalizes claim text (`casefold`, `lower`, `unicodedata.normalize`, `str.translate`)
-  is written in `reading/` or `chain/` only; other modules call the reader's fold, so no type folds text its own way.
+  is written in `reading/`, `chain/` or the math reader `math/` (its own symbols) only; other modules call the reader's fold, so no type folds text its own way.
 - **Scope.** `omni_parse_bench/` but `harness/`.
 - **Why.** It is how a type's private reading appears (P1, P3).
 - **Source.** Hunter 12-12 (the challenge: "a new text-normalizing function outside reading/ and chain/").
-- **Enforcement.** `lint:normalizer-home` (a ratchet: the files that fold today outside `reading/` and `chain/`
+- **Enforcement.** `lint:normalizer-home` (a ratchet: the files that fold today outside `reading/`, `chain/` and `math/`
   are pinned with their counts; a new one, or a higher count, is a hit).
 
 ### P21. A threshold of these concepts is a named constant in its home module
@@ -376,7 +376,7 @@ pages, and [tests/metamorphic/README.md](../../tests/metamorphic/README.md) (the
   `M12c` (a number matches its separators as written), `M438`, `M439` (digit scripts), `M15a` (exact case),
   `tests/metamorphic/test_script_spellings.py::test_another_digit_or_the_other_script_still_fails`,
   `tests/chain/test_digits_exact.py::test_the_documented_consequences`,
-  `lint:numeric-normalizer` (a `float(`, `Decimal(` or separator-stripping `.replace` outside `reading/` and `chain/`
+  `lint:numeric-normalizer` (a `float(`, `Decimal(` or separator-stripping `.replace` outside `reading/`, `chain/` and `math/`
   is a hit, except the pinned debt).
   MISSING: relations for `①` against `1` and Greek `κ` against `k`, and for the glyph side of the fraction
   equivalence (`½` against `\frac{1}{2}` and `1/2`), owned by 1212-sonnet-unif with their changes. The stacked and
