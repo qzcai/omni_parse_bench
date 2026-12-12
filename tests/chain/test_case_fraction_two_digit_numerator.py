@@ -21,3 +21,8 @@ def test_a_one_digit_numerator_after_a_word_is_a_case_fraction():
 @pytest.mark.xfail(strict=True, reason="v1.2 (unif): a two-digit raised numerator glued to a word is read as its footnote/exponent run")
 def test_a_two_digit_numerator_after_a_word_is_a_case_fraction():
     assert _found("10/10", "a¹⁰/₁₀")
+
+
+@pytest.mark.xfail(strict=True, reason="v1.2 (unif): `a1/4` is the word `a1` and `/4`; the page's `a¹/₄` is `a` and the fraction `1/4`: a fraction glued to a preceding letter, both ways")
+def test_a_plain_fraction_glued_to_a_letter_is_the_case_fraction_written_so():
+    assert _found("term a1/4 end", "term a¹/₄ end") and _found("term a¹/₄ end", "term a1/4 end")
