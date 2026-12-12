@@ -198,8 +198,9 @@ def test_the_predicate_home_rule_fails_on_a_planted_second_definition():
         "comb": "def split_comb(s):\n    return s\n",
         "look-alike": "ALIASES = {}\n",
     }.items():
-        found = L.predicate_home({"chain/new.py": src})
+        found = L.predicate_home({"scorers/unit_tests/new.py": src})
         assert found and found[0].rule == "predicate-home", what
+        assert L.predicate_home({"chain/new.py": src}) == [] == L.predicate_home({"math/new.py": src}), what      # homes
         assert L.predicate_home({"reading/new.py": src}) == [], what      # the home is the reader
         assert L.predicate_home({"harness/new.py": src}) == [], what      # providers are not the scorer
 

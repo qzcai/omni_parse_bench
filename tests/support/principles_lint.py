@@ -32,22 +32,24 @@ class Hit(NamedTuple):
 # mark: `reading/views.py`, wrap: `reading/reader/wraps.py`, comb: `reading/reader/combs.py`, look-alike:
 # `reading/fold.py`) - the rule names the package, the docs the module; path prefixes, names that define it, strings that spell it). A definition is a function,
 # class or assignment whose name matches; or a string constant that contains one of the spellings.
+# the homes: the reader, the chain (marks included) and the math reader (its own normalization)
+HOMES = ("reading/", "chain/", "math/")
 CONCEPTS: dict[str, tuple[tuple[str, ...], re.Pattern, tuple[str, ...]]] = {
-    "struck": (("reading/",), re.compile(r"(?i)struck|strike"),
+    "struck": (HOMES, re.compile(r"(?i)struck|strike"),
                ("̵", "̶", "line-through", "s|strike|del")),
-    "leader": (("reading/",), re.compile(r"(?i)leader"), ()),
-    "mark": (("reading/",), re.compile(r"(?i)footnote"), ("†‡", "‡§")),
-    "wrap": (("reading/",), re.compile(r"(?i)wrap|line_?end_?hyphen"), ()),
-    "comb": (("reading/",), re.compile(r"(?i)comb(?!ining)"), ()),
-    "dash": (("reading/", "chain/"), re.compile(r"(?i)dash|hyphen(?!ated)"), ("\u2010\u2011", "\u2013\u2014", "\u2012", "\u2212")),
-    "math-span": (("reading/", "chain/", "math/"), re.compile(r"(?i)math_?span|_MATH_?(SPAN|DELIM\w*)\b|math_?delim|_LATEX_SPAN"), ("$$",)),
-    "look-alike": (("reading/",), re.compile(r"(?i)look_?alike|aliases"), ()),
+    "leader": (HOMES, re.compile(r"(?i)leader"), ()),
+    "mark": (HOMES, re.compile(r"(?i)footnote"), ("†‡", "‡§")),
+    "wrap": (HOMES, re.compile(r"(?i)wrap|line_?end_?hyphen"), ()),
+    "comb": (HOMES, re.compile(r"(?i)comb(?!ining)"), ()),
+    "dash": (HOMES, re.compile(r"(?i)dash|hyphen(?!ated)"), ("\u2010\u2011", "\u2013\u2014", "\u2012", "\u2212")),
+    "math-span": (HOMES, re.compile(r"(?i)math_?span|_MATH_?(SPAN|DELIM\w*)\b|math_?delim|_LATEX_SPAN"), ("$$",)),
+    "look-alike": (HOMES, re.compile(r"(?i)look_?alike|aliases"), ()),
 }
 # the files the rules read: the scoring code, never the harness (providers) nor the cli
 SCORING = ("reading/", "chain/", "math/", "tables/", "scorers/")
 # text normalizers belong to the reader and the chain
-NORMALIZER_HOMES = ("reading/", "chain/")
-NORMALIZER_SCOPE = ("math/", "tables/", "scorers/")
+NORMALIZER_HOMES = HOMES
+NORMALIZER_SCOPE = ("tables/", "scorers/")
 _NORMALIZERS = {"casefold", "lower", "upper", "swapcase", "translate", "maketrans"}
 # a name that is the cap of a concept (a threshold), and the constants it may be written as
 _CAP_NAME = re.compile(r"(?i)(struck|strike|leader|mark|wrap|comb)\w*(max|min|chars|words|run|len|width|cap)"
@@ -272,10 +274,6 @@ DEBT: dict[tuple[str, str, str], int] = {
     ('named-threshold', 'chain/cell_build/spacing.py', ''): 1,
     ('named-threshold', 'scorers/unit_tests/headings.py', ''): 1,
     ('named-threshold', 'scorers/unit_tests/verbatim.py', ''): 1,
-    ('normalizer-home', 'math/equations.py', ''): 18,
-    ('normalizer-home', 'math/marks.py', ''): 10,
-    ('normalizer-home', 'math/mathread.py', ''): 4,
-    ('normalizer-home', 'math/quantity.py', ''): 6,
     ('normalizer-home', 'scorers/unit_tests/blank_fields.py', ''): 4,
     ('normalizer-home', 'scorers/unit_tests/degenerate.py', ''): 1,
     ('normalizer-home', 'scorers/unit_tests/lint.py', ''): 2,
@@ -285,25 +283,10 @@ DEBT: dict[tuple[str, str, str], int] = {
     ('normalizer-home', 'scorers/unit_tests/tests.py', ''): 2,
     ('normalizer-home', 'scorers/unit_tests/verbatim.py', ''): 5,
     ('normalizer-home', 'tables/__init__.py', ''): 1,
-    ('numeric-normalizer', 'math/equations.py', ''): 1,
     ('numeric-normalizer', 'scorers/unit_tests/numbers.py', ''): 1,
     ('numeric-normalizer', 'scorers/unit_tests/table_cells.py', ''): 2,
     ('numeric-normalizer', 'scorers/unit_tests/tests.py', ''): 2,
     ('numeric-normalizer', 'scorers/unit_tests/unit_tests.py', ''): 1,
-    ('predicate-home', 'chain/__init__.py', 'leader'): 6,
-    ('predicate-home', 'chain/__init__.py', 'struck'): 5,
-    ('predicate-home', 'chain/cell_build/spacing.py', 'mark'): 1,
-    ('predicate-home', 'chain/cell_build/spacing.py', 'wrap'): 5,
-    ('predicate-home', 'chain/cell_build/words.py', 'wrap'): 1,
-    ('predicate-home', 'chain/equiv.py', 'mark'): 1,
-    ('predicate-home', 'math/equations.py', 'dash'): 2,
-    ('predicate-home', 'math/equations.py', 'look-alike'): 1,
-    ('predicate-home', 'math/equations.py', 'wrap'): 2,
-    ('predicate-home', 'math/marks.py', 'mark'): 1,
-    ('predicate-home', 'math/marks.py', 'struck'): 1,
-    ('predicate-home', 'math/marks.py', 'wrap'): 1,
-    ('predicate-home', 'math/quantity.py', 'dash'): 1,
-    ('predicate-home', 'math/quantity.py', 'wrap'): 1,
     ('predicate-home', 'scorers/unit_tests/headings.py', 'comb'): 1,
     ('predicate-home', 'scorers/unit_tests/lint.py', 'math-span'): 1,
     ('predicate-home', 'scorers/unit_tests/no_excess.py', 'math-span'): 1,
