@@ -110,3 +110,38 @@ def test_a_blank_field_label_inside_another_tests_label_or_stop_is_a_hit_of_the_
     assert gate([field("a", "Date:", "Date of birth:")]) == []      # a longer stop the test lists is that stop's
     assert {h.test_id for h in gate([field("a", "Date:"), field("b", "Birth:", "Date of birth:")])} == {"a"}
     assert {h.test_id for h in gate([field("a", "Name:"), field("b", "name")])} == {"a", "b"}
+
+
+# ----------------------------------------------------------------------------------- the count-only rules
+def warned(tmp_path, tests, suite="synth_exact"):
+    f = tmp_path / "p1.json"
+    f.write_text(json.dumps({"tests": tests}), encoding="utf-8")
+    return lint.warn([SimpleNamespace(page_id="p1", suite=suite)], gold.read(f))
+
+
+def tagged(t, *tags):
+    return {**t, "tags": list(tags)}
+
+
+WARNED = {
+    "w-presentation-forms": [T("a", "present", text("ﺍﻣ"))],
+    "w-private-or-control": [T("a", "present", text("ab")), T("b", "present", text("a\u0002b"))],
+    "w-indic-vowel-first": [tagged(T("a", "present", text("िक है")), "Deva")],
+    "w-legacy-font": [tagged(T("a", "present", text("Hmwnkj Qxzyfdb")), "Beng")],
+    "w-zawgyi": [tagged(T("a", "present", text("ေကို")), "Mymr", "mya")],
+    "w-ligature": [T("a", "present", text("ofﬁce"))],
+    "w-reversed-rtl": [T("a", "present", text("םולש"))],
+}
+
+
+@pytest.mark.parametrize("rule", sorted(WARNED))
+def test_a_count_only_rule_counts_a_planted_violation_and_never_fails_the_lint(tmp_path, rule):
+    suite = "multiling_finepdfs" if rule == "w-legacy-font" else "synth_exact"
+    assert {h.rule for h in warned(tmp_path, WARNED[rule], suite)} == {rule}
+    assert not [h for h in hits(tmp_path, WARNED[rule]) if h.rule.startswith("w-")]
+
+
+def test_the_count_only_rules_leave_clean_text_alone(tmp_path):
+    clean = [tagged(T("a", "present", text("किताब है")), "Deva"),
+             T("b", "present", text("שלום office")), tagged(T("c", "present", text("Latin text only here")), "Latn")]
+    assert warned(tmp_path, clean) == []

@@ -1,3 +1,4 @@
+# ruff: noqa: E501
 """The gold lint: rules about how a gold states its claims, each citing the law it enforces.
 
 A rule reads the tests (and the suite of their page) and returns a `Hit` for each test that breaks it. It
@@ -193,6 +194,89 @@ PER_TEST: tuple[Rule, ...] = (r_ignorable, r_forbidden, r_repeat_zero, r_no_exce
 # The gate of a release also refuses the older form the loader still reads (`unit_tests.check` does not, so a
 # fixture or a user's gold in it still loads).
 STRICT: tuple[Rule, ...] = (*PER_TEST, r_legacy_form)
+
+
+# ---------------------------------------------------------------------------------------- count-only rules
+# Signs that a gold read from a PDF text layer is broken (visual order, a legacy font, a lost ligature). These
+# rules only count: `warn` lists their hits for a gold's author and `lint` ignores them, until each is ruled on.
+_INDIC_SCRIPTS = frozenset({"Deva", "Beng", "Guru", "Gujr", "Orya", "Taml", "Telu", "Knda", "Mlym"})
+_LEGACY_SCRIPTS = _INDIC_SCRIPTS | {"Mymr", "Khmr"}
+_RTL_FINAL_HEBREW = "\u05da\u05dd\u05df\u05e3\u05e5"     # ך ם ן ף ץ: they close a word, never open one
+# Zawgyi writes the vowel sign E before its consonant (Unicode after it, so a consonant or medial stands before it), and
+# its stacked consonants in U+1060 to U+1097
+_ZAWGYI = re.compile("(?<![\u1000-\u1021\u103b-\u103e])\u1031[\u1000-\u1021]|[\u1060-\u1097]")
+_WORD_START = re.compile(r"(?:^|(?<=[\s(\[]))(\S)")
+_LATIN_LETTER = re.compile(r"[A-Za-z\u00c0-\u024f]")
+
+
+def _scripts(t: _tests.Test) -> set[str]:
+    return {x for x in t.tags if len(x) == 4 and x.istitle() and x.isalpha()}
+
+
+def _vowel_sign(ch: str) -> bool:
+    return 0x0900 <= ord(ch) <= 0x0DFF and unicodedata.category(ch) in ("Mn", "Mc") and "VOWEL SIGN" in unicodedata.name(ch, "")
+
+
+def w_presentation_forms(t: _tests.Test, suite: str) -> list[Hit]:
+    """`w-presentation-forms`: Arabic presentation forms (U+FB50 to U+FEFF) in a gold: a text layer's glyph forms, not the letters."""
+    return [Hit("w-presentation-forms", t.id, repr(s[:40])) for s in _strings(t.args) if any(0xFB50 <= ord(c) <= 0xFEFF for c in s)]
+
+
+def w_private_or_control(t: _tests.Test, suite: str) -> list[Hit]:
+    """`w-private-or-control`: a private-use character (U+E000 to U+F8FF) or a control character (U+0002 ...) in a gold."""
+    return [Hit("w-private-or-control", t.id, repr(s[:40])) for s in _strings(t.args)
+            if any(0xE000 <= ord(c) <= 0xF8FF or (ord(c) < 32 and c not in "\n\t") for c in s)]
+
+
+def w_indic_vowel_first(t: _tests.Test, suite: str) -> list[Hit]:
+    """`w-indic-vowel-first`: a dependent vowel sign of an Indic script opens a word (visual-order extraction)."""
+    if not _scripts(t) & _INDIC_SCRIPTS:
+        return []
+    return [Hit("w-indic-vowel-first", t.id, repr(s[:40])) for s in _strings(t.args)
+            if any(_vowel_sign(m[1]) for m in _WORD_START.finditer(s))]
+
+
+def w_legacy_font(t: _tests.Test, suite: str) -> list[Hit]:
+    """`w-legacy-font`: a gold in an Indic, Myanmar or Khmer script whose letters are mostly Latin (a legacy-font text layer)."""
+    if not _scripts(t) & _LEGACY_SCRIPTS or not suite.startswith("multiling_"):    # elsewhere a script tag marks a Latin text on a page of that language
+        return []
+    out = []
+    for s in _strings(t.args):
+        letters = [c for c in s if c.isalpha()]
+        if len(letters) >= 8 and sum(1 for c in letters if _LATIN_LETTER.match(c)) * 2 > len(letters):
+            out.append(Hit("w-legacy-font", t.id, repr(s[:40])))
+    return out
+
+
+def w_zawgyi(t: _tests.Test, suite: str) -> list[Hit]:
+    """`w-zawgyi`: Zawgyi markers in Myanmar text: the vowel sign E before its consonant, or a Zawgyi-only sign."""
+    if "mya" not in t.tags:      # Shan and Mon use U+1060 to U+1097 in Unicode
+        return []
+    return [Hit("w-zawgyi", t.id, repr(s[:40])) for s in _strings(t.args) if _ZAWGYI.search(s)]
+
+
+def w_ligature(t: _tests.Test, suite: str) -> list[Hit]:
+    """`w-ligature`: a ligature character (U+FB00 to U+FB06) in a gold."""
+    return [Hit("w-ligature", t.id, repr(s[:40])) for s in _strings(t.args) if any(0xFB00 <= ord(c) <= 0xFB06 for c in s)]
+
+
+def w_reversed_rtl(t: _tests.Test, suite: str) -> list[Hit]:
+    """`w-reversed-rtl`: a Hebrew word that opens with a final-form letter, or an Arabic one that opens with teh marbuta: letters in visual order."""
+    out = []
+    for s in _strings(t.args):
+        if any(m[1] in _RTL_FINAL_HEBREW or m[1] == "\u0629" for m in _WORD_START.finditer(s)):
+            out.append(Hit("w-reversed-rtl", t.id, repr(s[:40])))
+    return out
+
+
+WARN: tuple[Rule, ...] = (w_presentation_forms, w_private_or_control, w_indic_vowel_first, w_legacy_font, w_zawgyi,
+                          w_ligature, w_reversed_rtl)
+
+
+def warn(pages: Sequence[data.Page], tests: Iterable[_tests.Test]) -> list[Hit]:
+    """Every hit of the count-only rules (`WARN`); they never fail `lint` or `check`."""
+    suite_of = {p.page_id: p.suite for p in pages}
+    return [h for t in tests for rule in WARN for h in rule(t, suite_of[t.page_id])]
 
 
 def _duplicates(tests: Sequence[_tests.Test]) -> list[Hit]:
