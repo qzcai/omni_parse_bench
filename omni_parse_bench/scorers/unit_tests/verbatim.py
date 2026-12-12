@@ -309,17 +309,27 @@ def _anchor_windows_under(gold, out, located, text):
     if page is None:
         return chain.windows(gold, out, chain.WORDS, 0, rules=located)
 
-    def reading(name):
-        value = getattr(out, name, None)
-        return None if value is None else (tuple(value), getattr(value, "text", ""),
-                                           getattr(value, "in_cell", False))
-
-    key = ("verbatim_anchor_windows", tuple(out), getattr(out, "text", ""), getattr(out, "in_cell", False),
-           *(reading(name) for name in ("literal", "folded", "folded_blanks", "bare")), text,
-           frozenset(located), chain.reader_rules(), equiv.key(), chain._SPANNING.get())
-    if key not in page:
-        page[key] = tuple(chain.windows(gold, out, chain.WORDS, 0, rules=located))
-    return page[key]
+    tail = (text, frozenset(located), chain.reader_rules(), equiv.key(), chain._SPANNING.get())
+    key = ("verbatim_anchor_windows", id(out), *tail)
+    cached = page.get(key)
+    if cached is not None and cached[0] is out:
+        return cached[1]
+    sig = (
+        tuple(out), getattr(out, "text", ""), getattr(out, "in_cell", False),
+        getattr(out, "_src", None),
+        *(None if (v := getattr(out, f"_{n}_val", chain._UNSET)) is chain._UNSET or v is None
+          else (tuple(v), getattr(v, "text", ""), getattr(v, "in_cell", False))
+          for n in ("literal", "folded", "folded_blanks", "bare")),
+    )
+    ckey = ("verbatim_anchor_windows_content", sig, *tail)
+    if ckey in page:
+        res = page[ckey]
+        page[key] = (out, res)
+        return res
+    res = tuple(chain.windows(gold, out, chain.WORDS, 0, rules=located))
+    page[key] = (out, res)
+    page[ckey] = res
+    return res
 
 
 _LINE_END_HYPHEN = re.compile(r"([^\W\d_])([-\u2010\u2011])[ \t]*\n[ \t]*")

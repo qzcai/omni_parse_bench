@@ -105,10 +105,15 @@ def _text_groups_page(html: str) -> tuple[str, list[int], list[str]] | None:
     """The page's text-mode groups that stand in a span with math too, each on a line of its own (every other
     part of the page left out), the index of the span that holds each line, and each span's body; or None
     when it has none."""
+    from omni_parse_bench import chain
     from omni_parse_bench.math import mathspans
 
     if "$" not in html:
         return None
+    page = chain._PAGE_RUN.get()
+    key = ("text_groups_page", html)
+    if page is not None and key in page:
+        return page[key]
     lines, owners, bodies = [], [], []
     for span in mathspans.find(html):
         if span.read and mathspans.has_math_beside_text(span.body):
@@ -116,7 +121,10 @@ def _text_groups_page(html: str) -> tuple[str, list[int], list[str]] | None:
                 lines.append(group)
                 owners.append(len(bodies))
             bodies.append(span.body)
-    return ("".join(f"<p>{line}</p>" for line in lines), owners, bodies) if lines else None
+    res = ("".join(f"<p>{line}</p>" for line in lines), owners, bodies) if lines else None
+    if page is not None:
+        page[key] = res
+    return res
 
 
 def _find(body: str, text: str, at: int) -> tuple[int, int] | None:
