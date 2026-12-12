@@ -1097,6 +1097,7 @@ hl-wrap-flat	pass
 hl-footnote-mark	pass
 hl-mark-as-digit	pass
 hl-mark-superscript-figure	pass
+hl-mark-after-symbol	pass
 hl-persian-yeh	pass
 hl-pass	pass
 hl-shift	pass

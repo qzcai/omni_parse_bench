@@ -73,9 +73,11 @@ def opens_with(fragment: str, gold_text: str, ok) -> str | None:
     rules = text_claims.claim_rules(gold_text)
     for toks in (out, chain.unstruck(out)):
         for w in chain.windows(gold, toks, chain.WORDS, 0, rules=rules) if toks else ():
-            prefix = "".join(t.text for t in toks[:w.first])
-            if len(prefix.strip()) <= MARKER_ROOM and ok(prefix):
-                return prefix
+            # a footnote mark before the match is no text, as inside it: read with it and without it
+            for prefix in ("".join(t.text for t in toks[:w.first]),
+                           "".join(t.text for t in toks[:w.first] if t.cls != "Mark")):
+                if len(prefix.strip()) <= MARKER_ROOM and ok(prefix):
+                    return prefix
     return None
 
 
