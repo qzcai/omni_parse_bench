@@ -13,7 +13,7 @@ from omni_parse_bench.scorers.unit_tests import text_claims
 
 WORD = st.sampled_from(["Alpha", "Cl", "Section", "Total", "Revenue", "Notes", "Index", "Smith", "12", "2016"])
 WORDS = st.lists(WORD, min_size=1, max_size=4)
-LEADERS = st.sampled_from(["......", "....", ".........", " ... ...", "---", "-----", "===", "\u2026\u2026"])
+LEADERS = st.sampled_from(["......", "....", ".........", " ... ...", "----", "-----", "===", "\u2026\u2026"])
 AFTER = st.sampled_from(["", " 7", " 705/41", " 12"])
 LEAD = st.sampled_from(["", "(52) ", "see "])
 

@@ -218,9 +218,9 @@ def test_between_two_words_only_a_run_of_three_or_more_equals_reads_as_a_space()
                     # Then three or more `=` read as one space
                     assert reads("a b", page), (item, n, joiner)
                     assert reads(page, "a b"), (item, n, joiner)    # and a gold with the run, on a space
-                elif item == "." and n >= 4:
-                    # And four or more dots are the leader, layout on both sides (M306, M561: three dots are an
-                    # ellipsis, text)
+                elif item in ".-" and n >= 4:
+                    # And four or more dots or dashes are the leader, layout on both sides (M306, M561: three are
+                    # an ellipsis or a dash run, text)
                     assert reads("a b", page), (item, n, joiner)
                     assert reads(page, "a b"), (item, n, joiner)
                     assert reads(page, page), (item, n, joiner)

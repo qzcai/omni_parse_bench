@@ -304,7 +304,7 @@ def _is_leader(text: str, run: re.Match) -> bool:
     items = re.sub(r"[^.\u00b7\u3002\uff61\u2026]", "", run[0])
     dots = len(items) + 2 * run[0].count("\u2026")          # … is three dots
     dashes = leader_items(run[0]) - dots
-    if not (dots + dashes >= 4 or (dashes >= 3 and dots == 0)):   # dots and dashes make one mixed run
+    if dots + dashes < 4:   # dots and dashes make one mixed run: four items is a leader (M561), three are text
         return False
     rest = text[run.end():].lstrip(" \t\u00a0")
     return rest == "" or rest[0] == "\n" or re.match(r"[-\u2212+]?\d", rest) is not None

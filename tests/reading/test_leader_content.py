@@ -73,9 +73,9 @@ def test_present_and_cell_agree_on_an_asterisk_run(point):
 
 @pytest.mark.parametrize("point", ["Cased", "Words"])
 @pytest.mark.parametrize("c", ["—", "―", "-"])
-@pytest.mark.parametrize("gn, on", [(3, 0), (3, 5), (3, 4), (4, 3), (6, 3), (3, 3)])
-def test_three_dashes_of_the_d_set_are_a_leader_before_a_number(c, gn, on, point):
-    """4+ dots (`…` counts 3) or 3+ dashes, spaced or glued, at a line end or before a number."""
+@pytest.mark.parametrize("gn, on", [(4, 0), (4, 5), (4, 4), (5, 4), (6, 4), (8, 4)])
+def test_four_dashes_of_the_d_set_are_a_leader_before_a_number(c, gn, on, point):
+    """4+ dots (`…` counts 3) or 4+ dashes, spaced or glued, at a line end or before a number (three are text, M561)."""
     run = lambda n: " ".join([c] * n)
     gold = f"Total {run(gn)} 12"
     out = f"Total {run(on)} 12" if on else "Total 12"
@@ -99,9 +99,9 @@ def test_an_en_dash_and_a_hyphen_in_a_range_are_equal_in_the_page_and_in_a_cell(
 
 
 @pytest.mark.parametrize("point", ["Text", "Cased", "Words"])
-@pytest.mark.parametrize("out", ["a — — — b c", "a ——— b c", "a - - - b c", "a ---- b c", "a — — — — b c"])
+@pytest.mark.parametrize("out", ["a — — — b c", "a ——— b c", "a - - - b c", "a --- b c", "a — b c"])
 def test_a_mid_line_dash_run_is_content_not_a_leader(out, point):
-    """Dashes are dropped only at a line or cell end or before a number."""
+    """Three dashes between two words are text (four are a leader: M561)."""
     assert least("a b c", out, point, top=0) is None
 
 

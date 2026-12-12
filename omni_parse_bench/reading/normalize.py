@@ -18,6 +18,7 @@ import regex
 
 from omni_parse_bench.math import mathspans, texsymbols
 from omni_parse_bench.reading import joiners, views
+from omni_parse_bench.reading import leaders, views
 
 # Note: Cf is the whole invisible-formatting category, so a stray one (a zero-width space in "Ac\u200bme")
 # never splits a word, except the joiners ZWNJ and ZWJ, which are dropped only where they draw nothing
@@ -193,24 +194,21 @@ def _leader_run_sp(m: re.Match, *, token_before: bool = False) -> str:
     return _leader_run_sp_at(m, run, m.end())
 
 
-# ONE leader length: a run of dots is a leader from this weight on (`…` weighs 3), so `...` is content (an
-# ellipsis) and `....` is layout, in the fold, in a cell's content and in a relation's text alike
-LEADER_MIN_WEIGHT = 4
-
-
-def leader_weight(run: str) -> int:
-    """The weight of a run of dots: one a dot, three an `…`; blanks weigh nothing."""
-    return sum(3 if ch == "…" else 1 for ch in run if not ch.isspace())
+# ONE leader length (`reading/leaders.py`): a run of leader glyphs (dots, the middle dot, dashes) is a leader
+# from this weight on (`…` weighs 3), so `...` and `---` are content and `....` and `----` are layout, in the
+# fold, in a cell's content and in a relation's text alike
+LEADER_MIN_WEIGHT = leaders.MIN_WEIGHT
+leader_weight = leaders.weight
 
 
 def _leader_run_sp_at(m: re.Match, run: str, end: int) -> str:
     """`run`, a leader candidate ending at `end` in the match's string: a space when it is a leader there."""
     s = m.string
     weight = leader_weight(run)
-    dashes = sum(1 for ch in run if ch == "-" or _DASH.match(ch))
     rest = s[end:]
     ends = not rest or rest[0] in "\u2029\n" or _NUMBER_AHEAD.match(rest)
     if (weight >= LEADER_MIN_WEIGHT or dashes >= 3) and ends:
+    if weight >= LEADER_MIN_WEIGHT and (not rest or rest[0] in "\u2029\n" or _NUMBER_AHEAD.match(rest)):
         return " "
     return run
 

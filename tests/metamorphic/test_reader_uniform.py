@@ -212,13 +212,13 @@ def test_a_cells_text_reads_a_trailing_leader_as_a_content_claim_and_as_a_headin
     assert content == (normalize.leader_weight(run) >= 4), (word, run, tag)
 
 
-@relation(HOLDS, domain="5 dot runs (2, 3, 4, 5, 8 dots) between two words, in the gold and in the page, for `present` and `table_cell`", pool=None)
-@given(st.sampled_from([2, 3, 4, 5, 8]), st.sampled_from(["Line|Regulation", "Total|due"]))
-def test_an_interior_leader_run_reads_alike_in_the_gold_and_in_the_page(n, words):
-    """A run of dots between two words is layout from four dots on and text below, on the gold's side exactly as on the page's: gold `a b` against page `a RUN b`, and gold `a RUN b` against page `a b`, get one verdict (pass for 4 or more dots, fail for 2 and 3), in `present` and in a table cell, and a gold and a page that both write the run pass. [M561]
+@relation(HOLDS, domain="5 run lengths (2, 3, 4, 5, 8) of 5 leader glyphs (dot, middle dot, hyphen, en dash, em dash) between two words, in the gold and in the page, for `present` and `table_cell`", pool=None)
+@given(st.sampled_from([2, 3, 4, 5, 8]), st.sampled_from(["Line|Regulation", "Total|due"]), st.sampled_from([".", "\u00b7", "-", "\u2013", "\u2014"]))
+def test_an_interior_leader_run_reads_alike_in_the_gold_and_in_the_page(n, words, glyph):
+    """A run of one leader glyph (dot, middle dot, hyphen, en dash, em dash) between two words is layout from four glyphs on and text below, on the gold's side exactly as on the page's: gold `a b` against page `a RUN b`, and gold `a RUN b` against page `a b`, get one verdict (pass for 4 or more dots, fail for 2 and 3), in `present` and in a table cell, and a gold and a page that both write the run pass. [M561]
     Why it matters for a score: one leader predicate for both sides (chain.md, "Underscores and leaders"); a rule on one side only passes a page for a gold it fails the other way round."""
     a, b = words.split("|")
-    run = "." * n
+    run = glyph * n
     want = n >= 4
 
     def present(gold, page):

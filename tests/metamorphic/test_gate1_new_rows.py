@@ -137,8 +137,8 @@ def dashes(n, c="—"):
 
 @pytest.mark.row("B9")
 @pytest.mark.parametrize("c", ["—", "―", "-"])
-@pytest.mark.parametrize("gn", [3, 4, 6])
-@pytest.mark.parametrize("on", [0, 3, 4, 5, 8])
+@pytest.mark.parametrize("gn", [4, 6, 8])
+@pytest.mark.parametrize("on", [0, 4, 5, 8])
 @pytest.mark.parametrize("point", ["cased", "words"])
 def test_gate1_B9_leader_a_run_of_dashes_keeps_its_free_length(c, gn, on, point):
     gold = f"Total {dashes(gn, c)} 12"

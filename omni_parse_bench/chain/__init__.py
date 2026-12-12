@@ -39,6 +39,9 @@ from . import search as chain_search
 from ..math import mark_lattice, quantity
 from ..reading import normalize, reader
 from ..reading.reader import combs, qtyscan
+from ..reading import leaders, normalize, reader
+from ..reading.reader import qtyscan
+from ..reading.reader.htmltree import struck_run_dropped
 from .cell_build.roles import merge_role, role_change
 from ..reading.reader.case_fractions import case_fractions
 from .cell_build.raised import math_degree_with_unit, wholly_raised_as_baseline
@@ -736,7 +739,7 @@ def _with_set_apart(
 
 
 _NUMBER_AHEAD = re.compile(r"[-+\u2212(]?\s?\d")
-_LEADER_CHARS = {".": 1, "\u2026": 3}
+_LEADER_CHARS = leaders.WEIGHTS   # the leader glyphs and their weights (`reading/leaders.py`)
 _LEADER_MIN = normalize.LEADER_MIN_WEIGHT   # the one leader length: three dots are an ellipsis, text
 
 
@@ -810,7 +813,7 @@ def _leader_blanked(tokens: list[Token], keep: frozenset[int] = frozenset(),
     return out if changed else None
 
 
-_LEADER_RUN = re.compile(r"(?:\.\s*){4,}|\u2026\s*\.|\u2026\s*\u2026")
+_LEADER_RUN = re.compile(rf"(?:[{re.escape(leaders.GLYPHS)}]\s*)+")
 _LEADER_KEEPS = 48  # at most this many ways to choose the page's runs that stay dots
 
 
@@ -854,7 +857,7 @@ def _with_leader_blank(
     # the gold's own dot runs (`x... a b`) meet the page's: the page's interior leader that is the gold's
     # blank is the one read as a blank, whichever of the page's runs the gold's dots meet
     blanks = [blank]
-    runs = len(_LEADER_RUN.findall("".join(t.text for t in gold)))
+    runs = sum(1 for m in _LEADER_RUN.finditer("".join(t.text for t in gold)) if leaders.is_leader(m[0]))
     n_runs = _page_reading("interior_runs", out, _interior_runs)
     if runs and n_runs > 1:
         blanks += [
