@@ -107,6 +107,16 @@ What the test ignores:
 | I | a paragraph break after a list comma between numbers is the gold's blank | `1, 2` | `<p>1,</p><p>2</p>` | pass | `text-block-break-after-list-comma` |
 | I | a break between a sign and its number is the gold's blank (T7) | `− 0.687` | `<p>−<br>0.687</p>` | pass | `text-break-after-sign` |
 | I | a cell boundary between a currency sign and its number is the gold's blank | `$ 422,091` | `<table><tr><td>$</td><td>422,091</td></tr></table>` | pass | `text-currency-cell-break` |
+| I | an en dash, em dash or minus sign is the hyphen (rule dash_signs) | `a-b` | `<p>a–b</p>` | pass | `text-dash-sign-fold` |
+| I | a hyphen (also U+2010, U+2011) with a blank on each side, after a word and before a number, is a separator (rule separator_dash) | `net - 5` | `<p>net ‑ 5</p>` | pass | `text-separator-dash` |
+| I | a match may start at a letter / non-letter boundary inside a glued run (rule window_edges) | `¾` | `<p>a¾</p>` | pass | `text-window-letter-edge` |
+| I | a number after a letter and a hyphen is found without the sign (rule window_edges) | `5` | `<p>x-5</p>` | pass | `text-window-sign-split` |
+| I | a raised digit glued after a letter is a footnote mark or the gold's glued digit (rule sup_digits) | `m²` | `<p>m<sup>2</sup></p>` | pass | `text-sup-digit-glued` |
+| I | the gold may spell the raised digit as a plain digit | `Leng1` | `<p>Leng<sup>1</sup></p>` | pass | `text-sup-digit-plain` |
+| I | a final sigma is the sigma (rule final_sigma) | `λόγοσ` | `<p>λόγος</p>` | pass | `text-final-sigma` |
+| I | the blank between a quantity and its unit is free (rule qty_space_free) | `5 kg` | `<p>5kg</p>` | pass | `text-qty-space` |
+| I | a cell seam is the blank of a gold digit group (rule group_seam) | `1 000` | `<table><tr><td>1</td><td>000</td></tr></table>` | pass | `text-group-seam-spaced` |
+| I | a cell boundary between a sign and its number is the gold's blank (rule sign_join) | `- 5` | `<table><tr><td>-</td><td>5</td></tr></table>` | pass | `text-sign-cell-break` |
 | I | a paragraph break between a currency sign and its number is the gold's blank | `$ 422,091` | `<p>$</p><p>422,091</p>` | pass | `text-currency-block-break` |
 | I | a leader run between two words is the gold's blank (M306) | `Excellent Line Regulation Typ. 0.02%/V` | `<p>Excellent Line Regulation ..... Typ. 0.02%/V</p>` | pass | `text-leader-between-words` |
 | I | a gold that writes a dot run meets the page's, and the page's other interior run is its blank | `x... a b` | `<p>x... a ... b</p>` | pass | `text-leader-gold-dots` |
@@ -178,6 +188,13 @@ What it penalizes:
 | P | a changed exponent on a unit in math | `24 h−2` | `24 $h^{-1}$` | fail | `text-math-unit-exponent-changed` |
 | P | a `<br>` is a break, not the blank a unit binds across (W2a) | `10 kg` | `<p>10<br>kg</p>` | fail | `text-unit-br` |
 | P | a break is a blank: a gold with none between its currency sign and number fails | `$422,091` | `<p>$</p><p>422,091</p>` | fail | `text-currency-break-glued` |
+| P | a minus sign U+2212 is not a separator dash: it is the sign (rule separator_dash) | `net - 5` | `<p>net − 5</p>` | fail | `text-separator-minus` |
+| P | a match never starts inside a digit run (rule window_edges) | `5` | `<p>a105</p>` | fail | `text-window-digit-run` |
+| P | nor at a letter / digit seam: a unit is not found in a quantity | `kg` | `<p>5kg</p>` | fail | `text-window-unit-seam` |
+| P | a digit glued after a letter is no number of its own | `5` | `<p>x5</p>` | fail | `text-window-letter-digit` |
+| P | a different digit does not match a raised mark (rule sup_digits) | `m³` | `<p>m<sup>2</sup></p>` | fail | `text-sup-digit-other` |
+| P | a cell seam is no digit group of a glued gold (rule group_seam) | `1000` | `<table><tr><td>1</td><td>000</td></tr></table>` | fail | `text-group-seam-glued` |
+| P | a break is a blank: a gold with none between its sign and number fails | `-5` | `<table><tr><td>-</td><td>5</td></tr></table>` | fail | `text-sign-cell-break-glued` |
 | P | another currency sign across a break still fails | `€ 422,091` | `<p>$</p><p>422,091</p>` | fail | `text-currency-break-other-sign` |
 | P | another number across a break still fails | `$ 422,091` | `<p>$</p><p>422,092</p>` | fail | `text-currency-break-other-number` |
 | P | a break is a blank: a gold with none between its digits fails | `AB 1214 CD` | `<p>AB 12</p><p>14 CD</p>` | fail | `text-block-break-numbers-glued` |
@@ -689,7 +706,7 @@ Each reason is the text a failed test records, with `{x}` for text from the page
 <!-- why:text -->
 | reason | rule | cases |
 |---|---|---|
-| `[chain] {x} not found within {n} edits at {point}` | [How it reads](#how-it-reads); [Numbers are exact](#numbers-are-exact); [The digit edge](#the-digit-edge) | `text-arabic-yeh-final`, `text-unit-exponent-other`, `text-unit-chain-other`, `text-chillu-other`, `text-cdot-text-group-other` (+123 more) |
+| `[chain] {x} not found within {n} edits at {point}` | [How it reads](#how-it-reads); [Numbers are exact](#numbers-are-exact); [The digit edge](#the-digit-edge) | `text-arabic-yeh-final`, `text-unit-exponent-other`, `text-unit-chain-other`, `text-chillu-other`, `text-cdot-text-group-other` (+130 more) |
 | `{x} is followed by {x} to the end of the page` | [Blank fields](#blank-fields-blank_after) | `blank-checkbox-checked`, `invent-amount`, `invent-hint-word`, `invent-comb-digit`, `invent-comb-letter` (+6 more) |
 | `{x} is followed by {x} before the next field` | [Blank fields](#blank-fields-blank_after) | `blank-value-far`, `invent-repeated-one-filled`, `invent-repeated-cell-paragraph`, `invent-value`, `invent-na` (+1 more) |
 | `{x} cell's value cell ({side}) holds {x}` | [Blank fields](#blank-fields-blank_after) | `invent-repeated-row`, `invent-table-right-column-below`, `invent-table-two-right`, `invent-table-below-blank-right`, `invent-table-two-down` (+8 more) |

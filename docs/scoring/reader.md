@@ -12,9 +12,9 @@ change what a test can see. The table lists the basic rules; the sections below 
 | `sup_exponent` | A `<sup>` (or a Unicode superscript) right after a digit is an exponent and part of the number: `10<sup>2</sup>` and `10²` are both `10^2`, never `10` and a footnote mark. |
 | `tokens` | Text is read as tokens at grapheme-cluster edges (below), not as characters. |
 | `text_fold` | The Id to Text fold (compatibility forms, typography, invisible characters, leaders, look-alike symbols) runs between the quantity scan and word tokenization, so Text tokens are fixed once per output. A quantity keeps its spelling through it. |
-| `dash_signs` | Dash characters (en, em, minus, ...) read as one `-`, character for character, so offsets stay; an em dash was never a line-break hyphen. |
-| `separator_dash` | A spaced dash between two numbers (`10 - 20`) is a separator, not the sign of the second number. |
-| `window_edges` | A character beside a quantity at the edge of a window is held with the quantity: a match may not start or end inside it. |
+| `dash_signs` | An en dash, em dash or minus sign is read as one `-`, character for character, so offsets stay; an em dash was never a line-break hyphen (case `text-dash-sign-fold`). |
+| `separator_dash` | A hyphen (`-`, U+2010, U+2011) with one blank on each side, after a word, number or `%` and before a number or currency sign, is a separator, not the sign (`net - 5`, `10 - 20`). U+2212 is not covered (cases `text-separator-dash`, `text-separator-minus`). |
+| `window_edges` | A match may start or end at a letter / non-letter boundary inside a glued run (`¾` is found in `a¾`; `5` is found in `x-5`, the hyphen read as a sign), never inside a digit run or at a letter / digit seam: `5` is not found in `a105` or `x5`, `kg` not in `5kg` (cases `text-window-letter-edge`, `text-window-digit-run`, `text-window-unit-seam`). |
 
 Fold operations of the Id to Text step (`reading/fold.py`, `FOLD`, run once in this order): `nfc`, `primes`,
 `nfkc`, `greek` (a Greek look-alike in a Latin word), `wingdings` (check boxes), `chillu`, `arabic_joining`

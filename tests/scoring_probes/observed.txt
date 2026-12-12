@@ -71,6 +71,16 @@ text-block-break-between-numbers	pass
 text-block-break-after-list-comma	pass
 text-break-after-sign	pass
 text-currency-cell-break	pass
+text-dash-sign-fold	pass
+text-separator-dash	pass
+text-window-letter-edge	pass
+text-window-sign-split	pass
+text-sup-digit-glued	pass
+text-sup-digit-plain	pass
+text-final-sigma	pass
+text-qty-space	pass
+text-group-seam-spaced	pass
+text-sign-cell-break	pass
 text-currency-block-break	pass
 text-leader-between-words	pass
 text-leader-gold-dots	pass
@@ -126,6 +136,13 @@ text-math-colon-changed	fail	[chain] '1:22' not found within 0 edits at Words
 text-math-unit-exponent-changed	fail	[chain] '24 h−2' not found within 0 edits at Words
 text-unit-br	fail	[qty_atomic] '10 kg' not found within 0 edits at Words
 text-currency-break-glued	fail	[qty_atomic] '$422,091' not found within 0 edits at Words
+text-separator-minus	fail	[chain] 'net - 5' not found within 0 edits at Words
+text-window-digit-run	fail	[word_edges] '5' not found within 0 edits at Words
+text-window-unit-seam	fail	[chain] 'kg' not found within 0 edits at Words
+text-window-letter-digit	fail	[word_edges] '5' not found within 0 edits at Words
+text-sup-digit-other	fail	[chain] 'm³' not found within 0 edits at Words
+text-group-seam-glued	fail	[chain] '1000' not found within 0 edits at Words
+text-sign-cell-break-glued	fail	[chain] '-5' not found within 0 edits at Words
 text-currency-break-other-sign	fail	[chain] '€ 422,091' not found within 0 edits at Words
 text-currency-break-other-number	fail	[chain] '$ 422,091' not found within 0 edits at Words
 text-block-break-numbers-glued	fail	[chain] 'AB 1214 CD' not found within 0 edits at Words
