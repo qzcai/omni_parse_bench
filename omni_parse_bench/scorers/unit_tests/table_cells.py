@@ -207,7 +207,8 @@ def _chain_cell_cached(want: str, got: str, k: int, markup: str = "", locator: b
     # digits is dropped from both texts (the law: a blank is free, except between digits), and the two are
     # read as they are
     bare_want, bare_got = _blanks_free(want), _blanks_free(got)
-    units_kept = _units_kept(want, got)     # (the blanks gone, a unit's letters run into the words around it)
+    # (the blanks gone, a unit's letters run into the words around it: read as written, or free of a case change)
+    units_kept = _units_kept(want, got) or not _unit_case_differs(bare_want, bare_got)
     bare_markup = _blanks_free(markup, tags=True) if markup else markup
     # (the blanks gone, a word of capitals runs into its neighbours and loses the case the chain keeps for it:
     # each one of the gold must stand written so in the text)
@@ -267,6 +268,14 @@ def _run_gone(text: str) -> str:
 
 
 _AFTER_DIGIT = re.compile(r"\d([^\W\d_]+)")
+
+
+def _unit_case_differs(a: str, b: str) -> bool:
+    """Whether two blank-free texts write the letters that follow a digit (`775nM`, `775nm`) alike but for their
+    case: a unit's case is another unit, and a blank-free reading, which no longer sees the quantity, must not
+    read one for the other."""
+    la, lb = _AFTER_DIGIT.findall(a), _AFTER_DIGIT.findall(b)
+    return la != lb and [x.casefold() for x in la] == [x.casefold() for x in lb]
 
 
 _BLANKS = re.compile(r"(?<![0-9]) +| +(?![0-9])")
