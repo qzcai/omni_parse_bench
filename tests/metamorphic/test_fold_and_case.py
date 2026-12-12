@@ -273,9 +273,10 @@ EXACT = [t for t in TEXT if t.params.content.max_diffs == 0 and fold(t.params.co
 # right before a digit after a space ("....... -4.8" keeps the sign of -4.8). Dots and dashes make one mixed run of 4 or more items.
 _DASH_CLASS = "[-\u2010-\u2015\u2212]"
 _SPACE = r"[^\S\u2029]"
-# a dash right before a digit is that number's sign, unless it is glued to what precedes it (`-----5`, `2019----18`: a
-# leader; normalize.py "a dash is a leader unless it is a sign", case text-glued-dash)
-_ITEM = rf"(?:[.\u00b7\u3002\uff61\u2026]|{_DASH_CLASS}(?:(?!\d)|(?<=\S)))"
+# a dash right before a digit is that number's sign, unless it follows a dash of its run (`-----5`, `2019----18`: a
+# leader; normalize.py "a dash is a leader unless it is a sign", case text-glued-dash); after dots it is a sign
+# (`....-4.8`)
+_ITEM = rf"(?:[.\u00b7\u3002\uff61\u2026]|{_DASH_CLASS}(?!\d)|(?<={_DASH_CLASS}){_DASH_CLASS})"
 LEADER = re.compile(rf"{_ITEM}(?:{_SPACE}*{_ITEM})*")
 # Runs of 3 or more _ or = fold to a space too (normalize._LEADER_UNDERSCORES, _LEADER_EQUALS; docs/scoring/chain.md:62), wherever
 # they sit; an asterisk run is content.
