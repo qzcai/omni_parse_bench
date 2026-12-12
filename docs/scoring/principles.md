@@ -42,8 +42,8 @@ pages, and [tests/metamorphic/README.md](../../tests/metamorphic/README.md) (the
 
 - **Statement.** Each single-concept predicate is defined once, in its home module, and every type uses that definition:
   *struck* (a struck run and its cap, `STRUCK_MAX_WORDS`, `STRUCK_MAX_CHARS`, home `reading/reader/htmltree.py`),
-  *leader* (a run of dots, dashes, underscores, equals signs or asterisks, home `reading/normalize.py`; a dot or dash
-  run is a leader from four units, `…` counts three), *footnote mark* (a raised run of one to three digits or
+  *leader* (a run of dots, middle dots, ideographic stops or dashes, home `reading/normalize.py`; four units or more,
+  `…` counts three; a run of underscores or equals signs is a fill line, a separate concept), *footnote mark* (a raised run of one to three digits or
   `* † ‡ § ¶ #`, `[n]`; home `reading/views.py` and the reader), *wrap* (a hyphen at a line end or flat,
   `reading/reader/wraps.py`), *comb* (`reading/reader/combs.py`), *look-alike* (`reading/fold.py`, the `aliases`
   and `greek` operations), *dash family* and *math span* delimiters (any class of dashes, hyphens or math delimiters is
@@ -282,14 +282,16 @@ pages, and [tests/metamorphic/README.md](../../tests/metamorphic/README.md) (the
   `text-dash`, `text-dash-sign-fold`). And a syntax equivalence, not a notation change: a typed caret exponent is a
   superscript (`10^2` is `10²` is `10<sup>2</sup>`), and a fraction written stacked, with a slash or as a glyph is one
   fraction (P22).
-  Leaders are layout on both sides, in the gold and in the output, in a relation text and in cell content alike: four or
-  more leader glyphs between words are layout, three or fewer are text, and `…` counts three (Hunter 12-12, via the OPB
-  overseer; D6). Dots are the rule at the tip (`tests/reading/test_leader_content.py::test_a_mid_text_run_of_four_dots_is_the_gold_blank_but_three_are_content`,
-  `tests/reading/test_leader_content.py::test_three_dots_ending_the_gold_stay_content`); the thresholds for middle dots,
-  dashes and underscores are listed under *Not yet principles*.
-  The ideographic full stop `。` is a leader glyph (`reading/normalize.py` lists it beside the dot), so four or more are
-  layout and three are text; the three are text of their own, not `...`, because `。` folds to `.` only between two
-  digits (R3). Reading four stops as a leader between words is open (strict xfail in `test_fold_and_case.py`, strike).
+  Leaders are layout on both sides, in the gold and in the output, in a relation text and in cell content alike. The
+  leader glyphs are the dots (`…` counts three; the middle dot `·` and the ideographic stop `。` are dots here) and the
+  dash family: four or more are layout, three or fewer are text (Hunter 12-12, via the OPB overseer; D6). Runs of
+  underscores or equals signs of three or more are not leaders but fill lines, a separate concept folded
+  symmetrically at weight three (`normalize._underscore_run_sp`, `M132`). Dots are the rule at the tip
+  (`tests/reading/test_leader_content.py::test_a_mid_text_run_of_four_dots_is_the_gold_blank_but_three_are_content`,
+  `tests/reading/test_leader_content.py::test_three_dots_ending_the_gold_stay_content`); the dash threshold
+  (`chain.md` reads three dashes as a leader) and four ideographic stops between words (a strict xfail in
+  `test_fold_and_case.py`) are listed under *Not yet principles*. Three stops are text of their own, not `...`,
+  because `。` folds to `.` only between two digits (R3).
 - **Scope.** The Id to Text fold (`reading/fold.py`) and every claim read through it.
 - **Why.** The fold forgives how a thing is drawn, never what is written (P22).
 - **Source.** Hunter 12-12 (the decisions of P11, P12, P22 and the fraction and enclosed-numeral decisions, gathered by
@@ -462,5 +464,5 @@ cliff relations `M313`, `M527`, `M534` and `M535` describe the replaced two-word
 
 Left out because no source rules them yet: an exact policy for a gold `max_diffs`, the heading cap and the
 struck/leader predicate rewrite (1212-sonnet-strike), the table-cell ratio matcher and the `#` mark
-(1212-sonnet-unif), the leader glyphs other than dots (middle dots, dashes, underscores: chain.md reads three dashes as a
-leader, the decision says four glyphs, 1212-sonnet-strike), the fold proofs (1212-sonnet-proofs), the vendored KaTeX (1212-sonnet-pykatex).
+(1212-sonnet-unif), the leader glyph thresholds the code does not yet follow (dashes: chain.md reads three dashes as a leader, the
+decision says four; middle dots and ideographic stops between words; 1212-sonnet-strike), the fold proofs (1212-sonnet-proofs), the vendored KaTeX (1212-sonnet-pykatex).

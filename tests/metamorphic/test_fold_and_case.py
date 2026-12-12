@@ -249,7 +249,7 @@ def test_fold_reads_a_leader_of_any_dash_as_a_space(a, b, run, spaced):
 @example(a="Name", b="5", run="。。。。")
 @given(WORD, WORD, st.text("。｡", min_size=4, max_size=6))
 def test_fold_reads_a_leader_of_ideographic_full_stops_as_a_space(a, b, run):
-    """The reader reads a run of 4 to 6 ideographic full stops (`。`, `｡`) between two words as one space, as it reads a run of four dots or more (the leader ruling: three stops are text, as three dots are, but a stop is its own mark outside digits (R3), so they are not the three dots). [M2g]
+    """The reader reads a run of 4 to 6 ideographic full stops (`。`, `｡`) between two words as one space, as it reads a run of four dots or more (the leader decision: three stops are text, as three dots are, but a stop is its own mark outside digits (R3), so they are not the three dots). [M2g]
     Why it matters for a score: as for M2f, for leaders on a Chinese or Japanese page; a run of three is a pause the gold may hold, so it is no leader.
     (Re-pointed to the reader (the chain at Text), from the legacy `normalize.fold`; 3 stops no longer read as a space, and no longer as `...`: `。` folds to `.` only between two digits.)"""
     # Given two words with a run of ideographic full stops between them
