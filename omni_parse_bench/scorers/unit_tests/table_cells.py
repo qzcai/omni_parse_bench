@@ -228,8 +228,8 @@ def _chain_cell_cached(want: str, got: str, k: int, markup: str = "", locator: b
         return False
     if _chain_cell_under(want, got, k, markup, policy.locator_rules(policy.RELATION)):
         return True
-    # a leader run (four dots, or `…` and a dot, with or without blanks between) ending the output's text is layout: a
-    # word edge, as the chain's leader law has it, and free in a locator
+    # a leader run (four dots, or `…` and a dot, with or without blanks between) ending the output's text is
+    # layout: a word edge, as the chain's leader law has it, and free in a locator
     if (bare := _leader_gone(got)) != got:
         if _chain_cell_cached(want, bare, k, _leader_gone(markup) if markup else markup, True, declared):
             return True
@@ -271,8 +271,8 @@ _TRAILING_LEADER = re.compile(r"(?:\s*(?:\.|\u2026))+(?=\s*(?:</[^>]+>\s*)*\Z)")
 
 
 def _leader_gone(text: str) -> str:
-    """`text` without a run of four or more dots (`…` counts three: `normalize.LEADER_MIN_WEIGHT`, the one leader
-    length of the fold) that ends it, before any closing tags; three dots are an ellipsis, text."""
+    """`text` without a run of four or more dots (`…` counts three: `normalize.LEADER_MIN_WEIGHT`, the
+    one leader length of the fold) that ends it, before any closing tags; three dots are an ellipsis, text."""
     m = _TRAILING_LEADER.search(text)
     if m is None or normalize.leader_weight(m[0]) < normalize.LEADER_MIN_WEIGHT:
         return text

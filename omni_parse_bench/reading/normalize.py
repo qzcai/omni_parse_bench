@@ -202,7 +202,8 @@ def _leader_run_sp_at(m: re.Match, run: str, end: int) -> str:
     weight = leader_weight(run)
     dashes = sum(1 for ch in run if ch == "-" or _DASH.match(ch))
     rest = s[end:]
-    if (weight >= LEADER_MIN_WEIGHT or dashes >= 3) and (not rest or rest[0] in "\u2029\n" or _NUMBER_AHEAD.match(rest)):
+    ends = not rest or rest[0] in "\u2029\n" or _NUMBER_AHEAD.match(rest)
+    if (weight >= LEADER_MIN_WEIGHT or dashes >= 3) and ends:
         return " "
     return run
 

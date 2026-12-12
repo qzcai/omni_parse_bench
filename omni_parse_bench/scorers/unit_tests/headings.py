@@ -31,7 +31,8 @@ def read(html: str) -> list[tuple[int, str]]:
     return [(level, text) for level, text, _ in read_html(html)]
 
 
-# A heading element that holds more than a heading (unclosed tags nest the rest of the page in it) is read from
+# A heading element that holds more than a heading (unclosed tags nest the rest of the page in it) is read
+# from
 # its first `MAX_TEXT` characters of text, so that n nested ones do not cost n times the page. "More than a
 # heading" is measured on what the page shows, never on attribute bytes: its text plus `ELEMENT_WEIGHT` per
 # element is over `MAX_FRAGMENT`. An over-cap heading keeps its tree up to those characters (inline elements
@@ -47,7 +48,8 @@ def _over_cap(el, text: str) -> bool:
     left = (MAX_FRAGMENT - len(text)) // ELEMENT_WEIGHT
     if left < 0:
         return True
-    return sum(1 for _ in itertools.islice((d for d in el.descendants if isinstance(d, Tag)), left + 1)) > left
+    tags = (d for d in el.descendants if isinstance(d, Tag))
+    return sum(1 for _ in itertools.islice(tags, left + 1)) > left
 
 
 def _truncated(el, limit: int = MAX_TEXT) -> str:
@@ -59,7 +61,8 @@ def _truncated(el, limit: int = MAX_TEXT) -> str:
 
     def open_(e) -> None:
         attrs = "".join(
-            f' {k}="{_html.escape(" ".join(v) if isinstance(v, list) else str(v))}"' for k, v in e.attrs.items()
+            f' {k}="{_html.escape(" ".join(v) if isinstance(v, list) else str(v))}"'
+            for k, v in e.attrs.items()
         )
         if e.is_empty_element:
             parts.append(f"<{e.name}{attrs}/>")
