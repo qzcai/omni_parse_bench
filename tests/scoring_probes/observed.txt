@@ -65,6 +65,7 @@ text-strike-css	pass
 text-comb-underscore	fail	[chain] '123' not found within 0 edits at Words
 text-comb-underscore-gold	fail	[chain] '1_2_3' not found within 0 edits at Words
 text-comb-bar-letter	pass
+text-comb-bar-outer-letter	pass
 text-comb-bar-letter-gold	pass
 text-comb-bar-letters	pass
 text-comb-capitals	pass

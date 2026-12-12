@@ -68,6 +68,7 @@ TABLES = [
         text("text-comb-underscore", "P", "an underscore between characters is no box separator: only a blank or a `|` is", "123", "<p>1_2_3</p>"),
         text("text-comb-underscore-gold", "P", "and the same on the gold's side", "1_2_3", "<p>123</p>"),
         text("text-comb-bar-letter", "I", "a `|` draws a box: in a barred run every cell is one, a trailing letter too (`1|2|A` is `12A`)", "12A", "<p>1|2|A</p>"),
+        text("text-comb-bar-outer-letter", "I", "outer bars go with a barred run, the letter cell too (`|1|8|5|A|` is `185A`)", "185A", "<p>|1|8|5|A|</p>"),
         text("text-comb-bar-letter-gold", "I", "and the same on the gold's side", "1|2|A", "<p>12A</p>"),
         text("text-comb-bar-letters", "I", "two letters after the digits of a barred run", "12AS", "<p>1|2|A|S</p>"),
         text("text-comb-capitals", "I", "a comb of capitals is read joined (the page is read as written too, so a word spelled with blanks still passes: the accepted either-reading trade-off)", "JMA", "<p>J M A</p>"),

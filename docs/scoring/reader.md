@@ -264,7 +264,10 @@ marks: 2 to the power of the features it has); past it the page is read as print
 - **A comb** is a run of two or more single capital letters or digits, each separated from the next by one ASCII
   space or by `|` with one optional space either side. A `|` against the run (`|1|8|5|`, `|1 8 5|`), or beside one
   with a `|` inside, goes with it. A single capital letter before a comb joins it (`N 1 8 5` is `N185`). A spaced
-  run of single digits is a comb wherever it stands (`1 2 3 4 5` is `12345`).
+  run of single digits is a comb wherever it stands (`1 2 3 4 5` is `12345`). A `|` draws a box: in a barred run
+  every cell is one box, a letter after the digits too (`1|2|A` and `|1|8|5|A|` are `12A` and `185A`); in a run of
+  blanks a capital after the digits is a unit or a label, not a box (`0.005 8 8 S` keeps its `S`). An underscore is
+  no separator (`1_2_3` is not `123`: underscores are usually fill lines).
 - **A segmented field** is digit pieces with a printed `/`, `-`, `.` or `,` between them (`12 / 03 / 1980`,
   `1 2 / 0 3`, `(5 5 5) 1 2 3 - 4 5 6 7`, `35 , 000`, `1 250 , 00`). It loses the spaces round its separators and
   joins the single digits of its pieces. So `12 / 03 / 1980`, `1 2 / 0 3 / 1 9 8 0` and `12/03/1980` agree,
@@ -272,7 +275,7 @@ marks: 2 to the power of the features it has); past it the page is read as print
   French amount keeps its thousands space). A comma or a point needs a space either side; a hyphen needs a comb
   beside it; a slash needs spaces either side and a second slash or a comb beside it. `1, 2, 3`, `10 - 20`,
   `6351 / 409`, `1 1/2` and a decimal or leading-point number (`3.31 .31`) keep their reading.
-- **Not touched:** two single characters (`1 2`); lower-case single letters (`a b c d`); scripts without capitals;
+- **Not touched:** lower-case single letters (`a b c d`); scripts without capitals;
   groups of two or more characters (`1 85 05`, `1 132 650`, `10 000`, `35 000 €`) and words (`Total Due`), which
   keep the spaces they have (`digit_runs` still makes a space between two digits exact there); a run glued to a
   letter, a digit, a sign, a point, a comma, an apostrophe, a slash or a hyphen before it (`A-1 2 3`, `1.2 3 4`) or
