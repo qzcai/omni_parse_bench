@@ -15,22 +15,14 @@ import sweep  # noqa: E402
 
 # checklist id -> owner of the open defect; remove the id when it is fixed
 OPEN: dict[str, str] = {
-    **dict.fromkeys(["c01_verbatim_self_x2", "c02_verbatim_start_anchor_self", "c11_verbatim_glued_frac", "c09_exact_case_leaders_sigma", "c20_exact_case_lig_sigma_caps", "c12_words_cased_frac_mark"], "unif"),
-    **dict.fromkeys(["c07_blank_field_td_folds", "c08_blank_field_p_under_latex", "c40_blank_field_td_currency"], "principles"),
+    **dict.fromkeys(["c11_verbatim_glued_frac"], "unif"),
+    **dict.fromkeys(["c08_blank_field_p_under_latex"], "principles"),
     "c10_format_edges": "release",
-    **dict.fromkeys(["c13_latex_p9_implicit_mul", "c14_figure_alt_latex_num"], "pykatex"),
-    **dict.fromkeys(["c15_repeat_struck_additive", "c17_row_groups_3dot_unit", "c18_no_excess_struck_mark", "c21_p5_leader4_plus_struck", "c22_two_sided_leaders", "c26_p5_inline_math_struck", "c32_nested_struck_overlay", "c34_without_struck_col_shift", "c35_without_struck_nested", "c37_no_block_br_span_br"], "strike"),
-    **dict.fromkeys(["c27_cjk_sup1_mark", "c28_p5_cjk_middot_mark", "c29_p5_num_mark_unit", "c30_p5_chillu_dagger", "c31_p5_adjacent_marks", "c38_leading_sup1"], "quant"),
+    **dict.fromkeys(["c17_row_groups_3dot_unit", "c18_no_excess_struck_mark", "c26_p5_inline_math_struck"], "strike"),
     # assigned by the overseer 12-12 17:20; (fixed <sha>) = a fix on a branch not yet in this tip: when picked, the strict test fails: remove the id
-    "c03_figure_alt_overlay_strike": "quant (fixed 2a48705b)",
     "c05_tc_locators_unit_case": "quant (fixed 2a48705b)",
     "c24_ufe58_neg_num": "quant",
-    "c42_fullwidth_currency_slash": "quant",
-    "c04_list_markers_br": "principles (fixed 5af776bb)",
     "c19_tc_empty_vs_bf_dagger": "principles (container law)",
-    "c06_tc_headings_non_leaders": "strike (fixed 704b7792)",
-    "c23_tc_headings_greek_K": "strike (704b7792 may fix)",
-    "c36_verbatim_upper_SUP": "unif (fixed 39cee12a)",
 }
 RESULTS = sweep.check_known_42()
 
