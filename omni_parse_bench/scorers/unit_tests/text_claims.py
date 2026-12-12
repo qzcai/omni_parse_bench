@@ -204,11 +204,39 @@ def _latex_found(latex: str, v: views.Html) -> Mark:
     from omni_parse_bench.math import equations
 
     ok, why = equations.appears(latex, v.html)
+    if not ok:
+        # struck text is optional, in maths as in prose: the page is read as it is and without it (a struck
+        # run beside or inside a span, `<del>` or `\sout{..}`); a positive claim passes on either
+        for bare in _without_struck_math(v.html):
+            if equations.appears(latex, bare)[0]:
+                return True, ""
     # Note: "3σ" and "α = 0.05" are faithful transcriptions of $3\sigma$ and $\alpha = 0.05$, as a text
     # test already accepts $3\sigma$ for "3σ"; a root written as text loses its structure. A fraction is its
 # slash form, as equations reads it (law `fraction-slash`): `1/2` and `(a+b)/c`, not `a+b/c`.
     if ok or not plain(latex): return ok, why
     return (True, "") if equations.in_text(latex, v.html) else (False, why)
+
+
+_STRUCK_TERM = r"(?:\\(?:sout|st)\s*\{[^{}]*\}|<(?P<tag>del|s|strike)\b[^>]*>[^<]*</(?P=tag)>)"
+_OPERATOR = r"[+\-\u2212\u00b1=<>]"
+# a struck term of maths: alone, with the operator before it, or after it (`a+\sout{b}+c` is `a+c`)
+_STRUCK_MATH = tuple(re.compile(p) for p in (
+    _STRUCK_TERM, rf"\s*{_OPERATOR}\s*{_STRUCK_TERM}", rf"{_STRUCK_TERM}\s*{_OPERATOR}\s*",
+))
+
+
+def _without_struck_math(html: str) -> list[str]:
+    """The readings of the page without its struck text, in prose and inside maths (`<del>`, `\\sout{b}`,
+    `\\st{b}`, with or without the operator beside the struck term); empty when nothing is struck."""
+    from .table_cells import without_struck
+
+    out = []
+    for pattern in _STRUCK_MATH:
+        bare = pattern.sub("", html)
+        bare = without_struck(bare) or bare
+        if bare != html and bare not in out:
+            out.append(bare)
+    return out
 
 
 # LaTeX commands whose rendering plain text writes exactly: letters, operators, relations, spacing.

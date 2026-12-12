@@ -242,6 +242,11 @@ What it does not look at, so a wrong output passes:
 | B | a term struck out with `\cancel` still counts | `a=b` | `$\cancel{a}=b$` | pass | `tex-cancel` |
 | B | a term struck out with `\bcancel` still counts | `a=b` | `$\bcancel{a}=b$` | pass | `tex-bcancel` |
 | B | a term struck out with `\xcancel` still counts | `a=b` | `$\xcancel{a}=b$` | pass | `tex-xcancel` |
+| I | a struck run inside the span is optional, as in prose (`<del>`) | `\frac{a}{c}=1` | `<p>$\frac{a}{c}<del>b</del>=1$</p>` | pass | `tex-struck-del-inside` |
+| I | a `\sout` term with its operator is optional | `a+c` | `<p>$a+\sout{b}+c$</p>` | pass | `tex-struck-sout-term` |
+| I | a `<del>` term with its operator is optional | `a+c` | `<p>$a+<del>b</del>+c$</p>` | pass | `tex-struck-del-term` |
+| I | the page as printed holds the struck term too | `a+b+c` | `<p>$a+\sout{b}+c$</p>` | pass | `tex-struck-sout-both` |
+| P | a struck term does not stand for another symbol | `a+x` | `<p>$a+\sout{b}+c$</p>` | fail | `tex-struck-other-term` |
 | B | a term struck through with `\sout` still counts | `a=b` | `$\sout{a}=b$` | pass | `tex-sout` |
 <!-- /cases -->
 
@@ -345,8 +350,13 @@ Each reason is the text a failed test records, with `{x}` for text from the page
 <!-- why:latex -->
 | reason | rule | cases |
 |---|---|---|
+<<<<<<< HEAD
 | `equation not found ({n} symbols; the output's math has {n})` | [How it reads](#how-it-reads) | `tex-added-plus`, `tex-added-minus`, `tex-added-quotient`, `tex-added-product`, `tex-prefix-plus` (+44 more) |
 | `no math in the output` | [How it reads](#how-it-reads) | `tex-too-deep`, `tex-too-big`, `tex-fraction-plain-unparenthesized`, `tex-fraction-edge-left`, `tex-fraction-edge-right` (+9 more) |
+=======
+| `equation not found ({n} symbols; the output's math has {n})` | [How it reads](#how-it-reads) | `tex-struck-other-term`, `tex-added-plus`, `tex-added-minus`, `tex-added-quotient`, `tex-added-product` (+40 more) |
+| `no math in the output` | [How it reads](#how-it-reads) | `tex-too-deep`, `tex-unicode-fence-parens`, `tex-unknown-five`, `tex-no-math`, `tex-one-symbol` (+2 more) |
+>>>>>>> 6a36fd69 (1.11.3: a struck run in maths is optional like one in prose: present.latex reads the page as printed and without its struck text (`<del>`, `<s>`, `<strike>`, `\sout`, `\st`, with the operator before or after the struck term), a positive claim passes on either; `\frac{a}{c}=1` holds on `$\frac{a}{c}<del>b</del>=1$`, `a+c` on `$a+\sout{b}+c$`; case rows tex-struck-*, M574 (relation, mutant killed); the `I -5` vs `J 5` xfail reason documented (pre-existing identifier-hyphen reading, not a comb defect))
 <!-- /why -->
 
 ## See also

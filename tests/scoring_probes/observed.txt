@@ -687,6 +687,11 @@ tex-split-cells	pass
 tex-cancel	pass
 tex-bcancel	pass
 tex-xcancel	pass
+tex-struck-del-inside	pass
+tex-struck-sout-term	pass
+tex-struck-del-term	pass
+tex-struck-sout-both	pass
+tex-struck-other-term	fail	equation not found (3 symbols; the output's math has 5)
 tex-sout	pass
 ## latex-penalized
 tex-added-plus	fail	equation not found (3 symbols; the output's math has 5)

@@ -98,6 +98,11 @@ TABLES = [
         latex("tex-cancel", "B", "a term struck out with `\\cancel` still counts", "a=b", r"$\cancel{a}=b$"),
         latex("tex-bcancel", "B", "a term struck out with `\\bcancel` still counts", "a=b", r"$\bcancel{a}=b$"),
         latex("tex-xcancel", "B", "a term struck out with `\\xcancel` still counts", "a=b", r"$\xcancel{a}=b$"),
+        latex("tex-struck-del-inside", "I", "a struck run inside the span is optional, as in prose (`<del>`)", r"\frac{a}{c}=1", r"<p>$\frac{a}{c}<del>b</del>=1$</p>"),
+        latex("tex-struck-sout-term", "I", "a `\\sout` term with its operator is optional", "a+c", r"<p>$a+\sout{b}+c$</p>"),
+        latex("tex-struck-del-term", "I", "a `<del>` term with its operator is optional", "a+c", r"<p>$a+<del>b</del>+c$</p>"),
+        latex("tex-struck-sout-both", "I", "the page as printed holds the struck term too", "a+b+c", r"<p>$a+\sout{b}+c$</p>"),
+        latex("tex-struck-other-term", "P", "a struck term does not stand for another symbol", "a+x", r"<p>$a+\sout{b}+c$</p>"),
         latex("tex-sout", "B", "a term struck through with `\\sout` still counts", "a=b", r"$\sout{a}=b$"),
     ),
     table(

@@ -2,7 +2,7 @@
 """M526: the text-reading types read a page as `present` does (the reader audit, docs/scoring/reader.md, "Who reads how")."""
 from __future__ import annotations
 
-from hypothesis import given, settings
+from hypothesis import assume, given, settings
 from hypothesis import strategies as st
 
 from metamorphic.common import HOLDS, escaped, every_real_test, more_evidence, of, relation
@@ -859,3 +859,24 @@ def test_an_all_caps_unit_reads_as_every_member_of_its_case_fold_set_and_a_mixed
     other = "nM" if unit == "nm" else "nm"
     assert not runners.run("present", parse("present", {"content": a(f"{n} {unit}")}), views.html(f"<p>{n} {other}</p>"))[0]
     assert not runners.run("present", parse("present", {"content": a(f"{n} mm")}), views.html(f"<p>{n} NM</p>"))[0]
+
+
+# ------------------------------------------------------------------------------ M574: a struck run in maths is optional
+
+@relation(HOLDS, domain="equations of 2 to 4 terms with one struck term (`<del>`, `<s>`, `\\sout`, `\\st`) between two others, or a struck run inside a fraction span, present.latex")
+@given(st.sampled_from("abcdxyz"), st.sampled_from("abcdxyz"), st.sampled_from("abcdxyz"), st.sampled_from(["+", "-"]),
+       st.sampled_from(["del", "s", "sout", "st"]))
+def test_a_struck_term_in_maths_is_read_as_printed_and_without_it(a_, b_, c_, op, how):
+    """`a+c` and `a+b+c` both hold on `$a+\\sout{b}+c$`, and a gold with a symbol the page does not have (the struck
+    term's neighbour changed) fails. [M574]
+    Why it matters for a score: struck text is optional in prose and in maths alike; the span the page prints with a
+    deletion inside holds the equation without it."""
+    from omni_parse_bench.scorers.unit_tests import text_claims
+
+    assume(len({a_, b_, c_}) == 3)
+    struck = {"del": "<del>{}</del>", "s": "<s>{}</s>", "sout": "\\sout{{{}}}", "st": "\\st{{{}}}"}[how].format(b_)
+    page = f"<p>${a_}{op}{struck}{op}{c_}$</p>"
+    for gold in (f"{a_}{op}{c_}", f"{a_}{op}{b_}{op}{c_}"):
+        assert runners.present(text_claims.Present(text_claims.Latex(gold)), views.html(page))[0], (gold, page)
+    other = next(x for x in "abcdxyz" if x not in {a_, b_, c_})
+    assert not runners.present(text_claims.Present(text_claims.Latex(f"{a_}{op}{other}")), views.html(page))[0]
