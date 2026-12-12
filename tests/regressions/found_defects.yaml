@@ -1061,3 +1061,99 @@ entries:
   principle: P12
   relation: M801
   fixed_in: b3c80463
+- id: gemini-rt-35
+  found_by: gemini-audit
+  finding: "BY DESIGN (Hunter 17:42): all-caps exact is opt-in via exact_case; format reads the span as present reads a text, so a word of capitals in the gold folds against the page's lower-case word inside a longer span (gold 'start US end' is found in <b>start us end</b>); pins the current verdict. Same decision as format-allcaps-span-is-exact"
+  test_type: format
+  args: {span: {text: "start US end", max_diffs: 0}}
+  settings: {marks: [bold]}
+  output: "<p>x <b>start us end</b></p>"
+  expect: pass
+  principle: P12
+  relation: M800
+  fixed_in: by-design-2026-12-12
+- id: gemini-rt-50
+  found_by: gemini-audit
+  finding: "BY DESIGN, v1.2 (decided): verbatim does not read a glued fraction a¹/₄ as a1/4 (a second reading for a fraction glued to a letter is a v1.2 item; unif's strict xfail 65363977 pins the present side); pins the current verdict"
+  test_type: verbatim
+  args: {start: {text: "ZZS", max_diffs: 0}, content: {text: "term a1/4 end", max_diffs: 0}, end: {text: "ZZE", max_diffs: 0}}
+  output: "<p>ZZS term a¹/₄ end ZZE</p>"
+  expect: fail
+  principle: P16
+  relation: M604
+  fixed_in: by-design-2026-12-12
+- id: gemini-rt-62
+  found_by: gemini-audit
+  finding: "BY DESIGN (quant's consistent decision): U+FE58 SMALL EM DASH is a dash, not a minus sign: gold 'x -5 y' is not found in 'x \ufe585 y' by present; pins the current verdict"
+  test_type: present
+  args: {content: {text: "x -5 y", max_diffs: 0}}
+  output: "<p>x \ufe585 y</p>"
+  expect: fail
+  principle: P2
+  relation: M601
+  fixed_in: by-design-2026-12-12
+- id: gemini-rt-47a
+  found_by: gemini-audit
+  finding: "v1.2 (principles): blank_field in a paragraph fails an underscore blank between words (gold 'Name ____ here :' vs page 'Name here :', field blank after); the blank is read as no text"
+  test_type: present
+  args: {content: {text: "Name ____ here :", max_diffs: 0}}
+  settings: {blank_after: true}
+  output: "<p>Name here :</p>"
+  expect: pass
+  principle: P3
+  relation: M606
+  pending: {branch: v1.2, sha: v1.2}
+- id: gemini-rt-47b
+  found_by: gemini-audit
+  finding: "v1.2 (principles): blank_field in a paragraph fails inline LaTeX (gold 'bound $x \\le 5$ ok :' vs page 'bound x ≤ 5 ok :', field blank after)"
+  test_type: present
+  args: {content: {text: "bound $x \\le 5$ ok :", max_diffs: 0}}
+  settings: {blank_after: true}
+  output: "<p>bound x ≤ 5 ok :</p>"
+  expect: pass
+  principle: P3
+  relation: M606
+  pending: {branch: v1.2, sha: v1.2}
+- id: gemini-rt-49a
+  found_by: gemini-audit
+  finding: "v1.2 (unif): format fails an Arabic yeh/kaf variant in the span (gold 'كيف كتاب' vs page 'کیف کتاب' in bold): present folds them, format does not"
+  test_type: format
+  args: {before: {text: "alpha ", max_diffs: 0}, span: {text: "كيف كتاب", max_diffs: 0}, after: {text: " omega", max_diffs: 0}}
+  settings: {marks: [bold]}
+  output: "<p>alpha <b>کیف کتاب</b> omega</p>"
+  expect: pass
+  principle: P16
+  relation: M800
+  pending: {branch: v1.2, sha: v1.2}
+- id: gemini-rt-49d
+  found_by: gemini-audit
+  finding: "v1.2 (strike): format fails a struck run at the edge of a bold span (gold span 'Smith and Jones' vs page '<b>Smith and Jones <s>extra</s></b>'): the struck text is not part of what a reader sees"
+  test_type: format
+  args: {before: {text: "alpha ", max_diffs: 0}, span: {text: "Smith and Jones", max_diffs: 0}, after: {text: " omega", max_diffs: 0}}
+  settings: {marks: [bold]}
+  output: "<p>alpha <b>Smith and Jones <s>extra</s></b> omega</p>"
+  expect: pass
+  principle: P5
+  relation: M800
+  pending: {branch: v1.2, sha: v1.2}
+- id: gemini-rt-64
+  found_by: gemini-audit
+  finding: "v1.2 (quant): present fails a struck run before maths (gold 'add 1/2 cup' vs page 'add <s>old</s> $\\frac{1}{2}$ cup'); table_cell and blank_field pass it (the composition law M608 lists the family)"
+  test_type: present
+  args: {content: {text: "add 1/2 cup", max_diffs: 0}}
+  output: "<p>add <s>old</s> $\\frac{1}{2}$ cup</p>"
+  expect: pass
+  principle: P5
+  relation: M608
+  pending: {branch: v1.2, sha: v1.2}
+- id: gemini-rt-79
+  found_by: gemini-audit
+  finding: "v1.2 (strike; pending the real-case count): empty_cell_ratio counts a cell that holds only an empty <svg></svg> as filled (20 such cells pass at 0.5: the table is 100 % empty-looking); a <math></math> cell likewise"
+  test_type: empty_cell_ratio
+  args: {}
+  settings: {max_empty_cell_ratio: 0.5}
+  output: "<table><tr><td><svg></svg></td><td><svg></svg></td><td><svg></svg></td><td><svg></svg></td><td><svg></svg></td><td><svg></svg></td><td><svg></svg></td><td><svg></svg></td><td><svg></svg></td><td><svg></svg></td><td><svg></svg></td><td><svg></svg></td><td><svg></svg></td><td><svg></svg></td><td><svg></svg></td><td><svg></svg></td><td><svg></svg></td><td><svg></svg></td><td><svg></svg></td><td><svg></svg></td></tr></table>"
+  expect: fail
+  principle: P1
+  relation: M596
+  pending: {branch: v1.2, sha: v1.2}
