@@ -24,6 +24,9 @@ from omni_parse_bench.reading.normalize import fold
 from omni_parse_bench.scorers.unit_tests import repeat
 from omni_parse_bench.scorers.unit_tests import table_cells
 from omni_parse_bench.scorers.unit_tests import text_claims
+from support.shard import pool_shard
+
+
 def phrase(words):
     return st.lists(st.sampled_from(words), min_size=1, max_size=3).map(" ".join)
 
@@ -682,12 +685,12 @@ def test_every_real_text_test_with_a_number_keeps_it_exact():
     # Given every real text test with a number
     assert FUZZY_NUMBERED, "no text test with a budget and a number in the dataset"
     # When up to its budget of letters is substituted; Then it passes
-    lettered = [(t, x) for t in FUZZY_NUMBERED
+    lettered = [(t, x) for t in pool_shard(FUZZY_NUMBERED)
                 if (x := letters_changed(t.params.content.text, t.params.content.max_diffs)) is not None]
     lost = [(t.id, x[:60]) for t, x in lettered if not passes(t.params, f"<p>{escaped(x)}</p>")]
     assert not lost, f"{len(lost)} letter edits within budget fail, e.g. {lost[:6]}"
     # When one of its numbers is changed; Then it fails
-    kept = [(t.id, x[:60]) for t in NUMBERED for x in number_changes(t.params.content.text, t.params.content.max_diffs)
+    kept = [(t.id, x[:60]) for t in pool_shard(NUMBERED) for x in number_changes(t.params.content.text, t.params.content.max_diffs)
             if passes(t.params, f"<p>{escaped(x)}</p>")]
     assert not kept, f"{len(kept)} changed numbers still pass, e.g. {kept[:6]}"
 

@@ -519,6 +519,8 @@ def test_every_real_text_test_passes_on_its_answer_in_another_case():
     # Given every real text test; When its answer is upper-cased, case-swapped or lower-cased
     tests = [*TEXT, *ORDER, *REPEAT, *CELL]
     changed = {t.id for t in tests if any(map(case_changes_letters, text_strings(t.params)))}
+    # a letter whose lower or upper case is several characters (`İ` lower is `i` and a dot above): swapped, it is no case of it
+    changed |= {t.id for t in tests if any(len(ch.lower()) != 1 or len(ch.upper()) != 1 for x in text_strings(t.params) for ch in x)}
     # a string with letters after a number or a degree sign that a unit spells in one case (`1 KHz`, `4284A`,
     # `13b`, `°C`): the fold binds them to a unit only when one member of U has them and no reserved form does,
     # so their case is part of the quantity (chain.md, "Units are exact, letter by letter")

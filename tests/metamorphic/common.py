@@ -247,12 +247,19 @@ def unit_case_is_exact(x: str) -> bool:
 
     for m in re.finditer(r"([^\W\d_²³¹⁰⁴-⁹⁻]+)([²³¹⁻⁰⁴-⁹^]|<sup>)?", x):
         before = x[: m.start(1)].rstrip(" \u00a0")
-        after_number = before[-1:] in tuple("0123456789°/·⋅") and (
-            m.start(1) == len(before) or before[-1:].isdigit())
+        # a vulgar fraction (`24½ m`) is a number, and a unit after a number written with `±` (`±100ppm`) is
+        # exact in a Qty that the other case reads as a Word (chain.md, "Units are exact, letter by letter")
+        number_end = before[-1:].isdigit() or unicodedata.category(before[-1:] or " ") == "No"
+        after_number = (before[-1:] in tuple("°/·⋅") or number_end) and (
+            m.start(1) == len(before) or number_end)
+        if after_number and number_end and re.search(r"±\s?[\d.,½⅓¼¾]*$", before):
+            return True
         raised = bool(m.group(2))
         if not (after_number or raised):
             continue
-        low = key(m.group(1))
+        # (`C` of `40°C上`: the unit's own letters)
+        letters = re.match(r"[A-Za-z\u00b5\u03bc\u03a9\u2126]+", m.group(1))
+        low = key(letters[0] if letters else m.group(1))
         members = {u for u in quantity.UNITS if key(u) == low}
         reserved = {u for u in quantity.RESERVED if key(u) == low}
         if (members or reserved) and (raised or not (len(members) == 1 and not reserved)):

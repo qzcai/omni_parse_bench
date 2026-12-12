@@ -58,8 +58,10 @@ PLACES = {
 }
 # Note: a markdown writer escapes what would be read as markup: a block marker at the start of the line (a
 # heading's "#", a list's "-", "1."), and emphasis, code, link and html marks anywhere.
-_MD_BLOCK = re.compile(r"^(\s*)(#{1,6}(?=\s|$)|[-+*>](?=\s|$)|\d+(?=[.)](?:\s|$))|=+\s*$|-{3,})")
-_MD_INLINE = re.compile(r"([*_`])")
+# (a number opens a list only in ASCII digits: the reader keeps `๔.` and `១)` as a paragraph's words; a backslash escapes
+# the ASCII punctuation after it, so a writer doubles one that stands before it)
+_MD_BLOCK = re.compile(r"^(\s*)(#{1,6}(?=\s|$)|[-+*>](?=\s|$)|[0-9]+(?=[.)](?:\s|$))|=+\s*$|-{3,})")
+_MD_INLINE = re.compile(r"(\\(?=[!-/:-@\[-`{-~])|[*_`])")
 # Note: a bracket or an angle bracket is written as its entity: "\\[" would open a math span.
 _MD_ENTITY = {ord("["): "&#91;", ord("]"): "&#93;", ord("<"): "&lt;", ord(">"): "&gt;", ord("&"): "&amp;"}
 

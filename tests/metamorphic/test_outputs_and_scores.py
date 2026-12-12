@@ -63,6 +63,9 @@ def test_a_test_whose_output_is_missing_fails_as_no_output_and_the_others_are_un
     Why it matters for a score: a system with html alone scores 0 on layout, and one with blocks alone 0 on
     text and tables; each family is graded only on what the system gave (docs/scoring/README.md, case
     score-missing-output)."""
+    # a blank page reads a missing blocks output as no blocks when the prediction holds html (docs/scoring/README.md,
+    # "Empty output"; M454, M455): its blocks tests are not asked to fail as no output beside an html output
+    blank = {t.page_id for t in TESTS if t.blank or t.test_type == "page_near_empty"}
     for t in TESTS:
         right = answer(t)
         other = next(o for o in OUTPUTS if o != t.output_type)
@@ -70,7 +73,9 @@ def test_a_test_whose_output_is_missing_fails_as_no_output_and_the_others_are_un
         # Given a test and its own answer; Then the answer alone passes (the baseline)
         assert verdict(right, t).result == "pass", t.id
         # When its output is absent, None, or the other output stands alone; Then it fails as no output
-        for pred in [{}, {t.output_type: None}, stand_in, {**stand_in, t.output_type: None}]:
+        reads_blocks_as_none = t.page_id in blank and t.output_type == "blocks"
+        stand_ins = [] if reads_blocks_as_none else [stand_in, {**stand_in, t.output_type: None}]
+        for pred in [{}, {t.output_type: None}, *stand_ins]:
             got = verdict(pred, t)
             assert (got.result, got.why) == ("fail", f"no {t.output_type} output"), (t.id, pred)
         # And the other output being absent or broken changes nothing for the test
@@ -126,13 +131,20 @@ def test_an_empty_output_fails_with_its_documented_reason_and_markup_noise_never
     Why it matters for a score: an empty answer costs its tests and a garbled one is graded, never a
     scorer crash (docs/scoring/layout_kind.md; docs/scoring/table_cell.md, case cell-no-table)."""
     for t in TESTS:
+        # (an empty output has no copy: it passes a page_near_empty test, a present test of `absent`, a repeat test of
+        # count 0 (repeat.md, "A count of 0") and an empty block list a layout_absent test)
+        empty_passes = (t.test_type in ("page_near_empty", "layout_absent") or t.settings.get("absent") is True
+                        or t.test_type == "repeat" and t.settings.get("expected_count") == 0)
         if t.output_type == "html":
             got = verdict({"html": ""}, t)
-            assert got.result == ("pass" if t.test_type == "page_near_empty" else "fail"), (t.id, got)
+            assert got.result == ("pass" if empty_passes else "fail"), (t.id, got)
             if t.test_type == "table_cell":
                 assert got.why == "no tables found", (t.id, got)
         else:
             got = verdict({"blocks": []}, t)
+            if empty_passes:
+                assert got.result == "pass", (t.id, got)
+                continue
             assert (got.result, got.why) == ("fail", "no block covers 50% of its place"), (t.id, got)
     # And a table with `<td>` outside a `<tr>` is a table (HTML parsing is the WHATWG
     # tokenizer everywhere, tables included; it gives the cells an implied row): the label's next cell in the row is the
@@ -295,7 +307,9 @@ def test_the_page_scores_and_the_test_lines_summarize_to_the_same_headline():
     Why it matters for a score: the harness writes page counts and the report reads test lines; both must give
     the leaderboard's number (docs/scoring/README.md, case score-missing-output)."""
     unit = scorer.UnitTests()
-    pages = SAMPLE
+    # (a blank page reads a missing blocks output as no blocks, so its layout_absent tests pass without one:
+    # docs/scoring/README.md "Empty output", M454; the zero layout score of a run without blocks is for the others)
+    pages = {k: ts for k, ts in SAMPLE.items() if not any(t.blank or t.test_type == "page_near_empty" for t in ts)}
     right = {t.id: answer(t) for ts in pages.values() for t in ts}
     results = {}
     for name, keep in [("both", OUTPUTS), ("html", ("html",)), ("blocks", ("blocks",)), ("none", ())]:

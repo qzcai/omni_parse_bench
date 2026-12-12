@@ -793,9 +793,11 @@ _GLUED_TO_A_NUMBER = re.compile(r"<td>(?:[^<]*\s)?[^<\s]*\d[^<\s]*x</td>")
 
 
 def _spaced_alike(v: tuple) -> tuple:
-    """A verdict and its why with the spaces of the why left out: the why names a circled-digit run as the
-    reader spells it (`123579` at 416c17b, `1 2 3 5 7 9` since the comb rule), the same characters."""
-    return (v[0], "".join(str(v[1]).split()))
+    """A verdict and its why without the spaces of the why and the similarity ratios it quotes: the why
+    names a circled-digit run as the reader spells it (`123579` at 416c17b, `1 2 3 5 7 9` since the comb
+    rule), and the ratio of the nearest cell (`(0.13)`, then `(0.12)`) moves with the fold; the verdict is
+    the same."""
+    return (v[0], re.sub(r"\(\d\.\d+\)", "", "".join(str(v[1]).split())))
 
 
 def same_as_before(old_package, tests) -> tuple[int, int, list]:
