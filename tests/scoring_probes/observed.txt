@@ -347,6 +347,7 @@ num-fuzzy-fullwidth	pass
 num-fuzzy-after	pass
 ## blank-after
 blank-rtl-visual	pass
+blank-raised-run-label	pass
 blank-left-cell	pass
 blank-cjk-wrap-cell	pass
 blank-cjk-wrap-flat	pass

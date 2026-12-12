@@ -60,6 +60,17 @@ def _without_marks(text: str, label: str) -> str:
     # a cell with no markup of its own (`html` empty) is read as its text: the chain reads it as a paragraph
     markup = getattr(text, "html", "") or _html.escape(str(text), quote=False)
     return format_structure.reading(markup)[0]
+    tokens = chain.tokens_of_output(markup, in_cell=True)
+    if any(t.cls == "Mark" for t in tokens):
+        # a raised run is read both ways, as the chain reads it: a mark (dropped), or the digits it is written
+        # with (`x<sup>2</sup>` is `x2`, kept as text), so a label is found in either
+        dropped = format_structure.reading(markup)[0]
+        if _fold(label) in _fold(dropped):
+            return dropped
+        written = " ".join("".join(
+            " " if t.cls in ("Space", "Break") else t.canon for t in tokens if t.cls != "Wrap").split())
+        return written if _fold(label) in _fold(written) else dropped
+    return text
 
 
 def blank_after(t: Present, v: views.Html) -> Mark:

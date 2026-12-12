@@ -617,6 +617,7 @@ edge, in one paragraph or one table cell`, `'Date of birth:' is followed by '01/
 | | difference | gold | output | verdict | case |
 |---|---|---|---|---|---|
 | B | a right-to-left page in visual order: the value sits in the cell left of the label, which is never read | `الاسم:`, stops `العنوان:` | `<table><tr><td>محمد</td><td>الاسم:</td></tr></table>` | pass | `blank-rtl-visual` |
+| I | a label with a raised run in its cell is found as `present` finds it: `x<sup>2</sup>` is `x2` (a raised run reads both ways) | `x2 here :` | `<table><tr><td>x<sup>2</sup> here :</td><td></td></tr></table>` | pass | `blank-raised-run-label` |
 | B | a value in the cell left of the label is not read, on a left-to-right page too | `Name:`, stops `Address:` | `<table><tr><td>Jean</td><td>Name:</td></tr></table>` | pass | `blank-left-cell` |
 | I | a CJK label wrapped at a line end inside a table cell is read as in running text | `数学方法 :` | `<table><tr><td>数-<br>学方法 :</td><td></td></tr></table>` | pass | `blank-cjk-wrap-cell` |
 | I | the same label wrapped in a paragraph | `数学方法 :` | `<p>数-<br>学方法 :</p>` | pass | `blank-cjk-wrap-flat` |

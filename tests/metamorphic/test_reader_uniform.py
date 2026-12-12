@@ -698,7 +698,7 @@ def test_an_inert_joiner_inserted_anywhere_changes_no_verdict(text, joiner, data
 @given(st.sampled_from([
     ("Date of BIRTH", "Date of birth"), ("Date of birth", "Date of BIRTH"), ("Total ①", "Total 1"), ("Total 1", "Total ①"),
     ("NFκB", "NFkB"), ("Naρe", "Nape"), ("Nape", "Naρe"), ("Name", "Na‌me"), ("Na‌me", "Name"),
-    ("می‌خواهم", "میخواهم"), ("میخواهم", "می‌خواهم"), ("İstanbul", "Istanbul"), ("Istanbul", "İstanbul"), ("ıstanbul", "Istanbul"), ("Istanbul", "ıstanbul"), ("ıstanbul", "istanbul"), ("istanbul", "ıstanbul"),
+    ("می‌خواهم", "میخواهم"), ("میخواهم", "می‌خواهم"), ("İstanbul", "Istanbul"), ("Istanbul", "İstanbul"), ("ıstanbul", "Istanbul"), ("Istanbul", "ıstanbul"), ("x2 here", "x<sup>2</sup> here"), ("x<sup>2</sup> here", "x2 here"), ("ıstanbul", "istanbul"), ("istanbul", "ıstanbul"),
 ]))
 def test_the_blank_field_label_agrees_with_present_on_case_and_folds(pair):
     """A `blank_field` label is found exactly where `present` finds it, for case (an all-caps word is exact), an enclosed numeral, Greek letters, joiners and the Turkish dotted capital. [M587]

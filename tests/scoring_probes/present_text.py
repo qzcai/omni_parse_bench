@@ -365,6 +365,7 @@ TABLES = [
     table(
         "blank-after",
         blank("blank-rtl-visual", "B", "a right-to-left page in visual order: the value sits in the cell left of the label, which is never read", "الاسم:", "<table><tr><td>محمد</td><td>الاسم:</td></tr></table>", None, ("العنوان:",)),
+        blank("blank-raised-run-label", "I", "a label with a raised run in its cell is found as `present` finds it: `x<sup>2</sup>` is `x2` (a raised run reads both ways)", "x2 here :", "<table><tr><td>x<sup>2</sup> here :</td><td></td></tr></table>"),
         blank("blank-left-cell", "B", "a value in the cell left of the label is not read, on a left-to-right page too", "Name:", "<table><tr><td>Jean</td><td>Name:</td></tr></table>", None, ("Address:",)),
         blank("blank-cjk-wrap-cell", "I", "a CJK label wrapped at a line end inside a table cell is read as in running text", "数学方法 :", "<table><tr><td>数-<br>学方法 :</td><td></td></tr></table>"),
         blank("blank-cjk-wrap-flat", "I", "the same label wrapped in a paragraph", "数学方法 :", "<p>数-<br>学方法 :</p>"),
