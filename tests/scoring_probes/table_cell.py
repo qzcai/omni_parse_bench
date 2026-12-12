@@ -32,6 +32,7 @@ TABLES = [
     table(
         "cell-ignored",
         cell("cell-match", "I", "the cell as printed", "1,240", A, show=show("A")),
+        cell("cell-struck-css", "I", "a short struck run written as an inline `line-through` style is optional in a cell, as `<del>` is", "1,240", '<table><tr><td>1,240<span style="text-decoration:line-through">x</span></td><td>2</td></tr></table>'),
         cell("cell-case", "I", "letter case", "TOTAL", A, show=show("A")),
         cell("cell-bold", "I", "bold tags", "1,240", a("1,240", "<b>1,240</b>"), show=show("A", "1,240", "<b>1,240</b>")),
         cell("cell-alt-beside", "I", "an image description beside the text", "1,240", a("1,240", "1,240<img alt='icon'>"), show=show("A", "1,240", "1,240<img alt='icon'>")),

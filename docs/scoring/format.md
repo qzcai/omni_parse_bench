@@ -208,7 +208,7 @@ former code test type is this mark; no published test used it.
 | I | a `font` shorthand that names no weight draws the text plain | not bold on `total`, context `the total due` | `<p>the <b style="font: 12px serif">total</b> due</p><p><i>x</i></p>` | pass | `fm-font-resets` |
 | P | a mark inside a head and title that an end tag closes is hidden, as the text view hides them | bold on `total`, context `the total due` | `<head><title>the <b>total</b> due</title></head><p>the total due</p>` | fail: `the span lacks ['bold']` | `fm-closed-head` |
 | I | an unclosed head hides nothing: its text and marks are read, as the text view reads them | bold on `total`, context `the total due` | `<head>intro the <b>total</b> due` | pass | `fm-head-bare-text` |
-| I | an unclosed comment hides nothing, as in the text view: what follows it is read | bold on `total`, context `the total due` | `<p>Intro</p><!-- figure placeholder <p>the <b>total</b> due</p>` | pass | `fm-unclosed-comment` |
+| P | an unclosed comment hides what follows it, as `present` reads it (the context is not found) | bold on `total`, context `the total due` | `<p>Intro</p><!-- figure placeholder <p>the <b>total</b> due</p>` | fail | `fm-unclosed-comment` |
 | I | markup that is no tag is text: CDATA, a processing instruction and a stray < hide nothing | bold on `total`, context `the total due` | `<![CDATA[x]]><?xml v?><p>a<b the <b>total</b> due</p>` | pass | `fm-cdata` |
 | I | an html tag inside markdown is read as html | sub on `2`, context `H2O` | `H<sub>2</sub>O` | pass | `fm-markdown-html` |
 | P | a negative test, the span marked | not bold on `total`, context `the total due` | `the <b>total</b> due` | fail: `the span carries ['bold']` | `fm-neg-marked` |
@@ -263,6 +263,7 @@ former code test type is this mark; no published test used it.
 | P | a style that draws the text plain inside `<b>` | bold on `total`, context `the total due` | `the <b><span style="font-weight:normal">total</span></b> due` | fail: `the span lacks ['bold']` | `fm-style-cancelled` |
 | P | a class is not read: there is no style sheet | bold on `total`, context `the total due` | `the <span class="bold">total</span> due` | fail: `the span lacks ['bold']` | `fm-class` (M57b) |
 | I | a word broken at a line end is the word, as `present` reads it | bold on `total`, context `the total due` | `the <b>to-\ntal</b> due` | pass | `fm-hyphen-break` (M57b) |
+| I | a word broken at a line end by a `<br>` after a hyphen is the word, as `present` reads it | bold on `total`, context `the total due` | `the <b>to-<br>tal</b> due` | pass | `fm-hyphen-break-br` |
 | I | an Arabic yeh in the gold and a Persian yeh on the page are one letter, as `present` reads them | bold on `كتاب`, context `كيف كتاب جدا` | `كيف <b>کتاب</b> جدا` | pass | `fm-yeh` |
 | I | a word broken with a hyphen and a space on one line is the word | bold on `profound`, context `the profound due` | `the <b>pro- found</b> due` | pass | `fm-wrap-flat` |
 | I | math in the span is read as the text it renders | bold on `x`, context `the x due` | `the <b>$x$</b> due` | pass | `fm-math-span` |
@@ -314,7 +315,7 @@ Each reason is the text a failed test records, with `{x}` for text from the page
 | `the span lacks [{x}]` | [How it reads](#how-it-reads) | `fm-mixed-lacks`, `fm-no-mark`, `fm-wrong-mark`, `fm-half`, `fm-inserted-u` (+20 more) |
 | `the span carries [{x}]` | [How it reads](#how-it-reads) | `fm-mixed-carried`, `fm-neg-inserted`, `fm-fn-absent-raised`, `fm-neg-marked`, `fm-math-bold-absent` (+6 more) |
 | `[{x}] runs onto the text around the span` | [What a mark is](#what-a-mark-is) | `fm-whole-paragraph`, `fm-neighbour`, `fm-math-bold-neighbour`, `fm-glyph-neighbour`, `fm-overlay-neighbour` (+2 more) |
-| `the context is not in the output` | [How it reads](#how-it-reads) | `fm-wrong-letter`, `fm-neg-missing`, `fm-missing-context`, `fm-raw-markdown`, `fm-glyph-mixed` (+10 more) |
+| `the context is not in the output` | [How it reads](#how-it-reads) | `fm-wrong-letter`, `fm-unclosed-comment`, `fm-neg-missing`, `fm-missing-context`, `fm-raw-markdown` (+11 more) |
 | `the output has no marks at all, so it cannot show that a mark is absent` | [How it reads](#how-it-reads) | `fm-neg-no-marks`, `fm-neg-ins-none-bold`, `fm-neg-ins-none-underline`, `fm-neg-empty-element`, `fm-latex-absent-bold` (+1 more) |
 <!-- /why -->
 

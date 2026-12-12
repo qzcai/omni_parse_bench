@@ -308,9 +308,9 @@ def test_every_context_of_a_real_output_is_located_where_present_finds_it():
     print(f"M531-real: {seen} contexts, {skipped} skipped (readers count differently)")
 
 
-@relation(HOLDS, domain="4 items and 7 ways a page writes one (as is, a flat wrap, a wrap at a break, a footnote mark, a short struck run, a break without a hyphen, a letter dropped)", pool=None)
+@relation(HOLDS, domain="4 items and 11 ways a page writes one (as is, a flat wrap, a wrap at a break with 5 kinds of hyphen, a footnote mark, a short struck run, a break without a hyphen, a letter dropped)", pool=None)
 @given(st.sampled_from(["Introduction to methods", "Related work here", "Total due now", "Models of ten kilos"]),
-       st.sampled_from(["{}", "flat", "break", "mark", "struck", "plainbreak", "drop"]))
+       st.sampled_from(["{}", "flat", "break", "mark", "struck", "plainbreak", "drop", "u2010", "u2011", "endash", "shy"]))
 def test_a_list_items_text_is_found_as_present_finds_it(gold, shape):
     """On a page of an `<ol>` with this item and a second one, `list_markers` finds the item's text exactly where `present` finds it. [M533]
     Why it matters for a score: an item split at a wrap, or read otherwise than the chain reads it, fails a faithful page (reader.md, "Who reads how")."""
@@ -318,13 +318,18 @@ def test_a_list_items_text_is_found_as_present_finds_it(gold, shape):
     first, rest = words[0], " ".join(words[1:])
     written = {"{}": gold, "flat": f"{first[:4]}- {first[4:]} {rest}", "break": f"{first[:4]}-<br>{first[4:]} {rest}",
                "mark": f"{first}<sup>1</sup> {rest}", "struck": f"{first[:3]}<del>x</del>{first[3:]} {rest}",
-               "plainbreak": f"{first}<br>{rest}", "drop": gold[:-1]}[shape]
+               "plainbreak": f"{first}<br>{rest}", "drop": gold[:-1],
+               "u2010": f"{first[:4]}\u2010<br>{first[4:]} {rest}", "u2011": f"{first[:4]}\u2011<br>{first[4:]} {rest}",
+               "endash": f"{first[:4]}\u2013<br>{first[4:]} {rest}", "shy": f"{first[:4]}\u00ad<br>{first[4:]} {rest}"}[shape]
     items = runners.run("list_markers", parse("list_markers", {"items": [a(gold), a("second item")]}), views.html(f"<ol><li>{written}</li><li>second item</li></ol>"))[0]
     present = runners.run("present", parse("present", {"content": a(gold)}), views.html(f"<ol><li>{written}</li></ol>"))[0]
     if shape == "plainbreak":      # a `<br>` with no hyphen before it still ends a line (list_markers.md, "The rule")
         assert present and not items
         return
     assert items == present, (gold, written, items, present)
+    # a hyphen-final item followed by a marked item stays two items: the wrap never swallows a marker
+    two = runners.run("list_markers", parse("list_markers", {"items": [a(first + "-"), a("Beta")]}), views.html(f"<p>1. {first}-<br>2. Beta</p>"))[0]
+    assert two, first
 
 
 @relation(HOLDS, domain="3 golds and 6 ways a page writes a short struck run (`<del>`, `<s>`, `<strike>`, overlay letters, glued or after a blank), repeated to the length the type reads", pool=None)
@@ -340,3 +345,50 @@ def test_no_invented_text_reads_a_short_struck_run_as_present_does(gold, shape):
     with_it = runners.run("no_invented_text", parse("no_invented_text", {"content": {"text": long_gold}, "extra": []}), views.html(page(out)))[0]
     without = runners.run("no_invented_text", parse("no_invented_text", {"content": {"text": long_gold}, "extra": []}), views.html(page(gold)))[0]
     assert with_it == without, (gold, out, with_it, without)
+
+
+STRUCK_FORMS = ["<s>x</s>", "<del>x</del>", "<strike>x</strike>", "x\u0336", '<span style="text-decoration:line-through">x</span>',
+                '<span style="color:red; text-decoration-line: underline line-through">x</span>', '<b style="text-decoration: line-through">x</b>']
+
+
+@relation(HOLDS, domain="7 ways to strike a short run (3 tags, an overlay letter, 3 inline line-through styles) in `present`, `blank_field`, `verbatim`, `table_cell` and `no_invented_text`", pool=None)
+@given(st.sampled_from(STRUCK_FORMS))
+def test_every_way_of_striking_a_short_run_is_one_predicate_in_every_type(struck):
+    """A short struck run, however it is struck (tag, overlay letter, inline `line-through` style), is optional in `present`, a `blank_field` label's value, a `verbatim` region, a `table_cell` and `no_invented_text`. [M535]
+    Why it matters for a score: one struck predicate in the reader, the table reader and the chain (law `struck_is_optional`, reader.md).
+    """
+    glued = f"Smith{struck}"
+    assert runners.run("present", parse("present", {"content": a("A B")}), views.html(f"<p>A {struck} B</p>"))[0], struck
+    assert runners.run("present", parse("present", {"content": a("Name :")}, {"blank_after": True}), views.html(f"<p>Name : {struck}</p>"))[0], struck
+    assert runners.run("verbatim", parse("verbatim", {"start": a("ZZSTART"), "content": a("Smith"), "end": a("ZZEND")}), views.html(f"<p>ZZSTART {glued} ZZEND</p>"))[0], struck
+    assert runners.run("table_cell", parse("table_cell", {"cell": a("1,240")}), views.html(f"<table><tr><td>1,240{struck}</td><td>2</td></tr></table>"))[0], struck
+    page = "<p>" + " ".join(["Smi" + struck + "th"] * 20) + "</p>"
+    assert runners.run("no_invented_text", parse("no_invented_text", {"content": {"text": " ".join(["Smith"] * 20)}, "extra": []}), views.html(page))[0], struck
+
+
+@relation(HOLDS, domain="5 symbols (α, β, Δ, kg, μ) written as a TeX command or as unicode in the gold and in the output, each 20 times", pool=None)
+@given(st.sampled_from([("α", r"\alpha"), ("β", r"\beta"), ("Δ", r"\Delta"), ("kg", r"\mathrm{kg}"), ("μ", r"\mu")]),
+       st.booleans(), st.booleans())
+def test_no_invented_text_reads_a_symbol_the_same_as_a_command_or_as_unicode(symbol, gold_tex, out_tex):
+    """Writing a symbol as a TeX command or as a unicode character, in the gold or in the output, never changes `no_invented_text`. [M538]
+    Why it matters for a score: `present` reads `$\\alpha$` as α (reader rule 5); a type that deletes the command fails a faithful page.
+    """
+    uni, tex = symbol
+    write = lambda use_tex: f"${tex}$ level" if use_tex else f"{uni} level"    # noqa: E731
+    gold, out = " ".join([write(gold_tex)] * 20), " ".join([write(out_tex)] * 20)
+    assert runners.run("no_invented_text", parse("no_invented_text", {"content": {"text": gold}, "extra": []}), views.html(f"<p>{out}</p>"))[0], (gold, out)
+
+
+@relation(HOLDS, domain="5 labels (CJK, kana, Latin) and 4 ways a page spaces them (as is, a space inside, a space between every character, a gold space the page leaves out), in a paragraph and in a table cell", pool=None)
+@given(st.sampled_from(["数学方法", "日本語入力", "ひらがな文字", "Ab cd", "Name"]), st.sampled_from(["{}", "inside", "every", "gold"]), st.booleans())
+def test_a_blank_field_label_is_found_as_present_finds_it_whatever_the_cjk_spacing(label, shape, in_cell):
+    """A `blank_field` label passes on `label :` with nothing after it exactly where `present` finds the label, for CJK spacing, in a paragraph and in a table cell. [M539]
+    Why it matters for a score: a locator is never stricter than the chain it locates for (policy.ANCHORED).
+    """
+    ch = list(label.replace(" ", ""))
+    written = {"{}": label, "inside": f"{label[0]} {label[1:]}", "every": " ".join(ch), "gold": label}[shape]
+    gold = label if shape != "gold" else f"{label[0]} {label[1:]}"
+    page = f"<table><tr><td>{written} :</td><td></td></tr></table>" if in_cell else f"<p>{written} :</p>"
+    blank = runners.run("present", parse("present", {"content": a(gold + " :")}, {"blank_after": True}), views.html(page))[0]
+    present = runners.run("present", parse("present", {"content": a(gold + " :")}), views.html(page))[0]
+    assert blank == present, (gold, written, in_cell, blank, present)

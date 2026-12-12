@@ -97,9 +97,6 @@ def _lines(html: str) -> list[tuple[str | None, str]]:
     return [(kind, text) for kind, text, _ in _lines_html(html)]
 
 
-_LINE_END_HYPHEN = re.compile(r"[^\W\d_]-\s*$")
-
-
 def _lines_html(html: str) -> list[tuple[str | None, str, str]]:
     """`_lines`, each line also with its html (the inline markup it holds), for reading it as a claim does."""
     out: list[tuple[str | None, str, str]] = []
@@ -137,12 +134,7 @@ def _lines_html(html: str) -> list[tuple[str | None, str, str]]:
                     if track:
                         cur_h.append(_html.escape(piece, quote=False))
         elif ch.name == "br":
-            # a hyphen after a letter at a line end is a wrapped word, as `present` reads it: the line goes on
-            if _LINE_END_HYPHEN.search("".join(cur)):
-                cur.append(" ")
-                cur_h.append(" ")
-            else:
-                flush()
+            flush()
         elif ch.name not in ("script", "style"):
             block = ch.name in LINE_BREAKING
             if block:
@@ -156,6 +148,29 @@ def _lines_html(html: str) -> list[tuple[str | None, str, str]]:
             stack.append((ch, track, True))
             stack.extend(children(ch, track and not inline))
     flush()
+    return _unwrapped(out)
+
+
+# the hyphens a line may end in that `present` reads as a wrap: U+002D, U+2010, U+2011, U+2013, U+00AD
+_WRAP_DASHES = frozenset("-\u2010\u2011\u2013\u00ad")
+
+
+def _unwrapped(lines: list[tuple[str | None, str, str]]) -> list[tuple[str | None, str, str]]:
+    """A hyphen after a letter at a line end, and a lowercase letter that opens the next line of the same
+    item, is a word wrapped at the break, read as `present` reads it (the same hyphens, the chain's case
+    rule): the two lines are one, the break kept for the chain to read. A line that opens an item, starts
+    with a marker or a capital is a new line."""
+    from omni_parse_bench.reading.reader.linescan import _is_letter
+
+    out: list[tuple[str | None, str, str]] = []
+    for kind, text, h in lines:
+        prev = out[-1][1] if out else ""
+        if kind is None and prev[-1:] in _WRAP_DASHES and len(prev) > 1 and _is_letter(prev[-2]) \
+                and _is_letter(text[:1]) and text[:1].islower():
+            pk, pt, ph = out[-1]
+            out[-1] = (pk, pt + " " + text, ph + "<br>" + h)    # the page's own break, read by the chain
+        else:
+            out.append((kind, text, h))
     return out
 
 

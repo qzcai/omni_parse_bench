@@ -11,6 +11,7 @@ TABLES = [
         "verbatim-ignored",
         verbatim("vb-struck-glued", "I", "a short struck run glued to a word is optional, as `present` reads it (law struck_is_optional)", D, P, "Ann", FORM.replace("Name: Ann Lee", "Name:").replace("Date of birth: {}", "Date of birth: Ann<s>x</s>")),
         verbatim("vb-struck-entry", "I", "a crossed-out entry in a blank field is no value", D, P, None, FORM.format("<del>N/A</del>")),
+        verbatim("vb-struck-css", "I", "a short struck run written as an inline `line-through` style is optional too", None, None, "Smith", "Smith<span style=\"text-decoration:line-through\">x</span>"),
         verbatim("vb-blank", "I", "a blank field", D, P, None, FORM.format("")),
         verbatim("vb-blank-gold-dots", "I", "a gold of only a dot is the blank region, as a page of dots is", D, P, "·", FORM.format("")),
         verbatim("vb-blank-line", "I", "a line to write on (three or more underscores or dots, which fold removes)", D, P, None, FORM.format("______")),

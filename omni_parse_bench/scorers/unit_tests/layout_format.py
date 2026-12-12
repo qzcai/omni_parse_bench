@@ -1,6 +1,7 @@
 """Layout and formatting test-family runners."""
 from __future__ import annotations
 
+import bisect
 from collections.abc import Sequence
 from typing import NamedTuple
 
@@ -96,30 +97,55 @@ def format_mark(p: Format, v: views.Html) -> Mark:
 def _places(p: Format, html: str, flat: marks.Marked) -> list[tuple[int, int, int, int]] | None:
     """Where the context (before + span + after) stands in the marks reader's text, as `present` finds it:
     the chain's windows at Words on the output's tokens (a wrapped word, a folded letter, math are read as
-    everywhere), each mapped to the marks reader's characters by counting letters and digits. None when the
-    two readers disagree on how many there are, or the span has none (footnote symbols): the context is
-    then found as written."""
+    everywhere), each mapped to the marks reader's characters through the letters and digits both readers
+    hold (aligned where they differ: a list's numbers, an alt text, an input's value are one reader's only).
+    None only when the span has no letter or digit (footnote symbols): the context is then found as
+    written."""
+    import difflib
+
     from omni_parse_bench import chain
     from omni_parse_bench.scorers.unit_tests import text_claims
 
     lb, ls, la = (marks.letters(x or "") for x in (p.before, p.span, p.after))
     if not ls:
         return None
-    count = lambda ts: sum(c.isalnum() for t in ts for c in t.text)  # noqa: E731
     pos = [k for k, c in enumerate(flat.text) if c.isalnum()]
     out = chain.tokens_of_output(html)
-    if count(out) != len(pos):
-        return None
+    # the chain's letters and digits, each with the token it is in
+    shown = [marks.fold(t.canon if t.cls == "Math" else t.text) for t in out]    # math as the text it renders
+    cs = [c for x in shown for c in x if c.isalnum()]
+    owner = [i for i, x in enumerate(shown) for c in x if c.isalnum()]
+    first_of: dict[int, int] = {}
+    for n, i in enumerate(owner):
+        first_of.setdefault(i, n)
+    ms = [flat.text[k] for k in pos]
+    if cs == ms:
+        to_m = None
+    else:    # the two readers hold different letters: map the chain's to the marks reader's where they agree
+        to_m = {}
+        for tag, a0, a1, b0, b1 in difflib.SequenceMatcher(None, cs, ms, autojunk=False).get_opcodes():
+            if tag == "equal" or (tag == "replace" and a1 - a0 == b1 - b0):    # a folded letter: one for one
+                for d in range(a1 - a0):
+                    to_m[a0 + d] = b0 + d
+
+    def at(n: int) -> int | None:
+        return n if to_m is None else to_m.get(n)
+
     found: dict[tuple[int, int], tuple[int, int, int, int]] = {}
     for sep in ("", " "):
         context = sep.join(x for x in (p.before, p.span, p.after) if x)
         with chain.slash_bounds(context):
             gold = chain.tokens_of_gold(context)
         for w in chain.windows(gold, out, chain.WORDS, 0, rules=text_claims.claim_rules(context)):
-            start, end = count(out[:w.first]), count(out[:w.last + 1])
-            if end - start == lb + ls + la:
-                at = pos[start + lb + ls - 1] + 1
-                found[start, end] = (pos[start], pos[start + lb], at, pos[end - 1] + 1)
+            start = first_of.get(w.first, len(cs))
+            end = bisect.bisect_right(owner, w.last)
+            if end - start != lb + ls + la:
+                continue
+            mapped = [at(n) for n in (start, start + lb, start + lb + ls - 1, end - 1)]
+            if None in mapped:
+                continue
+            found[start, end] = (pos[mapped[0]], pos[mapped[1]] if lb else pos[mapped[0]],
+                                 pos[mapped[2]] + 1, pos[mapped[3]] + 1)
     return sorted(found.values())
 
 

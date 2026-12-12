@@ -41,6 +41,10 @@ class TableCell(NamedTuple):
 
 
 _STRUCK_ELEMENT = re.compile(r"<(s|strike|del)\b[^>]*>.*?</\1\s*>", re.I | re.S)
+# an element with an inline line-through style: the same predicate as the reader's (`htmltree.is_struck`)
+_STRUCK_STYLED = re.compile(
+    r"<(\w+)\b[^>]*\bstyle\s*=\s*[\"'][^\"']*" + reading.STRUCK_STYLE.pattern
+    + r"[^\"']*[\"'][^>]*>.*?</\1\s*>", re.I | re.S)
 _STRUCK_LETTER = re.compile("[^\u0332\u0335\u0336][\u0332]*[\u0335\u0336][\u0332\u0335\u0336]*")
 _STRUCK_LETTER_RUN = re.compile(f"(?:{_STRUCK_LETTER.pattern})+")
 
@@ -76,6 +80,9 @@ def without_struck(html: str) -> str | None:
     one stays text; None when nothing is dropped."""
     bare = _without_runs(
         html, _STRUCK_ELEMENT, lambda m: html_lib.unescape(re.sub(r"<[^>]*>", "", m[0])),
+    )
+    bare = _without_runs(
+        bare, _STRUCK_STYLED, lambda m: html_lib.unescape(re.sub(r"<[^>]*>", "", m[0])),
     )
     bare = _without_runs(bare, _STRUCK_LETTER_RUN, lambda m: re.sub("[\u0332\u0335\u0336]", "", m[0]))
     return None if bare == html else bare

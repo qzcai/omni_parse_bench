@@ -121,6 +121,7 @@ What the test ignores:
 | | difference | gold | output | verdict | case |
 |---|---|---|---|---|---|
 | I | the cell as printed | `1,240` | A | pass | `cell-match` |
+| I | a short struck run written as an inline `line-through` style is optional in a cell, as `<del>` is | `1,240` | `<table><tr><td>1,240<span style="text-decoration:line-through">x</span></td><td>2</td></tr></table>` | pass | `cell-struck-css` |
 | I | letter case | `TOTAL` | A | pass | `cell-case` |
 | I | bold tags | `1,240` | A[`1,240` → `<b>1,240</b>`] | pass | `cell-bold` |
 | I | an image description beside the text | `1,240` | A[`1,240` → `1,240<img alt='icon'>`] | pass | `cell-alt-beside` |

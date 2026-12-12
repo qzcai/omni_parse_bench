@@ -170,14 +170,15 @@ def _region_check(t: Verbatim, out: list) -> Mark:
         # and its math spans read as the text they render (`($p = 0.068$)` is `(p = 0.068)`): add-only
         rendered = [regions.trim(_dots_blank(_uncompared(r), anchored))
                     for r in chain.rendered_slices(out, c.last + 1, c.stop, gold)]
-        # Note: at present's level, Cased (case kept, marks kept); the chain keeps a Cased claim's budget
-        # at 0, so a test with edits to spend is read at Text
-        point = chain.CASED if not t.max_diffs else chain.TEXT
-        if not any(chain.equal(g, region, point, t.max_diffs, rules=free) for g in golds) and not (
-            lit is not None and any(chain.equal(g, lit, point, t.max_diffs, rules=free) for g in golds)
-        ) and not any(
-            chain.equal(g, r, point, t.max_diffs, rules=free) for r in rendered for g in golds
-        ):
+        # Note: the region is read at present's level (Cased: case and marks kept, a wrap or struck run free,
+        # a raised run the page writes as an element free as present reads it); the chain keeps a Cased
+        # claim's budget at 0, so a test with edits to spend is read at Text
+        point, rules = (chain.CASED if not t.max_diffs else chain.TEXT), free
+
+        def held(x, point=point, rules=rules) -> bool:
+            return any(chain.equal(g, x, point, t.max_diffs, rules=rules) for g in golds)
+
+        if not held(region) and not (lit is not None and held(lit)) and not any(held(r) for r in rendered):
             have = re.sub(r"\s+", " ", "".join(x.text for x in region)).strip()
             want = re.sub(r"\s+", " ", "".join(x.text for x in gold)).strip()
             shown, wanted = _difference(have, want)

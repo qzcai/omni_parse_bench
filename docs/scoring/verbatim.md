@@ -114,6 +114,7 @@ What the test ignores:
 |---|---|---|---|---|---|
 | I | a short struck run glued to a word is optional, as `present` reads it (law struck_is_optional) | `Date of birth:` … `Place of birth:`: `Ann` | `<p>Name:</p><p>Date of birth: Ann<s>x</s></p><p>Place of birth: Paris</p>` | pass | `vb-struck-glued` |
 | I | a crossed-out entry in a blank field is no value | `Date of birth:` … `Place of birth:`: nothing | `<p>Name: Ann Lee</p><p>Date of birth: <del>N/A</del></p><p>Place of birth: Paris</p>` | pass | `vb-struck-entry` |
+| I | a short struck run written as an inline `line-through` style is optional too | page start … page end: `Smith` | `Smith<span style="text-decoration:line-through">x</span>` | pass | `vb-struck-css` |
 | I | a blank field | `Date of birth:` … `Place of birth:`: nothing | `<p>Name: Ann Lee</p><p>Date of birth: </p><p>Place of birth: Paris</p>` | pass | `vb-blank` |
 | I | a gold of only a dot is the blank region, as a page of dots is | `Date of birth:` … `Place of birth:`: `·` | `<p>Name: Ann Lee</p><p>Date of birth: </p><p>Place of birth: Paris</p>` | pass | `vb-blank-gold-dots` |
 | I | a line to write on (three or more underscores or dots, which fold removes) | `Date of birth:` … `Place of birth:`: nothing | `<p>Name: Ann Lee</p><p>Date of birth: ______</p><p>Place of birth: Paris</p>` | pass | `vb-blank-line` |

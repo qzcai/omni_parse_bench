@@ -234,6 +234,17 @@ def struck_run_dropped(text: str) -> bool:
 
 
 _STRUCK_TAGS = frozenset(t for t, m in _MARKUP.items() if m == "s")
+# the one struck predicate: the tags `del`, `s`, `strike`, and an inline style whose `text-decoration` or
+# `text-decoration-line` holds `line-through` (the strike overlay U+0336 is read on the text, not the element)
+STRUCK_STYLE = re.compile(r"text-decoration(?:-line)?\s*:[^;\"'>]*line-through", re.I)
+
+
+def is_struck(el) -> bool:
+    """Whether the element is struck through: a strike tag, or an inline line-through style."""
+    if el.tag in _STRUCK_TAGS:
+        return True
+    style = el.attrib.get("style") if isinstance(el.tag, str) else None
+    return bool(style and STRUCK_STYLE.search(style))
 
 
 def _struck_run_text(el, parent: dict, memo: dict | None = None) -> str:
@@ -247,7 +258,7 @@ def _struck_run_text(el, parent: dict, memo: dict | None = None) -> str:
         start, pos = [], {}
         for k, x in enumerate(sibs):
             pos[id(x)] = k
-            joined = k > 0 and sibs[k - 1].tag in _STRUCK_TAGS and not (sibs[k - 1].tail or "").strip()
+            joined = k > 0 and is_struck(sibs[k - 1]) and not (sibs[k - 1].tail or "").strip()
             start.append(start[k - 1] if joined else k)
         entry = (sibs, pos, start, {})
         if memo is not None:
@@ -260,7 +271,7 @@ def _struck_run_text(el, parent: dict, memo: dict | None = None) -> str:
     while True:
         parts.append("".join(sibs[i].itertext()))
         gap = sibs[i].tail or ""
-        if i + 1 < len(sibs) and sibs[i + 1].tag in _STRUCK_TAGS and not gap.strip():
+        if i + 1 < len(sibs) and is_struck(sibs[i + 1]) and not gap.strip():
             parts.append(gap)
             i += 1
         else:
@@ -340,7 +351,7 @@ def _traverse(
             markup.append(markup[-1])
             continue
         if event == "start":
-            m = _MARKUP.get(tag)
+            m = "s" if is_struck(el) else _MARKUP.get(tag)
             if strike_free and m == "s" and "s" not in markup[-1] and not struck_run_dropped(
                 _struck_run_text(el, parent, struck_memo)
             ):

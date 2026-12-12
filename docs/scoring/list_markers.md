@@ -62,6 +62,11 @@ What the test ignores:
 |---|---|---|---|---|---|
 | I | an item broken at a line end, written with a hyphen and a space | `the introduction`, `beta two` | `<ol><li>the introduc- tion</li><li>beta two</li></ol>` | pass | `lm-wrap-flat` |
 | I | an item broken at a line end by a `<br>` after a hyphen is one item, as `present` reads the wrap | `Introduction`, `Next` | `<ol><li>Introduc-<br>tion</li><li>Next</li></ol>` | pass | `lm-wrap-break` |
+| I | a hyphen-final item before a marked line: the wrap never swallows the next marker | `Alpha-`, `Beta` | `<p>1. Alpha-<br>2. Beta</p>` | pass | `lm-wrap-marker` |
+| I | a wrap at a `<br>` after U+2010 is one item, as `present` reads it | `Introduction`, `Next` | `<ol><li>Introduc‐<br>tion</li><li>Next</li></ol>` | pass | `lm-wrap-u2010` |
+| I | a wrap at a `<br>` after U+2011 is one item, as `present` reads it | `Introduction`, `Next` | `<ol><li>Introduc‑<br>tion</li><li>Next</li></ol>` | pass | `lm-wrap-u2011` |
+| I | a wrap at a `<br>` after an en dash is one item, as `present` reads it | `Introduction`, `Next` | `<ol><li>Introduc–<br>tion</li><li>Next</li></ol>` | pass | `lm-wrap-endash` |
+| I | a wrap at a `<br>` after a soft hyphen is one item, as `present` reads it | `Introduction`, `Next` | `<ol><li>Introduc­<br>tion</li><li>Next</li></ol>` | pass | `lm-wrap-shy` |
 | I | a footnote mark inside an item is no text | `alpha one`, `beta two` | `<ol><li>alpha<sup>1</sup> one</li><li>beta two</li></ol>` | pass | `lm-footnote-mark` |
 | I | an ordered list | `alpha one`, `beta two`, `gamma three` | `<ol><li>alpha one</li><li>beta two</li><li>gamma three</li></ol>` | pass | `lm-ol` |
 | I | items that start `1.` | `alpha one`, `beta two`, `gamma three` | `<p>1. alpha one</p><p>2. beta two</p><p>3. gamma three</p>` | pass | `lm-dot` |

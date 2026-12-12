@@ -121,6 +121,7 @@ text-transposition	pass
 text-range-spaced	pass
 text-exact-case-css-lower	pass
 text-strike-short	pass
+text-strike-css	pass
 text-strike	pass
 text-loop	pass
 text-table-flat	pass
@@ -292,6 +293,11 @@ blank-rtl-visual	pass
 blank-left-cell	pass
 blank-cjk-wrap-cell	pass
 blank-cjk-wrap-flat	pass
+blank-cjk-space-flat	pass
+blank-cjk-space-cell	pass
+blank-leader-cell	pass
+blank-leader-flat	pass
+blank-latin-space-flat	fail	[chain] 'Ab cd :' not found within 0 edits at Words
 blank-after-next-stop	pass
 blank-value-far	fail	'Date of birth:' is followed by 'Occupation:Teacher' before the next field
 blank-value-line-above	fail	'Date of birth:' has '01/02/1990' before it
@@ -310,6 +316,7 @@ blank-image-alt	pass
 blank-cell-footnote-label	pass
 blank-cell-label-with-star	pass
 blank-struck-overlay	pass
+blank-struck-css	pass
 blank-glued-words	fail	[chain] 'Date of birth:' not found within 0 edits at Words
 blank-markdown	pass
 blank-table-2col	pass
@@ -724,6 +731,7 @@ ne-cell	fail	1 non-space characters (limit 0)
 ## verbatim-ignored
 vb-struck-glued	pass
 vb-struck-entry	pass
+vb-struck-css	pass
 vb-blank	pass
 vb-blank-gold-dots	pass
 vb-blank-line	pass
@@ -840,6 +848,10 @@ ni-arabic-kaf	pass
 ni-chillu	pass
 ni-variation-selector	pass
 ni-struck-short	pass
+ni-struck-either	pass
+ni-math-alpha	pass
+ni-math-delta	pass
+ni-math-unit	pass
 ni-faithful	pass
 ni-reordered	pass
 ni-markup	pass
@@ -978,7 +990,7 @@ fm-own-none	pass
 fm-font-resets	pass
 fm-closed-head	fail	the span lacks ['bold']
 fm-head-bare-text	pass
-fm-unclosed-comment	pass
+fm-unclosed-comment	fail	the context is not in the output
 fm-cdata	pass
 fm-markdown-html	pass
 fm-neg-marked	fail	the span carries ['bold']
@@ -1033,6 +1045,7 @@ fm-hidden	fail	the context is not in the output
 fm-style-cancelled	fail	the span lacks ['bold']
 fm-class	fail	the span lacks ['bold']
 fm-hyphen-break	pass
+fm-hyphen-break-br	pass
 fm-yeh	pass
 fm-wrap-flat	pass
 fm-math-span	pass
@@ -1097,6 +1110,11 @@ nb-many-blocks	fail	a <p> in a cell: 'a b' (and 1 more)
 ## list-markers-ignored
 lm-wrap-flat	pass
 lm-wrap-break	pass
+lm-wrap-marker	pass
+lm-wrap-u2010	pass
+lm-wrap-u2011	pass
+lm-wrap-endash	pass
+lm-wrap-shy	pass
 lm-footnote-mark	pass
 lm-ol	pass
 lm-dot	pass
@@ -1196,6 +1214,7 @@ ma-markdown-empty	fail	0 images carry alt text, fewer than 1
 ma-text-only	fail	0 images carry alt text, fewer than 1
 ## cell-ignored
 cell-match	pass
+cell-struck-css	pass
 cell-case	pass
 cell-bold	pass
 cell-alt-beside	pass

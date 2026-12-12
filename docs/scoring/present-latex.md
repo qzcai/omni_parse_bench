@@ -290,9 +290,9 @@ What it penalizes:
 - **Letters around the match are free** (case tex-letter-beside), and so is a prefix in the same span (case
   tex-prefix), unless it is an operand and an arithmetic operator that continue the equation's first term (`x+a=b`: cases
   tex-prefix-plus, tex-prefix-minus-binary, tex-prefix-product).
-- **A struck-out term still counts**: `\cancel`, `\bcancel`, `\xcancel` and `\sout` are not read as a deletion, so
-  `a=b` is found in `$\cancel{a}=b$` (cases tex-cancel, tex-bcancel, tex-xcancel, tex-sout). Whether to read them is
-  open.
+- **A struck-out term still counts, by design**: `\cancel`, `\bcancel`, `\xcancel` and `\sout` are not read as a deletion, so
+  `a=b` is found in `$\cancel{a}=b$` (cases tex-cancel, tex-bcancel, tex-xcancel, tex-sout). By design: struck math is optional,
+  as struck text is (reader.md).
 - **Unknown commands are dropped**, so an invented command costs nothing (case tex-unknown-macro).
 - **A raised dot and a decimal point are one symbol**: `2.5` is found in `$2\cdot 5$` (case tex-dot).
 - **Adjacent bars are a double bar** even between absolute values: `|a||b|` is found in `$|a\|b|`

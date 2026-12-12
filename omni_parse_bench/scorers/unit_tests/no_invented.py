@@ -34,6 +34,19 @@ BREAK = " "
 _FIGURE = re.compile(r"<figure\b.*?</figure\s*>", re.S | re.I)
 _FIGCAP = re.compile(r"<figcaption\b.*?</figcaption\s*>", re.S | re.I)
 _COMMAND = re.compile(r"\\[A-Za-z]+")
+_MATH_SPAN = re.compile(r"\$\$(.+?)\$\$|\$([^$\n]+?)\$|\\\((.+?)\\\)", re.S)
+
+
+def _math_letters(m: re.Match) -> str:
+    """A math span as the letters it renders (`$\\alpha$` is α, `$\\mathrm{kg}$` is kg), as `present` reads
+    math as text; a span that does not render is left as written (its commands are dropped below)."""
+    from omni_parse_bench.math import equations
+
+    tex = next(g for g in m.groups() if g is not None)
+    syms = equations.symbols(tex)
+    if syms is None:
+        return m[0]
+    return " " + "".join(c for x in syms if len(c := x.split(":")[-1]) == 1 and c.isalpha()) + " "
 
 
 class NoInventedText(NamedTuple):
@@ -45,7 +58,7 @@ def letters(text: str) -> str:
     """The letter stream of `text`: LaTeX commands removed, the reader's Text fold (the one every text claim
     reads: NFKC, Arabic yeh and kaf, chillus, invisible characters ...), case folded, only letters and marks
     kept. Digits, spaces and punctuation are not in it."""
-    s = fold.fold_gap(_COMMAND.sub(" ", text)).casefold()
+    s = fold.fold_gap(_COMMAND.sub(" ", _MATH_SPAN.sub(_math_letters, text))).casefold()
     return "".join(c for c in s if c.isalpha() or unicodedata.category(c)[0] == "M")
 
 
@@ -57,8 +70,20 @@ def no_invented_text(t: NoInventedText, v: views.Html) -> Mark:
     the support in pieces, in any order. Letters not held add up across neighbouring blocks and cells, and
     held text ends the run. Reads the text view, figures but their caption. See
     docs/scoring/no_invented_text.md."""
+    from omni_parse_bench.scorers.unit_tests import table_cells
+
+    mark = _no_invented_text(t, v.html)
+    # a short struck run is optional, as for `present`: the page as it is, or without it (add-only)
+    if not mark[0] and (bare := table_cells.without_struck(v.html)) is not None:
+        again = _no_invented_text(t, bare)
+        if again[0]:
+            return again
+    return mark
+
+
+def _no_invented_text(t: NoInventedText, html: str) -> Mark:
     sup = _support(t)
-    out, best, run = sup.score(segments(v.html))
+    out, best, run = sup.score(segments(html))
     if best >= INVENTED_RUN:
         return False, f"{best} letters in a row that the page's text does not hold: {run[:INVENTED_RUN]!r}"
     if 0 < out < EMPTY_SHARE * sup.glen:
@@ -73,10 +98,6 @@ def _support(t: NoInventedText) -> Support:
 
 def segments(html: str) -> list[str]:
     """The text view's blocks and cells, figures but their caption left out, empty ones dropped."""
-    from omni_parse_bench.scorers.unit_tests import table_cells
-
-    # a short struck run is optional, as for `present`: the output without it (one shared rule)
-    html = table_cells.without_struck(html) or html
     h = _FIGURE.sub(lambda m: " ".join(_FIGCAP.findall(m.group(0))), html)
     return [s for s in views.html(h).text.split(BREAK) if s.strip()]
 

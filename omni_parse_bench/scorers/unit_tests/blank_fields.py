@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import bisect
 import functools
+import html as _html
 import itertools
 import dataclasses
 import html as html_lib
@@ -54,9 +55,10 @@ def _without_marks(text: str, label: str) -> str:
     """A cell's text read as the chain reads a paragraph where the cell holds a footnote mark
     (`Nom<sup>1</sup> :`): the mark is no text, so a label is found across it, as in running text. A cell
     without one, or one that holds the label with its own mark (`Name*`), is read as it is, line by line."""
-    markup = getattr(text, "html", "")
-    if not markup or _fold(label) in _fold(text):
+    if _fold(label) in _fold(text):
         return text
+    # a cell with no markup of its own (`html` empty) is read as its text: the chain reads it as a paragraph
+    markup = getattr(text, "html", "") or _html.escape(str(text), quote=False)
     return format_structure.reading(markup)[0]
 
 

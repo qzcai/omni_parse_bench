@@ -167,6 +167,7 @@ What it does not look at, so a wrong output passes:
 | I | a gold range written tight is found spaced on both sides (law N2) | `12.20-13.20` | `12.20 - 13.20` | pass | `text-range-spaced` |
 | B | with `exact_case`, text styled to look uppercase counts as the case it is written in | `nasa` (exact case) | `<p><span style='text-transform:uppercase'>nasa</span></p>` | pass | `text-exact-case-css-lower` |
 | I | a struck run of at most two words and 20 characters is optional: the page read without it holds the gold | `Smith and Jones` | `<p>Smith <del>wrong</del> and Jones</p>` | pass | `text-strike-short` |
+| I | a short struck run written as an inline `line-through` style is struck as `<del>` is (one predicate: tags, overlay, style) | `Smith and Jones` | `<p>Smith <span style="text-decoration:line-through">wrong</span> and Jones</p>` | pass | `text-strike-css` |
 | B | struck-through text still counts | `Total Due` | `<p><s>Total Due</s></p>` | pass | `text-strike` |
 | B | the string repeated in a loop | `Total Due` | `Total Due Total Due Total Due` | pass | `text-loop` |
 | B | two adjacent cells read as one string | `1 2` | `<table><tr><td>1</td><td>2</td></tr></table>` | pass | `text-table-flat` |
@@ -562,6 +563,11 @@ edge, in one paragraph or one table cell`, `'Date of birth:' is followed by '01/
 | B | a value in the cell left of the label is not read, on a left-to-right page too | `Name:`, stops `Address:` | `<table><tr><td>Jean</td><td>Name:</td></tr></table>` | pass | `blank-left-cell` |
 | I | a CJK label wrapped at a line end inside a table cell is read as in running text | `数学方法 :` | `<table><tr><td>数-<br>学方法 :</td><td></td></tr></table>` | pass | `blank-cjk-wrap-cell` |
 | I | the same label wrapped in a paragraph | `数学方法 :` | `<p>数-<br>学方法 :</p>` | pass | `blank-cjk-wrap-flat` |
+| I | a space inside a CJK label is free in a paragraph, as in the chain | `数学方法 :` | `<p>数 学方法 :</p>` | pass | `blank-cjk-space-flat` |
+| I | and in a table cell | `数学方法 :` | `<table><tr><td>数 学方法 :</td><td></td></tr></table>` | pass | `blank-cjk-space-cell` |
+| I | digits separated by leader bars in a table cell read as the number, as in a paragraph | `18505 :` | `<table><tr><td>\|1\|8\|5\|0\|5\| :</td><td></td></tr></table>` | pass | `blank-leader-cell` |
+| I | digits separated by leader bars in a paragraph | `18505 :` | `<p>\|1\|8\|5\|0\|5\| :</p>` | pass | `blank-leader-flat` |
+| P | a space inside a Latin label is still a different label | `Ab cd :` | `<p>A b cd :</p>` | fail | `blank-latin-space-flat` |
 | B | a value moved after the next stop is not this field's | `Date of birth:`, stops `Place of birth:` | `<p>Date of birth: Place of birth: Paris 01/02/1990</p>` | pass | `blank-after-next-stop` |
 | P | a value far from the label but before the next stop | `Date of birth:`, stops `Place of birth:` | `<p>Date of birth:</p><p>Occupation: Teacher</p><p>Place of birth: Paris</p>` | fail | `blank-value-far` |
 | P | a value on the line above the label, in its block, is before it | `Date of birth:`, stops `Place of birth:` | `<p>01/02/1990<br>Date of birth:</p>` | fail | `blank-value-line-above` |
@@ -580,6 +586,7 @@ edge, in one paragraph or one table cell`, `'Date of birth:' is followed by '01/
 | I | a footnote mark inside a label in a table cell is no text, as in a paragraph | `Nom du père :` | `<table><tr><td>Nom du père<sup>1</sup> :</td><td></td></tr></table>` | pass | `blank-cell-footnote-label` |
 | I | a label that ends in its own `*` is found with it, behind a placeholder in the cell | `Meghatalmazott aláírása*` | `<table><tr><td>.....<br/>Meghatalmazott aláírása*</td></tr></table>` | pass | `blank-cell-label-with-star` |
 | I | a short struck run drawn with overlay letters is a crossed-out entry, as `<del>` is | `Name :` | `<p>Name : d̶o̶n̶e̶</p>` | pass | `blank-struck-overlay` |
+| I | a short entry struck by an inline `line-through` style is a crossed-out entry, as `<del>` is | `Name :` | `<p>Name : <span style="text-decoration-line: line-through">done</span></p>` | pass | `blank-struck-css` |
 | P | a text layer that glues words: each space lost between letters costs an edit (law: space_charged_words) | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<p>Dateofbirth:____Placeofbirth:Paris</p>` | fail | `blank-glued-words` |
 | I | markdown, as the harness converts it | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `Name: Ann\n\nDate of birth: \n\nPlace of birth: Paris` | pass | `blank-markdown` |
 | I | a two-column label and value table, the value cell empty | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<table><tr><td>Date of birth:</td><td></td></tr><tr><td>Place of birth:</td><td>Paris</td></tr></table>` | pass | `blank-table-2col` |
@@ -710,7 +717,7 @@ Each reason is the text a failed test records, with `{x}` for text from the page
 <!-- why:text -->
 | reason | rule | cases |
 |---|---|---|
-| `[chain] {x} not found within {n} edits at {point}` | [How it reads](#how-it-reads); [Numbers are exact](#numbers-are-exact); [The digit edge](#the-digit-edge) | `text-arabic-yeh-final`, `text-unit-exponent-other`, `text-unit-chain-other`, `text-chillu-other`, `text-cdot-text-group-other` (+130 more) |
+| `[chain] {x} not found within {n} edits at {point}` | [How it reads](#how-it-reads); [Numbers are exact](#numbers-are-exact); [The digit edge](#the-digit-edge) | `text-arabic-yeh-final`, `text-unit-exponent-other`, `text-unit-chain-other`, `text-chillu-other`, `text-cdot-text-group-other` (+131 more) |
 | `{x} is followed by {x} to the end of the page` | [Blank fields](#blank-fields-blank_after) | `blank-checkbox-checked`, `invent-amount`, `invent-hint-word`, `invent-comb-digit`, `invent-comb-letter` (+6 more) |
 | `{x} is followed by {x} before the next field` | [Blank fields](#blank-fields-blank_after) | `blank-value-far`, `invent-repeated-one-filled`, `invent-repeated-cell-paragraph`, `invent-value`, `invent-na` (+1 more) |
 | `{x} cell's value cell ({side}) holds {x}` | [Blank fields](#blank-fields-blank_after) | `invent-repeated-row`, `invent-table-right-column-below`, `invent-table-two-right`, `invent-table-below-blank-right`, `invent-table-two-down` (+8 more) |

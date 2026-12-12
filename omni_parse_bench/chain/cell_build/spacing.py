@@ -133,6 +133,7 @@ def space_cells(
     else:
         joined = tokens[i].cls == SPACE and (
             _script_free(tokens, i) or ("cjk_latin_space" in rules and _cjk_latin(tokens, i))
+            or _cjk_cjk(tokens, i)    # a locator is never stricter than the claim: CJK|CJK blank is free
         )
         # the space after a footnote mark left out of the reading is the mark's, no insertion
         after_mark = (
@@ -439,6 +440,21 @@ def block_wrap(tokens: list[Token], k: int) -> bool:
 
 
 _CJK_NAMES = ("CJK", "HIRAGANA", "KATAKANA", "HANGUL")
+
+
+def _cjk_cjk(tokens: list[Token], i: int) -> bool:
+    """A space between two Han or kana characters (an unspaced script): the output's blank there is free at
+    Cased and Words, as for the claim (the chain's C11 family; a locator under `space_one_sided` too)."""
+    j, k = i - 1, i + 1
+    if j < 0 or k >= len(tokens):
+        return False
+    a, b = tokens[j], tokens[k]
+
+    def han(t: Token, end: int) -> bool:
+        return t.cls == WORD and bool(t.text) and unicodedata.name(t.text[end], "").startswith(
+            ("CJK UNIFIED", "CJK COMPATIBILITY IDEOGRAPH", "HIRAGANA", "KATAKANA"))
+
+    return han(a, -1) and han(b, 0)
 
 
 def _cjk_latin(tokens: list[Token], i: int) -> bool:
