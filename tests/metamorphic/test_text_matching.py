@@ -19,6 +19,7 @@ from metamorphic.common import (CELL, HOLDS, ORDER, REPEAT, TEXT, answer_page,
 from omni_parse_bench import chain
 from omni_parse_bench.reading import views
 from omni_parse_bench.reading.normalize import fold
+from omni_parse_bench.reading.reader import combs
 
 
 from omni_parse_bench.scorers.unit_tests import repeat
@@ -561,7 +562,9 @@ def number_changes(s: str, budget: int = 0) -> list[str]:
         out += [s[:b - 1] + str((int(s[b - 1]) + 1) % 10) + s[b:], s[:b] + "0" + s[b:], s[:b - 1] + s[b:]]
         # (a point inside a code (`GAO-14-7.04G`) is one more separator: an ordinary cell, as a lone one is)
         in_a_code = budget and (s[a - 1:a] == "-" or s[b:b + 1].isalpha())
-        out += [s[:a + 1] + sep + s[a + 1:] for sep in " ." if b - a > 1 and not (sep == "." and in_a_code)]
+        # (a space between the two digits of a two-digit number is two boxes, a comb read joined: the same number)
+        out += [s[:a + 1] + sep + s[a + 1:] for sep in " ." if b - a > 1 and not (sep == "." and in_a_code)
+                and not (sep == " " and b - a == 2)]
     # (a lone character that is no blank between two numbers is an ordinary cell, one edit to drop:
     # docs/scoring/chain.md, "What stands between two digits", so `1-2` for `12` is one edit and no changed
     # number; a space or a break is exact)
@@ -633,7 +636,6 @@ def test_letter_edits_within_the_budget_keep_a_text_with_numbers_passing(parts, 
 @relation(HOLDS)
 @example(parts=["Total", "41"], sep=": ", k=1, at=0)
 @example(parts=["Item", "1", "2"], sep=" ", k=3, at=0)
-@example(parts=["Item", "21"], sep=" ", k=0, at=3)
 @given(st.lists(PART, min_size=2, max_size=5), st.sampled_from([" ", ": "]), st.integers(0, 3),
        st.integers(0))
 def test_changing_a_number_fails_a_text_test_at_any_budget(parts, sep, k, at):
@@ -646,6 +648,8 @@ def test_changing_a_number_fails_a_text_test_at_any_budget(parts, sep, k, at):
     text = sep.join(parts)
     changes = number_changes(text)
     assume(changes)
+    # (a gold of single characters apart is a comb, read joined as well: `0 0` is `00`, found in `00 0`)
+    assume(not combs.has_comb(text))
     p = text_claims.Present(text_claims.Text(text, k))
     # Given the text: it passes; When one of its numbers is changed; Then it fails
     assert passes(p, f"<p>{text}</p>")

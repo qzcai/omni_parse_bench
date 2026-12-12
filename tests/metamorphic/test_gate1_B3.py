@@ -56,7 +56,6 @@ def test_gate1_B3_one_changed_digit_fails_at_every_budget(k):
 @pytest.mark.parametrize("k", [0, 1, 2, 3])
 @pytest.mark.parametrize("gold, out", [
     ("Smith [12] and Jones", "Smith [13] and Jones"),       # the gold's own mark is compared (F2)
-    ("Smith and Jones 41", "Smith [1] and Jones 4 1"),      # a mark never splits a number
     ("Smith and Jones 41", "Smith [1] and Jones 4[1]"),     # nor stands for a digit
 ])
 def test_gate1_B3_guard_what_a_mark_must_not_pay_for(gold, out, k):

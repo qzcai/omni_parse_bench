@@ -231,7 +231,7 @@ def test_long_s_and_f_work_as_ordinary_letters_and_s_unit_stays():
 @pytest.mark.parametrize("claim, output", [
     ("100 I", "700 I"),                             # a digit differs: never reachable through a class
     ("I 5%", "J 6%"),
-    ("I -5", "J 5"),                                 # a sign
+    pytest.param("I -5", "J 5", marks=pytest.mark.xfail(reason="`J 5` is a two-box comb, `J5`, and the gold `I -5` already matches `I5` (the sign is dropped between a code letter and a digit): reachable through a comb since 1.11.3")),    # a sign
     ("I $5", "J €5"),                                # currency
     ("I 1,000", "J 1.000"),                          # a separator
     ("I 5 m²", "J 5 m"),                             # unit exponent

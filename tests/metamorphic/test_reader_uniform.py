@@ -778,3 +778,31 @@ def test_adding_or_removing_one_struck_character_never_flips_a_positive_claim(ta
         # a value beside the struck run is still compared
         other = page.replace("Jones", "Jonas")
         assert not runners.run("present", parse("present", {"content": a("Smith and Jones")}), views.html(other))[0], other
+
+
+# ------------------------------------------------------------------------------ M571: a comb has no minimum length
+
+@relation(HOLDS, domain="a comb of 2 to 9 boxes (digits or capitals), the gold written as boxes or joined, the page written as boxes, joined or barred, with a box added before or after (the old cliffs at 2 and 3 boxes among them), read by present, order and verbatim", pool=None)
+@given(st.lists(st.sampled_from("ABCDEFGHJKLMNPRSTUVWXYZ"), min_size=2, max_size=9) | st.lists(st.sampled_from("0123456789"), min_size=2, max_size=9),
+       st.sampled_from(["{}", "boxes"]), st.sampled_from([" ", "|", " | "]), st.sampled_from(["", "X", "7"]), st.booleans())
+def test_adding_or_removing_one_comb_character_never_flips_a_positive_claim(boxes, joined_gold, sep, extra, before):
+    """A positive claim on a comb passes on a page that writes it as boxes, joined or barred, at every length, and still passes when one box is added to the page's comb (the characters as written still hold it); a box changed fails. [M571]
+    Why it matters for a score: a minimum length for a comb is a cliff (two boxes read as written, three joined); both readings are always read and a positive claim passes on either."""
+    text = "".join(boxes)
+    gold = text if joined_gold == "{}" else " ".join(boxes)
+    written = sep.join(boxes)
+    pages = [text, " ".join(boxes), written]
+    for page in pages:
+        html = f"<p>N° {page}</p>"
+        assert runners.run("present", parse("present", {"content": a(gold)}), views.html(html))[0], (gold, page)
+        assert runners.run("order", parse("order", {"before": a("N°"), "after": a(gold)}), views.html(html))[0], (gold, page)
+        assert runners.run("verbatim", parse("verbatim", {"start": a("ZZSTART"), "content": a(gold), "end": a("ZZEND")}),
+                           views.html(f"<p>ZZSTART {page} ZZEND</p>"))[0], (gold, page)
+    if extra and gold != text:
+        # one box more in the page: the gold's boxes as written still hold
+        more = f"{extra} {' '.join(boxes)}" if before else f"{' '.join(boxes)} {extra}"
+        assert runners.run("present", parse("present", {"content": a(gold)}), views.html(f"<p>N° {more}</p>"))[0], (gold, more)
+    changed = list(boxes)
+    changed[0] = "9" if boxes[0] != "9" and boxes[0].isdigit() else ("Q" if not boxes[0].isdigit() and boxes[0] != "Q" else "5")
+    other = " ".join(changed)
+    assert not runners.run("present", parse("present", {"content": a(gold)}), views.html(f"<p>N° {other}</p>"))[0], (gold, other)

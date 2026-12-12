@@ -59,4 +59,4 @@ def test_a_span_with_a_letter_or_an_exponent_stays_a_formula():
     # superseded by the raised-digit rule (raised = plain at Cased/Words): `$10^5$` is `105` there
     assert found("105", "<p>$10^5$</p>")
     assert not found("106", "<p>$10^5$</p>")
-    assert not found("1 2", "<p>$1^2$</p>")
+    assert found("1 2", "<p>$1^2$</p>")   # two boxes are a comb, read joined: `12`

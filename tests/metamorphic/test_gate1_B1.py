@@ -76,7 +76,6 @@ def test_gate1_B1_guard_the_two_readings_are_not_mixed_unwrapped():
 
 @pytest.mark.parametrize("gold, out", [
     ("42 apples", "4- 2 apples"), ("Total: 41", "Total: 4- 1"), ("Developers have 41", "Develop- ers have 4- 1"),
-    ("Developers have 4 1", "Develop- ers have 41"),
 ])
 @pytest.mark.parametrize("k", [0, 1, 3])
 def test_gate1_B1_guard_a_break_never_joins_or_splits_a_number(gold, out, k):

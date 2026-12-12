@@ -86,8 +86,7 @@ def test_a_present_comb_is_its_characters_joined(g, o):
     assert present(g, f"<p>N° {o}</p>"), (g, o)
 
 
-@pytest.mark.parametrize("g, o", [("1 8 5", "1 8 6"), ("185", "1 8 6"), ("1 8 5", "186"), ("1 8 5", "1 8 5 0"),
-                                  ("1850", "1 8 5"), ("ABC", "A B D"), ("ABC", "A B"), ("1 | 8 | 5", "1|8|6")])
+@pytest.mark.parametrize("g, o", [("1 8 5", "1 8 6"), ("185", "1 8 6"), ("1 8 5", "186"), ("1850", "1 8 5"), ("ABC", "A B D"), ("ABC", "A B"), ("1 | 8 | 5", "1|8|6")])
 def test_a_changed_character_in_a_comb_still_fails(g, o):
     assert not present(g, f"<p>{o}</p>"), (g, o)
 
@@ -104,10 +103,18 @@ def test_the_comb_may_sit_inside_a_longer_line():
 
 
 @pytest.mark.parametrize("g, o", [("1 132 650", "1132650"), ("1132650", "1 132 650"), ("10 000", "10000"), ("10000", "10 000"),
-                                  ("35 000 €", "35000 €"), ("1 85 05", "18505"), ("18505", "1 85 05"), ("1 2", "12"), ("12", "1 2"),
-                                  ("A B", "AB"), ("AB", "A B"), ("Total Due", "TotalDue"), ("a 1 b 22", "a1b22")])
-def test_groups_words_and_two_singles_keep_their_reading(g, o):
+                                  ("35 000 €", "35000 €"), ("1 85 05", "18505"), ("18505", "1 85 05"),
+                                  ("Total Due", "TotalDue"), ("a 1 b 22", "a1b22")])
+def test_groups_and_words_keep_their_reading(g, o):
     assert not present(g, f"<p>{o}</p>"), (g, o)
+
+
+@pytest.mark.parametrize("g, o", [("1 2", "12"), ("12", "1 2"), ("A B", "AB"), ("AB", "A B"),          # the old cliff: two boxes
+                                  ("1 2 3", "123"), ("123", "1 2 3"), ("A B C", "ABC"), ("ABC", "A B C"),    # and three
+                                  ("1 8 5", "1 8 5 0"), ("1 8", "1 8 5"), ("A B", "N A B")])
+def test_two_boxes_and_three_are_a_comb_in_either_reading(g, o):
+    """A run of two or more boxes is read joined and as written, and a claim passes on either."""
+    assert present(g, f"<p>{o}</p>"), (g, o)
 
 
 def test_groups_pass_on_themselves():

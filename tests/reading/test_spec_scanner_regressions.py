@@ -284,7 +284,7 @@ def _cell(gold, text, k=0):
     ("12 kg", "12kg", True),
     ("5%", "5 %", True),
     ("5cats", "5 cats", False),
-                                            ("12foo", "12 foo", False), ("T3", "T 3", False)])
+                                            ("12foo", "12 foo", False), ("T3", "T 3", True)])
 def test_a_whole_cell_space_is_free_only_next_to_a_listed_unit(gold, text, ok):  # E4b
     assert _cell(gold, text) is ok
 

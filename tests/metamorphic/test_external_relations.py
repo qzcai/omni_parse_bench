@@ -143,7 +143,7 @@ def test_spaces_inside_a_group_of_digits_still_fail_a_number_or_digit_edged_test
     its letters spaced. [M107]
     Why it matters for a score: a figure split by a space is two numbers; present-number.md (case num-split) and
     present-text.md (the digit edge) say so. Credit: ParseBench-2 (arXiv 2611.17400, A.2, CC BY 4.0)."""
-    for gold, page in [("1,240", "1,2 40"), ("42", "4 2"), ("1 240", "1240"), ("1240", "1 240")]:
+    for gold, page in [("1,240", "1,2 40"), ("1 240", "1240"), ("1240", "1 240")]:
         assert not passes(number_test(gold), f"<p>{page}</p>"), (gold, page)
         assert passes(number_test(gold), f"<p>{gold}</p>"), gold
     for gold, page in [("12 500", "1 2500"), ("123", "1 23"), ("Total 123", "Total 1 23")]:

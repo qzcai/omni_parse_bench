@@ -190,16 +190,24 @@ class _Builder:
                 # one box per character: the characters joined. A text with no markup of its own meaning (a
                 # raised or lowered run, a math span) is read on its whole line, inline markup removed
                 # (`_comb_line`: `1 <b>2</b> 3` is `1 2 3`); an enclosed numeral is read here, on its node
+                before = s
                 if has_numeral(s, forms=True):
                     # an enclosed numeral is a box of its number (`8 A ②` is `8 A 2`): the comb is read on
                     # the folded text, and kept only when it joins something
-                    folded = fold_numerals_mapped(s, signs=False, forms=True)[0]
-                    if (joined := join_combs(folded, "spaced_separators" not in self.rules)) != folded:
+                    # (a blank the fold adds beside a numeral is no box separator: `A①` is not `A 1`)
+                    folded, _, pad = fold_numerals_mapped(s, signs=False, forms=True)
+                    guarded = "".join(
+                        "\x00" if p and c == " " else c for c, p in zip(folded, pad, strict=True)
+                    )
+                    joined = join_combs(guarded, "spaced_separators" not in self.rules).replace("\x00", " ")
+                    if joined != folded:
                         s = joined
                     else:
                         s = join_combs(s, "spaced_separators" not in self.rules)
                 else:
                     s = join_combs(s, "spaced_separators" not in self.rules)
+                if s != before:
+                    self.doc.combed = True
             if "sub" in markup:
                 # the digits of a `<sub>` are subscript digits, protected indices
                 s = s.translate(_SUB_DIGITS)

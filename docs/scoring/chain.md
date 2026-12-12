@@ -118,7 +118,8 @@ A run of three dots or an ellipsis (`…`) glued directly before a number is lay
 ## Combs read joined (reader rule `comb_runs`)
 
 The reader joins a filled comb before the chain sees it ([reader.md](reader.md#a-filled-comb-rule-comb_runs)), in
-the gold and in the output. The chain then compares `1 8 5 0 5` and `18505` as one token, so every claim that reads
+the gold and in the output, and reads both as written too (a positive claim passes on either reading, whatever the
+run's length). The chain then compares `1 8 5 0 5` and `18505` as one token, so every claim that reads
 the chain (`present`, `absent`, `order`, `repeat`, `table_cell`, `verbatim`) treats them alike. Spaces between groups
 of two or more characters, or beside two single characters, are unchanged and stay governed by `digit_runs` and
 `space_charged`.

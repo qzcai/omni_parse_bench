@@ -147,7 +147,7 @@ def test_gate1_B9_leader_a_run_of_dashes_keeps_its_free_length(c, gn, on, point)
 
 
 @pytest.mark.row("B9")
-@pytest.mark.parametrize("gold, out", [("Total — — — — 12", "Total — — — — 13"), ("Total — — — — 12", "Total — — — — 1 2"), ("Total — — — — 12", "Totel — — — — 12")])
+@pytest.mark.parametrize("gold, out", [("Total — — — — 12", "Total — — — — 13"), ("Total — — — — 12", "Totel — — — — 12")])
 @pytest.mark.parametrize("k", [0])
 def test_gate1_B9_leader_guard_the_text_around_the_run_is_still_compared(gold, out, k):
     assert not present(gold, para(out), k)

@@ -1,5 +1,7 @@
 """The reader's comb rule (`comb_runs`): a form field drawn as one box per character is read as the characters
-joined, so a gold `185052505611913` and a page `1 8 5 0 5 2 5 0 5 6 1 1 9 1 3` or `|1|8|5|0|5|` agree.
+joined, so a gold `185052505611913` and a page `1 8 5 0 5 2 5 0 5 6 1 1 9 1 3` or `|1|8|5|0|5|` agree. A run
+of two or more boxes is a comb, with no minimum: the page and the gold are read both joined and as written,
+and a positive claim passes on either (docs/scoring/reader.md, "Two readings").
 """
 
 from __future__ import annotations
@@ -11,14 +13,14 @@ import regex as re
 # optional space beside it
 _ONE = r"[\p{Lu}\p{Nd}]"
 _SEP = r"(?: ?\| ?| )"
-# a run of three or more single characters. It starts where no letter, digit or number sign or point comes
+# a run of two or more single characters. It starts where no letter, digit or number sign or point comes
 # before, and ends where none comes after (a digit before `.5`, a `%`), so `1.2 3 4`, `A-1 2 3` and `1 2 3%`
 # are no comb; a possessive `’s` after the run is no letter of it (`8 1 0’s` is `810’s`). A `|` just outside
 # the run goes with it when the run has a `|` inside.
 _RUN = re.compile(
-    rf"(?<![\w.,'’/%+\-−])(?P<open>(?:\| ?|\( )?)(?P<run>{_ONE}(?:{_SEP}{_ONE}){{2,}})"
+    rf"(?<![\w\p{{N}}.,'’/%+\-−])(?P<open>(?:\| ?|\( )?)(?P<run>{_ONE}(?:{_SEP}{_ONE}){{1,}})"
     rf"(?P<close>(?: ?\||\ \))?)"
-    rf"(?![\w%]|(?!['’]s(?!\w))[.,'’/\-]\w)"
+    rf"(?![\w\p{{N}}%]|(?!['’]s(?!\w))[.,'’/\-]\w)"
 )
 
 
@@ -62,11 +64,11 @@ def _join_field(m: re.Match, decimal: bool = True) -> str:
 
 
 def join_combs(s: str, decimal: bool = True) -> str:
-    """`s` with every comb (three or more single letters or digits, each one box, separated by one space or
-    by `|`) written as its characters joined; a group of two or more characters, a run of two and a word are
-    kept. With `decimal` false a spaced comma of a segmented field keeps its blanks (the gold's
-    other reading, `chain.tokens_of_gold`)."""
-    if len(s) < 5 or (" " not in s and "|" not in s):
+    """`s` with every comb (two or more single letters or digits, each one box, separated by one space or
+    by `|`) written as its characters joined; a group of two or more characters and a word are kept.
+    With `decimal` false a spaced comma of a segmented field keeps its blanks (the gold's other reading,
+    `chain.tokens_of_gold`)."""
+    if len(s) < 3 or (" " not in s and "|" not in s):
         return s
     if _SPACED_SEPARATOR.search(s):
         s = _FIELD.sub(lambda m: _join_field(m, decimal), s)
@@ -78,8 +80,8 @@ def join_combs(s: str, decimal: bool = True) -> str:
             # a unit or label letter after the digits (`0.005 8 8 S`) is no box: it keeps its blank
             cut = run.rindex(boxes[-1])
             run, tail = run[:cut].rstrip(" |"), run[len(run[:cut].rstrip(" |")):]
-            if len(boxes) < 4:
-                return m[0]    # two boxes are no comb
+            if len(boxes) < 3:
+                return m[0]    # one box and its unit are no comb
         text = re.sub(r" ?\| ?| ", "", run)
         # a `|` just outside goes when the run has one inside or sits against the run (`|1|8|5|`, `|1 8 5|`)
         barred = "|" in m["run"]
@@ -90,3 +92,8 @@ def join_combs(s: str, decimal: bool = True) -> str:
         return f"{opened}{text}{tail}{closed}" if tail else f"{opened}{text}{closed}"
 
     return _RUN.sub(join, s)
+
+
+def has_comb(s: str) -> bool:
+    """Whether `s` holds a comb or a segmented field that `join_combs` joins (a quick test first)."""
+    return (" " in s or "|" in s) and join_combs(s) != s

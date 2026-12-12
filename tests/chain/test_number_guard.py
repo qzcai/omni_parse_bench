@@ -36,13 +36,20 @@ def all_types(gold: str, page: str, md: int) -> list[bool]:
     ("Total 1.2 here", "Total 12 here"),             # a decimal point dropped
     ("Total 1,240 here", "Total 1240 here"),         # a separator dropped
     ("Total 12 here", "Total 120 here"),             # a digit added
-    ("Total 12 here", "Total 1 2 here"),             # a number split
-    ("Total 1 2 here", "Total 12 here"),             # two numbers joined
     ("Total 12 here", "Total  here"),                # a number dropped
 ])
 def test_a_budget_never_pays_for_a_digit(gold, wrong, md):
     assert all(all_types(gold, gold, md))
     assert not any(all_types(gold, wrong, md)), (gold, wrong, md)
+
+
+@pytest.mark.parametrize("md", [0, 1, 2, 3])
+@pytest.mark.parametrize("gold, same", [
+    ("Total 12 here", "Total 1 2 here"),             # one digit per box is the number joined (two boxes: a comb)
+    ("Total 1 2 here", "Total 12 here"),
+])
+def test_two_single_digits_apart_are_the_number_joined(gold, same, md):
+    assert all(all_types(gold, same, md)), (gold, same, md)
 
 
 @pytest.mark.parametrize("md", [1, 2, 3])

@@ -254,9 +254,14 @@ start at the digit after it, so `$x^2$` is not found in `$x^<b>-2</b>$` at any b
 A form field printed one box per character, once filled, reads as the characters joined. The rule holds in the gold
 and in the output, in both directions, and in every text test (`present`, `absent`, `order`, `repeat`,
 `table_cell`, `verbatim`). A page may write one field joined (`18505`), one space apart (`1 8 5 0 5`) or between
-bars (`|1|8|5|0|5|`, `1 | 8 | 5 | 0 | 5`); all agree.
+bars (`|1|8|5|0|5|`, `1 | 8 | 5 | 0 | 5`); all agree. Both readings are always read: the page and the gold joined, and
+both as written. A positive claim (present, order, repeat, verbatim, table_cell, list, heading) passes if either
+reading satisfies it, so there is no minimum run: `1 2` and `12`, `A B` and `AB` agree, as do three boxes, and a
+claim that holds on the characters as written (`1 8 5` in `1 8 5 0`) holds (relation M571). `absent` reads the page
+joined, as the reader gives it. At most `chain.MAX_READINGS` readings of a page are read (struck text, combs, footnote
+marks: 2 to the power of the features it has); past it the page is read as printed and with all its features out.
 
-- **A comb** is a run of three or more single capital letters or digits, each separated from the next by one ASCII
+- **A comb** is a run of two or more single capital letters or digits, each separated from the next by one ASCII
   space or by `|` with one optional space either side. A `|` against the run (`|1|8|5|`, `|1 8 5|`), or beside one
   with a `|` inside, goes with it. A single capital letter before a comb joins it (`N 1 8 5` is `N185`). A spaced
   run of single digits is a comb wherever it stands (`1 2 3 4 5` is `12345`).

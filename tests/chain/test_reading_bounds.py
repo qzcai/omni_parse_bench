@@ -20,6 +20,7 @@ def _cost(page: str) -> float:
     start = time.perf_counter()
     out = chain.tokens_of_output(page)
     chain.unstruck(out)
+    assert len(out.alts or ()) <= chain.MAX_READINGS
     return time.perf_counter() - start
 
 
@@ -28,3 +29,10 @@ def test_a_page_struck_at_every_word_reads_in_bounded_time(unit):
     plain = _cost(_page(unit.replace("<s>", "").replace("</s>", "").replace("<del>", "").replace("</del>", "")))
     struck = _cost(_page(unit))
     assert struck <= RATIO * plain, (struck, plain)
+
+
+@pytest.mark.parametrize("unit", ["A B ", "1 2 3 4 5 6 7 8 9 | ", "w 1 2 <s>x</s> "])
+def test_a_page_of_combs_at_every_word_reads_in_bounded_time(unit):
+    plain = _cost(_page(unit.replace(" ", "_").replace("<s>", "").replace("</s>", "")))
+    combed = _cost(_page(unit))
+    assert combed <= RATIO * plain, (combed, plain)

@@ -42,7 +42,9 @@ def _reread_runs(line: list[Token]) -> list[Token]:
             continue
         base = run[0].start
         at = {t.start - base + off: t for t in run for off in range(len(t.text))}
-        fresh = reader.tokenize("".join(t.text for t in run), output=True, rules=reader_rules())
+        fresh = reader.tokenize(
+            "".join(t.text for t in run), output=True, rules=reader_rules() - {"comb_runs"}
+        )
         if not all(f.end - f.start == len(f.text) and f.start in at for f in fresh):
             result.extend(run)
         else:

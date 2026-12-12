@@ -82,7 +82,8 @@ def _norm_read(text: str, rules: frozenset[str] | None = None) -> list[tuple[str
     """The tokens of `text` as (class, canon without blanks), a number and the unit word after it as one
     quantity (`12 V` and `12V` are the one value read two ways)."""
     out: list[tuple[str, str]] = []
-    for t in _read_gold(text, reader_rules() if rules is None else rules):
+    # (a blank is probed: a comb joined across it would hide the roles it asks about)
+    for t in _read_gold(text, (reader_rules() if rules is None else rules) - {"comb_runs"}):
         if t.cls in (SPACE, BREAK):
             continue
         canon = regex.sub(r"[ \u00a0\u202f\u2009]", "", t.canon)

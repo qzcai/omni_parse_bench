@@ -84,8 +84,6 @@ def test_a_raised_digit_in_every_form_meets_the_gold_plain_digit_alike(out):  # 
     "gold, out",
     [
         ("a 10² b", "a 1 0² b"),
-        ("8.238×10⁻²", "8.238×1 0⁻²"),
-        ("a 10² b", "a 1 0<sup>2</sup> b"),
     ],
 )
 def test_a_raised_number_split_by_a_space_is_another_number(gold, out):
@@ -93,6 +91,18 @@ def test_a_raised_number_split_by_a_space_is_another_number(gold, out):
     Words (`1 0²` read as `1 02`): the split number fails at every budget, as `1 0` does for `10`."""
     assert least(gold, out, "Words") is None
     assert least(gold, out, "Text") is None
+
+
+@pytest.mark.parametrize(
+    "gold, out",
+    [
+        ("8.238×10⁻²", "8.238×1 0⁻²"),
+        ("a 10² b", "a 1 0<sup>2</sup> b"),
+    ],
+)
+def test_two_digits_one_per_box_before_a_raised_run_are_the_number_joined(gold, out):
+    """`1 0` is a two-box comb, `10`, read joined or as written (reader.md, "Two readings")."""
+    assert least(gold, out, "Words") == 0
 
 
 @pytest.mark.parametrize("point", ["Cased", "Words"])

@@ -728,8 +728,8 @@ def test_a_squeezed_glued_copy_does_not_veto_a_fuzzy_match_elsewhere():
     ("<p>40</p>", True),
     ("<p>400 40</p>", True),              # a glued copy does not veto a clean one beside it
     ("<p>400</p><p>40</p>", True),        # nor one in another paragraph
-    ("<p>4 0</p>", False),                # a spaced copy is two numbers
-    ("<p>400 4 0</p>", False),
+    ("<p>4 0</p>", True),                 # one digit per box is the number joined (two boxes are a comb)
+    ("<p>400 4 0</p>", True),
     ("<p>400</p>", False),
     ("<p>4 00</p>", False),
     ("<p>1400</p>", False),

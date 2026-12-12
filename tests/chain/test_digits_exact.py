@@ -23,8 +23,8 @@ def passes(gold: str, page: str, k: int) -> bool:
     ("Total: 41", "Total: 400", 1, False),
     ("Total: 41", "Totel: 41", 1, True),          # a letter edit is within the budget
     ("Total: 41", "Totel: 41", 2, True),
-    ("Total: 41", "Total: 4 1", 1, False),        # a number split by a space
-    ("Total: 41", "Total: 4 1", 3, False),
+    ("Total: 41", "Total: 4 1", 1, True),         # one digit per box is the number joined (two boxes are a comb)
+    ("Total: 41", "Total: 4 1", 3, True),
     ("Total: 41", "Total 4.1", 3, False),         # split by a dot
     ("Total 41", "Tota1 41", 1, False),           # a number added
     ("Total 41", "Tota1 41", 3, False),
@@ -61,7 +61,7 @@ def test_a_unit_changed_within_the_budget_is_not_found_in_either_direction():
 
 
 @pytest.mark.parametrize("gold, page", [
-    ("Total: 41", "Total: 40"), ("Total: 41", "Total: 4 1"), ("Total: 41", "Total: 4.1"),
+    ("Total: 41", "Total: 40"), ("Total: 41", "Total: 4.1"),
     ("1,000", "1000"), ("Pages 1 to 2", "Pages 12"), ("Tota 41", "Tota1 41"),
 ])
 def test_number_edits_fail_in_both_directions(gold, page):
@@ -81,10 +81,10 @@ def test_no_digit_keeps_todays_verdicts():
     ("Total: 41", "Total:41", True),              # spacing between a word and a number stays free
     ("Total: 41", "Total: 40", False),
     ("21", "2 1 2", False),                       # the squeezed retry never joins two numbers
-    ("11", "2ab 1 1 bb", False),
+    ("11", "2ab 1 1 bb", True),                   # two boxes are a comb
     ("305357", "3 0 5 3 5 7", True),              # one digit per box is the number joined (comb_runs)
-    ("40", "400 4 0", False),
-    ("1 2", "12", False),
+    ("40", "400 4 0", True),
+    ("1 2", "12", True),
     # superseded by the raised-digit rule (a raised digit is the plain digit at Cased/Words): an exponent is
     # not part of the number (`12` != `1<sup>2</sup>`) -> a raised digit is the plain digit (`12` == `1<sup>2</sup>`)
     ("12", "1<sup>2</sup>", True),
@@ -116,14 +116,14 @@ def test_the_failure_says_a_number_differs():
 def test_the_retries_keep_numbers_exact():
     # Footnote markers dropped
     assert passes("Smith and Jones 41", "Smith[1] and Jones 41", 1)
-    assert not passes("Smith and Jones 41", "Smith[1] and Jones 4 1", 1)
+    assert passes("Smith and Jones 41", "Smith[1] and Jones 4 1", 1)    # two boxes are a comb
     # A word broken at a line end
     assert passes("Developers have 41", "Develop- ers have 41", 1)
-    assert not passes("Developers have 41", "Develop- ers have 4 1", 1)
-    assert not passes("Developers have 4 1", "Develop- ers have 41", 1)
+    assert passes("Developers have 41", "Develop- ers have 4 1", 1)
+    assert passes("Developers have 4 1", "Develop- ers have 41", 1)
     # Squeezed: spacing between words is free, between two numbers it is not
     assert passes("Total 41 kg", "Total41kg", 1)
-    assert not passes("1 2 kg", "12 kg", 1)
+    assert passes("1 2 kg", "12 kg", 1)    # two boxes are a comb, joined or as written
 
 
 def test_a_private_use_character_on_the_page_is_not_a_number():

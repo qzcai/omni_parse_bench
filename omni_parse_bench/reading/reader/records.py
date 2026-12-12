@@ -89,6 +89,7 @@ class Document:
     tokens: list[Token] = field(default_factory=list)
     blocks: list[Block] = field(default_factory=list)
     text: str = ""  # every token's text, in order; `Break` is "\n"
+    combed: bool = False  # whether a comb was joined: the page also has a reading with it as written
 
     def content(self) -> list[Token]:
         return [t for t in self.tokens if t.cls in CONTENT]

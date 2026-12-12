@@ -38,7 +38,7 @@ from . import equiv
 from . import search as chain_search
 from ..math import mark_lattice, quantity
 from ..reading import normalize, reader
-from ..reading.reader import qtyscan
+from ..reading.reader import combs, qtyscan
 from .cell_build.roles import merge_role, role_change
 from ..reading.reader.case_fractions import case_fractions
 from .cell_build.raised import math_degree_with_unit, wholly_raised_as_baseline
@@ -271,6 +271,10 @@ class _Reading(list):
     folded: list | None = None
     folded_blanks: list | None = None  # the same, with the blanks of each span kept (plain text as math)
     bare: list | None = None  # the page read without its struck-through text, when it has any
+    # the page read with some of its other optional features removed (a comb as written): set of features ->
+    # tokens, at most `MAX_READINGS` readings in all (`_reading_sets`)
+    alts: dict | None = None
+    uncombed: list | None = None  # a gold read with its combs as written (`tokens_of_gold`)
     # the document text the tokens' offsets point into (the cut readings re-read it)
     text: str = ""
     cuts: list | None = None  # the cut parts of its Codes, read once (`_cut_parts`)
@@ -295,6 +299,7 @@ def _windows_paired(
         found = _with_cuts(found, gold, out, point, k, rules)
     found = _with_set_apart(found, gold, out, point, k, whole, rules)
     found = _with_unstruck(found, gold, out, point, k, whole, rules)
+    found = _with_alts(found, gold, out, point, k, whole, rules)
     found = _with_leader_blank(found, gold, out, point, k, whole, rules)
     literal = _literal_for(out, gold)
     gold_literal = getattr(gold, "literal", None)
@@ -512,6 +517,94 @@ def _with_unstruck(
         if (a, b) not in have:
             have.add((a, b))
             placed.append(Window(a, b, w.cost, w.lo, w.hi))
+    return sorted(found + placed, key=lambda w: (w.first, -w.last)) if placed else found
+
+
+# The most readings of one page a claim reads (`_reading_sets`): the page as printed, and the page with each
+# set of its optional features (struck text, combs, footnote marks) taken out. A page with k of the features
+# has
+# 2**k readings; past this many it is read as printed and with all of its features out, no other mix.
+MAX_READINGS = 4
+
+
+def _reading_sets(features: list[str]) -> list[frozenset[str]]:
+    """The sets of optional features a page is read with removed, besides none (the page as printed)."""
+    if not features:
+        return []
+    if 2 ** len(features) <= MAX_READINGS:
+        return [
+            frozenset(c) for n in range(1, len(features) + 1) for c in itertools.combinations(features, n)
+        ]
+    return [frozenset(features)]
+
+
+def _subsequence_origin(base: str, variant: str) -> list[int]:
+    """For each offset of `variant`, the offset in `base` of the character it is: `variant` is `base` with
+    characters left out or blanks added (a struck run, a comb's boxes joined or as written). A blank maps
+    to the character that follows it; the offset after the end maps to the end of `base`."""
+    origin: list[int] = []
+    j, n = 0, len(base)
+    for ch in variant:
+        if ch.isspace():
+            origin.append(min(j, max(n - 1, 0)))
+            continue
+        while j < n and base[j] != ch:
+            j += 1
+        origin.append(min(j, max(n - 1, 0)))
+        j += 1
+    origin.append(n)
+    return origin
+
+
+def _with_alts(
+    found: list[Window],
+    gold: list[Token],
+    out: list[Token],
+    point: str,
+    k: int,
+    whole: bool,
+    rules: Iterable[str] | None,
+) -> list[Window]:
+    """The windows of the page read with its combs as written (and with other optional features out, up to
+    `MAX_READINGS` readings) against the gold read the same way, added to those of the page as printed
+    (add-only: a positive claim passes on either reading), placed on the page's tokens by their offsets."""
+    alts = getattr(out, "alts", None)
+    uncombed = getattr(gold, "uncombed", None)
+    if uncombed is not None and not any("comb" in removed for removed in alts or ()):
+        # the gold has a comb and the page none: the gold as written against the page as it is (add-only)
+        more = _windows_read(uncombed, out, point, k, whole=whole, rules=rules)
+        if whole:
+            found = found or more
+        else:
+            have = {(w.first, w.last) for w in found}
+            new = [w for w in more if (w.first, w.last) not in have]
+            found = sorted(found + new, key=lambda w: (w.first, -w.last))
+    if not alts:
+        return found
+    base_text = getattr(out, "text", "")
+    starts = [t.start for t in out]
+    have = {(w.first, w.last) for w in found}
+    placed: list[Window] = []
+    for removed, alt in alts.items():
+        read_gold = getattr(gold, "uncombed", None) if "comb" in removed else gold
+        if read_gold is None:
+            read_gold = gold
+        more = _windows_read(read_gold, alt, point, k, whole=whole, rules=rules)
+        if whole:
+            if more and not found:
+                return more
+            continue
+        if not more:
+            continue
+        origin = _subsequence_origin(base_text, alt.text)
+
+        last = len(origin) - 1
+        for w in more:
+            a = max(bisect.bisect_right(starts, origin[min(alt[w.first].start, last)]) - 1, 0)
+            b = max(bisect.bisect_right(starts, origin[min(max(alt[w.last].end - 1, 0), last)]) - 1, 0)
+            if (a, b) not in have:
+                have.add((a, b))
+                placed.append(Window(a, b, w.cost, w.lo, w.hi))
     return sorted(found + placed, key=lambda w: (w.first, -w.last)) if placed else found
 
 
@@ -793,7 +886,7 @@ def _cut_parts_cached(
                         continue
                     for c2 in [c for c in cuts if c > c1] + [b]:
                         part = text[c1:c2]
-                        alt = reader.tokenize(part, rules=rules)
+                        alt = reader.tokenize(part, rules=rules - {"comb_runs"})
                         if sum(len(t.text) for t in alt) != len(part):
                             continue
                         s0 = c1
@@ -803,7 +896,8 @@ def _cut_parts_cached(
                         # (`abc(1)x-5`, R15) is no cut reading
                         if s0 < c1:
                             ctx = {
-                                t.end - (c1 - s0): t.canon for t in reader.tokenize(text[s0:c2], rules=rules)
+                                t.end - (c1 - s0): t.canon
+                                for t in reader.tokenize(text[s0:c2], rules=rules - {"comb_runs"})
                                 if t.cls == QTY and t.start >= c1 - s0
                             }
                             if any(
@@ -1510,6 +1604,7 @@ def _read_output(html: str, rules: frozenset[str]) -> tuple[Token, ...]:
         else doc.tokens
     )
     out.text = doc.text
+    out.combed = doc.combed
     return out
 
 
@@ -1517,6 +1612,7 @@ class _Out(tuple):
     """The tokens of an output read, with the document text they point into."""
 
     text: str = ""
+    combed: bool = False  # a comb was joined in it (`Document.combed`)
 
 
 
@@ -1718,11 +1814,25 @@ def tokens_of_output(html: str, in_cell: bool = False) -> list[Token]:
     tokens = _Reading(read)
     tokens.text = read.text
     tokens.in_cell = in_cell
+    features = []
     if _STRIKE_HTML.search(html):
         bare_read = _read_output(html, rules | {"strike_free"})
         if bare_read.text != read.text:
-            tokens.bare = _Reading(bare_read)
-            tokens.bare.text = bare_read.text
+            features.append("struck")
+    if read.combed:
+        features.append("comb")
+    for removed in _reading_sets(features):
+        alt_rules = rules | ({"strike_free"} if "struck" in removed else frozenset())
+        alt_rules = alt_rules - ({"comb_runs"} if "comb" in removed else frozenset())
+        alt = _read_output(html, alt_rules)
+        reading = _Reading(alt)
+        reading.text = alt.text
+        if removed == {"struck"}:
+            tokens.bare = reading
+        else:
+            if tokens.alts is None:
+                tokens.alts = {}
+            tokens.alts[removed] = reading
     if "quantity_spec" in rules and "math_spans" in rules and any(t.cls == MATH for t in tokens):
         tokens.literal = _literal(tokens, _read_output(html, rules - {"math_spans"}))
         tokens.folded = _literal_fold(tokens, _read_output(html, (rules - {"math_spans"}) | {"math_fold"}))
@@ -1764,6 +1874,11 @@ def tokens_of_gold(text: str, in_cell: bool = False) -> list[Token]:
         other = _read_gold(text, rules | {"spaced_separators"})
         if [t.text for t in other] != [t.text for t in tokens]:
             tokens.spaced = _Reading(other)
+    if "comb_runs" in rules and combs.has_comb(text):
+        # a comb is read joined, and also as written
+        written = _read_gold(text, rules - {"comb_runs"})
+        if [t.text for t in written] != [t.text for t in tokens]:
+            tokens.uncombed = _Reading(written)
     return tokens
 
 

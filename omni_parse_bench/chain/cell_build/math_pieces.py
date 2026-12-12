@@ -40,7 +40,7 @@ def _math_quantity(tokens: list[Token], i: int, reading: str):
         return None
     follow = "".join(u.text for u in tokens[j + 1 : j + 3])[:2]
     line = reading + blank + tokens[j].text + follow
-    read = list(reader.tokenize(line, rules=reader_rules()))
+    read = list(reader.tokenize(line, rules=reader_rules() - {"comb_runs"}))
     stop = len(reading) + len(blank) + len(tokens[j].text)
     for n, u in enumerate(read):
         if u.cls == QTY and u.start < len(reading) <= stop <= u.end:
@@ -75,7 +75,8 @@ def expanded(tokens: list[Token]):
             if MATH_RAISED_DIGITS.fullmatch(t.text) and raised_after_unit(tokens, i):
                 # a span that is only an exponent (`$ ^{{2}} $`) right after a unit is that unit's exponent
                 reading = "".join(_SUPERSCRIPTS[int(d)] for d in regex.findall(r"\d", t.text))
-            read, used = list(reader.tokenize(reading, rules=reader_rules() | {"math_reading"})), 1
+            rules = (reader_rules() - {"comb_runs"}) | {"math_reading"}
+            read, used = list(reader.tokenize(reading, rules=rules)), 1
             read = _degree_quantities(read)
             if (bound := _math_quantity(tokens, i, reading)) is not None:
                 read, used = bound
