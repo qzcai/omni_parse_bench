@@ -25,6 +25,8 @@ case that is run against the scorer in CI.
   - [reader.md](reader.md): the reader behind the text views: what it drops (hidden text, alt text), cells, tokens,
     scripts and quantities, and the rules that read them.
   - [equiv.md](equiv.md): a test's own equivalent characters.
+  - [principles.md](principles.md): the principles the scorer and the gold keep, each with its source and what
+    enforces it (tests, relations, lint).
   - [schema.md](schema.md): the claim contract, one row per test type, its quantifier and its gate on an empty
     output; what `order`, the `verbatim` region and the label order add.
 - [Not covered](#not-covered).

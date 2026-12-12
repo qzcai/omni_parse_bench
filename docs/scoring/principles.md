@@ -8,8 +8,8 @@ when a lint rule an entry names has no planted-violation test.
 How to read an entry:
 
 - **Statement**: the rule, exactly. **Scope**: what it covers. **Why**: one line.
-- **Source**: a Hunter ruling (with its date) or the document that states it. A rule with no ruling says "doc only";
-  nothing here is a ruling Hunter did not give.
+- **Source**: a Hunter decision (with its date) or the document that states it. A rule with no decision says "doc only";
+  nothing here is a decision Hunter did not give.
 - **Enforcement**: one item per backtick. `path::test_name` is a test (a file under `tests/`); `M123` is a relation of
   the certificate ([CERTIFICATE.md](../../tests/metamorphic/CERTIFICATE.md)); `lint:rule` is a rule of the source lint
   (`tests/support/principles_lint.py`, each with a planted violation in `tests/package/test_principles.py`); `MISSING`
@@ -76,9 +76,9 @@ pages, and [tests/metamorphic/README.md](../../tests/metamorphic/README.md) (the
   `tests/reading/test_leader_content.py::test_present_and_cell_agree_on_an_asterisk_run`,
   `tests/reading/test_comb_fields.py::test_repeat_reads_a_comb_either_way`,
   `tests/reading/test_comb_fields.py::test_order_reads_a_comb_either_way`,
-  `M526`.
-  Not covered: no one relation runs `present`, `order`, `number` and `repeat` on one drawn text (the cross-type tests
-  above pair two types at a time).
+  `tests/package/test_principles.py::test_present_repeat_and_order_agree_on_one_text` (a fold, a wrap, a mark, a struck
+  run, a comb, a leader, a case and a quantity, each read by `present`, `repeat` and `order`), `M526`.
+  Not covered: `number` is not in that test (it is `present`'s, with a zero budget: `M12c`, `tests/chain/test_number_guard.py`).
 
 ### P4. Gold and output read by the same reader
 
@@ -162,7 +162,7 @@ pages, and [tests/metamorphic/README.md](../../tests/metamorphic/README.md) (the
 - **Scope.** `present` with a latex arg, both edges.
 - **Why.** An equation found inside a longer one is a different equation.
 - **Source.** [present-latex.md](present-latex.md) and `equations.appears`; commits fb8c3250, 36f7f83a, 2b77feec
-  (no Hunter ruling on the edge rule: doc and commits only).
+  (no Hunter decision on the edge rule: doc and commits only).
 - **Enforcement.** `M530` (both edges; mutants killed), case rows listed in `tests/metamorphic/relation_cases.json`.
 
 ### P10. Struck text is optional, text and math alike
@@ -238,10 +238,18 @@ pages, and [tests/metamorphic/README.md](../../tests/metamorphic/README.md) (the
 
 ### P15. The edit budget
 
-- **Status.** PENDING Hunter: the principle is being drafted (gatefix). Today's behaviour, not a principle: a budget
-  counts exact edits (M23a); a budget that reaches the cost of the whole claim is a load error
+- **Statement.** A text claim's budget is `k = min(stored, rule)`, where `stored` is the test's `max_diffs` and
+  `rule` is from the page's conditions and the claim's length `G` in graphemes (CJK counted at half): `min(3, G // 25)`
+  for a handwriting page, `min(2, G // 40)` for a degraded page, and 0 otherwise; a claim under 12 graphemes has
+  budget 0.
+- **Scope.** The gold of `present`, `order`, `table_cell` text claims (the types with a `max_diffs`).
+- **Why.** A budget forgives the noise of a source, never the content: it grows only where the page is hard to read,
+  and with the claim's length.
+- **Source.** Hunter 12-04, enforced 12-12 (stated by the OPB overseer; the gate is gatefix's work).
+- **Enforcement.** MISSING in this branch: the gold lint rule in the gold gate, owned by gatefix (not yet merged
+  here); this entry takes its rule name and test when it lands. Today's related behaviour: a budget counts exact edits
+  (M23a); a budget that reaches the cost of the whole claim is a load error
   (`tests/package/test_degenerate_claims.py::test_a_budget_that_reaches_the_cost_of_the_whole_claim_is_a_load_error`).
-- **Enforcement.** PENDING.
 
 ### P16. The fold
 
@@ -317,6 +325,30 @@ pages, and [tests/metamorphic/README.md](../../tests/metamorphic/README.md) (the
 - **Source.** Hunter 12-12 (the challenge: "a magic threshold ... that isn't a named constant in its home module").
 - **Enforcement.** `lint:named-threshold` (the cap constants of P2 are defined only in the home module, and a
   comparison of a measured length of struck text against a bare literal is a hit).
+
+### P22. Page fidelity
+
+- **Statement.** Content is scored as printed: notation, number format, case and symbol choice are the page's, not the
+  model's. A model that writes `1000` for `1,000`, `①` for `1`, a Latin `k` for a Greek `κ`, or another case for a
+  printed one is read as different. Number notation stays exact (spelling decides: `1,000`, `1000`, `1.000` and `1,5`
+  are four numbers). It is the parent of P11 (digit scripts), P12 (case) and the enclosed-numeral (`①` is not `1`) and
+  Greek-`κ` decisions.
+  One fold is allowed, *same mark, one glyph*: a vulgar-fraction glyph equals its typeset fraction in math
+  (`½` is `\frac{1}{2}`), and in text `¼` is `1/4`; the slash form is a different notation from the typeset one
+  in math (`1/2` is not `\frac{1}{2}`).
+- **Scope.** Every type that compares text, numbers or symbols.
+- **Why.** A scorer that normalizes a notation credits a system for what the page does not say.
+- **Source.** Hunter 12-12 (decision on D5, and the vulgar-fraction glyph, via the OPB overseer).
+- **Enforcement.**
+  `M12c` (a number matches its separators as written), `M438`, `M439` (digit scripts), `M15a` (exact case),
+  `tests/metamorphic/test_script_spellings.py::test_another_digit_or_the_other_script_still_fails`,
+  `tests/chain/test_digits_exact.py::test_the_documented_consequences`,
+  `lint:numeric-normalizer` (a `float(`, `Decimal(` or separator-stripping `.replace` outside `reading/` and `chain/`
+  is a hit, except the pinned debt).
+  MISSING: relations for `①` against `1`, Greek `κ` against `k`, and the fraction glyph (`½` against `\frac{1}{2}`
+  and against `1/2` in math), owned by 1212-sonnet-unif with their changes. Open conflict: today `\frac{a}{b}` equals
+  `a/b` in math (`tests/math/test_latex_fraction_unicode.py::test_a_stacked_fraction_equals_its_slash_form_in_both_directions`,
+  cases `tex-fraction-stacked`, `tex-fraction-unparenthesized`), which the glyph decision does not say how to treat.
 
 ## Not yet principles
 
