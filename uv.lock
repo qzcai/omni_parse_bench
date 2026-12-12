@@ -1042,7 +1042,7 @@ wheels = [
 
 [[package]]
 name = "omni-bench-core"
-version = "0.14.0"
+version = "0.14.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "pyarrow" },
@@ -1050,9 +1050,9 @@ dependencies = [
     { name = "pyyaml" },
     { name = "rich" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/ef/cb/356b45046a1db525a4efe90604e1015b1d2ff3fe1c1e82d89b0b46f1f99b/omni_bench_core-0.14.0.tar.gz", hash = "sha256:d65f05135cde0b29ee06512cf4b6094e946a09b7affe81e1be62d4c02a0556c5", size = 70356, upload-time = "2026-11-02T21:53:39.407Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/7e/e3/07f9afe5fa31a5bcf71b039d3cfa8450d954c03274409cfeaafb9a3f7d3b/omni_bench_core-0.14.1.tar.gz", hash = "sha256:1af288787c7e211f4fc3d222a7a28e5651f92d14f6157d69ce5da493f1747ac9", size = 71011, upload-time = "2026-11-09T18:43:06.908Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/31/36/b2ecd1fe9b028b7d5ab1cacc96a5d83955c36137dc4a5bf4da6de5289293/omni_bench_core-0.14.0-py3-none-any.whl", hash = "sha256:36900c3c55ddb6862a89983d11e4ac05edc7c81f429dd84e33cd1d7b33ebe7fa", size = 52031, upload-time = "2026-11-02T21:53:37.932Z" },
+    { url = "https://files.pythonhosted.org/packages/26/f8/6facc98444fb5a179896ee97b8282e9069175b95d1de2614b0ce09cb6adf/omni_bench_core-0.14.1-py3-none-any.whl", hash = "sha256:e3000dceaae38c0d11df9ddd1c892c5d6948df2546cda6d4ef22cade6ec546e4", size = 52295, upload-time = "2026-11-09T18:43:05.649Z" },
 ]
 
 [package.optional-dependencies]
