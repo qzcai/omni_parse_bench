@@ -659,6 +659,10 @@ def test_a_percent_or_per_mille_sign_after_the_equation_continues_it(gold, sign,
     def found(g, tex):
         return _latex_found(g, views.html(f"<p>{tex}</p>"))[0]
 
+    # a gold's own raw percent has two readings, the printed sign and the comment (the fallback): the equation
+    # before its trailing comment is found, as it was when the comment was the only reading
+    assert found(gold + r"% \text{.}", f"${gold}$") and found(gold + r"% \text{.}", f"${gold}\\%\\text{{.}}$")
+
     assert found(gold, f"${gold}$")
     assert not found(gold, "$" + way.format(gold, sign) + "$"), (gold, sign, way)
     assert found(gold, f"${gold}$" + sign.lstrip("\\")) and found(gold, f"${gold}$ " + sign.lstrip("\\"))

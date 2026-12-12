@@ -282,6 +282,8 @@ What it penalizes:
 | P | the same, for a fraction written stacked | `x=\frac12` | `$x=\frac12\%$` | fail | `tex-percent-after-frac` |
 | P | the same, written as plain text | `x=\frac12` | `<p>x=1/2%</p>` | fail | `tex-percent-after-plain` |
 | P | a per mille sign continues it too | `x=1` | `$x=1‰$` | fail | `tex-permille-after` |
+| I | a gold's own raw percent has the comment as its fallback reading: `x=1% \text{.}` passes `$x=1$` | `x=1% \text{.}` | `$x=1$` | pass | `tex-percent-gold-comment` |
+| I | and its printed reading: the same gold passes `$x=1\%\text{.}$` | `x=1% \text{.}` | `$x=1\%\text{.}$` | pass | `tex-percent-gold-printed` |
 | P | a raw percent in math is a printed sign when the escaped form renders, not a comment | `x=1` | `$x=1%$` | fail | `tex-percent-raw` |
 | P | a different exponent | `x^2` | `$x^3$` | fail | `tex-symbol` |
 | P | another number of primes before an exponent | `{p'}^2` | `$p''^2$` | fail | `tex-prime-count` |

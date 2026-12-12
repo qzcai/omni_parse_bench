@@ -732,6 +732,8 @@ tex-percent-after	fail	equation not found (3 symbols; the output's math has 4)
 tex-percent-after-frac	fail	equation not found (5 symbols; the output's math has 6)
 tex-percent-after-plain	fail	no math in the output
 tex-permille-after	fail	equation not found (3 symbols; the output's math has 4)
+tex-percent-gold-comment	pass
+tex-percent-gold-printed	pass
 tex-percent-raw	fail	equation not found (3 symbols; the output's math has 4)
 tex-symbol	fail	equation not found (4 symbols; the output's math has 4)
 tex-prime-count	fail	equation not found (7 symbols; the output's math has 8)

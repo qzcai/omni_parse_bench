@@ -836,8 +836,9 @@ def appears(test_tex: str, html: str) -> tuple[bool, str]:
     if any(_piece_run(want, tex) for tex, _, _, _ in spans_): return True, ""
     # Preserve matches of original TeX comments and top-level row breaks, before those were interpreted.
     if "%" in test_tex or _ROW in want or _ROW in hay or any("%" in tex for tex, _, _, _ in spans_):
-        original = _katex().mathml(_untag(test_tex), True) if "%" in test_tex else (
-            _katex().render(_untag(test_tex), True).get("mathml"))
+        # Note: the test's own raw percent has two readings: the printed sign (`want`, escaped first) and the
+        # TeX comment that cuts its line (here, the fallback): a gold that passed as a comment still passes
+        original = _katex().render(_untag(test_tex), True).get("mathml")
         prior = _from_mathml(original) if original is not None else None
         if prior is not None:
             if r"\begin" not in test_tex: prior = tuple(x for x in prior if x != _ROW)

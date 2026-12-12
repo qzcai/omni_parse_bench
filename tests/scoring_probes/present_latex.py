@@ -134,6 +134,8 @@ TABLES = [
         latex("tex-percent-after-frac", "P", "the same, for a fraction written stacked", r"x=\frac12", r"$x=\frac12\%$"),
         latex("tex-percent-after-plain", "P", "the same, written as plain text", r"x=\frac12", "<p>x=1/2%</p>"),
         latex("tex-permille-after", "P", "a per mille sign continues it too", "x=1", "$x=1‰$"),
+        latex("tex-percent-gold-comment", "I", "a gold's own raw percent has the comment as its fallback reading: `x=1% \\text{.}` passes `$x=1$`", r"x=1% \text{.}", "$x=1$"),
+        latex("tex-percent-gold-printed", "I", "and its printed reading: the same gold passes `$x=1\\%\\text{.}$`", r"x=1% \text{.}", r"$x=1\%\text{.}$"),
         latex("tex-percent-raw", "P", "a raw percent in math is a printed sign when the escaped form renders, not a comment", "x=1", "$x=1%$"),
         latex("tex-symbol", "P", "a different exponent", "x^2", "$x^3$"),
         latex("tex-prime-count", "P", "another number of primes before an exponent", r"{p'}^2", "$p''^2$"),
