@@ -1,3 +1,4 @@
+# ruff: noqa: E501
 """The gold lint (omni_parse_bench/scorers/unit_tests/lint.py): each rule on a test that breaks it and one
 that does not, and, with OPB_DATASET set, no hit on the published gold but the claims its `lint_exempt.json`
 lists."""
@@ -92,3 +93,19 @@ def test_the_published_gold_has_no_lint_hit():
     tests = [t for p in pages for t in gold.read(p.gt_path)]
     found = lint.lint(pages, tests, lint.exemptions(ROOT), strict=True)
     assert not found, f"{lint.counts(found)}; e.g. {[tuple(h) for h in found[:4]]}"
+
+
+def test_a_blank_field_label_inside_another_label_or_stop_of_its_page_is_a_hit_of_the_release_gate(tmp_path):
+    def field(i, label, *stops):
+        return T(i, "blank_field", {"label": {"text": label, "max_diffs": 0}, "stops": [{"text": s, "max_diffs": 0} for s in stops]})
+
+    def gate(tests):
+        f = tmp_path / "p1.json"
+        f.write_text(json.dumps({"tests": tests}), encoding="utf-8")
+        return [h for h in lint.lint([SimpleNamespace(page_id="p1", suite="forms_filled")], gold.read(f), strict=True)
+                if h.rule == "blank-field-label"]
+
+    assert gate([field("a", "Signature of the applicant:", "Date of birth:")]) == []
+    assert {h.test_id for h in gate([field("a", "Name:"), field("b", "Last Name:")])} == {"a"}
+    assert {h.test_id for h in gate([field("a", "Date:", "Date of birth:")])} == {"a"}
+    assert {h.test_id for h in gate([field("a", "Name:"), field("b", "name")])} == {"a", "b"}

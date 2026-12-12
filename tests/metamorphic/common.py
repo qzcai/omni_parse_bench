@@ -154,19 +154,19 @@ MANIFEST_SHA256 = "27677e8c7043c9d02d7c401dfbd837bc64c793e057f8a02f8a7ad5bd80987
 # The loaded tests examples are drawn from: how many the fixtures hold (CI) and the dataset (checked by
 # test_certificate.py, the fixtures always and the dataset when OPB_DATASET is set).
 POOLS = {
-    "text, order, table_cell": ("text, order and table_cell tests", 10, 72_433),
-    "repeat": ("repeat tests with text", 1, 8_278),
+    "text, order, table_cell": ("text, order and table_cell tests", 10, 72_420),
+    "repeat": ("repeat tests with text", 1, 8_245),
     "repeat number": ("repeat tests with a number", 6, 2_098),
-    "text, number": ("text and number tests", 7, 47_982),
+    "text, number": ("text and number tests", 7, 47_980),
     "layout": ("layout_kind tests", 3, 12_123),
-    "number": ("number tests", 2, 13_806),
+    "number": ("number tests", 2, 13_805),
     "digit-edged text, repeat": ("text and repeat tests with a digit at an end", 2, 5_562),
-    "exact text": ("text tests with max_diffs 0", 4, 30_594),
-    "text, order, repeat, table_cell": ("text, order, repeat and table_cell tests", 11, 80_711),
-    "batch": ("text, number, order, repeat and table_cell tests", 19, 96_615),
-    "latex": ("equation tests (present with a latex arg)", 3, 6_370),
-    "order digit": ("order tests with a digit", 1, 5_958),
-    "table_cell digit": ("table_cell tests with a digit", 4, 20_865),
+    "exact text": ("text tests with max_diffs 0", 4, 30_593),
+    "text, order, repeat, table_cell": ("text, order, repeat and table_cell tests", 11, 80_665),
+    "batch": ("text, number, order, repeat and table_cell tests", 19, 96_568),
+    "latex": ("equation tests (present with a latex arg)", 3, 6_367),
+    "order digit": ("order tests with a digit", 1, 5_957),
+    "table_cell digit": ("table_cell tests with a digit", 4, 20_862),
 }
 
 # The Hypothesis tests whose input space runs out in CI before the profile's max_examples, and how many
@@ -184,26 +184,26 @@ RUN_IN_CI = {
 }
 
 REAL = {
-    "number": ("real number tests", 13_806),
-    "order": ("real order tests", 13_846),
-    "exact text": ("real text tests with max_diffs 0", 30_594),
+    "number": ("real number tests", 13_805),
+    "order": ("real order tests", 13_837),
+    "exact text": ("real text tests with max_diffs 0", 30_593),
     "digit-edged text": ("real text tests with an ASCII string starting or ending with a digit", 4_785),
     "digit-edged repeat": ("real repeat tests with an ASCII string starting or ending with a digit", 777),
     "digit-edged order": ("real order tests with an ASCII string starting or ending with a digit", 1_530),
-    "text strings": ("text strings of the real text, order, repeat and table_cell tests", 153_300),
-    "text tests": ("real text, order, repeat and table_cell tests", 80_711),
-    "latex tests": ("real equation tests (present with a latex arg)", 6_370),
+    "text strings": ("text strings of the real text, order, repeat and table_cell tests", 153_236),
+    "text tests": ("real text, order, repeat and table_cell tests", 80_665),
+    "latex tests": ("real equation tests (present with a latex arg)", 6_367),
     "fuzzy numbered text": ("real text tests with edits to spend and a digit", 873),
-    "numbered text": ("real text tests with a digit", 9_627),
+    "numbered text": ("real text tests with a digit", 9_626),
     "table sides": ("real table_cell tests with an up, down, left or right neighbor unlike the cell", 2_061),
-    "table tests": ("real table_cell tests", 24_411),
-    "present tests": ("real present tests (text, number and equation)", 57_802),
-    "no_invented_text tests": ("real no_invented_text tests", 554),
+    "table tests": ("real table_cell tests", 24_408),
+    "present tests": ("real present tests (text, number and equation)", 57_797),
+    "no_invented_text tests": ("real no_invented_text tests", 542),
     "repeat number": ("real repeat tests over a number", 2_098),
     "verbatim tests": ("real verbatim tests", 6_274),
     "heading tests": ("real heading_levels tests", 944),
     "list tests": ("real list_markers tests (none in the published dataset yet)", 0),
-    "table-shape tests": ("real max_tables, empty_cell_ratio and no_block_in_cell tests", 2_169),  # noqa: E501
+    "table-shape tests": ("real max_tables, empty_cell_ratio and no_block_in_cell tests", 2_137),  # noqa: E501
     "present text tests": ("real present tests with a text arg that are not absent", 3_684),
     "fraction text": ("real text, order, repeat and table_cell tests with a vulgar fraction", 148),
 }

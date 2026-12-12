@@ -74,6 +74,9 @@ def test_leaving_text_out_costs_the_negative_text_tests_nothing(claim):
     nxr = mk("no_excess_repeats", {"content": tx(text)})
     assert ok("no_excess_repeats", nxr, "")
     assert not ok("present", mk("present", {"content": tx(claim)}), "")
+    nit = mk("no_invented_text", {"content": tx(text), "extra": []})
+    assert ok("no_invented_text", nit, "")                       # nothing written is nothing invented
+    assert ok("no_invented_text", nit, f"<p>{text}</p>") and not ok("present", mk("present", {"content": tx("zzqq " + claim)}), f"<p>{text}</p>")
 
 
 @relation(HOLDS, domain="a page with 0 and 1 and 2 tables; table_cell and max_tables(0)", pool=None)
@@ -114,3 +117,31 @@ def test_a_blank_field_that_passes_has_its_label_present(label, filled):
     bf = mk("blank_field", {"label": tx(label)})
     if ok("present", bf, page):
         assert ok("present", mk("present", {"content": tx(label)}), page)
+
+
+@relation(HOLDS, domain="a sentence with a bold span, written 6 ways: spaced, space inside the bold, no space after it, two bold runs, a footnote mark after the span, a line break after it", pool=None)
+@given(st.sampled_from(range(6)))
+def test_a_format_pass_is_not_a_present_pass_of_its_context(way):
+    """`format(span, M)` passing does not imply `present(before span after)` passes, and the converse fails too: `format` folds without white space and ignores a footnote mark inside its context, `present` reads words. [M523]
+    Why it matters for a score: the two types read the same text at different folds (format.md); a system can pass one and fail the other, so the relation of the zoo card does not hold."""
+    page = ["<p>The total <b>due now</b> is payable.</p>", "<p>The total<b> due now</b> is payable.</p>",
+            "<p>The total <b>due now</b>is payable.</p>", "<p>The total <b>due</b> <b>now</b> is payable.</p>",
+            "<p>The total <b>due now</b><sup>1</sup> is payable.</p>", "<p>The total <b>due now</b>\n is payable.</p>"][way]
+    f = mk("format", {"before": tx("The total"), "span": tx("due now"), "after": tx("is payable")}, {"marks": ["bold"]})
+    p = mk("present", {"content": tx("The total due now is payable")})
+    got = (ok("format", f, page), ok("present", p, page))
+    assert got == {2: (True, False), 4: (False, True)}.get(way, (True, True)), (way, got)
+
+
+@relation(HOLDS, domain="every test type, with 1 to 3 random tags, arg kinds and derivations, passing or failing", pool=None)
+@given(st.sampled_from(sorted(runners.TYPES)), st.booleans(), st.lists(st.sampled_from(["Latn", "table", "form", "c21"]), max_size=3),
+       st.lists(st.sampled_from(["text", "number", "latex"]), max_size=3), st.sampled_from(["", "authored", "computed"]))
+def test_a_tests_family_depends_on_its_test_type_alone(test_type, ok, tags, kinds, derivation):
+    """A test counts in the family `vocab.FAMILIES` gives its test type, whatever its args, tags, arg kinds, derivation or verdict, and `vocab.FAMILIES` maps each test type to one family. [M524]
+    Why it matters for a score: a family's weight never depends on how a test is written; a `figure_text` is a figure test, a `present` is a text test, whatever it reads (docs/design.md, "How a score is built")."""
+    from omni_parse_bench import vocab
+    from omni_parse_bench.scorers.unit_tests import unit_tests
+    counts = unit_tests._count([(ok, test_type, derivation, tags, kinds, None)])
+    assert list(counts["per_family"]) == [vocab.FAMILIES[test_type]]
+    assert vocab.FAMILIES[test_type] in vocab.FAMILY_ORDER
+    assert set(vocab.FAMILIES) == set(runners.TYPES)

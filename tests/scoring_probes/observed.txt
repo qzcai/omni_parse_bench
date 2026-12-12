@@ -860,6 +860,9 @@ fm-adjacent	pass
 fm-spaced-runs	pass
 fm-across-paragraphs	pass
 fm-repeat-at-edge	pass
+fm-mixed-pass	pass
+fm-mixed-carried	fail	the span carries ['italic']
+fm-mixed-lacks	fail	the span lacks ['bold']
 fm-wrong-letter	fail	the context is not in the output
 fm-other-mark	pass
 fm-elsewhere	pass

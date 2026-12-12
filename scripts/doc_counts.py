@@ -37,11 +37,13 @@ OUTPUTS = ("html", "blocks")
 
 def row(test) -> str:
     """The row of the scoring reference a test belongs to: its type, with `present` split by what it compares."""
-    if test.test_type != "present":
+    if test.test_type == "absent":
+        return "present_absent"
+    if test.test_type not in ("present", "blank_field"):
         return test.test_type
     if "absent" in test.settings:
         return "present_absent"
-    content = test.args["content"]
+    content = test.args.get("content") or test.args["label"]      # a blank_field counts with the text tests
     return "present_" + next(k for k in ("number", "latex", "text") if k in content)
 
 
@@ -73,7 +75,7 @@ def count(dataset: str | Path) -> dict[str, float]:
         out[f"derivation.{d}"] = c
     text_present = [t for t in tests if row(t) == "present_text"]
     out["present_text.edits_1_to_4"] = sum(
-        1 <= t.args["content"].get("max_diffs", 0) <= 4 for t in text_present)
+        1 <= (t.args.get("content") or t.args["label"]).get("max_diffs", 0) <= 4 for t in text_present)
     return out | shares(out)
 
 

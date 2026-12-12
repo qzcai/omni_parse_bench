@@ -176,6 +176,9 @@ def r_legacy_form(t: _tests.Test, suite: str) -> list[Hit]:
             for x in (v if isinstance(v, (list, tuple)) else [v]):
                 if isinstance(x, dict) and "max_diffs" in x:
                     return [Hit("legacy-form", t.id, f"{t.test_type} has no budget: leave max_diffs out")]
+    if t.test_type == "format" and ("forbidden" in t.args or isinstance(
+            (t.args.get("marks") or {}).get("value"), list)):
+        return [Hit("legacy-form", t.id, "format's marks are one dict {mark: true|false}")]
     if t.test_type == "table_cell" and any(v == {"end": True} for v in t.args.values()):
         return [Hit("legacy-form", t.id, "table_cell's flag end is written edge")]
     return []
@@ -206,6 +209,32 @@ def _duplicates(tests: Sequence[_tests.Test]) -> list[Hit]:
     return out
 
 
+def _blank_field_labels(tests: Sequence[_tests.Test]) -> list[Hit]:
+    """`blank-field-label`: a gold uses a label that is unique on the page (present-text.md, "A label printed
+    twice"). The gold holds no page text, so the check is of the page's own blank_field tests: a label that is
+    another's, or that lies inside another label or stop of the page as whole words (`Name` in `Last Name`),
+    is a label the page probably prints twice. A label long enough to be unique is named whole."""
+    def fold(text: str) -> str:
+        return " ".join(re.sub(r"[\W_]+", " ", text.casefold()).split())
+
+    by_page: dict[str, list[_tests.Test]] = collections.defaultdict(list)
+    for t in tests:
+        if t.test_type == "blank_field" or t.settings.get("blank_after"):
+            by_page[t.page_id].append(t)
+    out = []
+    for fields in by_page.values():
+        texts = [fold((t.args.get("label") or t.args["content"])["text"]) for t in fields]
+        stops = {fold(x["text"]) for t in fields for x in t.args.get("stops", ())}
+        for i, (t, label) in enumerate(zip(fields, texts, strict=True)):
+            others = {x for j, x in enumerate(texts) if j != i} | stops
+            twin = label in texts[:i] + texts[i + 1:]
+            inside = next((x for x in others if x != label and f" {label} " in f" {x} "), None)
+            if twin or inside:
+                also = "another test's" if twin else repr(inside)
+                out.append(Hit("blank-field-label", t.id, f"the label is also {also}"))
+    return out
+
+
 def _max_tables_scope(tests: Sequence[_tests.Test], suite_of: Mapping[str, str]) -> list[Hit]:
     """`max-tables-scope`: no max_tables test on a page that has a figure (a figure_text test or a layout_kind
     figure), or in a form suite, where a table count is not the page's (max_tables.md)."""
@@ -232,6 +261,8 @@ def lint(pages: Sequence[data.Page], tests: Iterable[_tests.Test],
     hits = [h for t in tests for rule in rules for h in rule(t, suite_of[t.page_id])]
     hits += _duplicates(tests)
     hits += _max_tables_scope(tests, suite_of)
+    if strict:      # a judgement of the page's labels, for the release gate: Hunter rules the hits
+        hits += _blank_field_labels(tests)
     return [h for h in hits if h.test_id not in (exempt or {}).get(h.rule, ())]
 
 

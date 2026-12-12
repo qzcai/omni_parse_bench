@@ -595,13 +595,16 @@ def _read(html: str, cdata: bool) -> Marked:
 
 def check(out: Marked, before: str, span: str, after: str, wanted: tuple[str, ...],
           absent: tuple[str, ...]) -> tuple[bool, str]:
-    """Whether the span carries exactly the wanted marks and the words around it do not, or carries none of
-    the `absent` ones. The context (before, span and after, folded) is found as written, anywhere on the
+    """Whether the span carries exactly the wanted marks and the words around it do not, and carries none of
+    the `absent` ones (a test may name both). The context (before, span and after, folded) is found as
+    written, anywhere on the
     output. Only letters and digits are looked at (a span of footnote symbols, `†‡*§¶`, has none, so its
     own symbols are): a mark that stops at a punctuation mark (`**Total:**` or
     `**Total**:`) is the same mark, and the words around the span are the letter or digit on each side of it.
-    A positive test passes at any place the context is; a negative one only when no place carries a mark, and
-    only on an output that has a mark somewhere: with none, nothing shows the system could have written
+    A test with wanted marks passes at any place the context is; a negative one (`absent` marks alone) only
+    when
+    no place carries a mark, and a test that names any `absent` mark only on an output that has a mark
+    somewhere: with none, nothing shows the system could have written
     one."""
     b, s, a = fold(before), fold(span), fold(after)
     if not s:
@@ -633,11 +636,14 @@ def check(out: Marked, before: str, span: str, after: str, wanted: tuple[str, ..
             near = [k for k in (next((k for k in range(i - 1, c0 - 1, -1) if t[k].isalnum()), None),
                                 next((k for k in range(j, c1) if t[k].isalnum()), None)) if k is not None]
             spill = sorted({m for m in wanted for k in near if m in out.marks[k]})
-            ok = not missing and not spill
+            carried = sorted({m for m in absent for k in letters if m in out.marks[k]})
+            ok = not missing and not spill and not carried
             if missing:
                 why = f"the span lacks {missing}"
             elif spill:
                 why = f"{spill} runs onto the text around the span"
+            elif carried:
+                why = f"the span carries {carried}"
         else:
             carried = sorted({m for m in absent for k in letters if m in out.marks[k]})
             ok = not carried

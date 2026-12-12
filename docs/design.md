@@ -29,13 +29,13 @@ A provider makes whatever calls it needs to fill the outputs a page's tests read
 Output types, test types, derivations and tags (bar script and language codes) are closed sets
 (`vocab.py`, `runners.TYPES`). New data is first checked against them; a value is added only when
 the existing ones can't describe it.
-Counts are of the published dataset: <!-- count:pages -->7,089<!-- /count --> pages, <!-- count:tests -->141,971<!-- /count --> tests.
+Counts are of the published dataset: <!-- count:pages -->7,089<!-- /count --> pages, <!-- count:tests -->141,819<!-- /count --> tests.
 
 ### Output types
 
 | output type | asked for | value | tests |
 |---|---|---|---:|
-| `html` | transcribe the page, keeping everything on it | an HTML string | <!-- count:output.html -->128,111<!-- /count --> |
+| `html` | transcribe the page, keeping everything on it | an HTML string | <!-- count:output.html -->127,959<!-- /count --> |
 | `blocks` | the page's layout blocks, with boxes, kinds and text | a list of blocks | <!-- count:output.blocks -->13,860<!-- /count --> |
 
 Providers deliver each value in exactly this form.
@@ -98,15 +98,15 @@ other text; `repeat` counts a copy through such a hyphen only where its own coun
 
 | test type | reads | checks | args and settings | family | tests |
 |---|---|---|---|---|---:|
-| `present` | `html` | this content appears | `content` | text | <!-- count:type.present -->57,802<!-- /count --> |
-| `order` | `html` | A comes before B | `before`, `after` (text) | text | <!-- count:type.order -->13,846<!-- /count --> |
+| `present` | `html` | this content appears | `content` | text | <!-- count:type.present -->57,797<!-- /count --> |
+| `order` | `html` | A comes before B | `before`, `after` (text) | text | <!-- count:type.order -->13,837<!-- /count --> |
 | `repeat` | `html` | this line, or this number, appears exactly N times | `content` (text or number); `expected_count` | text | 35 |
 | `present` with `{"absent": true}` | `html` | a known wrong reading is not in the output: fails exactly where the same `present` test without the setting passes on the output without its images; an output with nothing to read fails it, unless the page's gold holds a `page_near_empty` test | `content` (text, 20+ folded characters, `max_diffs` at most a quarter of them); no settings | text | 0 |
 | `page_near_empty` | `html` | a blank page yields at most N non-space characters (not invisible format characters, nor the marks the text view writes for an element that holds nothing) | no args; `max_chars` | text | 0 |
 | `verbatim` | `html` | the text between two exact anchors (or the page start and end) is this content as a whole string, verbatim within the test's edit budget, for every copy of the start: nothing else is written there | optional `start`, `end` (text, `max_diffs` 0) and `content` (text); no settings | text | 0 |
 | `no_excess_repeats` | `html` | no run of 16 words appears twice or more while each of its words appears more often than in the page's full text (tables read as text; math, figures but their caption and image descriptions not read); an output with nothing to read fails, unless the page's gold holds a `page_near_empty` test | `content` (the page's full text, any order; `max_diffs` 0); no settings | text | 0 |
-| `no_invented_text` | `html` | no run of 40 letters of the output (figures but their caption not read) is text the page does not hold: a short block or cell must occur in the page's text up to one edit per ten letters, longer text is aligned to it, in any order; an output under a quarter of the page's letters fails | `content` (the page's full text, any order; `max_diffs` 0), list `extra` (strings the page prints that `content` may lack; `max_diffs` 0; may be empty); no settings | text | <!-- count:type.no_invented_text -->554<!-- /count --> |
-| `table_cell` | `html` | this cell exists with these neighbors, under these headings, in this section and in these row groups; the cell may be one line of a multi-line cell | `cell`, `up`, `down`, `left`, `right`, `top_heading`, `left_heading`, `right_heading`, `headings`, `section`, `row_groups` (text) | tables | <!-- count:type.table_cell -->24,411<!-- /count --> |
+| `no_invented_text` | `html` | no run of 40 letters of the output (figures but their caption not read) is text the page does not hold: a short block or cell must occur in the page's text up to one edit per ten letters, longer text is aligned to it, in any order; an output under a quarter of the page's letters fails | `content` (the page's full text, any order; `max_diffs` 0), list `extra` (strings the page prints that `content` may lack; `max_diffs` 0; may be empty); no settings | text | <!-- count:type.no_invented_text -->542<!-- /count --> |
+| `table_cell` | `html` | this cell exists with these neighbors, under these headings, in this section and in these row groups; the cell may be one line of a multi-line cell | `cell`, `up`, `down`, `left`, `right`, `top_heading`, `left_heading`, `right_heading`, `headings`, `section`, `row_groups` (text) | tables | <!-- count:type.table_cell -->24,408<!-- /count --> |
 | `max_tables` | `html` | the page draws at most `max_tables` `<table>` elements, nested ones too; an output with nothing to read fails, unless the page's gold holds a `page_near_empty` test | no args; `max_tables` | tables | 0 |
 | `empty_cell_ratio` | `html` | in each table the page draws with 20 or more cells: at most `max_empty_cell_ratio` of its cells have no visible text; an output with nothing to read fails, unless the page's gold holds a `page_near_empty` test | no args; `max_empty_cell_ratio` | tables | 0 |
 | `no_block_in_cell` | `html` | no cell holds block markup; an output with nothing to read fails, unless the page's gold holds a `page_near_empty` test | no args; no settings | tables | 0 |
@@ -118,7 +118,7 @@ other text; `repeat` counts a copy through such a hyphen only where its own coun
 | `min_alt_images` | `html` | at least `min` images (`<img>`, markdown images) carry alt text that is not blank | none; `min` | figure | 0 |
 | `format` | `html` | this span of text carries these marks (bold, italic, underline, strikethrough, superscript, subscript, insertion, code) and the words around it do not; or carries none of them | `span`, optional `before`, `after` (text, `max_diffs` 0); `marks` or `absent` | format | 0 |
 
-Of the `present` tests, <!-- count:type.present_text -->36,676<!-- /count --> compare text, <!-- count:type.present_latex -->6,370<!-- /count --> an equation and <!-- count:type.present_number -->13,806<!-- /count --> a number.
+Of the `present` tests, <!-- count:type.present_text -->36,643<!-- /count --> compare text, <!-- count:type.present_latex -->6,367<!-- /count --> an equation and <!-- count:type.present_number -->13,805<!-- /count --> a number.
 
 What each test type reads, ignores and penalizes, with the probes behind each statement, is in the
 [scoring reference](scoring/README.md).
@@ -158,9 +158,9 @@ select tests and are scored one tag at a time (summarize the tests of one tag), 
 
 | derivation | how the answer was established | tests |
 |---|---|---:|
-| `publisher_markup` | the publisher's JATS XML: table cells with their headings, sections and row groups | <!-- count:derivation.publisher_markup -->14,864<!-- /count --> |
-| `upstream_olmocr` | olmOCR-bench's own tests | <!-- count:derivation.upstream_olmocr -->4,048<!-- /count --> |
-| `model_panel` | independent models agree on what the page says; three of them (Gemini 3.8 Flash, Claude Opus 5.5, Claude Sonnet 5.5) are also on the leaderboard, marked * | <!-- count:derivation.model_panel -->47,656<!-- /count --> |
+| `publisher_markup` | the publisher's JATS XML: table cells with their headings, sections and row groups | <!-- count:derivation.publisher_markup -->14,852<!-- /count --> |
+| `upstream_olmocr` | olmOCR-bench's own tests | <!-- count:derivation.upstream_olmocr -->4,046<!-- /count --> |
+| `model_panel` | independent models agree on what the page says; three of them (Gemini 3.8 Flash, Claude Opus 5.5, Claude Sonnet 5.5) are also on the leaderboard, marked * | <!-- count:derivation.model_panel -->47,613<!-- /count --> |
 | `authored` | we made the page or filled the form, so we know what's on it | <!-- count:derivation.authored -->26,951<!-- /count --> |
 | `rendered_source` | we rendered the page from markup we hold (a document written with its marks), so each mark is known | 0 |
 | `extractor_agreement` | independent text extractors (two, or three on `tiny_plans`) agree on the line | 823 |
@@ -302,7 +302,7 @@ rule with a case that shows it.
 
 A score is built as [How a score is built](scoring/README.md#how-a-score-is-built) says: a test passes or fails, a
 family's score is the share of its tests that pass, and the headline is the plain mean of the text, tables and layout
-families. `vocab.FAMILIES` maps every test type to its family. A fourth family, format (`format`, `list_markers`, `heading_levels`), and a fifth, figure transcription (`figure_text`, `min_alt_images`), are reported beside
+families. `vocab.FAMILIES` maps every test type to its family, and nothing else decides it: a test's family is a function of its test type alone, never of an arg, a tag, a derivation or a verdict (relation M524; `figure_text` is its own type, not a `present` that reads alt text). A fourth family, format (`format`, `list_markers`, `heading_levels`), and a fifth, figure transcription (`figure_text`, `min_alt_images`), are reported beside
 the headline and excluded from it when a headline family is present (`vocab.HEADLINE_FAMILIES`): it asks whether the output keeps a page's
 bold, italic, underline, strikethrough, superscript and subscript, which every other test is certified
 not to see (M7a), and adding it would change every published score. A dataset with no headline family has the mean of the families it has. Weighting by family rather than by test means a

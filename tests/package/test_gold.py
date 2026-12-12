@@ -259,7 +259,6 @@ def fmt_test(settings: dict, args: dict | None = None) -> dict:
 
 @pytest.mark.parametrize("t", [
     fmt_test({}),
-    fmt_test({"marks": ["bold"], "absent": ["italic"]}),
     fmt_test({"marks": []}),
     fmt_test({"marks": ["bold", "bold"]}),
     fmt_test({"marks": ["glow"]}),

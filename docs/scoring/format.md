@@ -18,15 +18,18 @@ are not. It is the only test type that
 reads the output's styling marks: the other text tests read the page's text through the normalizer chain, which drops them (the styling row of the
 [blind spots](README.md#what-the-tests-cannot-see)).
 
-Family: format (reported beside the headline, and excluded from it when any headline family is present). Reads: `html`. Tests in the dataset: <!-- count:type.format -->7,003<!-- /count -->.
+Family: format (reported beside the headline, and excluded from it when any headline family is present). Reads: `html`. Tests in the dataset: <!-- count:type.format -->6,991<!-- /count -->.
 
 ## How it reads
 
 A test gives the text before the span, the span and the text after it (`before` and `after` are optional, but a
 span under 3 letters or digits needs a context with one; a span made only of footnote symbols, `*`, `†`, `‡`, `§` or
-`¶`, is allowed when the context has a letter or digit, and any other span with no letter or digit is refused), `max_diffs` 0, and exactly one of two settings: `marks`,
-the marks every letter or digit of the span must carry (a span is not both superscript and subscript), or
-`absent`, the marks none of them may carry. There is no edit budget: the context (before, span and after, together)
+`¶`, is allowed when the context has a letter or digit, and any other span with no letter or digit is refused), no `max_diffs` (the context is exact), and one arg `marks`, `{"value": {mark: true | false}}`: a mark that is `true`
+every letter or digit of the span must carry (a span is not both superscript and subscript), a mark that is `false`
+none of them may carry. The test passes when every `true` mark is on the span and every `false` mark is off it; the
+law that the output must show a mark somewhere applies to a test with a `false` entry (below). A test may hold both
+kinds (`{"bold": true, "italic": false}`), and one mark is not both (relation M525). The loader also reads the
+earlier forms (settings `marks` and `absent`, a `forbidden` arg, a `marks` list), which the release gate refuses. There is no edit budget: the context (before, span and after, together)
 is found as written, anywhere on the output, and a wrong, missing or added character in it means it is not found
 (case fm-wrong-letter). Contexts are kept short, just enough to make the span unique on the page. The words are
 compared as `marks.fold` leaves them: the character forms unified, case folded, and no white space (not the whole
@@ -160,6 +163,9 @@ former code test type is this mark; no published test used it.
 | I | one mark written in a run per word | bold on `total amount`, context `the total amount due` | `the <b>total</b> <b>amount</b> due` | pass | `fm-spaced-runs` |
 | I | a run that continues across a paragraph break | bold on `total amount`, context `the total amount due` | `<p>the <b>total</b></p><p><b>amount</b> due</p>` | pass | `fm-across-paragraphs` |
 | I | a span whose letters repeat the end of the context before it | bold on `ggg`, context `xyzg ggg abc` | `xyzg <b>ggg</b> abc` | pass | `fm-repeat-at-edge` |
+| I | a test with a mark on and a mark off: bold, not italic | bold, not italic on `total`, context `the total due` | `the <b>total</b> due` | pass | `fm-mixed-pass` |
+| P | the mark that must be off is on the span | bold, not italic on `total`, context `the total due` | `the <i><b>total</b></i> due` | fail: `the span carries ['italic']` | `fm-mixed-carried` |
+| P | the mark that must be on is missing, the other is off | bold, not italic on `total`, context `the total due` | `the total due <i>x</i>` | fail: `the span lacks ['bold']` | `fm-mixed-lacks` |
 | P | one wrong character in the context: there is no edit budget | bold on `total`, context `the total due` | `thx <b>total</b> due` | fail: `the context is not in the output` | `fm-wrong-letter` |
 | I | another mark on the span as well | bold on `total`, context `the total due` | `the <i><b>total</b></i> due` | pass | `fm-other-mark` |
 | I | marked words elsewhere on the page | bold on `total`, context `the total due` | `<p><b>Invoice</b> 12</p><p>the <b>total</b> due</p><p><i>paid</i></p>` | pass | `fm-elsewhere` |
@@ -305,8 +311,8 @@ Each reason is the text a failed test records, with `{x}` for text from the page
 <!-- why:format-rules -->
 | reason | rule | cases |
 |---|---|---|
-| `the span lacks [{x}]` | [How it reads](#how-it-reads) | `fm-no-mark`, `fm-wrong-mark`, `fm-half`, `fm-inserted-u`, `fm-inserted-sup` (+20 more) |
-| `the span carries [{x}]` | [How it reads](#how-it-reads) | `fm-neg-inserted`, `fm-fn-absent-raised`, `fm-neg-marked`, `fm-math-bold-absent`, `fm-glyph-absent` (+5 more) |
+| `the span lacks [{x}]` | [How it reads](#how-it-reads) | `fm-mixed-lacks`, `fm-no-mark`, `fm-wrong-mark`, `fm-half`, `fm-inserted-u` (+21 more) |
+| `the span carries [{x}]` | [How it reads](#how-it-reads) | `fm-mixed-carried`, `fm-neg-inserted`, `fm-fn-absent-raised`, `fm-neg-marked`, `fm-math-bold-absent` (+6 more) |
 | `[{x}] runs onto the text around the span` | [What a mark is](#what-a-mark-is) | `fm-whole-paragraph`, `fm-neighbour`, `fm-math-bold-neighbour`, `fm-glyph-neighbour`, `fm-overlay-neighbour` (+2 more) |
 | `the context is not in the output` | [How it reads](#how-it-reads) | `fm-wrong-letter`, `fm-neg-missing`, `fm-missing-context`, `fm-raw-markdown`, `fm-latex-sub-other-script` (+7 more) |
 | `the output has no marks at all, so it cannot show that a mark is absent` | [How it reads](#how-it-reads) | `fm-neg-no-marks`, `fm-neg-ins-none-bold`, `fm-neg-ins-none-underline`, `fm-neg-empty-element`, `fm-latex-absent-bold` (+1 more) |

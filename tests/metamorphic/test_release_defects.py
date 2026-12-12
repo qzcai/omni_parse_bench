@@ -1,5 +1,5 @@
 # ruff: noqa: E501
-"""Relations of three edges found in the release triage (M458 to M522): a Unicode prime after a subscript
+"""Relations of three edges found in the release triage (M458 to M525): a Unicode prime after a subscript
 (law `tex-primes`), a `verbatim` anchor that writes a footnote-like mark itself, and a run of spaces in a gold
 (a run of white space is one blank, as on a page)."""
 from __future__ import annotations
@@ -925,10 +925,12 @@ PAIRS = {
     "min_alt_images": (_t("min_alt_images", {"min": {"value": 1}}), _t("min_alt_images", {}, {"min": 1})),
     "layout_absent": (_t("layout_absent", {"kinds": {"value": ["table"]}}, output="blocks"),
                       _t("layout_absent", {}, {"kinds": ["table"]}, output="blocks")),
-    "format_marks": (_t("format", {"span": {"text": "Total due"}, "marks": {"value": ["bold"]}}),
+    "format_marks": (_t("format", {"span": {"text": "Total due"}, "marks": {"value": {"bold": True}}}),
                      _t("format", {"span": _SPAN}, {"marks": ["bold"]})),
-    "format_forbidden": (_t("format", {"span": {"text": "Total due"}, "forbidden": {"value": ["italic"]}}),
+    "format_forbidden": (_t("format", {"span": {"text": "Total due"}, "marks": {"value": {"italic": False}}}),
                          _t("format", {"span": _SPAN}, {"absent": ["italic"]})),
+    "format_mixed": (_t("format", {"span": {"text": "Total due"}, "marks": {"value": {"bold": True, "italic": False}}}),
+                     _t("format", {"span": _SPAN}, {"marks": ["bold"], "absent": ["italic"]})),
 }
 
 
@@ -964,3 +966,34 @@ def test_no_invented_text_passes_an_output_with_no_letter_and_still_fails_a_shor
     assert not runners.run("no_invented_text", test, views.html("<p>The committee met.</p>"))[0]
     assert runners.run("no_invented_text", test, views.html(f"<p>{page}</p>"))[0]
     assert not runners.run("no_invented_text", test, views.html(f"<p>{page}</p><p>Quarterly figures for the northern district show steady growth in tourism.</p>"))[0]
+
+
+# ------------------------------------------------------------------------------ M525: format's marks are one dict
+
+_FM = {"bold": True, "italic": False}
+
+
+@relation(HOLDS, domain="a span in 5 pages (bold only, bold and italic, italic only, plain beside a bold word, neither), marks as one dict {mark: true|false} of 3 shapes (true only, false only, both), and the 2 earlier list forms", pool=None)
+@given(st.sampled_from(["<b>Total due</b>", "<b><i>Total due</i></b>", "<i>Total due</i>", "Total due <b>x</b>", "<u>Total due</u> <b>x</b>"]),
+       st.sampled_from([{"bold": True}, {"italic": False}, _FM]))
+def test_format_marks_in_one_dict_pass_when_every_true_mark_is_on_the_span_and_every_false_mark_off_it(page, marks):
+    """A format test whose `marks` is `{mark: true|false}` passes exactly when every true mark is on the span (and none spills onto its neighbours) and every false mark is off it, on an output that shows some mark; its earlier forms, a `forbidden` arg and a `marks` list, load to the same parameters and are `legacy-form` hits. [M525]
+    Why it matters for a score: one claim, one form (format.md); a mixed test is the two claims at once."""
+    ctx = {"span": {"text": "Total due"}}
+    new = _tests.parse("p", {"tests": [_t("format", {**ctx, "marks": {"value": marks}})]})[0]
+    on = [k for k, v in marks.items() if v]
+    off = [k for k, v in marks.items() if not v]
+    old = _tests.parse("p", {"tests": [_t("format", {"span": _SPAN}, {**({"marks": on} if on else {}), **({"absent": off} if off else {})})]})[0]
+    assert new.params == old.params
+    pg = SimpleNamespace(page_id="p", suite="synth_exact")
+    assert not lint.lint([pg], [new], strict=True) and {h.rule for h in lint.lint([pg], [old], strict=True)} == {"legacy-form"}
+    got = runners.run("format", new.params, views.html(f"<p>{page}</p>"))[0]
+    carried = {"<b>Total due</b>": {"bold"}, "<b><i>Total due</i></b>": {"bold", "italic"}, "<i>Total due</i>": {"italic"},
+               "Total due <b>x</b>": set(), "<u>Total due</u> <b>x</b>": {"underline"}}[page]
+    assert got == (all(m in carried for m in on) and not any(m in carried for m in off)), (page, marks)
+    if on:      # the first target form, a list of marks, and `forbidden` are still read, and refused by the gate
+        lst = _tests.parse("p", {"tests": [_t("format", {**ctx, "marks": {"value": on}})]})[0]
+        assert lst.params.marks == tuple(on) and {h.rule for h in lint.lint([pg], [lst], strict=True)} == {"legacy-form"}
+    if off:
+        fb = _tests.parse("p", {"tests": [_t("format", {**ctx, "forbidden": {"value": off}})]})[0]
+        assert fb.params.absent == tuple(off) and {h.rule for h in lint.lint([pg], [fb], strict=True)} == {"legacy-form"}

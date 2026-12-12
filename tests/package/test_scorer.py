@@ -288,6 +288,25 @@ def test_every_test_type_has_a_family():
     assert set(vocab.FAMILIES) == set(runners.TYPES)
 
 
+def test_vocab_families_names_each_test_type_once_and_the_rollup_reads_no_arg():
+    """The family of a test is a function of its test type alone (docs/design.md, "How a score is built"):
+    `vocab.FAMILIES` is one literal mapping that names each type once to a known family, and `_count` is given
+    no args."""
+    import ast
+    import inspect
+
+    from omni_parse_bench import vocab
+    from omni_parse_bench.scorers.unit_tests import unit_tests
+    tree = ast.parse(inspect.getsource(vocab))
+    lit = next(n.value for n in ast.walk(tree) if isinstance(n, ast.Assign)
+               and any(getattr(t, "id", "") == "FAMILIES" for t in n.targets))
+    keys = [k.value for k in lit.keys]
+    assert len(keys) == len(set(keys)) == len(vocab.FAMILIES)
+    assert set(vocab.FAMILIES.values()) <= set(vocab.FAMILY_ORDER)
+    assert "args" not in inspect.signature(unit_tests._count).parameters
+    assert "args" not in inspect.getsource(unit_tests._count).split('"""')[2]     # its body never reads one
+
+
 def test_headline_is_the_mean_of_the_graded_families():
     tests = on_one_page(
         {"id": "a", "test_type": "present", "tags": [], "args": text("alpha")},

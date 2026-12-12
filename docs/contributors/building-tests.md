@@ -340,7 +340,7 @@ A test says its type, its args (what it claims) and, only for a switch that cuts
 | `table_cell` | `cell`, the relation roles; a side may be `{"empty": true}` or `{"edge": true}` | |
 | `layout_kind` | `content` (a place label, no `max_diffs`), `kind` `{"value": ...}` | |
 | `layout_absent` | `kinds` `{"value": [...]}` | |
-| `format` | `span`, `before`, `after` (text args, no `max_diffs`); `marks` or `forbidden` `{"value": [...]}` | |
+| `format` | `span`, `before`, `after` (text args, no `max_diffs`); `marks` `{"value": {mark: true or false}}` | a true mark is on the span, a false one is off it; both may be given |
 | `max_tables`, `empty_cell_ratio`, `page_near_empty` | `max` `{"value": n}` | |
 | `min_alt_images` | `min` `{"value": n}` | |
 | `heading_levels` | `headings`, `depths` `{"value": [...]}` | |

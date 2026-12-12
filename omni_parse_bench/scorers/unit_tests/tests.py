@@ -207,8 +207,8 @@ def _value(where: str, role: str, a: Any) -> Any:
 def legacy(where: str, test_type: str, args: Any, settings: Any) -> tuple[str, Any, Any]:
     """A test written in the target schema as (test type, args, settings) of the form the runners read:
     `absent` and `blank_field` are `present`; a threshold arg `{value}` is a setting; a type with no budget
-    has no `max_diffs`; `format`'s `marks` and `forbidden` are settings; `table_cell`'s flag `edge` is
-    `end`. A test already in that form is returned as it is."""
+    has no `max_diffs`; `format`'s `marks` ({mark: true|false}) are its marks and absent lists;
+    `table_cell`'s flag `edge` is `end`. A test already in that form is returned as it is."""
     if not (isinstance(args, dict) and isinstance(settings, dict)):
         return test_type, args, settings
     args, settings = dict(args), dict(settings)
@@ -224,9 +224,18 @@ def legacy(where: str, test_type: str, args: Any, settings: Any) -> tuple[str, A
         args["content"] = args.pop("label")
         return "present", args, {"blank_after": True}
     if test_type == "format" and any(r in args for r in ("marks", "forbidden")):
-        for role, key in (("marks", "marks"), ("forbidden", "absent")):
-            if role in args:
-                settings[key] = _value(where, role, args.pop(role))
+        if "marks" in args:
+            wanted = _value(where, "marks", args.pop("marks"))
+            if isinstance(wanted, dict):         # the target form: {mark: true (on) | false (off)}
+                if bad := [k for k, v in wanted.items() if not isinstance(v, bool)]:
+                    raise ValueError(f"{where}: format's marks say true or false for each mark: {bad}")
+                for key, flag in (("marks", True), ("absent", False)):
+                    if kinds := [k for k, v in wanted.items() if v is flag]:
+                        settings[key] = kinds
+            else:                                # a list, as the first target form wrote it
+                settings["marks"] = wanted
+        if "forbidden" in args:
+            settings["absent"] = _value(where, "forbidden", args.pop("forbidden"))
     elif test_type in _VALUE_ROLES and _VALUE_ROLES[test_type][0] in args:
         role, key = _VALUE_ROLES[test_type]
         if settings:
@@ -409,23 +418,21 @@ def _layout_kind(
 
 
 def _format(where: str, args: Mapping[str, Any], settings: Mapping[str, Any]) -> layout_format.Format:
-    if set(settings) not in ({"marks"}, {"absent"}):
+    if not settings or set(settings) - {"marks", "absent"}:
         raise ValueError(
-            f"{where}: format's settings are exactly {{marks}} (what the span carries) or "
-            f"{{absent}} (what it must not carry), a list of {runners.marks.KINDS}, not "
-            f"{sorted(settings)}")
-    (key, kinds), = settings.items()
-    if not (isinstance(kinds, list) and kinds and all(isinstance(k, str) for k in kinds)):
-        raise ValueError(
-            f"{where}: format's {key} is a non-empty list of marks, not {kinds!r:.80}")
+            f"{where}: format's settings are {{marks}} (what the span carries), {{absent}} (what it must "
+            f"not carry) or both, lists of {runners.marks.KINDS}, not {sorted(settings)}")
+    for key, kinds in settings.items():
+        if not (isinstance(kinds, list) and kinds and all(isinstance(k, str) for k in kinds)):
+            raise ValueError(
+                f"{where}: format's {key} is a non-empty list of marks, not {kinds!r:.80}")
     if bad := [r for r, a in args.items() if set(a) != {"text", "max_diffs"}]:
         raise ValueError(f"{where}: format's args are text and max_diffs only (no place, no "
                          f"exact_case): {bad}")
     return layout_format.Format(*(_text(where, "format", args, r) if r in args else None
                             for r in ("before", "span", "after")),
                           _shared_diffs(where, args, [r for r in ARG_ROLES["format"] if r in args]),
-                          tuple(kinds) if key == "marks" else (),
-                          tuple(kinds) if key == "absent" else ())
+                          tuple(settings.get("marks", ())), tuple(settings.get("absent", ())))
 
 
 def _table_cell(where: str, args: Mapping[str, Any], settings: Mapping[str, Any]) -> table_cells.TableCell:

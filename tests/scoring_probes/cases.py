@@ -144,13 +144,14 @@ def repeat_number(label, mark, rule, gold, count, out, **kw) -> Case:
 
 
 def fmt(label, mark, rule, before, span, after, kinds, out, *, absent=False, md=0,
-        from_markdown=False, **kw) -> Case:
+        from_markdown=False, off=(), **kw) -> Case:
     """`format`: the span carries `kinds` (or, with `absent`, none of them). `from_markdown`: `out` is
     markdown, turned to html as the harness does."""
     from omni_parse_bench.reading import markdown
-    marks_, absent_ = ((), tuple(kinds)) if absent else (tuple(kinds), ())
+    marks_, absent_ = ((), tuple(kinds)) if absent else (tuple(kinds), tuple(off))
     p = layout_format.Format(before or None, span, after or None, md, marks_, absent_)
-    gold = (f"{'not ' if absent else ''}{' + '.join(kinds)} on {code(span)}, "
+    also = ", not " + " + ".join(off) if off else ""
+    gold = (f"{'not ' if absent else ''}{' + '.join(kinds)}{also} on {code(span)}, "
             f"context {code(before + span + after)}" + (f" (md {md})" if md else ""))
     page = markdown.to_html(out) if from_markdown else html(out)
     return verdict(label, mark, rule, gold, out,

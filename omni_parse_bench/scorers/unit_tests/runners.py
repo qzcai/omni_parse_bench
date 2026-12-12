@@ -79,14 +79,14 @@ VALID: dict[str, tuple[Callable[[Any], bool], str]] = {
     "page_near_empty": (lambda t: t.max_chars >= 0, "max_chars must be a whole number, 0 or more"),
     "format": (lambda t: t.max_diffs == 0
                and (marks.letters(t.span) > 0 or marks.footnote_symbols(t.span))
-               and bool(t.marks) != bool(t.absent)
+               and bool(t.marks or t.absent) and not set(t.marks) & set(t.absent)
                and len(set(t.marks)) == len(t.marks) and len(set(t.absent)) == len(t.absent)
                and not (set(t.marks) | set(t.absent)) - set(marks.KINDS)
                and not {"sup", "sub"} <= set(t.marks)
                and (marks.letters(t.span) >= 3 or marks.letters((t.before or "") + (t.after or "")) > 0),
                "a format test has no edit budget (max_diffs 0), a span with a letter or digit (or only "
-               "footnote symbols, with a context that has one), exactly one of "
-               f"marks and absent, distinct kinds of {marks.KINDS} (a span is not both superscript and "
+               "footnote symbols, with a context that has one), marks, absent marks or both (none in both), "
+               f"distinct kinds of {marks.KINDS} (a span is not both superscript and "
                "subscript), and a context with a letter or digit when its span has fewer than 3"),
     "figure_text": VALID_PRESENT,
     "min_alt_images": (lambda t: t.min >= 1, "min must be a whole number from 1"),
