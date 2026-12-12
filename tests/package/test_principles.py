@@ -72,7 +72,7 @@ def test_every_principle_has_its_fields_and_an_enforcement_entry(n):
         assert re.search(r"Hunter \d\d-\d\d", p["fields"]["Source"]), f"P{n} cites Hunter without a date"
 
 
-PENDING_HUNTER = {15, 16}     # the principles Hunter has not finished drafting: they may lack an enforcement
+PENDING_HUNTER = {15}     # the principles Hunter has not finished drafting: they may lack an enforcement
 
 
 @pytest.mark.parametrize("n", [pytest.param(n, marks=pytest.mark.xfail(
@@ -81,6 +81,46 @@ PENDING_HUNTER = {15, 16}     # the principles Hunter has not finished drafting:
 def test_no_principle_lacks_its_enforcement(n):
     enf = principles()[n]["fields"]["Enforcement"]
     assert "MISSING" not in enf and "PENDING" not in enf, f"P{n} ({principles()[n]['title']}) is {'MISSING' if 'MISSING' in enf else 'PENDING'}: {enf[-300:]}"
+
+
+# ---------------------------------------------------------------------------- P16: every fold op has a class
+SAME = "same-mark"       # one letter or mark drawn in two forms (encoding, width, ligature, regional form, a compat glyph)
+LAYOUT = "layout"        # what is not text: invisible, wrap, marks, leaders, boxes, bullets, white space
+TOKEN = "token"          # a reader rule that cuts the page into tokens, quantities and windows; it folds nothing written
+FOLD_CLASS = {
+    "nfc": SAME, "primes": SAME, "nfkc": SAME, "greek": SAME, "wingdings": SAME, "chillu": SAME, "arabic_joining": SAME,
+    "invisible": LAYOUT, "boxes": LAYOUT, "bullets": LAYOUT, "leaders": LAYOUT, "typography": SAME,
+    "ellipsis_cjk": SAME, "middot": SAME, "aliases": SAME, "whitespace": LAYOUT, "nfkc_again": SAME,
+}
+RULE_CLASS = {
+    "visibility": LAYOUT, "alt_text_out": LAYOUT, "bullet_free": LAYOUT, "mark_space": LAYOUT, "comb_runs": LAYOUT,
+    "wrap_flat": LAYOUT, "text_fold": SAME, "dash_signs": SAME, "fullwidth_marks": SAME, "stray_lt": TOKEN,
+    "cell_windows": TOKEN, "row_windows": TOKEN, "tokens": TOKEN, "sup_exponent": TOKEN, "separator_dash": TOKEN,
+    "window_edges": TOKEN, "leading_dot": TOKEN, "math_spans": TOKEN, "math_across_markup": TOKEN, "quantity_spec": TOKEN,
+    "qty_spaced_suffix": TOKEN, "qty_suffix_across_sup": TOKEN, "space_charged": TOKEN, "unit_after_number": TOKEN,
+    "unit_exponent_dash": TOKEN,
+}
+
+
+def test_every_fold_op_and_reader_rule_carries_a_principle_class():
+    """P16: an op of `fold.FOLD` or a rule of `reader.RULES` with no class is a hit, and so is a class for none."""
+    from omni_parse_bench.reading import fold, reader
+
+    ops, rules = {o.name for o in fold.FOLD}, set(reader.RULES)
+    assert not (new := sorted(ops - set(FOLD_CLASS))), f"fold ops with no class (same-mark or layout): {new}"
+    assert not (gone := sorted(set(FOLD_CLASS) - ops)), f"classes for fold ops that do not exist: {gone}"
+    assert not (new := sorted(rules - set(RULE_CLASS))), f"reader rules with no class: {new}"
+    assert not (gone := sorted(set(RULE_CLASS) - rules)), f"classes for reader rules that do not exist: {gone}"
+    assert set(FOLD_CLASS.values()) <= {SAME, LAYOUT} and set(RULE_CLASS.values()) <= {SAME, LAYOUT, TOKEN}
+
+
+def test_an_op_with_no_class_fails_the_registry(monkeypatch):
+    from omni_parse_bench.reading import fold
+
+    extra = fold.FoldOp(fold.ID_TEXT, "rot13", lambda s: s, False, "a planted private fold")
+    monkeypatch.setattr(fold, "FOLD", (*fold.FOLD, extra))
+    with pytest.raises(AssertionError, match="rot13"):
+        test_every_fold_op_and_reader_rule_carries_a_principle_class()
 
 
 # ----------------------------------------------------------------------------------- the entries are real

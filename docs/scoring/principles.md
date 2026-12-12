@@ -264,9 +264,12 @@ pages, and [tests/metamorphic/README.md](../../tests/metamorphic/README.md) (the
 - **Why.** The fold forgives how a thing is drawn, never what is written (P22).
 - **Source.** Hunter 12-12 (the decisions of P11, P12, P22 and the fraction and enclosed-numeral decisions, gathered by
   the OPB overseer).
-- **Status.** PENDING: awaiting Hunter's sign-off on this wording.
-- **Enforcement.** PENDING. Today: folding twice is folding once (M1a to M1e), owned by 1212-sonnet-proofs;
-  `lint:normalizer-home` keeps a private fold out of the types.
+- **Status.** Signed: Hunter approved this wording 12-12.
+- **Enforcement.**
+  `tests/package/test_principles.py::test_every_fold_op_and_reader_rule_carries_a_principle_class` (every op of
+  `fold.FOLD` is `same-mark` or `layout`, every reader rule also may be `token`; an op with no class fails),
+  `tests/package/test_principles.py::test_an_op_with_no_class_fails_the_registry`, `lint:normalizer-home`, `M1a`, `M1b`.
+  Idempotence proofs (folding twice is folding once) are owned by 1212-sonnet-proofs.
 
 ## Process
 
