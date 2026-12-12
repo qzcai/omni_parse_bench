@@ -37,7 +37,7 @@ from collections.abc import Iterable
 from . import equiv
 from . import search as chain_search
 from ..math import mark_lattice, quantity
-from ..reading import reader
+from ..reading import normalize, reader
 from ..reading.reader import qtyscan
 from ..reading.reader.htmltree import struck_run_dropped
 from .cell_build.roles import merge_role, role_change
@@ -610,6 +610,7 @@ def _with_set_apart(
 
 _NUMBER_AHEAD = re.compile(r"[-+\u2212(]?\s?\d")
 _LEADER_CHARS = {".": 1, "\u2026": 3}
+_LEADER_MIN = normalize.LEADER_MIN_WEIGHT   # the one leader length: three dots are an ellipsis, text
 
 
 def _leader_weight(t: Token) -> int:
@@ -619,7 +620,7 @@ def _leader_weight(t: Token) -> int:
 
 def _leader_blanked(tokens: list[Token], keep: frozenset[int] = frozenset(),
                     count: list[int] | None = None) -> list[Token] | None:
-    """The tokens with every interior leader run (three or more dots, `…` counting three, with or without
+    """The tokens with every interior leader run (four or more dots, `…` counting three, with or without
     blanks between) read as one blank, where the page has a leader between two words (`Regulation ..... Typ.`,
     `a.....b`); None when there is none. A run at the start or end of a line is not interior, and the dots of
     a full stop glued to the word before a blank that a longer run follows stay what they are (`End. ...`).
@@ -648,8 +649,8 @@ def _leader_blanked(tokens: list[Token], keep: frozenset[int] = frozenset(),
             while k < j and tokens[k].cls != SPACE:
                 k += 1
             if (
-                k < j and sum(_leader_weight(t) for t in tokens[i:k]) < 3
-                and sum(_leader_weight(t) for t in tokens[k:j]) >= 3
+                k < j and sum(_leader_weight(t) for t in tokens[i:k]) < _LEADER_MIN
+                and sum(_leader_weight(t) for t in tokens[k:j]) >= _LEADER_MIN
             ):
                 run_start = k
         interior = (
@@ -659,7 +660,7 @@ def _leader_blanked(tokens: list[Token], keep: frozenset[int] = frozenset(),
         # a run beginning at a blank that follows a break, or ending before one, is no interior run; one that
         # a number follows has its own law (`Total........40`, `Revenue ...5`)
         weight = sum(_leader_weight(t) for t in tokens[run_start:j])
-        if interior and weight >= 3 and not _NUMBER_AHEAD.match("".join(t.text for t in tokens[j:j + 3])):
+        if interior and weight >= _LEADER_MIN and not _NUMBER_AHEAD.match("".join(t.text for t in tokens[j:j + 3])):
             seen += 1
             if seen - 1 in keep:
                 out.extend(tokens[i:j])
@@ -681,7 +682,7 @@ def _leader_blanked(tokens: list[Token], keep: frozenset[int] = frozenset(),
     return out if changed else None
 
 
-_LEADER_RUN = re.compile(r"(?:\.\s*){3,}|\u2026")
+_LEADER_RUN = re.compile(r"(?:\.\s*){4,}|\u2026\s*\.|\u2026\s*\u2026")
 _LEADER_KEEPS = 48  # at most this many ways to choose the page's runs that stay dots
 
 
@@ -708,6 +709,17 @@ def _with_leader_blank(
     if point == CASED:  # exact_case keeps the page's characters: no interior-leader reading
         return found
     blank = _page_reading("leader_blanked", out, _leader_blanked)
+    # the same law on the gold: an interior leader run the gold writes is a blank on both sides (symmetry), so
+    # a gold `x .... y` meets a page `x y` as a gold `x y` meets a page `x .... y`
+    gold_bare = _leader_blanked(gold)
+    if gold_bare is not None:
+        for page in (out, blank):
+            if page is not None:
+                more = _windows_read(gold_bare, page, point, k, whole=whole, rules=rules)
+                if page is out:
+                    found = found + [w for w in more if (w.first, w.last) not in {(f.first, f.last) for f in found}]
+                elif more and whole:
+                    found = found or more
     if blank is None:
         return found
     # the gold's own dot runs (`x... a b`) meet the page's: the page's interior leader that is the gold's

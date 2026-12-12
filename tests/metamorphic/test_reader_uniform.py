@@ -36,6 +36,9 @@ def a(s):
     return {"text": s, "max_diffs": 0}
 
 
+a_ = a
+
+
 def verdicts(gold: str, out: str) -> dict[str, bool]:
     def run(kind, params, page):
         return runners.run(kind, params, views.html(page))[0]
@@ -206,6 +209,28 @@ def test_a_cells_text_reads_a_trailing_leader_as_a_content_claim_and_as_a_headin
     anchor = table_cells.table_cell(table_cells.TableCell("5", {"left_heading": word}, 0, (), None, (), {}), page)[0]
     assert content == anchor, (word, run, tag)
     assert content == (normalize.leader_weight(run) >= 4), (word, run, tag)
+
+
+@relation(HOLDS, domain="5 dot runs (2, 3, 4, 5, 8 dots) between two words, in the gold and in the page, for `present` and `table_cell`", pool=None)
+@given(st.sampled_from([2, 3, 4, 5, 8]), st.sampled_from(["Line|Regulation", "Total|due"]))
+def test_an_interior_leader_run_reads_alike_in_the_gold_and_in_the_page(n, words):
+    """A run of dots between two words is layout from four dots on and text below, on the gold's side exactly as on the page's: gold `a b` against page `a RUN b`, and gold `a RUN b` against page `a b`, get one verdict (pass for 4 or more dots, fail for 2 and 3), in `present` and in a table cell, and a gold and a page that both write the run pass. [M561]
+    Why it matters for a score: one leader predicate for both sides (chain.md, "Underscores and leaders"); a rule on one side only passes a page for a gold it fails the other way round."""
+    a, b = words.split("|")
+    run = "." * n
+    want = n >= 4
+
+    def present(gold, page):
+        return runners.run("present", parse("present", {"content": a_(gold)}), views.html(f"<p>{page}</p>"))[0]
+
+    def cell(gold, page):
+        t = table_cells.TableCell(gold, {}, 0, (), None, (), {})
+        return table_cells.table_cell(t, views.html(f"<table><tr><td>{page}</td></tr></table>"))[0]
+
+    for check in (present, cell):
+        assert check(f"{a} {b}", f"{a} {run} {b}") == want, (check.__name__, n, "page")
+        assert check(f"{a} {run} {b}", f"{a} {b}") == want, (check.__name__, n, "gold")
+        assert check(f"{a} {run} {b}", f"{a} {run} {b}"), (check.__name__, n, "both")
 
 
 @relation(HOLDS, domain="3 words, 3 figures, a gold with the figure raised, as a digit, or left out; present and verbatim on a page with the figure raised and glued", pool=None)

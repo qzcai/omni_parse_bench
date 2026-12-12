@@ -98,6 +98,13 @@ text-sign-cell-break	pass
 text-currency-block-break	pass
 text-leader-between-words	pass
 text-leader-gold-dots	pass
+text-leader-gold-ellipsis	fail	[chain] 'x... a b' not found within 0 edits at Words
+text-leader-three-dots-interior	fail	[chain] 'Line Regulation' not found within 0 edits at Words
+text-leader-four-dots-interior	pass
+text-leader-gold-four-dots-interior	pass
+text-leader-gold-three-dots-interior	fail	[chain] 'Line ... Regulation' not found within 0 edits at Words
+text-leader-gold-eight-dots-interior	pass
+text-leader-eight-dots-interior	pass
 text-math-closing-dollar	pass
 text-wrap-cell-short-part	pass
 text-middot	pass
@@ -1282,6 +1289,14 @@ cell-locator-ellipsis-th	fail	cells matching '5' found, but: left_heading 'hetti
 cell-content-leader	fail	no cell matching 'Hettinger' in any table
 cell-content-ellipsis-th	fail	no cell matching 'Hettinger' in any table
 cell-content-leader-four	pass
+cell-leader-page-3	fail	no cell matching 'Line Regulation' in any table
+cell-leader-gold-3	fail	no cell matching 'Line ... Regulation' in any table
+cell-leader-page-4	pass
+cell-leader-gold-4	pass
+cell-leader-page-5	pass
+cell-leader-gold-5	pass
+cell-leader-page-8	pass
+cell-leader-gold-8	pass
 cell-interior-leader	pass
 cell-section	pass
 cell-section-then-data	pass

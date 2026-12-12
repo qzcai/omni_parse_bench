@@ -1,6 +1,6 @@
 """Under space_charged: a leader (4+ dots, '…' counts 3) is layout at the end of a line or cell, or between
-text and a following number on that line; between two words a run of 3+ dots (or '…') is the blank the gold
-writes there (M306), and a shorter run is content; a run of asterisks glued to a word is content ('***' vs
+text and a following number on that line; between two words a run of 4+ dots ('…' counts 3) is the blank the gold
+writes there on both sides (M306, M561), and a shorter run is content; a run of asterisks glued to a word is content ('***' vs
 '**' costs); a spaced fill line stays a leader."""
 
 import pytest
@@ -35,16 +35,17 @@ def test_a_leader_at_a_line_end_or_before_a_number_is_layout(gold, out, point):
 
 @pytest.mark.parametrize("point", ["Text", "Words"])
 def test_three_dots_ending_the_gold_stay_content(point):
-    # was: `Hettinger Smith` over `Hettinger... Smith` cost 3; a run between two words is now the blank (M306)
-    assert least("Hettinger Smith", "Hettinger... Smith", point) == 0
+    # three dots are an ellipsis, text: `Hettinger Smith` over `Hettinger... Smith` costs 3; four dots are the blank
+    assert least("Hettinger Smith", "Hettinger... Smith", point) == 3
+    assert least("Hettinger Smith", "Hettinger.... Smith", point) == 0
     assert least("Hettinger...", "Hettinger", point) == 3
 
 
 @pytest.mark.parametrize("point", ["Text", "Words"])
-def test_a_mid_text_run_of_three_dots_is_the_gold_blank_but_two_are_content(point):
+def test_a_mid_text_run_of_four_dots_is_the_gold_blank_but_three_are_content(point):
     # was: `a b c` over `a .... b c` failed (a mid-text run was content); now it is layout (M306)
     assert least("a b c", "a .... b c", point, top=0) == 0
-    assert least("a b c", "a ... b c", point, top=0) == 0
+    assert least("a b c", "a ... b c", point, top=0) is None
     assert least("a b c", "a .. b c", point, top=0) is None
     assert least("a b c", "a . b c", point, top=0) is None
     assert least("a bc", "a .... b c", point, top=0) is None
@@ -124,14 +125,14 @@ def test_a_whole_cell_left_heading_pays_for_the_gold_three_dots():
     assert not _left_heading("Hettinger...", "Hettinger")
 
 
-@pytest.mark.parametrize("cell", ["Hettinger...", "Hettinger\u2026", "Hettinger . . .", "Hettinger ..."])
-def test_a_run_of_three_dots_ending_the_output_left_heading_is_free(cell):
+@pytest.mark.parametrize("cell", ["Hettinger....", "Hettinger\u2026.", "Hettinger . . . .", "Hettinger ...."])
+def test_a_run_of_four_dots_ending_the_output_left_heading_is_free(cell):
     """A leader run at the end of a relation text of the output is layout."""
     assert _left_heading("Hettinger", cell)
 
 
-@pytest.mark.parametrize("cell", ["Hettinger.", "Hettinger.."])
-def test_one_or_two_dots_ending_the_output_left_heading_cost_an_edit(cell):
+@pytest.mark.parametrize("cell", ["Hettinger.", "Hettinger..", "Hettinger...", "Hettinger\u2026", "Hettinger . . ."])
+def test_one_to_three_dots_ending_the_output_left_heading_cost_an_edit(cell):
     assert not _left_heading("Hettinger", cell)
 
 

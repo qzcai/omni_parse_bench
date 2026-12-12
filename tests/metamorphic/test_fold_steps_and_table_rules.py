@@ -218,11 +218,11 @@ def test_between_two_words_only_a_run_of_three_or_more_equals_reads_as_a_space()
                     # Then three or more `=` read as one space
                     assert reads("a b", page), (item, n, joiner)
                     assert reads(page, "a b"), (item, n, joiner)    # and a gold with the run, on a space
-                elif item == "." and n >= 3:
-                    # And three or more dots are the page's leader, the gold's blank (M306): one way only,
-                    # a gold that writes the run is not met by a space
+                elif item == "." and n >= 4:
+                    # And four or more dots are the leader, layout on both sides (M306, M561: three dots are an
+                    # ellipsis, text)
                     assert reads("a b", page), (item, n, joiner)
-                    assert not reads(page, "a b"), (item, n, joiner)
+                    assert reads(page, "a b"), (item, n, joiner)
                     assert reads(page, page), (item, n, joiner)
                 else:
                     # But any other run stays text: the two words alone fail, the run as written passes
@@ -705,9 +705,9 @@ def test_a_raised_digit_is_the_gold_plain_digit_in_that_place():
 def test_a_relation_text_meets_a_raised_digit_and_a_trailing_leader():
     """A relation text of the gold that ends in a plain digit (`Alleles (bp) 1`, `Bi et al. 16`) is found in an
     output that sets that digit raised, glued to its word or after a blank (`Alleles (bp)<sup>1</sup>`); another
-    digit fails, and a gold without the mark is free of it. A run of three or more dots, or `…`, with or without
-    blanks between, ending the output's text is layout and free (`Hettinger...` for `Hettinger`); one or two dots
-    cost an edit. [M304]
+    digit fails, and a gold without the mark is free of it. A run of four or more dots (`…` counts three), with or without
+    blanks between, ending the output's text is layout and free (`Hettinger....` for `Hettinger`); one to three dots
+    cost an edit (M560). [M304]
     Why it matters for a score: a heading or a row group is a locator; the footnote digit a table prints after
     it is the digit the gold writes, and a row of leader dots is the page's layout, not its text."""
     for d in "123456789":
@@ -725,23 +725,23 @@ def test_a_relation_text_meets_a_raised_digit_and_a_trailing_leader():
             assert not cell_passes(cell_test("v", row_groups=[gold]), rows_html([[f"<td>{lead}{wrong}</td>", td("v")]]))
             bare = cell_test("v", headings=[lead])
             assert cell_passes(bare, rows_html([[f"<th>{lead}<sup>{d}</sup></th>"], [td("v")]])), lead
-    for run in ("...", ". . .", "\u2026", "....", "\u2026 ..."):
+    for run in ("....", ". . . .", "\u2026.", "\u2026 ..."):
         assert cell_passes(cell_test("v", {"left_heading": "Hettinger"}), rows_html([[th(f"Hettinger{run}"), td("v")]])), run
         assert cell_passes(cell_test("v", {"down": "1 qualifying child"}), rows_html([[td("v")], [td(f"1 qualifying child {run}")]])), run
-    for run in (".", ".."):
+    for run in (".", "..", "...", ". . .", "\u2026"):
         assert not cell_passes(cell_test("v", {"left_heading": "Hettinger"}), rows_html([[th(f"Hettinger{run}"), td("v")]])), run
 
 
 @relation(HOLDS, domain="a leader run of 3 to 9 dots, `…`, or a mix, glued or set apart by one blank each side, between two "
                         "words of a paragraph, a cell and a relation text; two dots, a gold with no blank, another character")
 def test_a_leader_run_between_two_words_is_the_gold_blank():
-    """A gold that writes a blank between two words (`Line Regulation`) passes on a page that has a run of three
-    or more dots, or `…`, there, glued or with a blank on each side, for a present claim, the `before` and
-    `after` texts of an order claim, a table cell and a relation text; one or two dots, a gold with no blank
+    """A gold that writes a blank between two words (`Line Regulation`) passes on a page that has a run of four
+    or more dots (`…` counts three), there, glued or with a blank on each side, for a present claim, the `before` and
+    `after` texts of an order claim, a table cell and a relation text; one to three dots, a gold with no blank
     (`LineRegulation`) and a gold with another character (`Line-Regulation`) fail. [M306]
     Why it matters for a score: a page's dot leader between two phrases is layout, as a trailing leader is
     (M304); the gold joins the phrases with the blank."""
-    runs = ["." * n for n in range(3, 10)] + ["…", "……", "… ...", ". . .", "…."]
+    runs = ["." * n for n in range(4, 10)] + ["……", "… ...", ". . . .", "…."]
     for run in runs:
         for sep in ("", " "):
             page_text = f"Line{sep}{run}{sep}Regulation"
@@ -755,7 +755,7 @@ def test_a_leader_run_between_two_words_is_the_gold_blank():
             assert not cell_passes(cell_test("LineRegulation"), rows_html([[td(page_text)]])), page_text
             assert cell_passes(cell_test("v", {"left_heading": "Line Regulation"}), rows_html([[td(page_text), td("v")]])), page_text
             assert not cell_passes(cell_test("v", {"left_heading": "Line-Regulation"}), rows_html([[td(page_text), td("v")]])), page_text
-    for run in (".", "..", ". .", "·"):
+    for run in (".", "..", "...", ". . .", "…", ". .", "·"):
         page = f"<p>Line {run} Regulation</p>"
         assert not passes(text_test("Line Regulation"), page), run
         assert not cell_passes(cell_test("Line Regulation"), rows_html([[td(f"Line {run} Regulation")]])), run

@@ -40,7 +40,7 @@ def test_a_raised_number_is_the_gold_number_in_a_row_group(td):
     assert not run(group(td), row_groups=("Bi et al. 166",))
 
 
-@pytest.mark.parametrize("tail", ["...", ". . .", "\u2026", "....", " ...", " \u2026"])
+@pytest.mark.parametrize("tail", ["....", ". . . .", "\u2026.", " ....", " \u2026 ."])
 def test_a_trailing_leader_run_is_free_in_a_relation_text(tail):
     page = f"<table><tr><td>Hettinger{tail}</td><td>5</td></tr></table>"
     assert run(page, relations={"left_heading": "Hettinger"})
@@ -48,8 +48,8 @@ def test_a_trailing_leader_run_is_free_in_a_relation_text(tail):
                relations={"down": "1 qualifying child"})
 
 
-@pytest.mark.parametrize("tail", [".", ".."])
-def test_one_or_two_dots_still_cost_an_edit(tail):
+@pytest.mark.parametrize("tail", [".", "..", "...", ". . .", "\u2026"])
+def test_one_to_three_dots_still_cost_an_edit(tail):
     page = f"<table><tr><td>Hettinger{tail}</td><td>5</td></tr></table>"
     assert not run(page, relations={"left_heading": "Hettinger"})
 
