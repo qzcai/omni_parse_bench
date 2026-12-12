@@ -664,3 +664,23 @@ entries:
   principle: P6
   relation: M66
   pending: {branch: hunter/opb-w-pykatex, sha: cost-bound-needed}
+- id: blank-field-cell-raised-run
+  found_by: generator
+  finding: "a blank_field label in a table cell reads a raised run apart from present: label 'x2 here :' is blank beside 'x<sup>2</sup> here :' in running text of present, but fails in a cell (generator M547, 12-12); ruling needed"
+  test_type: blank_field
+  args: {label: {text: "x2 here :", max_diffs: 0}}
+  output: "<table><tr><td>x<sup>2</sup> here :</td><td></td></tr></table>"
+  expect: pass
+  principle: P3
+  relation: M547
+  pending: {branch: none, sha: ruling-needed}
+- id: table-cell-section-glued-words
+  found_by: generator
+  finding: "a table_cell section 'Total Due' is found in 'TotalDue' where present is not (generator M547, 12-12); the space between two letters is written (space_charged)"
+  test_type: table_cell
+  args: {cell: {text: "X", max_diffs: 0}, section: {text: "Total Due", max_diffs: 0}}
+  output: "<table><tr><td colspan=\"2\">TotalDue</td></tr><tr><td>X</td><td>2</td></tr></table>"
+  expect: fail
+  principle: P3
+  relation: M547
+  pending: {branch: none, sha: ruling-needed}
