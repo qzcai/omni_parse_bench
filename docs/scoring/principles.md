@@ -179,7 +179,9 @@ pages, and [tests/metamorphic/README.md](../../tests/metamorphic/README.md) (the
   `line-through` style) is optional for a positive claim, whatever its length: a gold finds the page read with the
   struck text and read without it, in text and in math. An `absent` test of gold text holds as printed (the struck
   text is on the page, so a forbidden reading in it is found), and `no_invented_text` accepts either reading of the
-  output's struck text. A claim written only in struck text is not a place of the claim unless the gold strikes it.
+  output's struck text. A positive claim passes on the printed reading, so a claim written only in struck text holds there (`<s>Ann Lee</s>` holds
+  `Ann Lee`); an `absent` test still sees it (decision on the Gemini red-team finding 5, 12-12, replacing the earlier
+  sentence that such a claim is no place of the claim unless the gold strikes it).
 - **Scope.** Every type that reads page text.
 - **Why.** A crossed-out correction may be read or skipped; the scorer must not choose for the model.
 - **Source.** Hunter 12-12 (D6, via the OPB overseer); replaces the earlier cap of two words and 20 characters

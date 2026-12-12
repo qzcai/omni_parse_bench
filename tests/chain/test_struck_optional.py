@@ -43,8 +43,8 @@ def test_what_is_not_struck_is_still_compared():
     assert present("Total 41", "<p>Total <s>40</s> 41</p>")
 
 
-def test_a_page_that_only_strikes_the_claim_does_not_hold_it_unless_the_gold_writes_it_struck():
-    # the struck copy is optional text: a claim made of it alone is found there, as it is when written
+def test_a_page_that_only_strikes_the_claim_still_holds_it_on_the_printed_reading():
+    # either reading (D6): a positive claim passes on the printed reading, so a claim made of struck text alone is found there
     assert present("Ann Lee", "<p><s>Ann Lee</s></p>")
 
 
