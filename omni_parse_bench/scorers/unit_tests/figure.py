@@ -6,7 +6,7 @@ from __future__ import annotations
 import re
 from typing import NamedTuple
 
-from omni_parse_bench.reading import normalize, views
+from omni_parse_bench.reading import invisible, normalize, views
 from omni_parse_bench.reading.reader import htmltree
 from omni_parse_bench.scorers.unit_tests import text_claims
 
@@ -59,7 +59,7 @@ def _prose(el) -> list[str]:
 def _visible(alt: str) -> bool:
     """Whether an alt text has content that draws: after the invisible characters are dropped, something other
     than white space is left."""
-    return bool(normalize.invisible(alt).strip())
+    return bool(normalize.invisible(alt).strip()) and not invisible.draws_nothing(alt)
 
 
 def min_alt_images(t: MinAltImages, v: views.Html) -> Mark:

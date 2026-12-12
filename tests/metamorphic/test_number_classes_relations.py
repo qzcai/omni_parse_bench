@@ -89,14 +89,14 @@ def test_a_line_break_inside_a_list_item_is_a_blank(words, shape):
 
 
 def _default_ignorables() -> list[str]:
-    import regex
     import sys
 
-    return [chr(c) for c in range(sys.maxunicode + 1) if regex.match(r"\p{Default_Ignorable_Code_Point}", chr(c))]
+    from omni_parse_bench.reading import invisible
+
+    return [chr(c) for c in range(sys.maxunicode + 1) if invisible.is_default_ignorable(chr(c))]
 
 
-# kept by the decisions: the Mongolian free variation selectors choose a letter's form
-KEPT_IGNORABLES = {"᠋", "᠌", "᠍", "᠏"}
+from omni_parse_bench.reading.invisible import KEPT as KEPT_IGNORABLES  # noqa: E402
 
 
 @relation(HOLDS, domain="every Default_Ignorable_Code_Point (4,174 of them) x 2 words, one inserted inside the word on the page", pool=None)
