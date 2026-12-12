@@ -1243,6 +1243,8 @@ fm-neg-ins-none-underline	fail	the output has no marks at all, so it cannot show
 fm-neg-inserted-evidence	pass
 fm-punct-inside	pass
 fm-punct-outside	pass
+fm-context-final-period	pass
+fm-context-other-letters	fail	the context is not in the output
 fm-far-neighbour	pass
 fm-crossed	pass
 fm-crossed-goes-on	pass
@@ -1662,6 +1664,8 @@ cell-list-line-other	fail	no cell matching 'Medical (7)' in any table
 cell-right-heading-wrong	fail	cells matching '1,240' found, but: right_heading 'sum' doesn't match 'total' (5 edits, 0 allowed)
 cell-rtl-page-order	fail	cells matching '1,240' found, but: left_heading '٣' doesn't match 'المجموع' (over 8 edits)
 cell-heading-self	pass
+cell-heading-span-not-edge	fail	cells matching '5' found, but: top_heading 'a' doesn't match 'z' (1 edits, 0 allowed)
+cell-heading-span-reached	pass
 cell-edge-self	fail	cells matching '5' found, but: no right_heading cell
 cell-heading-own-row	pass
 cell-heading-other-row	fail	cells matching '5' found, but: right_heading 'z' doesn't match 'h' (1 edits, 0 allowed)

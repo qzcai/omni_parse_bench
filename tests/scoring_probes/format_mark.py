@@ -67,6 +67,8 @@ TABLES = [
         fmt("fm-neg-inserted-evidence", "I", "any mark is evidence for an absent-inserted test", T, B_, A, ["inserted"], "<p>the total due</p><p><b>x</b></p>", absent=True),
         fmt("fm-punct-inside", "I", "the mark takes in the comma after the span", "the ", "total", ", due", ["bold"], "the <b>total,</b> due"),
         fmt("fm-punct-outside", "I", "the mark stops before the comma after the span", "the ", "total", ", due", ["bold"], "the <b>total</b>, due"),
+        fmt("fm-context-final-period", "I", "the context locates by its letters and digits: a final period of it that the page lacks is no difference", "the ", "total due", " and a late fee applies.", ["bold"], "<p>the <b>total due</b> and a late fee applies</p>"),
+        fmt("fm-context-other-letters", "P", "...but a letter of the context that differs does not locate it", "the ", "total due", " and a late fee applied.", ["bold"], "<p>the <b>total due</b> and a late fee applies</p>"),
         fmt("fm-far-neighbour", "I", "a marked word two words away is not the span's neighbor", "the old ", B_, A, ["bold"], "<b>the</b> old <b>total</b> due"),
         fmt("fm-crossed", "I", "an end tag that crosses another mark: the first word keeps what it closes", "the ", "big", " total due", ["bold"], "the <b><i>big</b> total</i> due"),
         fmt("fm-crossed-goes-on", "I", "an end tag that crosses another mark: the second goes on after it", "", "total", "", ["italic"], "the <b><i>big</b> total</i> due"),

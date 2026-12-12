@@ -46,7 +46,7 @@ fm-span-sign, fm-span-separator, fm-span-blank-digits, fm-span-caps-words, fm-sp
 fm-span-math, fm-span-fn-sup, fm-span-fn-bracket). A footnote-symbol-only span is read on the symbols themselves
 (regime `format symbol span`).
 
-Only letters and digits are looked at, in the span and around it, except that a span of footnote symbols has none and
+Only letters and digits are looked at, in the span and around it (a context that differs from the page's only by a final period, a comma or a blank locates the span: cases fm-context-final-period, fm-context-other-letters; relation M801 reads the context as the span's own letters, a different rule from the blanks-only locators of `table_cell`, M564), except that a span of footnote symbols has none and
 is read on its own symbols: a symbol raised (`Total<sup>†</sup>`, or `Total${}^{\dagger}$`) carries `sup`, one written
 inline (`Total†`) does not, so a positive test of `sup` on it fails there and an absent one fails on the raised symbol
 (cases fm-fn-raised, fm-fn-inline, fm-fn-tex, fm-fn-absent-raised, fm-fn-absent-inline). A Unicode superscript form of
@@ -210,6 +210,8 @@ former code test type is this mark; no published test used it.
 | I | any mark is evidence for an absent-inserted test | not inserted on `total`, context `the total due` | `<p>the total due</p><p><b>x</b></p>` | pass | `fm-neg-inserted-evidence` |
 | I | the mark takes in the comma after the span | bold on `total`, context `the total, due` | `the <b>total,</b> due` | pass | `fm-punct-inside` |
 | I | the mark stops before the comma after the span | bold on `total`, context `the total, due` | `the <b>total</b>, due` | pass | `fm-punct-outside` |
+| I | the context locates by its letters and digits: a final period of it that the page lacks is no difference | bold on `total due`, context `the total due and a late fee applies.` | `<p>the <b>total due</b> and a late fee applies</p>` | pass | `fm-context-final-period` |
+| P | ...but a letter of the context that differs does not locate it | bold on `total due`, context `the total due and a late fee applied.` | `<p>the <b>total due</b> and a late fee applies</p>` | fail | `fm-context-other-letters` |
 | I | a marked word two words away is not the span's neighbor | bold on `total`, context `the old total due` | `<b>the</b> old <b>total</b> due` | pass | `fm-far-neighbour` |
 | I | an end tag that crosses another mark: the first word keeps what it closes | bold on `big`, context `the big total due` | `the <b><i>big</b> total</i> due` | pass | `fm-crossed` |
 | I | an end tag that crosses another mark: the second goes on after it | italic on `total`, context `total` | `the <b><i>big</b> total</i> due` | pass | `fm-crossed-goes-on` |
@@ -350,7 +352,7 @@ Each reason is the text a failed test records, with `{x}` for text from the page
 | `the span lacks [{x}]` | [How it reads](#how-it-reads) | `fm-mixed-lacks`, `fm-no-mark`, `fm-wrong-mark`, `fm-half`, `fm-inserted-u` (+24 more) |
 | `the span carries [{x}]` | [How it reads](#how-it-reads) | `fm-mixed-carried`, `fm-neg-inserted`, `fm-fn-absent-raised`, `fm-neg-marked`, `fm-math-bold-absent` (+6 more) |
 | `[{x}] runs onto the text around the span` | [What a mark is](#what-a-mark-is) | `fm-whole-paragraph`, `fm-neighbour`, `fm-math-bold-neighbour`, `fm-glyph-neighbour`, `fm-overlay-neighbour` (+3 more) |
-| `the context is not in the output` | [How it reads](#how-it-reads) | `fm-wrong-letter`, `fm-span-sign`, `fm-span-separator`, `fm-span-blank-digits`, `fm-span-dagger` (+9 more) |
+| `the context is not in the output` | [How it reads](#how-it-reads) | `fm-wrong-letter`, `fm-context-other-letters`, `fm-span-sign`, `fm-span-separator`, `fm-span-blank-digits` (+10 more) |
 | `the output has no marks at all, so it cannot show that a mark is absent` | [How it reads](#how-it-reads) | `fm-neg-no-marks`, `fm-neg-ins-none-bold`, `fm-neg-ins-none-underline`, `fm-neg-empty-element`, `fm-latex-absent-bold` (+1 more) |
 <!-- /why -->
 

@@ -176,6 +176,8 @@ TABLES = [
         cell("cell-right-heading-wrong", "P", "a wrong right heading", "1,240", "<table><tr><td>1,240</td><th>Sum</th></tr></table>", right_heading="Total", why=True),
         cell("cell-rtl-page-order", "P", "a right-to-left row copied in page order", "1,240", "<table><tr><td>٣</td><td>1,240</td><th>المجموع</th></tr></table>", left_heading="المجموع", why=True),
         cell("cell-heading-self", "I", "a heading cell with no other heading on its walk reads the cell at the edge", "Male", "<table><tr><th>Male</th><td>5</td></tr></table>", right_heading="5"),
+        cell("cell-heading-span-not-edge", "P", "a cell over two columns has the headings it reaches, not the cells at the end of its walk: a plain cell at the top is no heading", "5", "<table><tr><th>A</th><td>z</td></tr><tr><td>1</td><td>x</td></tr><tr><td colspan=2>5</td></tr></table>", top_heading="z", why=True),
+        cell("cell-heading-span-reached", "I", "...and the heading it reaches is the heading", "5", "<table><tr><th>A</th><td>z</td></tr><tr><td>1</td><td>x</td></tr><tr><td colspan=2>5</td></tr></table>", top_heading="A"),
         cell("cell-edge-self", "P", "the last cell of a row is not its own right heading", "5", "<table><tr><td>a</td><td>5</td></tr></table>", right_heading="5", why=True),
         cell("cell-heading-own-row", "I", "a walk stays in the rows of its cell, past a cell that spans rows", "5", "<table><tr><td>a</td><td rowspan=2>m</td><th>H</th></tr><tr><td>5</td><td>z</td></tr></table>", right_heading="z"),
         cell("cell-heading-other-row", "P", "a heading in another row is not the cell's heading", "5", "<table><tr><td>a</td><td rowspan=2>m</td><th>H</th></tr><tr><td>5</td><td>z</td></tr></table>", right_heading="H", why=True),

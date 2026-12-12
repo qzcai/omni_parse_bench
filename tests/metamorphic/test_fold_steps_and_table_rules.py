@@ -372,7 +372,7 @@ def test_a_cells_left_heading_is_the_label_of_its_own_row():
     """A cell's `left_heading` is the heading cell found walking left in the cell's own row (the first cell of
     the row when the walk meets no heading cell, any `<th>` or `<thead>` cell of the row to its left when it does): the test passes for its row's
     label, at any distance from the label, and fails for the label of another row; swapping the labels of two
-    rows flips both verdicts; and the cells of a `<thead>` are headings, to the left in their row and above in their column. [M135]
+    rows flips both verdicts; and the cells of a `<thead>` are headings, to the left in their row and above in their column; a cell over two columns has the headings its walk reaches. [M135]
     Why it matters for a score: row labels are what a reader reads a figure against; a figure under another
     row's label is a wrong figure."""
     @given(LABELS4, VALUES, st.integers(2, 4), st.booleans())
@@ -418,6 +418,12 @@ def test_a_cells_left_heading_is_the_label_of_its_own_row():
     page = rows_html([[th("Group"), td("Name"), td("5")]])
     assert cell_passes(cell_test("5", {"left_heading": "Group"}), page)
     assert not cell_passes(cell_test("5", {"left_heading": "Name"}), page)
+    # And a cell that covers two columns reads the headings its walk reaches, not every cell at the end of the
+    # walk: the plain cell `z` on the top row is no heading while the `<th>` beside it is
+    page = ("<table><tr><th>A</th><td>z</td></tr><tr><td>1</td><td>x</td></tr>"
+            "<tr><td colspan=2>5</td></tr></table>")
+    assert cell_passes(cell_test("5", {"top_heading": "A"}), page)
+    assert not cell_passes(cell_test("5", {"top_heading": "z"}), page)
 
 
 FLOOR_GOLD = ["abcd", "abcdef", "abcdefgh", "abcdefghij"]
