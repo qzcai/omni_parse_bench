@@ -287,6 +287,9 @@ pages, and [tests/metamorphic/README.md](../../tests/metamorphic/README.md) (the
   overseer; D6). Dots are the rule at the tip (`tests/reading/test_leader_content.py::test_a_mid_text_run_of_four_dots_is_the_gold_blank_but_three_are_content`,
   `tests/reading/test_leader_content.py::test_three_dots_ending_the_gold_stay_content`); the thresholds for middle dots,
   dashes and underscores are listed under *Not yet principles*.
+  The ideographic full stop `。` is a leader glyph (`reading/normalize.py` lists it beside the dot), so four or more are
+  layout and three are text; the three are text of their own, not `...`, because `。` folds to `.` only between two
+  digits (R3). Reading four stops as a leader between words is open (strict xfail in `test_fold_and_case.py`, strike).
 - **Scope.** The Id to Text fold (`reading/fold.py`) and every claim read through it.
 - **Why.** The fold forgives how a thing is drawn, never what is written (P22).
 - **Source.** Hunter 12-12 (the decisions of P11, P12, P22 and the fraction and enclosed-numeral decisions, gathered by
