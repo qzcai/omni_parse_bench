@@ -218,7 +218,7 @@ former code test type is this mark; no published test used it.
 | P | a table heading is not a mark | bold on `total`, context `total` | `<table><tr><th>total</th></tr></table>` | fail: `the span lacks ['bold']` | `fm-th` |
 | P | `<mark>` is not a mark here | bold on `total`, context `the total due` | `the <mark>total</mark> due` | fail: `the span lacks ['bold']` | `fm-mark-element` |
 | P | a link is drawn underlined but is not a mark | underline on `total`, context `the total due` | `the <a href='#'>total</a> due` | fail: `the span lacks ['underline']` | `fm-link` |
-| P | markdown markers written into an html output | bold on `total`, context `the total due` | `the **total** due` | fail: `the context is not in the output` | `fm-raw-markdown` |
+| P | markdown markers written into an html output | bold on `total`, context `the total due` | `the **total** due` | fail: `the span lacks ['bold']` | `fm-raw-markdown` |
 | I | mathematical bold letters are bold, read as the letters | bold on `total`, context `the total due` | `the 𝐭𝐨𝐭𝐚𝐥 due` | pass | `fm-math-bold-letters` |
 | I | mathematical italic letters are italic | italic on `total`, context `the total due` | `the 𝑡𝑜𝑡𝑎𝑙 due` | pass | `fm-math-italic-letters` |
 | I | mathematical bold italic letters are both | bold + italic on `total`, context `the total due` | `the 𝒕𝒐𝒕𝒂𝒍 due` | pass | `fm-math-bold-italic-letters` |
@@ -269,9 +269,12 @@ former code test type is this mark; no published test used it.
 | I | math in the span is read as the text it renders | bold on `x`, context `the x due` | `the <b>$x$</b> due` | pass | `fm-math-span` |
 | P | the words in another order | bold on `total amount`, context `the total amount due` | `the <b>amount total</b> due` | fail: `the context is not in the output` | `fm-wrong-order` |
 | P | a subscript where a superscript is asked | sup on `2`, context `H2O` | `H<sub>2</sub>O` | fail: `the span lacks ['sup']` | `fm-sub-for-sup` |
-| B | a span inside a longer word: `present` does not find it, so the context is found as written | bold on `total`, context `total` | `<b>subtotal</b>` | pass | `fm-word-edge` |
+| B | a span that is a whole longer word, placed by its letters, carries the mark | bold on `total`, context `total` | `<b>subtotal</b>` | pass | `fm-word-edge` |
+| I | a span after an elision is placed by its letters: `l'<i>Histoire` holds `Histoire` italic | italic on `Histoire`, context `Histoire` | `<p>l'<i>Histoire</i> des</p>` | pass | `fm-subword-elision` |
+| P | the elision italic instead: `<i>l'</i>Histoire` does not hold `Histoire` italic | italic on `Histoire`, context `Histoire` | `<p><i>l'</i>Histoire des</p>` | fail | `fm-subword-elision-wrong` |
+| P | a span that ends a bold word: the letters before it are bold too, a spill | bold on `total`, context `subtotal` | `<p><b>subtotal</b> due</p>` | fail | `fm-subword-spill` |
 | B | one marked copy among unmarked ones passes | bold on `total`, context `the total due` | `<p>the total due</p><p>the <b>total</b> due</p>` | pass | `fm-a-copy` |
-| B | words run together: `present` does not find them, so the context is found as written | bold on `total`, context `the total due` | `the<b>total</b>due` | pass | `fm-spacing-edge` |
+| B | words run together are placed by their letters, so the mark is read on the span | bold on `total`, context `the total due` | `the<b>total</b>due` | pass | `fm-spacing-edge` |
 | B | a case error on the span is not seen | bold on `Total`, context `the Total due` | `the <b>TOTAL</b> due` | pass | `fm-case-blind` |
 | P | a negative test fails when any copy is marked | not bold on `total`, context `the total due` | `<p>the total due</p><p>the <b>total</b> due</p>` | fail: `the span carries ['bold']` | `fm-neg-all-copies` |
 | I | a `<pre>` block is code, a line of prose around it is not | code on `def total(xs):\n    s = 0\n    return s`, context `def total(xs):\n    s = 0\n    return safter` | `<p>intro</p><pre>def total(xs):\n    s = 0\n    return s</pre><p>after</p>` | pass | `fm-code-pre` |
@@ -289,9 +292,11 @@ former code test type is this mark; no published test used it.
 
 ## Blind spots
 
-- **Word edges and spaces are read as `present` reads them**: `total` is not found in `<b>subtotal</b>` (case
-  fm-word-edge), nor `the total due` in `the<b>total</b>due` (case fm-spacing-edge); the three words of a context give
-  the test its anchor, so tests should carry one.
+- **A context is placed as `present` places it, else by its letters**: a context the chain finds is placed by its
+  words; one it cannot (a span that starts or ends inside a word, `l'<i>Histoire`; words run together, `the<b>total</b>due`)
+  is placed by its letters, and the marks are read on exactly the span's letters: `Histoire` is italic in
+  `l'<i>Histoire</i>` and not in `<i>l'</i>Histoire` (cases fm-subword-elision, fm-subword-elision-wrong), and the letters of
+  the word outside the span count as neighbours (case fm-subword-spill). A test should carry a context for the anchor.
 - **Case is not compared**: a case error on the span is the exact-text tests' business (case fm-case-blind).
 - **A second copy** of the phrase elsewhere on the page can carry the mark for a positive test (case fm-a-copy).
 
@@ -312,10 +317,10 @@ Each reason is the text a failed test records, with `{x}` for text from the page
 <!-- why:format-rules -->
 | reason | rule | cases |
 |---|---|---|
-| `the span lacks [{x}]` | [How it reads](#how-it-reads) | `fm-mixed-lacks`, `fm-no-mark`, `fm-wrong-mark`, `fm-half`, `fm-inserted-u` (+21 more) |
+| `the span lacks [{x}]` | [How it reads](#how-it-reads) | `fm-mixed-lacks`, `fm-no-mark`, `fm-wrong-mark`, `fm-half`, `fm-inserted-u` (+23 more) |
 | `the span carries [{x}]` | [How it reads](#how-it-reads) | `fm-mixed-carried`, `fm-neg-inserted`, `fm-fn-absent-raised`, `fm-neg-marked`, `fm-math-bold-absent` (+6 more) |
-| `[{x}] runs onto the text around the span` | [What a mark is](#what-a-mark-is) | `fm-whole-paragraph`, `fm-neighbour`, `fm-math-bold-neighbour`, `fm-glyph-neighbour`, `fm-overlay-neighbour` (+2 more) |
-| `the context is not in the output` | [How it reads](#how-it-reads) | `fm-wrong-letter`, `fm-neg-missing`, `fm-missing-context`, `fm-raw-markdown`, `fm-latex-sub-other-script` (+6 more) |
+| `[{x}] runs onto the text around the span` | [What a mark is](#what-a-mark-is) | `fm-whole-paragraph`, `fm-neighbour`, `fm-math-bold-neighbour`, `fm-glyph-neighbour`, `fm-overlay-neighbour` (+3 more) |
+| `the context is not in the output` | [How it reads](#how-it-reads) | `fm-wrong-letter`, `fm-neg-missing`, `fm-missing-context`, `fm-latex-sub-other-script`, `fm-latex-frac` (+5 more) |
 | `the output has no marks at all, so it cannot show that a mark is absent` | [How it reads](#how-it-reads) | `fm-neg-no-marks`, `fm-neg-ins-none-bold`, `fm-neg-ins-none-underline`, `fm-neg-empty-element`, `fm-latex-absent-bold` (+1 more) |
 <!-- /why -->
 

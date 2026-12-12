@@ -1033,7 +1033,7 @@ fm-heading	fail	the span lacks ['bold']
 fm-th	fail	the span lacks ['bold']
 fm-mark-element	fail	the span lacks ['bold']
 fm-link	fail	the span lacks ['underline']
-fm-raw-markdown	fail	the context is not in the output
+fm-raw-markdown	fail	the span lacks ['bold']
 fm-math-bold-letters	pass
 fm-math-italic-letters	pass
 fm-math-bold-italic-letters	pass
@@ -1085,6 +1085,9 @@ fm-math-span	pass
 fm-wrong-order	fail	the context is not in the output
 fm-sub-for-sup	fail	the span lacks ['sup']
 fm-word-edge	pass
+fm-subword-elision	pass
+fm-subword-elision-wrong	fail	the span lacks ['italic']
+fm-subword-spill	fail	['bold'] runs onto the text around the span
 fm-a-copy	pass
 fm-spacing-edge	pass
 fm-case-blind	pass

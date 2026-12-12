@@ -66,7 +66,7 @@ written reason from a fixed list (`schema.OFF_CHAIN`): `math-semantics` (an equa
 renders: `present.latex`), `reverse-direction` (it asks what the page holds that the gold does not:
 `no_invented_text`), `structure-only` (markup, counts or labels: `layout_kind`, `layout_absent`, `max_tables`,
 `empty_cell_ratio`, `no_block_in_cell`, `min_alt_images`). Text a row locates still goes through chain matching
-(`heading_levels`, `list_markers` and `format` locate their text on the chain). `format` is on the chain and also off it where the chain has no window, a span that starts or ends inside a word (`schema.ALSO_OFF_CHAIN`, reason `sub-word span`: cases `fm-word-edge`, `fm-spacing-edge`; v1.2 gives the chain sub-word windows): its context is then found as written. Nothing is pending. A test (`tests/package/test_schema.py`) fails when a row is off the chain without a reason.
+(`heading_levels`, `list_markers` and `format` locate their text on the chain). `format` places a span that starts or ends inside a word (`l'<i>Histoire`) by its letters and reads the marks on exactly the span's letters (cases `fm-subword-elision`, `fm-subword-spill`). Nothing is pending. A test (`tests/package/test_schema.py`) fails when a row is off the chain without a reason.
 
 Every test that reads page text reads it through the one chain (the same folds: Arabic yeh and kaf, chillu,
 variation selectors, footnote marks, wrapped words, short struck runs). The reader audit aligned the types that

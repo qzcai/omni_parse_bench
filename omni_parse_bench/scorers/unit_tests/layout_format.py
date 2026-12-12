@@ -128,10 +128,10 @@ def _places(p: Format, html: str, flat: marks.Marked) -> list[tuple[int, int, in
     the chain's windows at Words on the output's tokens (a wrapped word, a folded letter, math are read as
     everywhere), each mapped to the marks reader's characters through the letters and digits both readers
     hold (aligned where they differ: a list's numbers, an alt text, an input's value are one reader's only).
-    None when the span has no letter or digit (footnote symbols), or no window of the chain holds the context
-    (a span that starts or ends inside a word of the output, `l'<i>Histoire`; spacing or dashes that
-    differ from the page's): the context is then found as written, as before, so a test the page's markup
-    answers is never lost to the stricter locator."""
+    None only when the span has no letter or digit (footnote symbols): the context is then found as
+    written. When no word-level window holds the context (a span that starts or ends inside a word,
+    `l'<i>Histoire`), it is placed by its letters (`_by_letters`) and the marks are read on exactly the span's
+    letters."""
     from omni_parse_bench import chain
     from omni_parse_bench.scorers.unit_tests import text_claims
 
@@ -169,7 +169,35 @@ def _places(p: Format, html: str, flat: marks.Marked) -> list[tuple[int, int, in
                 continue
             found[start, end] = (pos[mapped[0]], pos[mapped[1]] if lb else pos[mapped[0]],
                                  pos[mapped[2]] + 1, pos[mapped[3]] + 1)
-    return sorted(found.values()) or None    # none found: the context is found as written (add-only)
+    if not found:    # no word-level window: the context by its letters (a span edge may fall inside a word)
+        want = "".join(_letters(x or "") for x in (p.before, p.span, p.after))
+        found = _by_letters(pos, "".join(ms), (lb, ls, la), want)
+    return sorted(found.values())
+
+
+def _letters(text: str) -> str:
+    """The letters and digits of `text` as the marks reader holds them (folded)."""
+    import html as _html
+
+    return "".join(c for c in marks.read(_html.escape(text)).text if c.isalnum())
+
+
+MAX_LETTER_PLACES = 1000    # the most places the letter search keeps
+
+
+def _by_letters(pos: list[int], letters: str, widths: tuple[int, int, int], want: str,
+                ) -> dict[tuple[int, int], tuple[int, int, int, int]]:
+    """Each place of the context's letters in the page's letters (str.find: linear for one pattern, at most
+    MAX_LETTER_PLACES kept): where a span starts or ends inside a word of the page (`l'<i>Histoire`), the
+    formatting is then read on exactly the span's letters, a letter of the word outside it is a neighbour."""
+    lb, ls, la = widths
+    out: dict[tuple[int, int], tuple[int, int, int, int]] = {}
+    at = letters.find(want)
+    while at >= 0 and len(out) < MAX_LETTER_PLACES:
+        end = at + lb + ls + la
+        out[at, end] = (pos[at], pos[at + lb] if lb else pos[at], pos[at + lb + ls - 1] + 1, pos[end - 1] + 1)
+        at = letters.find(want, at + 1)
+    return out
 
 
 def _area(b: Sequence[float]) -> float:

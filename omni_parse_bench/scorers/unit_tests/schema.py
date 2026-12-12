@@ -118,13 +118,11 @@ ROWS: tuple[Row, ...] = (
 # The reader-uniformity law (docs/scoring/reader.md, "Who reads how"): a row that reads text reads it on the
 # chain, or says here why not, from this fixed list. Any text a row locates goes through chain matching.
 MATH, REVERSE, STRUCTURE, PENDING = "math-semantics", "reverse-direction", "structure-only", "pending"
-SUBWORD = "sub-word span"
 REASONS = {
     MATH: "equations are compared by what KaTeX renders, not as text",
     REVERSE: "asks what the page holds that the gold does not, so there is no gold text to locate",
     STRUCTURE: "reads markup, counts or labels, not text",
     PENDING: "a listed exception until its measurement decides (named in test_schema)",
-    SUBWORD: "a span that starts or ends inside a word, which the chain's word-level windows cannot place",
 }
 OFF_CHAIN: dict[str, str] = {
     "present.latex": MATH,
@@ -136,10 +134,6 @@ OFF_CHAIN: dict[str, str] = {
     "no_block_in_cell": STRUCTURE,
     "min_alt_images": STRUCTURE,
 }
-
-# Rows on the chain that are off it where the chain has no window (named, never hidden): `format` finds its
-# context as written when the chain cannot place it (cases fm-word-edge, fm-spacing-edge; v1.2: sub-word windows).
-ALSO_OFF_CHAIN: dict[str, str] = {"format": SUBWORD}
 
 SCHEMA: dict[str, Row] = {r.name: r for r in ROWS}
 TYPES = tuple(dict.fromkeys(r.type for r in ROWS))
