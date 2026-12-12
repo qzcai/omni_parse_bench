@@ -789,6 +789,12 @@ tex-percent-gold-printed	pass
 tex-prime-braced-base	pass
 tex-prime-braced-gold	pass
 tex-prime-braced-other	fail	equation not found (7 symbols; the output's math has 8)
+tex-boundary-text-before	pass
+tex-boundary-text-after	pass
+tex-boundary-qquad	pass
+tex-thin-space-not-boundary	fail	equation not found (3 symbols; the output's math has 6)
+tex-stop-spaced-dot	pass
+tex-stop-after-script	pass
 tex-stop-after-bracket	pass
 tex-stop-cdot	fail	equation not found (3 symbols; the output's math has 7)
 tex-stop-between-letters	fail	equation not found (3 symbols; the output's math has 5)
@@ -808,7 +814,7 @@ tex-prime-count	fail	equation not found (7 symbols; the output's math has 8)
 tex-nested-exponent	fail	equation not found (7 symbols; the output's math has 5)
 tex-stack-underset-rows	fail	equation not found (5 symbols; the output's math has 5)
 tex-stack-underset-flat	fail	equation not found (5 symbols; the output's math has 4)
-tex-display-gap	fail	equation not found (6 symbols; the output's math has 10)
+tex-display-gap	fail	equation not found (7 symbols; the output's math has 12)
 tex-display-matrix-cell	fail	equation not found (3 symbols; the output's math has 10)
 tex-surd-run	fail	equation not found (4 symbols; the output's math has 3)
 tex-ring-product	fail	equation not found (6 symbols; the output's math has 6)

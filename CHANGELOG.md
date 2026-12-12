@@ -11,6 +11,7 @@ regrade of saved predictions. Each PR used its own set of systems, so the counts
 
 ## [Unreleased]
 
+- present.latex, impact fixes of the term boundary: a `\text{..}` beside an equation and a space of an em or more (`\quad`, `\qquad`, `\hspace{2em}`) are boundaries; a point set off by a space is a multiplication dot; a point after a script is no full stop after a bracket (relation M626).
 - present.latex: a bare `.` after a closing bracket and before a letter is a full stop, a term boundary as a comma is (`$(0,2).\Omega_2=1$` holds `\Omega_2=1`); a multiplication dot is `\cdot`, and a point between single letters or digits stays `·` (relation M624).
 - present.latex: an equation is found at a term boundary, never as a factor of a longer product: an operand, number, function name or closing bracket before it, or an operand, opening bracket or `!` after it, continues the term (`x=1` is not in `2x=1`, `\sin x=1`, `\frac{1}{2}x=1`, `x=1y`; `a=b` not in `a=b!`); a comma, space command, relation or another span is a boundary (relation M623; the blind spot `xy` in `$wxy$` is closed).
 - Guard (`bounded_pages`): an output whose braces nest deeper than 200 is degenerate, found by one linear scan of the raw text before any reading (`$^{x^{x...}}$` 49,000 deep cost 39 CPU s and 827 MB; now under a second and a few MB; relations M479 to M481 cover it).

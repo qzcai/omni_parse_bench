@@ -1316,3 +1316,22 @@ def test_a_blank_beside_an_operator_before_a_number_is_free_in_present_and_in_a_
     for kind, params, shell in (("present", parse("present", {"content": a("Total 40")}), "<p>{}</p>"),
                                 ("table_cell", parse("table_cell", {"cell": a("Total 40")}), "<table><tr><td>{}</td></tr></table>")):
         assert not runners.run(kind, params, views.html(shell.format("Total40")))[0], kind
+
+
+@relation(HOLDS, domain="3 equations x 3 prose texts x 2 sides x 2 wide spaces; 3 thin spaces", pool=None)
+@given(st.sampled_from(["x=1", "a=b", "y=2z"]), st.sampled_from(["we get", " we get ", "see"]),
+       st.sampled_from(["before", "after"]), st.sampled_from(["\\quad", "\\qquad", "\\hspace{2em}"]),
+       st.sampled_from(["\\,", "\\;", "\\ "]))
+def test_prose_and_a_wide_space_are_term_boundaries_and_a_thin_space_is_not(gold, text, side, wide, thin):
+    """A `\\text{..}` beside the equation, or a space of an em or more (`\\quad`, `\\qquad`), sets it apart
+    from its neighbour: `(4)\\qquad x=1` and `\\text{ we get } x=1` hold `x=1`, where `(4)\\,x=1` does not;
+    a point spaced by a thin space is a multiplication dot, one after a script a dot too. [M626]
+    Why it matters for a score: prose and an equation number are not factors of the equation."""
+    def found(tex):
+        return _latex_found(gold, views.html(f"<p>${tex}$</p>"))[0]
+
+    prose = f"\\text{{{text}}}"
+    assert found(f"{prose} {gold}" if side == "before" else f"{gold}, {prose}")
+    assert found(f"(4){wide} {gold}, {wide} w=3")    # in a longer span: no piece of its own
+    assert not found(f"(4){thin}{gold}"), thin
+    assert _latex_found("a=b(c)·x", views.html("<p>$a=b(c)\\,.\\,x$</p>"))[0]

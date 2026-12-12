@@ -165,12 +165,20 @@ def symbols(tex: str, display: bool = False) -> tuple[str, ...] | None:
     """`_symbols` for the declaration in force: with `args.equiv` in force a letter written as a unit after
     a Number carries its role (`_Unit`, a `str` equal to its letter), which the rest of the pipeline
     ignores."""
-    return _symbols(tex, display, equiv.current() is not None)
+    got = _symbols(tex, display, equiv.current() is not None)
+    return () if got and all(t == _SOFT for t in got) else got    # a wide space alone draws nothing
 
 
 class _Unit(str):
     """A letter set as a unit (`\\mathrm`, `\\text`, `\\operatorname`) right after a Number: an ordinary
     string to every comparison, marked for `_search`, where `args.equiv` never maps it."""
+
+    __slots__ = ()
+
+
+class _TextEdge(str):
+    """The first or last token of a `\\text`: prose is a boundary between terms, never a factor of a product.
+    An ordinary string to every comparison, read as an edge by `_search` alone."""
 
     __slots__ = ()
 
@@ -299,11 +307,19 @@ def _points(xs: tuple[str, ...]) -> tuple[str, ...]:
     multiplication dot is written `\\cdot`): `(0,2).\\Omega_2=1` holds `\\Omega_2=1`."""
     if _POINT not in xs: return xs
     out = list(xs)
+    typed, stack = set(), []    # a `)` is a bracket when a typed `(` opened it, not a script or a root
     for i, x in enumerate(xs):
+        if x.endswith("(") and x != ")(": stack.append(x == "(")
+        elif x == ")" and stack and stack.pop(): typed.add(i)
+        elif x == ")(":
+            if stack: stack.pop()
+            stack.append(False)
         if x == _POINT:
-            before = next((t for t in reversed(xs[:i]) if t != _SPACE), "")
-            after = next((t for t in xs[i + 1:] if t != _SPACE), "")
-            stop = before in (")", "]", "}") and after[:1].isalpha() and not after.startswith(_GAP)
+            k = i - 1
+            while k >= 0 and xs[k] in (_SPACE, _SOFT): k -= 1
+            after = next((t for t in xs[i + 1:] if t not in (_SPACE, _SOFT)), "")
+            closed = k in typed or k >= 0 and xs[k] in ("]", "}")
+            stop = closed and after[:1].isalpha() and not after.startswith(_GAP)
             out[i] = _GAP + "·" if stop else "·"
     merged: list[str] = []
     for x in out:    # three points are an ellipsis (`_canonical`, which ran before the point was settled)
@@ -322,7 +338,26 @@ def _unit_roles(xs: tuple[str, ...]) -> tuple[str, ...]:
     return tuple(out)
 
 
+def _wide(width: str) -> bool:
+    """Whether an <mspace> width is an em or more."""
+    try:
+        return width.endswith("em") and float(width[:-2]) >= 1
+    except ValueError:
+        return False
+
+
+def _spaced_points(e: ET.Element) -> None:
+    """A `.` spaced off by `\\,` or another space on a side is a multiplication dot, not a full stop."""
+    kids = list(e)
+    for i, c in enumerate(kids):
+        if c.tag.removeprefix(_NS) == "mi" and c.text == "." and any(
+                0 <= j < len(kids) and _blank(kids[j]) for j in (i - 1, i + 1)):
+            c.text = "·"
+        _spaced_points(c)
+
+
 def _flatten(root: ET.Element) -> tuple[str, ...]:
+    _spaced_points(root)
     if root.get("display") == "block":
         def rows(e: ET.Element, in_table: bool = False) -> None:
             in_table = in_table or e.tag.removeprefix(_NS) == "mtable"
@@ -399,6 +434,8 @@ def _walk(e: ET.Element) -> list[str]:
     # (\mathbin{}^{2} is <msup> of an empty <mo> and 2).
     kids = [k for k in e if not (k.tag.removeprefix(_NS) == "mo" and not len(k) and _invisible(k.text))]
     if tag == "mspace" and e.get("data-row") == "true": return [_ROW]
+    # Note: a space of an em or more (\\quad, \\qquad) sets two terms apart: a boundary a match may skip
+    if tag == "mspace" and _wide(e.get("width", "")): return [_SOFT]
     if tag in _DROPPED: return []
     if tag == "semantics": return _walk(kids[0]) if kids else []
     if tag in ("mi", "mn", "mo", "mtext", "ms"):
@@ -413,7 +450,11 @@ def _walk(e: ET.Element) -> list[str]:
             return [s for k in kids for s in _walk(k)]
         # Note: a space in text ends a word (\\text{of } a): kept as `_SPACE`, which a match may skip.
         words = (e.text or "").split() if tag == "mtext" else [e.text or ""]
-        return [t for i, w in enumerate(words) for t in [*([_SPACE] if i else []), *_leaf(tag, w, e)]]
+        got = [t for i, w in enumerate(words) for t in [*([_SPACE] if i else []), *_leaf(tag, w, e)]]
+        if tag == "mtext" and got and not (isinstance(got[0], _Unit) or isinstance(got[-1], _Unit)):
+            for k in (0, -1):    # only an operand's edge matters: a sign or a postfix keeps its own code
+                if got[k][-1:].isalnum(): got[k] = _TextEdge(got[k])
+        return got
     if tag == "mfrac":
         num, den = (_walk(k) for k in kids[:2])
         if e.get("linethickness") in ("0", "0px", "0em"): return ["binom(", *num, ",", *den, ")"]
@@ -906,6 +947,10 @@ def _search(want: tuple[str, ...], hay: list[str], words: bool = False, exact: b
     """Whether `hay` holds `want` as a whole expression, across soft gaps; with `words`, also not inside
     a word; with `exact`, `hay` is nothing else."""
     eq = equiv.current()
+    edge = lambda t: _GAP + "T" + t if isinstance(t, _TextEdge) else t  # noqa: E731
+    seen_edges = {str(t) for t in hay if isinstance(t, _TextEdge)}
+    hay = [edge(t) for t in hay]
+    want = tuple(t if isinstance(t, _Unit) else str(t) if isinstance(t, _TextEdge) else t for t in want)
     if eq is not None:
         # the test's own equivalent letters (one law on single letter atoms): a token is equal to the
         # tokens of its own spelling, as without the declaration, and to those of its class, unless either
@@ -923,7 +968,7 @@ def _search(want: tuple[str, ...], hay: list[str], words: bool = False, exact: b
     enc = lambda t: re.escape(code.setdefault(t, chr(0xE000 + len(code))))  # noqa: E731
 
     def one(t: str, last: bool) -> str:
-        alts = [enc(t)]
+        alts = [enc(t)] + ([enc(_GAP + "T" + t)] if t in seen_edges else [])
         if eq is not None and t[-1:].isalpha():
             alts += [enc(h) for h in sorted(seen_hay) if h != t and same(t, h)]
         # Note: a full stop outside math ends the test's equation; it never multiplies.
@@ -933,7 +978,7 @@ def _search(want: tuple[str, ...], hay: list[str], words: bool = False, exact: b
         if t == _ROW: alts.append(enc(_SOFT))
         return f"(?:{'|'.join(alts)})"
 
-    if not (want := tuple(t for t in want if t != _SPACE)): return True
+    if not (want := tuple(t for t in want if t != _SPACE and t != _SOFT)): return True
     skip = f"(?:{enc(_SOFT)}|{enc(_SPACE)}|{enc(_DISPLAY_END)})*"
     body = skip.join(one(t, i == len(want) - 1) for i, t in enumerate(want))
     text = "".join(enc(t) for t in hay)

@@ -287,6 +287,12 @@ What it penalizes:
 | I | a prime after a braced subscripted base is the prime of `L_i'` | `L_i'` | `${L_i}'$` | pass | `tex-prime-braced-base` |
 | I | and the other way: the gold's braced base, the page's bare one | `{L_i}'` | `$L_i'$` | pass | `tex-prime-braced-gold` |
 | P | another subscript or another prime count is another symbol | `L_i'` | `${L_j}''$` | fail | `tex-prime-braced-other` |
+| I | a `\text` before the equation is prose, a boundary, not a factor | `x=1` | `$\text{ we get } x=1$` | pass | `tex-boundary-text-before` |
+| I | and after it | `x=1` | `$x=1, \text{ see }$` | pass | `tex-boundary-text-after` |
+| I | a space of an em or more (an equation number, then `\qquad`) is a boundary | `x=1` | `$(4) \qquad x=1$` | pass | `tex-boundary-qquad` |
+| P | a thin space is no boundary: `(4)\,x=1` is a product | `x=1` | `$(4)\,x=1$` | fail | `tex-thin-space-not-boundary` |
+| I | a point set off by thin spaces is a multiplication dot, as the gold's `·` | `a=b(c)·x` | `$a=b(c)\,.\,x$` | pass | `tex-stop-spaced-dot` |
+| I | a point after a script (`d^2.r`) is a dot, not a full stop after a bracket | `0=d^2·r` | `$0=d^2.r$` | pass | `tex-stop-after-script` |
 | I | a bare full stop after a closing bracket and before a letter ends a sentence, a boundary as a comma is | `x=1` | `$(a).x=1$` | pass | `tex-stop-after-bracket` |
 | P | a multiplication dot is written \cdot: it continues the term | `x=1` | `$(a)\cdot x=1$` | fail | `tex-stop-cdot` |
 | P | a point between single letters stays a product: `a.x` is a·x | `x=1` | `$a.x=1$` | fail | `tex-stop-between-letters` |
@@ -374,7 +380,11 @@ Each reason is the text a failed test records, with `{x}` for text from the page
 <!-- why:latex -->
 | reason | rule | cases |
 |---|---|---|
+<<<<<<< HEAD
 | `equation not found ({n} symbols; the output's math has {n})` | [How it reads](#how-it-reads) | `tex-exponent-caret-signed-other`, `tex-exponent-caret-signed-math`, `tex-letter-beside`, `tex-bare-line`, `tex-struck-other-term` (+58 more) |
+=======
+| `equation not found ({n} symbols; the output's math has {n})` | [How it reads](#how-it-reads) | `tex-exponent-caret-signed-other`, `tex-exponent-caret-signed-math`, `tex-letter-beside`, `tex-bare-line`, `tex-added-plus` (+58 more) |
+>>>>>>> fd75e9c8 (1.11.3: present.latex, from the impact classification of 58947b08/166788eb (12 real pages: 4 correct tightenings, 5 bugs fixed): a \text{..} beside the equation (a prose edge) and a space of an em or more (\quad, \qquad, \hspace{2em}: an equation number, then the equation) are term boundaries, not factors; a '.' spaced off by a thin space is a multiplication dot ('Psi(x^2) \,.\, x'); a '.' after a script's closing paren is no full stop after a bracket (d^2.r); 6 rows, relation M626 + 3 mutants killed, M624 mutant text updated)
 | `no math in the output` | [How it reads](#how-it-reads) | `tex-fraction-case-other`, `tex-too-deep`, `tex-too-big`, `tex-fraction-plain-unparenthesized`, `tex-fraction-edge-left` (+10 more) |
 <!-- /why -->
 
