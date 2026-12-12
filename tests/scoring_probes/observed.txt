@@ -478,6 +478,8 @@ num-qty-plus	fail	[chain] '12' not found within 0 edits at Words
 num-qty-gold-sign	fail	[chain] '-4.8' not found within 0 edits at Words
 ## latex-ignored
 tex-display	pass
+tex-full-stop-after	pass
+tex-not-equal	pass
 tex-delimiters	pass
 tex-environment	pass
 tex-mathml	pass
@@ -550,7 +552,15 @@ tex-adjacent-bars	pass
 tex-outside-span	pass
 tex-bare-line	pass
 tex-split-cells	pass
+tex-cancel	pass
+tex-bcancel	pass
+tex-xcancel	pass
+tex-sout	pass
 ## latex-penalized
+tex-added-plus	fail	equation not found (3 symbols; the output's math has 5)
+tex-added-minus	fail	equation not found (3 symbols; the output's math has 5)
+tex-added-quotient	fail	equation not found (3 symbols; the output's math has 5)
+tex-added-product	fail	equation not found (3 symbols; the output's math has 5)
 tex-case-counts	fail	equation not found (4 symbols; the output's math has 4)
 tex-case	fail	equation not found (4 symbols; the output's math has 4)
 tex-too-deep	fail	no math in the output

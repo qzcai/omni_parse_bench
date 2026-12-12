@@ -138,6 +138,8 @@ What the test ignores:
 | | difference | gold | output | verdict | case |
 |---|---|---|---|---|---|
 | I | inline or display, braces | `x^2` | `$$x^{2}$$` | pass | `tex-display` |
+| I | a full stop after the equation is no added term | `a=b` | `$a=b.$` | pass | `tex-full-stop-after` |
+| I | `\not=` is the not-equal sign | `a\neq b` | `$a\not= b$` | pass | `tex-not-equal` |
 | I | `\(..\)` for `$..$` | `x=1` | `\(x=1\)` | pass | `tex-delimiters` |
 | I | an equation environment and its tag | `x=1` | `\begin{equation}x=1\tag{3}\end{equation}` | pass | `tex-environment` |
 | I | MathML with a TeX annotation | `x=1` | `<math>` with annotation `x=1` | pass | `tex-mathml` |
@@ -216,6 +218,10 @@ What it does not look at, so a wrong output passes:
 | B | digits just after the span | `x^2` | `$x^2$.5` | pass | `tex-outside-span` |
 | B | a bare line read as LaTeX | `x^2` | `<p>x^23</p>` | pass | `tex-bare-line` |
 | B | an equation split over two cells | `x=1` | `<table><tr><td>$x</td><td>=1$</td></tr></table>` | pass | `tex-split-cells` |
+| B | a term struck out with `\cancel` still counts | `a=b` | `$\cancel{a}=b$` | pass | `tex-cancel` |
+| B | a term struck out with `\bcancel` still counts | `a=b` | `$\bcancel{a}=b$` | pass | `tex-bcancel` |
+| B | a term struck out with `\xcancel` still counts | `a=b` | `$\xcancel{a}=b$` | pass | `tex-xcancel` |
+| B | a term struck through with `\sout` still counts | `a=b` | `$\sout{a}=b$` | pass | `tex-sout` |
 <!-- /cases -->
 
 What it penalizes:
@@ -223,6 +229,10 @@ What it penalizes:
 <!-- cases:latex-penalized -->
 | | difference | gold | output | verdict | case |
 |---|---|---|---|---|---|
+| P | a term added after the equation: the match ends at the expression's edge | `a=b` | `$a=b+c$` | fail | `tex-added-plus` |
+| P | a term subtracted after it | `a=b` | `$a=b-c$` | fail | `tex-added-minus` |
+| P | a divisor after it | `a=b` | `$a=b/c$` | fail | `tex-added-quotient` |
+| P | a factor after it | `a=b` | `$a=b\cdot c$` | fail | `tex-added-product` |
 | P | case counts in an equation: the same `x^2` as a text arg would pass `X^2` | `x^2` | `$X^2$` | fail | `tex-case-counts` |
 | P | letter case | `x^2` | `$X^2$` | fail: `equation not found (4 symbols; the output's math has 4)` | `tex-case` |
 | P | math nested more than 64 groups deep is not read | `x` | `$\frac{1}{\frac{1}{…x…}}$`, 65 levels | fail | `tex-too-deep` |
@@ -273,6 +283,9 @@ What it penalizes:
 
 - **Letters around the match are free** (case tex-letter-beside), and so is a prefix in the same span (case
   tex-prefix).
+- **A struck-out term still counts**: `\cancel`, `\bcancel`, `\xcancel` and `\sout` are not read as a deletion, so
+  `a=b` is found in `$\cancel{a}=b$` (cases tex-cancel, tex-bcancel, tex-xcancel, tex-sout). Whether to read them is
+  open.
 - **Unknown commands are dropped**, so an invented command costs nothing (case tex-unknown-macro).
 - **A raised dot and a decimal point are one symbol**: `2.5` is found in `$2\cdot 5$` (case tex-dot).
 - **Adjacent bars are a double bar** even between absolute values: `|a||b|` is found in `$|a\|b|`
@@ -295,7 +308,7 @@ Each reason is the text a failed test records, with `{x}` for text from the page
 <!-- why:latex -->
 | reason | rule | cases |
 |---|---|---|
-| `equation not found ({n} symbols; the output's math has {n})` | [How it reads](#how-it-reads) | `tex-case-counts`, `tex-case`, `tex-symbol`, `tex-prime-count`, `tex-nested-exponent` (+32 more) |
+| `equation not found ({n} symbols; the output's math has {n})` | [How it reads](#how-it-reads) | `tex-added-plus`, `tex-added-minus`, `tex-added-quotient`, `tex-added-product`, `tex-case-counts` (+36 more) |
 | `no math in the output` | [How it reads](#how-it-reads) | `tex-too-deep`, `tex-unicode-fence-parens`, `tex-unknown-five`, `tex-no-math`, `tex-one-symbol` (+2 more) |
 <!-- /why -->
 

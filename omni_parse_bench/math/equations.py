@@ -94,6 +94,8 @@ _PUNCT = {",": ",", ";": ";", ".": "·"}
 _ROW = "\\\\"
 _SIGNS = frozenset("-+±∓")
 # What stands between symbols and leaves the expressions on either side whole.
+# the arithmetic operators: one after a whole expression, with an operand, makes the expression longer
+_BINARY = frozenset("+-±∓·×÷*/∘")
 _OPS = frozenset("=<>≤≥≠≈∼≃≅≡∝≪≫∈∉∋⊂⊆⊃⊇→←↔⇒⇐⇔↦+-±∓·×÷*/∘∪∩∧∨⊕⊗,;:") | {":=", "=:", _ROW}
 
 
@@ -902,6 +904,10 @@ def _search(want: tuple[str, ...], hay: list[str], words: bool = False, exact: b
                       if words and t[-1:].isalnum() and not t.startswith(_GAP) and not _cjk(t))
     # Note: a point between digits joins them (2.5, and 2\cdot 5 as a product), so no number ends at one.
     points = "".join(c for t, c in code.items() if t in ("·", "."))
+    binary = "".join(c for t, c in code.items() if t in _BINARY)
+    stops = "".join(c for t, c in code.items()
+                    if t in _OPS or t in (")", "]", "}", "|", "‖", _HARD, _SOFT, _SPACE, _DISPLAY_END, _ROW)
+                    or t.startswith(_GAP) or t in _PUNCT.values()) or "\uffff"
     edges = [f"(?<![{letters}])" if want[0][-1:].isalnum() and letters else "",
              f"(?<![{digits}])" if want[0].isdigit() and digits else "",
              f"(?<![{digits}][{points}])" if want[0].isdigit() and digits and points else "",
@@ -909,7 +915,9 @@ def _search(want: tuple[str, ...], hay: list[str], words: bool = False, exact: b
     ends = [f"(?![{letters}])" if want[-1][-1:].isalnum() and letters else "",
             f"(?![{digits}])" if want[-1].isdigit() and digits else "",
             f"(?![{points}][{digits}])" if _last_digit(want) and digits and points else "",
-            f"(?![{scripts}])" if want[-1] not in _OPS and scripts else ""]
+            f"(?![{scripts}])" if want[-1] not in _OPS and scripts else "",
+            # an arithmetic operator and an operand after it continue the last term (`a=b` is not in `a=b+c`)
+            f"(?!{skip}[{binary}]{skip}[^{stops}])" if binary and _operand(want[-1]) else ""]
     if exact: return re.fullmatch(enc(_HARD) + skip + body + skip + enc(_HARD), text) is not None
     return re.search("".join(edges) + body + "".join(ends), text) is not None
 
