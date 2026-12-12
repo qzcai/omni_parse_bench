@@ -437,16 +437,10 @@ Each reason is the text a failed test records, with `{x}` for text from the page
 | reason | rule | cases |
 |---|---|---|
 | `no tables found` | [How it reads](#how-it-reads) | `cell-no-table` |
-<<<<<<< HEAD
-| `no cell matching {x} in any table` | [How it reads](#how-it-reads) | `cell-content-leader`, `cell-content-ellipsis-th`, `cell-leader-page-3`, `cell-leader-gold-3`, `cell-leader-page-middot-3` (+24 more) |
+| `no cell matching {x} in any table` | [How it reads](#how-it-reads) | `cell-op-blank-letters`, `cell-content-leader`, `cell-content-ellipsis-th`, `cell-leader-page-3`, `cell-leader-gold-3` (+25 more) |
 | `cells matching {x} found, but: not under the headings {x}` | [How it reads](#how-it-reads) | `cell-heading-unit-case`, `cell-struck-cell-keeps-column`, `cell-span-lines-other-column`, `cell-span-lines-too-many`, `cell-locator-headings-3` (+10 more) |
 | `cells matching {x} found, but: {relation} {x} doesn't match {x} (over {n} edits)` | [How it reads](#how-it-reads) | `cell-left-unit-case`, `cell-rtl-page-order`, `cell-neighbour-line-lost`, `cell-neighbour-line-misaligned`, `cell-neighbour-line-two-away` (+3 more) |
 | `cells matching {x} found, but: {relation} {x} doesn't match {x} ({n} edits, {n} allowed)` | [How it reads](#how-it-reads) | `cell-locator-interior-gold-3`, `cell-locator-interior-page-3`, `cell-locator-top-heading-3`, `cell-locator-right-heading-3`, `cell-locator-left-3` (+6 more) |
-=======
-| `no cell matching {x} in any table` | [How it reads](#how-it-reads) | `cell-op-blank-letters`, `cell-content-leader`, `cell-content-ellipsis-th`, `cell-leader-page-3`, `cell-leader-gold-3` (+25 more) |
-| `cells matching {x} found, but: not under the headings {x}` | [How it reads](#how-it-reads) | `cell-heading-unit-case`, `cell-span-lines-other-column`, `cell-span-lines-too-many`, `cell-locator-headings-footnote-marks`, `cell-locator-headings-fraction` (+7 more) |
-| `cells matching {x} found, but: {relation} {x} doesn't match {x} ({n})` | [How it reads](#how-it-reads) | `cell-right-heading-wrong`, `cell-rtl-page-order`, `cell-heading-other-row`, `cell-neighbour-line-lost`, `cell-neighbour-line-misaligned` (+5 more) |
->>>>>>> d6992bae (1.11.3: a blank beside = or + between a word and a number is free in present and in a table_cell value (laws space_charged_words, operator_blanks): rows text-op-blank-eq/-plus (both ways), cell-op-blank-eq/-plus and the charged cell-op-blank-letters (Total 40 / Total40); relation M613 + mutant (the letters-or-digits seam test) killed; generated tables, record and certificate regenerated)
 | `cells matching {x} found, but: no {relation} cell` | [Empty cells and the end of a table](#empty-cells-and-the-end-of-a-table) | `cell-edge-self`, `cell-empty-copy`, `cell-empty-shifted`, `cell-empty-colspan`, `cell-empty-edge` (+1 more) |
 | `cells matching {x} found, but: not in the section {x} (nearest above: {x})` | [How it reads](#how-it-reads) | `cell-locator-section-3`, `cell-section-wrong`, `cell-section-data-row` |
 | `cells matching {x} found, but: not in the row groups {x}` | [How it reads](#how-it-reads) | `cell-locator-row-group-3`, `cell-locator-row-group-footnote-marks`, `cell-locator-row-group-fraction`, `cell-locator-row-group-asterisks`, `cell-locator-row-group-ellipsis` (+3 more) |

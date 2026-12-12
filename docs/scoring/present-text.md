@@ -230,6 +230,8 @@ What the test ignores:
 | I | a footnote letter the gold copies glued to its word (`bOne`) is found in `<sup>b</sup>One`: the blank the page reads beside a raised run is layout, never a character of the run | `bOne man` | `<p><sup>b</sup>One man</p>` | pass | `text-raised-label-glued` |
 | I | the same after a sentence, as a verbatim gold writes it | `women. bOne man` | `<p>women. <sup>b</sup>One man</p>` | pass | `text-raised-label-glued-mid` |
 | I | and the gold that writes the blank | `b One man` | `<p><sup>b</sup>One man</p>` | pass | `text-raised-label-glued-spaced` |
+| I | a claim cut inside a `$` span reads its caret as the page's span does (`$ax^2 + bx`) | `the condition $ax^2 + bx` | `<p>the condition $ax^2 + bx + c = 0$ holds</p>` | pass | `text-caret-open-dollar` |
+| P | a `$` before a digit is a price, not math: the caret after it is raised | `costs $5 and x^2` | `<p>costs $5 and x^3</p>` | fail | `text-caret-open-dollar-price` |
 | I | a caret exponent is read across inline markup, as the words of a line are: `x^<b>2</b>` is `x^2` | `x^2` | `<p>x^<b>2</b></p>` | pass | `text-caret-across-markup` |
 | I | a base in markup | `x^2` | `<p><b>x</b>^2</p>` | pass | `text-caret-across-markup-base` |
 | I | a caret in markup | `x^2` | `<p>x<b>^</b>2</p>` | pass | `text-caret-across-markup-caret` |
@@ -891,7 +893,7 @@ Each reason is the text a failed test records, with `{x}` for text from the page
 <!-- why:text -->
 | reason | rule | cases |
 |---|---|---|
-| `[chain] {x} not found within {n} edits at {point}` | [How it reads](#how-it-reads); [Numbers are exact](#numbers-are-exact); [The digit edge](#the-digit-edge) | `text-arabic-yeh-final`, `text-gershayim-kept`, `text-sup-changed-digit`, `text-small-em-dash-not-a-sign`, `text-unit-caps-other` (+176 more) |
+| `[chain] {x} not found within {n} edits at {point}` | [How it reads](#how-it-reads); [Numbers are exact](#numbers-are-exact); [The digit edge](#the-digit-edge) | `text-arabic-yeh-final`, `text-gershayim-kept`, `text-sup-changed-digit`, `text-small-em-dash-not-a-sign`, `text-unit-caps-other` (+177 more) |
 | `{x} is followed by {x} to the end of the page` | [Blank fields](#blank-fields-blank_after) | `blank-checkbox-checked`, `invent-amount`, `invent-hint-word`, `invent-comb-digit`, `invent-comb-letter` (+6 more) |
 | `{x} is followed by {x} before the next field` | [Blank fields](#blank-fields-blank_after) | `blank-value-far`, `invent-repeated-one-filled`, `invent-repeated-cell-paragraph`, `invent-value`, `invent-na` (+1 more) |
 | `{x} cell's value cell ({side}) holds {x}` | [Blank fields](#blank-fields-blank_after) | `invent-repeated-row`, `invent-table-right-column-below`, `invent-table-two-right`, `invent-table-below-blank-right`, `invent-table-two-down` (+8 more) |

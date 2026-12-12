@@ -290,9 +290,14 @@ What it penalizes:
 | I | a `\text` before the equation is prose, a boundary, not a factor | `x=1` | `$\text{ we get } x=1$` | pass | `tex-boundary-text-before` |
 | I | and after it | `x=1` | `$x=1, \text{ see }$` | pass | `tex-boundary-text-after` |
 | I | a space of an em or more (an equation number, then `\qquad`) is a boundary | `x=1` | `$(4) \qquad x=1$` | pass | `tex-boundary-qquad` |
-| P | a thin space is no boundary: `(4)\,x=1` is a product | `x=1` | `$(4)\,x=1$` | fail | `tex-thin-space-not-boundary` |
+| P | a thin space is no boundary: `2(4)\,x=1` is a product | `x=1` | `$2(4)\,x=1$` | fail | `tex-thin-space-not-boundary` |
 | I | a point set off by thin spaces is a multiplication dot, as the gold's `·` | `a=b(c)·x` | `$a=b(c)\,.\,x$` | pass | `tex-stop-spaced-dot` |
 | I | a point after a script (`d^2.r`) is a dot, not a full stop after a bracket | `0=d^2·r` | `$0=d^2.r$` | pass | `tex-stop-after-script` |
+| I | a cell of an array is a term of its own: `a_{n-2}` in a row of cells | `a_{n-2}` | `$$\begin{array}{ccc}a_0 & a_{n-2} & a_{n-1}\end{array}$$` | pass | `tex-boundary-array-cell` |
+| P | aligned's `&` only aligns: `b` is not a term of `a&b` | `b` | `$$\begin{aligned}a&b\end{aligned}$$` | fail | `tex-boundary-aligned-cell` |
+| I | an equation's number at the start of a span is a label, not a factor | `x=1` | `$$(3) \ x=1$$` | pass | `tex-boundary-number-label` |
+| P | a parenthesised letter is a factor: `(a)x=1` is a product | `x=1` | `$$(a) x=1$$` | fail | `tex-boundary-letter-label` |
+| I | a gold's full stop after a bracket is an old print's multiplication dot: the page's \cdot | `[a].c=1` | `$[a]\cdot c=1$` | pass | `tex-stop-gold-dot` |
 | I | a bare full stop after a closing bracket and before a letter ends a sentence, a boundary as a comma is | `x=1` | `$(a).x=1$` | pass | `tex-stop-after-bracket` |
 | P | a multiplication dot is written \cdot: it continues the term | `x=1` | `$(a)\cdot x=1$` | fail | `tex-stop-cdot` |
 | P | a point between single letters stays a product: `a.x` is a·x | `x=1` | `$a.x=1$` | fail | `tex-stop-between-letters` |
@@ -313,7 +318,7 @@ What it penalizes:
 | P | another row under a stack | `\underset{2}{k}` | `${k \atop 1}$` | fail | `tex-stack-underset-rows` |
 | P | a flat index for an underset | `\underset{1}{k}` | `$k_1$` | fail | `tex-stack-underset-flat` |
 | P | two statements of a display with one between them left out | `x=1 \quad q=7` | `$$x=1 \quad 2y=3 \quad q=7$$` | fail | `tex-display-gap` |
-| P | a cell of a matrix | `x=1` | `$$\begin{pmatrix}x=1&2y\\3&4\end{pmatrix}$$` | fail | `tex-display-matrix-cell` |
+| I | a cell of a matrix is a term of its own (`&` separates), unlike aligned's alignment `&` | `x=1` | `$$\begin{pmatrix}x=1&2y\\3&4\end{pmatrix}$$` | pass | `tex-display-matrix-cell` |
 | P | `\surd` before a longer run | `\sqrt{2x}` | `$\surd 2x$` | fail | `tex-surd-run` |
 | P | a ring over a pair for a ring over one letter | `\overset{\circ}{AB}` | `$\mathring{A}B$` | fail | `tex-ring-product` |
 | P | a flat index for a stacked one | `a_{{k \atop 1}\cdot{k \atop 2}}` | `$a_{k_1\cdot k_2}$` | fail | `tex-stack-flat` |
@@ -380,11 +385,7 @@ Each reason is the text a failed test records, with `{x}` for text from the page
 <!-- why:latex -->
 | reason | rule | cases |
 |---|---|---|
-<<<<<<< HEAD
-| `equation not found ({n} symbols; the output's math has {n})` | [How it reads](#how-it-reads) | `tex-exponent-caret-signed-other`, `tex-exponent-caret-signed-math`, `tex-letter-beside`, `tex-bare-line`, `tex-struck-other-term` (+58 more) |
-=======
-| `equation not found ({n} symbols; the output's math has {n})` | [How it reads](#how-it-reads) | `tex-exponent-caret-signed-other`, `tex-exponent-caret-signed-math`, `tex-letter-beside`, `tex-bare-line`, `tex-added-plus` (+58 more) |
->>>>>>> fd75e9c8 (1.11.3: present.latex, from the impact classification of 58947b08/166788eb (12 real pages: 4 correct tightenings, 5 bugs fixed): a \text{..} beside the equation (a prose edge) and a space of an em or more (\quad, \qquad, \hspace{2em}: an equation number, then the equation) are term boundaries, not factors; a '.' spaced off by a thin space is a multiplication dot ('Psi(x^2) \,.\, x'); a '.' after a script's closing paren is no full stop after a bracket (d^2.r); 6 rows, relation M626 + 3 mutants killed, M624 mutant text updated)
+| `equation not found ({n} symbols; the output's math has {n})` | [How it reads](#how-it-reads) | `tex-exponent-caret-signed-other`, `tex-exponent-caret-signed-math`, `tex-letter-beside`, `tex-bare-line`, `tex-struck-other-term` (+60 more) |
 | `no math in the output` | [How it reads](#how-it-reads) | `tex-fraction-case-other`, `tex-too-deep`, `tex-too-big`, `tex-fraction-plain-unparenthesized`, `tex-fraction-edge-left` (+10 more) |
 <!-- /why -->
 
