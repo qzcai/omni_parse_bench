@@ -34,13 +34,26 @@ def _exponent_base(prev: str, c: str) -> bool:
     return not prev.isspace() and prev not in _SUP_DIGITS and prev != _SUP_MINUS
 
 
+@functools.lru_cache(maxsize=8)
+def _digit_run_starts(raw: str) -> tuple[int, ...]:
+    """For each position, where the run of superscript digits ending there starts (one pass, so a long run
+    costs its length, not its square)."""
+    out, start = [], 0
+    for k, ch in enumerate(raw):
+        start = start if ch in _SUP_DIGITS and k and raw[k - 1] in _SUP_DIGITS else k
+        out.append(start)
+    return tuple(out)
+
+
+def _digit_run_start(raw: str, k: int) -> int:
+    return _digit_run_starts(raw)[k]
+
+
 def _held(raw: str, k: int, before: str = "", frac: bool = False, run: bool = False) -> bool:
     c = raw[k]
     prev = raw[k - 1] if k > 0 else before
     if run and c in _SUP_DIGITS and prev in _SUP_DIGITS:
-        b = k - 1
-        while b > 0 and raw[b - 1] in _SUP_DIGITS:
-            b -= 1
+        b = _digit_run_start(raw, k - 1)
         if (raw[b - 1] if b > 0 else before).isalpha():
             # (space_charged): a raised digit run glued after a letter is held whole (`Browser²⁴`), as
             # `<sup>24</sup>` is one Mark

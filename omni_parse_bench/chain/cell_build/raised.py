@@ -133,7 +133,7 @@ _RAISED_MATH = regex.compile(r"\$[_^](?:\{(?![\d\s-])[^$]*\}|[^\d{}$\\])\$")
 _RAISED_MATH_TAIL = regex.compile(r"\$([^\s_^{}$\\]+|\\[A-Za-z]+)[_^](?:\{(?![\d\s-])[^$]*\}|[^\d{}$\\])\$")
 
 
-def raised_run_token(t: Token) -> bool:
+def _raised_run_token(t: Token) -> bool:
     """A token that is a raised or lowered run of non-digit characters (`<sup>b</sup>`, `<sub>merge</sub>`,
     `$_{x}$`, `$^{x}$`)."""
     if t.cls == MATH:
@@ -150,6 +150,10 @@ def raised_run_token(t: Token) -> bool:
     )
 
 
+def raised_run_token(t: Token) -> bool:
+    return _raised_run_token(t)
+
+
 def free_raised_blanks(out: list[Cell], tokens: list[Token], cased: bool = True) -> list[Cell]:
     """A blank beside a raised or lowered non-digit run (`Name <sup>b</sup>`, `p<sub>x</sub>`,
     `p$_{x}$`) is free from Cased on and one edit at Text, on either side, in gold or output, so
@@ -158,13 +162,23 @@ def free_raised_blanks(out: list[Cell], tokens: list[Token], cased: bool = True)
     blank stays ordinary."""
     res: list[Cell] = []
     seen: dict[int, int] = {}
+    # each token is classified once, not once per cell: a long math token has as many cells as characters
+    raised_of: dict[int, bool] = {}
+    tails: dict[int, object] = {}
+
+    def raised_run_token(t: Token, k: int | None = None) -> bool:
+        k = id(t) if k is None else k
+        if k not in raised_of: raised_of[k] = _raised_run_token(t)
+        return raised_of[k]
+
     for x, c in enumerate(out):
         t = tokens[c.tok]
         if c.kind != "s":
             seen[c.tok] = seen.get(c.tok, 0) + 1
+            if t.cls == MATH and c.tok not in tails: tails[c.tok] = _RAISED_MATH_TAIL.fullmatch(t.text)
             if (
                 t.cls == MATH and not (res and res[-1].kind == "s")
-                and (m := _RAISED_MATH_TAIL.fullmatch(t.text))
+                and (m := tails[c.tok])
                 and seen[c.tok] == (1 if m[1][0] == "\\" else len(m[1])) + 1
             ):
                 # A blank before a run nested in a math span, as before `<sub>H</sub>`.
@@ -267,19 +281,23 @@ def raised_pair(a: Token, b: Token) -> bool:
             and all(ch in _SUPERSCRIPTS for ch in a.text + b.text))
 
 
-def raised_glyph_run(pieces, x: int, i: int) -> bool:
+def raised_glyph_run(pieces, x: int, i: int, seen: dict | None = None) -> bool:
     """Whether piece `x` belongs to math span `i`, a run of raised non-alphanumeric glyphs set after a
-    word, a symbol or a number."""
+    word, a symbol or a number. The answer is one for all of the span's pieces: with `seen` (a dict the caller
+    keeps for the line) it is worked out once for the span, so a span of n pieces costs n, not n squared."""
+    if seen is not None and i in seen: return seen[i]
     a = x
     while a > 0 and pieces[a - 1][0] == i:
         a -= 1
     b = x
     while b + 1 < len(pieces) and pieces[b + 1][0] == i:
         b += 1
-    return a > 0 and pieces[a - 1][1].cls in (WORD, SYM, QTY) and all(
+    got = a > 0 and pieces[a - 1][1].cls in (WORD, SYM, QTY) and all(
         p.cls == SPACE
         or (p.cls == SYM and p.text and no_alnum_or_raised(p.text)) for _,
         p in pieces[a : b + 1])
+    if seen is not None: seen[i] = got
+    return got
 
 
 def rejoined_mark(tokens: list[Token], m: int) -> bool:

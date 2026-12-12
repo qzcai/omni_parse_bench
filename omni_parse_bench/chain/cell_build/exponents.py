@@ -423,10 +423,11 @@ def glyph_marks(pieces, tokens):
     joined = []
     # the glyphs of one raised run (`Browser²⁴`, held whole by the reader) form one token, as
     # `<sup>24</sup>` does
+    glyphs_only = False  # joined[-1] is all raised glyphs (kept: no re-read per piece)
     for i, t in pieces:
         if (joined and t.cls == SYM and raised_run(t.text)
                 and joined[-1][1].cls == SYM
-                and joined[-1][1].end == t.start and all(ch in _SUPERSCRIPTS for ch in joined[-1][1].text)):
+                and joined[-1][1].end == t.start and glyphs_only):
             joined[-1] = (
                 joined[-1][0],
                 dataclasses.replace(
@@ -438,10 +439,11 @@ def glyph_marks(pieces, tokens):
             )
         else:
             joined.append((i, t))
+            glyphs_only = all(ch in _SUPERSCRIPTS for ch in t.text)
     pieces = joined
     # a math span's `$^1$` after a word is a mark like a glyph; an operator beside it still makes an exponent
     raised = _exponents(pieces, tokens, strict=True)
-    out = []
+    out, glyph_runs = [], {}
     for x, (i, t) in enumerate(pieces):
         if (t.cls in (SYM, MARK) and raised_run(t.text) and x > 0
                 and pieces[x - 1][1].cls == WORD
@@ -450,7 +452,7 @@ def glyph_marks(pieces, tokens):
             t = dataclasses.replace(t, cls=MARK, text=digits, canon=digits, markup=t.markup | {"sup"})
         elif (
             t.cls in (SYM, SPACE) and tokens[i].cls == MATH and tokens[i].text.startswith(("$^", "\\(^"))
-            and raised_glyph_run(pieces, x, i)
+            and raised_glyph_run(pieces, x, i, glyph_runs)
         ):
             # a math span that is only a raised glyph (`$^{\\ddagger}$`, or a run such as `$^{***}$`)
             # is a mark like `<sup>‡</sup>`, after a number too
