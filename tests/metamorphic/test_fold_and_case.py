@@ -18,6 +18,7 @@ from metamorphic.common import (CELL, HOLDS, ORDER, REPEAT, TEXT, answer_page,
                                 greek_lookalike_case_is_open, unit_case_is_exact)
 from omni_parse_bench.chain.cell_build.words import is_allcaps
 from omni_parse_bench.reading import normalize, views
+from metamorphic.gate1 import at, para
 from omni_parse_bench.reading.normalize import fold, fold_cased
 
 from omni_parse_bench.scorers.unit_tests import repeat
@@ -225,29 +226,34 @@ def test_fold_ignores_composed_or_decomposed_accents(s):
 DASHES = "-‐‑‒–—―−"    # the dash family: hyphens, dashes, minus
 
 
+LEADER_DASHES = "-‐‑‒–—―"    # the dash family that draws a leader (the minus sign `−` is a sign, no leader)
+FIGURE = st.text("0123456789", min_size=1, max_size=4)
+
+
 @relation(HOLDS)
 @example(a="Name", b="5", run="―――", spaced=True)
-@given(WORD, WORD, st.text(DASHES, min_size=3, max_size=6), st.booleans())
+@given(st.text(string.ascii_letters, min_size=2, max_size=6), FIGURE, st.text(LEADER_DASHES, min_size=3, max_size=6), st.booleans())
 def test_fold_reads_a_leader_of_any_dash_as_a_space(a, b, run, spaced):
-    """Fold reads a run of 3 to 6 characters of the dash family (`-`, `‐`, `‑`, `‒`, `–`, `—`, `―`, `−`, mixed
-    or not) between two words, spaced or glued to the first, as one space. [M2f]
-    Why it matters for a score: a table of contents or a form may draw its leaders with any dash."""
-    # Given two words with a run of dashes between them
+    """The reader reads a run of 3 to 6 characters of the dash family (`-`, `‐`, `‑`, `‒`, `–`, `—`, `―`, mixed or not) between a word and a figure, spaced or glued to the word, as one space: the gold `a b` is found. [M2f]
+    Why it matters for a score: a table of contents or a form may draw its leaders with any dash.
+    (Re-pointed to the reader (the chain at Text) from the legacy `normalize.fold`: there the run was a leader between two words too; the reader keeps a dash run between two words as text (a separator), and the minus sign `−` is never a leader.)"""
+    # Given a word and a figure with a run of dashes between them
     text = f"{a} {run}{' ' * spaced}{b}" if spaced else f"{a}{run} {b}"
-    # When folded; Then it reads as the two words with one space
-    assert fold(text) == fold(f"{a} {b}"), fold(text)
+    # When read by the reader (the chain at Text over the page); Then the gold of the word and the figure is found
+    assert at(f"{a} {b}", para(text), "text"), text
 
 
 @relation(HOLDS)
-@example(a="Name", b="5", run="。。。")
-@given(WORD, WORD, st.text("。｡", min_size=3, max_size=6))
+@example(a="Name", b="5", run="。。。。")
+@given(WORD, WORD, st.text("。｡", min_size=4, max_size=6))
 def test_fold_reads_a_leader_of_ideographic_full_stops_as_a_space(a, b, run):
-    """Fold reads a run of 3 to 6 ideographic full stops (`。`, `｡`) between two words as one space, as it
-    reads a run of dots. [M2g]
-    Why it matters for a score: as for M2f, for leaders on a Chinese or Japanese page."""
+    """The reader reads a run of 4 to 6 ideographic full stops (`。`, `｡`) between two words as one space, as it reads a run of four dots or more (the leader ruling: three stops are text, as three dots are). [M2g]
+    Why it matters for a score: as for M2f, for leaders on a Chinese or Japanese page; a run of three is a pause the gold may hold, so it is no leader.
+    (Re-pointed to the reader (the chain at Text), from the legacy `normalize.fold`; 3 stops no longer read as a space.)"""
     # Given two words with a run of ideographic full stops between them
-    # When folded; Then it reads as the two words with one space
-    assert fold(f"{a} {run} {b}") == fold(f"{a} {b}")
+    # When read by the reader; Then the gold of the two words is found, and a run of three reads as the three dots, no leader
+    assert at(f"{a} {b}", para(f"{a} {run} {b}"), "text")
+    assert at(f"{a} ... {b}", para(f"{a} 。。。 {b}"), "text") and not at(f"{a} {b}", para(f"{a} 。。。 {b}"), "text")
 
 
 @relation(HOLDS)
