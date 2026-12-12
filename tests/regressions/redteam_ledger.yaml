@@ -509,7 +509,7 @@ entries:
   expect: fail
   principle: P16
   relation: M442
-  pending: {branch: hunter/opb-1.11.3, sha: not-landed-at-734db227}
+  pending: {branch: hunter/opb-1.11.3, sha: 883c5d27}
 - id: persian-zwnj-second-repro
   found_by: math-redteam
   finding: "gold می\u200cروم is not found in میروم (second repro of the ZWNJ ruling); cause: reading/normalize.py drops every Cf joiner"
@@ -519,7 +519,7 @@ entries:
   expect: fail
   principle: P16
   relation: M442
-  pending: {branch: hunter/opb-1.11.3, sha: not-landed-at-d5faa83e}
+  pending: {branch: hunter/opb-1.11.3, sha: 883c5d27}
 - id: fullstop-ideographic
   found_by: comb-redteam
   finding: 'gold a。b vs a.b: R3: 。 folds only between digits'
@@ -597,3 +597,13 @@ entries:
   principle: P16
   relation: M15b
   pending: {branch: hunter/opb-1.11.3, sha: final-fold-pending}
+- id: inert-joiner-dropped
+  found_by: math-redteam
+  finding: "a ZWJ between Latin letters is inert and dropped: gold a\u200db is found in ab (control for the ZWNJ ruling)"
+  test_type: present
+  args: {content: {text: "a\u200db", max_diffs: 0}}
+  output: "<p>ab</p>"
+  expect: pass
+  principle: P16
+  relation: M442
+  fixed_in: 2b77feec
