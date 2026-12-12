@@ -11,6 +11,7 @@ regrade of saved predictions. Each PR used its own set of systems, so the counts
 
 ## [Unreleased]
 
+- present.latex: an equation is found at a term boundary, never as a factor of a longer product: an operand, number, function name or closing bracket before it, or an operand, opening bracket or `!` after it, continues the term (`x=1` is not in `2x=1`, `\sin x=1`, `\frac{1}{2}x=1`, `x=1y`; `a=b` not in `a=b!`); a comma, space command, relation or another span is a boundary (relation M598; the blind spot `xy` in `$wxy$` is closed).
 - Guard (`bounded_pages`): an output whose braces nest deeper than 200 is degenerate, found by one linear scan of the raw text before any reading (`$^{x^{x...}}$` 49,000 deep cost 39 CPU s and 827 MB; now under a second and a few MB; relations M479 to M481 cover it).
 - Math: a missing or unstartable math runtime (quickjs-ng absent, an install with `--no-deps`; a KaTeX bundle that cannot start) raises `equations.MathRuntimeError` at first use; it used to read every LaTeX as one that does not render, which rejected golds as wrong.
 - Chain: a raised run behaves as a letter at a word edge: a gold `x²` is no longer found in `x²y` or `x<sup>2</sup>y`, as `cat` is not found in `cats` (cases `text-raised-word-edge*`, relation M594).

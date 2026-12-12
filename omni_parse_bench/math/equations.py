@@ -924,6 +924,8 @@ def _search(want: tuple[str, ...], hay: list[str], words: bool = False, exact: b
     points = "".join(c for t, c in code.items() if t in ("·", "."))
     binary = "".join(c for t, c in code.items() if t in _BINARY)
     percents = "".join(c for t, c in code.items() if t in _POSTFIX)
+    follows = "".join(c for t, c in code.items()
+                      if (t[:1].isalnum() and not t.startswith(_GAP)) or t in ("(", "[", "{", "!"))
     blank = f"{enc(_SPACE)}*"    # a space inside a span; the border of a span is the border of an expression
     stops = "".join(c for t, c in code.items()
                     if t in _OPS or t in (")", "]", "}", "|", "‖", _HARD, _SOFT, _SPACE, _DISPLAY_END, _ROW)
@@ -940,17 +942,27 @@ def _search(want: tuple[str, ...], hay: list[str], words: bool = False, exact: b
             f"(?!{blank}[{binary}]{blank}[^{stops}])" if binary and _operand(want[-1]) else "",
             # a postfix percent or per mille sign continues it too, as it changes the value (`x=1` is not in
             # `x=1%`); a test that ends in one is not asked
-            f"(?!{blank}[{percents}])" if percents and want[-1] not in _POSTFIX and _operand(want[-1]) else ""
+            f"(?!{blank}[{percents}])"
+            if percents and want[-1] not in _POSTFIX and _operand(want[-1]) else "",
+            # an operand, an opening bracket or a postfix `!` right after it (a blank inside the span is no
+            # break) continues its last term: an implicit product, a function applied or a factorial
+            # (`x=1` is not in `x=1y`, `a=b` not in `a=b!`)
+            f"(?!{blank}[{follows}])" if follows and _operand(want[-1]) and want[-1] not in _POSTFIX else "",
             ]
     if exact: return re.fullmatch(enc(_HARD) + skip + body + skip + enc(_HARD), text) is not None
     pattern = re.compile("".join(edges) + body + "".join(ends))
     sign_first = want[0] in _BINARY
+    # an operand just before a match that starts with a term makes an implicit product (`x=1` not in `2x=1`,
+    # `\\sin x=1` or `\\frac{1}{2}x=1`): the match is no whole expression, so the search goes on after it
+    product = _operand_first(want) and (want[0][:1].isalnum() or want[0] in ("(", "[", "{"))
     if not binary or not (sign_first or _operand_first(want)):
-        return pattern.search(text) is not None
+        if not product: return pattern.search(text) is not None
     # a binary operator and an operand just before the match continue its first term (`a=b` is not in
     # `x+a=b`), and an operand just before a match that starts with a sign makes that sign binary
     # (`-a=b` is not in `x-a=b`): such a match is no whole expression, so the search goes on after it
     operands = {c for t, c in code.items() if _operand(t)}
+    # what a product factor ends in: not a bar (`|x|` opens as it closes)
+    factors = {c for t, c in code.items() if _operand(t) and t not in ("|", "‖")}
     blanks = {code[_SPACE]} if _SPACE in code else set()
 
     def operand_before(i: int) -> bool:
@@ -967,6 +979,7 @@ def _search(want: tuple[str, ...], hay: list[str], words: bool = False, exact: b
             while i and text[i - 1] in blanks:
                 i -= 1
             joined = i >= 2 and text[i - 1] in binary and operand_before(i - 1)
+            joined = joined or (product and bool(i) and text[i - 1] in factors)
         if not joined:
             return True
         at = m.start() + 1

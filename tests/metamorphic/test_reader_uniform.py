@@ -1004,3 +1004,22 @@ def test_a_case_fraction_and_a_typed_signed_exponent_are_what_they_spell(a, b, n
     for page, other in zip(pages(n), pages(n % 9 + 1), strict=True):
         assert found(exp, page), (exp, page)
         assert not found(exp, other), (exp, other)
+
+
+@relation(HOLDS, domain="3 equations x 5 factors before x 4 things after; and 4 term boundaries (comma, space command, relation, another span)", pool=None)
+@given(st.sampled_from(["x=1", "a=b", "y=2z"]), st.sampled_from(["2", "\\sin ", "w", "(c)", "\\alpha "]),
+       st.sampled_from(["y", "!", " (a)", "q"]), st.sampled_from(["{g}, {f}", "{g}\\quad {f}", "{f}={g}", "{g}$ ${f}"]))
+def test_an_equation_is_found_at_a_term_boundary_and_not_inside_a_product(gold, before, after, boundary):
+    """An equation of the test is found where it begins and ends at a term boundary (a span edge, a comma, a space
+    command, a relation, another span) and not as a factor of an implicit product, a function applied to it, a
+    factorial or a term it multiplies: `x=1` is in `$a, x=1$` and not in `$2x=1$`, `$\\sin x=1$`, `$x=1y$` or
+    `$x=1!$`. [M598]
+    Why it matters for a score: the match is a whole expression (P9, value, P22); `2x=1` is another equation."""
+    def found(tex):
+        return _latex_found(gold, views.html(f"<p>{tex}</p>"))[0]
+
+    assert found(f"${gold}$")
+    assert not found(f"${before}{gold}$"), before
+    assert not found(f"${gold}{after}$"), after
+    other = "u" if before != "u" else "v"
+    assert found("$" + boundary.format(g=gold, f=other) + "$"), boundary
