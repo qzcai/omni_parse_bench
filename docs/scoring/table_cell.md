@@ -434,11 +434,11 @@ Each reason is the text a failed test records, with `{x}` for text from the page
 | reason | rule | cases |
 |---|---|---|
 | `no tables found` | [How it reads](#how-it-reads) | `cell-no-table` |
-| `no cell matching {x} in any table` | [How it reads](#how-it-reads) | `cell-caps-exact`, `cell-content-leader`, `cell-content-ellipsis-th`, `cell-leader-page-3`, `cell-leader-gold-3` (+25 more) |
-| `cells matching {x} found, but: not under the headings {x}` | [How it reads](#how-it-reads) | `cell-heading-unit-case`, `cell-span-lines-other-column`, `cell-span-lines-too-many`, `cell-locator-headings-3`, `cell-locator-headings-footnote-marks` (+9 more) |
-| `cells matching {x} found, but: {relation} {x} doesn't match {x} ({n})` | [How it reads](#how-it-reads) | `cell-right-heading-wrong`, `cell-rtl-page-order`, `cell-heading-other-row`, `cell-neighbour-line-lost`, `cell-neighbour-line-misaligned` (+5 more) |
+| `no cell matching {x} in any table` | [How it reads](#how-it-reads) | `cell-content-leader`, `cell-content-ellipsis-th`, `cell-leader-page-3`, `cell-leader-gold-3`, `cell-leader-page-middot-3` (+24 more) |
+| `cells matching {x} found, but: not under the headings {x}` | [How it reads](#how-it-reads) | `cell-heading-unit-case`, `cell-struck-cell-keeps-column`, `cell-span-lines-other-column`, `cell-span-lines-too-many`, `cell-locator-headings-3` (+10 more) |
+| `cells matching {x} found, but: {relation} {x} doesn't match {x} (over {n} edits)` | [How it reads](#how-it-reads) | `cell-left-unit-case`, `cell-rtl-page-order`, `cell-neighbour-line-lost`, `cell-neighbour-line-misaligned`, `cell-neighbour-line-two-away` (+3 more) |
+| `cells matching {x} found, but: {relation} {x} doesn't match {x} ({n} edits, {n} allowed)` | [How it reads](#how-it-reads) | `cell-locator-interior-gold-3`, `cell-locator-interior-page-3`, `cell-locator-top-heading-3`, `cell-locator-right-heading-3`, `cell-locator-left-3` (+6 more) |
 | `cells matching {x} found, but: no {relation} cell` | [Empty cells and the end of a table](#empty-cells-and-the-end-of-a-table) | `cell-edge-self`, `cell-empty-copy`, `cell-empty-shifted`, `cell-empty-colspan`, `cell-empty-edge` (+1 more) |
-| `cells matching {x} found, but: {relation} {x} has other numbers than {x}` | [How it reads](#how-it-reads) | `cell-locator-ellipsis`, `cell-locator-ellipsis-th`, `cell-digit-neighbor` |
 | `cells matching {x} found, but: not in the section {x} (nearest above: {x})` | [How it reads](#how-it-reads) | `cell-locator-section-3`, `cell-section-wrong`, `cell-section-data-row` |
 | `cells matching {x} found, but: not in the row groups {x}` | [How it reads](#how-it-reads) | `cell-locator-row-group-3`, `cell-locator-row-group-footnote-marks`, `cell-locator-row-group-fraction`, `cell-locator-row-group-asterisks`, `cell-locator-row-group-ellipsis` (+3 more) |
 | `cells matching {x} found, but: {relation} {x} isn't empty` | [Empty cells and the end of a table](#empty-cells-and-the-end-of-a-table) | `cell-empty-copy`, `cell-empty-invented`, `cell-empty-image`, `cell-empty-left-copy`, `cell-empty-twice` |

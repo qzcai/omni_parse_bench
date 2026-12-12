@@ -40,7 +40,10 @@ It does not fold: case, punctuation and symbols all count.
 | P | one character over the limit | at most 2 | `<p>123</p>` | fail: `3 non-space characters (limit 2)` | `ne-one-over` |
 | I | an invisible format character (a zero-width space, a byte-order mark, a soft hyphen) | at most 0 | `<p>​﻿­</p>` | pass | `ne-invisible` |
 | I | an empty math element | at most 0 | `<math></math>` | pass | `ne-empty-math` |
-| I | an `<li>` whose source holds only white-space characters (an entity, a `<br>` or a comment inside it is white space too: the text view writes no number for an item) | at most 0 | `<ol><li></li></ol>` | pass | `ne-empty-item` |
+| I | an `<li>` whose source holds only white-space characters (an entity, a `<br>` or a comment inside it is white space too: the text view writes no number) | at most 0 | `<ol><li></li></ol>` | pass | `ne-empty-item` |
+| I | an ordered item that holds only a `<br>` is white space: no number is written | at most 0 | `<ol><li><br></li></ol>` | pass | `ne-empty-item-br` |
+| I | and one that holds only a comment | at most 0 | `<ol><li><!-- c --></li></ol>` | pass | `ne-empty-item-comment` |
+| I | and one that holds only a no-break space entity | at most 0 | `<ol><li>&nbsp;</li></ol>` | pass | `ne-empty-item-entity` |
 | I | a hidden input | at most 0 | `<input type=hidden value=v>` | pass | `ne-hidden-input` |
 | P | an ordered list item is text, without its number | at most 0 | `<ol><li>x</li></ol>` | fail: `1 non-space characters (limit 0)` | `ne-item-number` |
 | P | a transcribed line | at most 0 | `Total due` | fail: `8 non-space characters (limit 0)` | `ne-text` |

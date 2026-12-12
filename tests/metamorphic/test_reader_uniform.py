@@ -1242,7 +1242,7 @@ def test_a_struck_run_with_nested_elements_is_removed_whole_and_its_cell_stays(t
        st.sampled_from(["gold", "page", "both"]))
 def test_a_width_variant_is_its_narrow_form_in_a_quantity_and_a_fraction(wide, where):
     """A currency sign, a percent sign or a solidus written full-width is the narrow sign, in the gold or on the page.
-    The fold runs before the quantity and fraction scan reads, so no sign is left out for want of a list. [M591]
+    The fold runs before the quantity and fraction scan reads, so no sign is left out for want of a list. [M640]
     Why it matters for a score: width is a typeface, not a spelling."""
     import unicodedata
 
@@ -1258,7 +1258,7 @@ def test_a_width_variant_is_its_narrow_form_in_a_quantity_and_a_fraction(wide, w
 @given(st.integers(1, 3), st.integers(1, 2), st.sampled_from(["<p>{}</p>", "<li>{}</li>", "<table><tr><td>{}</td></tr></table>"]))
 def test_a_repeat_count_is_the_count_of_either_reading_of_struck_text(plain, struck, shape):
     """A repeat claim passes with the count of the page as written (struck copies counted) and with the count of the
-    page without its struck copies, and fails with another count. [M592]
+    page without its struck copies, and fails with another count. [M641]
     Why it matters for a score: struck text is optional, so both counts are the page's."""
     from omni_parse_bench.scorers.unit_tests import repeat as rp
     from omni_parse_bench.scorers.unit_tests import text_claims as TC
@@ -1275,7 +1275,7 @@ def test_a_repeat_count_is_the_count_of_either_reading_of_struck_text(plain, str
 @given(st.integers(16, 24), st.integers(1, 15), st.sampled_from(["<sup>1</sup>", "<sup>*</sup>", "<sup>†</sup>", " [2]"]))
 def test_a_footnote_mark_inside_a_repeated_passage_does_not_hide_the_repeat(n, at, mark):
     """`no_excess_repeats` fails a passage written twice that the page prints once, with or without a footnote mark
-    inside one copy. [M593]
+    inside one copy. [M642]
     Why it matters for a score: a mark is free; it cannot hide a loop."""
     from omni_parse_bench.scorers.unit_tests import no_excess as NE
 
@@ -1290,7 +1290,7 @@ def test_a_footnote_mark_inside_a_repeated_passage_does_not_hide_the_repeat(n, a
 @given(st.sampled_from([(r"\sqrt{2}", "√2", "√3"), ("x^2", "x²", "x³"), (r"\sqrt{9}", "√9", "√8")]))
 def test_an_equation_in_alt_text_is_read_as_one_in_a_caption(pair):
     """`figure_text` of an equation finds it in an image's alt text exactly when it finds it in a caption or the
-    page's text (the alt text is read as text), and does not find another equation. [M594]
+    page's text (the alt text is read as text), and does not find another equation. [M643]
     Why it matters for a score: the place a system writes a figure's text must not change a verdict."""
     from omni_parse_bench.scorers.unit_tests import figure as FG
     from omni_parse_bench.scorers.unit_tests import text_claims as TC

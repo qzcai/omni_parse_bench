@@ -1030,12 +1030,12 @@ entries:
   fixed_in: b3c80463
 - id: format-span-caps-word-is-a-claim
   found_by: gemini-redteam
-  finding: "Gemini #35: bold 'start US end' is found in <b>start us end</b>"
+  finding: "Gemini #35 (Hunter 12-12 17:42: all-caps exact is opt-in via exact_case): bold 'start US end' is found in <b>start us end</b>, case folds"
   test_type: format
   args: {span: {text: "start US end", max_diffs: 0}}
   settings: {marks: [bold]}
   output: "<p><b>start us end</b></p>"
-  expect: fail
+  expect: pass
   principle: P12
   relation: M801
   fixed_in: b3c80463

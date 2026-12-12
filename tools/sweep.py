@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# ruff: noqa: E501
 """Cross-type, directional, monotonicity, and code-guided consistency sweep for the OPB scorer.
 
 Runs all 11 sweep waves plus a 42-cluster named regression checklist in a single process.

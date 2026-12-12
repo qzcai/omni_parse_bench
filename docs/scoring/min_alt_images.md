@@ -79,7 +79,7 @@ Each reason is the text a failed test records, with `{x}` for text from the page
 <!-- why:min-alt-images -->
 | reason | rule | cases |
 |---|---|---|
-| `{n} images carry alt text, fewer than {n}` | [How it reads](#how-it-reads) | `ma-no-output`, `ma-no-alt`, `ma-empty-alt`, `ma-space-alt`, `ma-too-few` (+2 more) |
+| `{n} images carry alt text, fewer than {n}` | [How it reads](#how-it-reads) | `ma-no-output`, `ma-no-alt`, `ma-empty-alt`, `ma-space-alt`, `ma-too-few` (+6 more) |
 <!-- /why -->
 
 ## See also
