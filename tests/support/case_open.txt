@@ -7,7 +7,6 @@ blank-cjk-wrap-flat unif
 blank-latin-space-flat unif
 blank-leader-cell unif
 blank-leader-flat unif
-cell-caps-exact unif
 cell-content-ellipsis-th unif
 cell-content-leader-four unif
 cell-leader-gold-3 unif
