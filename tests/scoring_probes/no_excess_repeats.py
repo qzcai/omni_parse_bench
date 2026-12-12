@@ -29,6 +29,7 @@ TABLES = [
         excess("rx-figure", "I", "a figure's text is not read, its caption is", PAGE, f"<p>{A}</p><p>{B}</p><figure><p>{A}</p><figcaption>Figure 1.</figcaption></figure>", shown_gold=G),
         excess("rx-img-text", "I", "text read out of a figure region (`<p class=\"img-text\">`) is not read", PAGE, f"<p>{A}</p><p>{B}</p><p class=\"img-text\">{A}</p>", shown_gold=G),
         excess("rx-wrapped", "I", "a compound broken at a line end, written twice where the page prints it twice", f"{WRAP} {WRAP}", f"<p>The self-<br>aware system logs each request it serves and the reply it sends back to the client.</p><p>{WRAP}</p>", shown_gold="the sentence twice"),
+        excess("rx-empty", "I", "nothing written: nothing wrong written", PAGE, "", shown_gold=G),
     ),
     table(
         "repeats-blind",
@@ -42,7 +43,6 @@ TABLES = [
     ),
     table(
         "repeats-penalized",
-        excess("rx-empty", "P", "nothing written: no output to check", PAGE, "", shown_gold=G, why=True),
         excess("rx-duplicate", "P", "a sentence written twice", PAGE, f"<p>{A}</p><p>{A}</p><p>{B}</p>", shown_gold=G, why=True),
         excess("rx-loop", "P", "a loop", PAGE, f"<p>{A}</p><p>{B}</p><p>{'and the plans ' * 12}</p>", shown_gold=G, why=True),
         excess("rx-loop-word", "P", "one word repeated", PAGE, "<p>" + "budget " * 40 + "</p>", shown_gold=G),

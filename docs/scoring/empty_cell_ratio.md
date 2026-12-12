@@ -9,7 +9,7 @@ This test asks whether each table of 20 or more cells is not mostly empty cells.
 
 - **Free:** a table of fewer than 20 cells, and a cell that holds only an image.
 - **Costs an edit:** nothing: the test has no edit budget.
-- **Always fails:** one table over the limit, even among good ones, cells of white space only, and an empty output on a page that is not blank.
+- **Always fails:** one table over the limit, even among good ones, cells of white space only.
 <!-- /summary -->
 
 **Asks:** the output's tables are not grids of mostly empty cells. It is a test of the whole output, not of one
@@ -51,10 +51,7 @@ under padding are failed by the budget).
 
 **Hidden markup** (`<template>`, `hidden`, `display:none`, a script) is not read, as for every html test.
 
-**Empty output.** `empty_cell_ratio` only says what the output must not hold, so it is a negative test: it fails an
-output with nothing in it (case ec-no-output), unless the page's gold holds a `page_near_empty` test (case
-ec-blank-page); see [the empty output](README.md#empty-output). A page with an `empty_cell_ratio` test needs no
-`page_near_empty` test.
+**Empty output.** `empty_cell_ratio` only says what the output must not hold, so it is a negative test: it passes an output with nothing in it (case ec-no-output), on a blank page or not (case ec-blank-page); see [the empty output](README.md#empty-output): nothing written is nothing wrong written.
 
 ## Rules
 
@@ -69,6 +66,7 @@ What the test ignores:
 | I | a cell that holds only an image is not empty | `max_empty_cell_ratio` 0.0 | a table of 20 cells that each hold an image | pass | `ec-image-cell` |
 | I | group-heading rows (a label, then empty cells) are left out of the count | `max_empty_cell_ratio` 0.1 | 5 group rows of a label and 3 empty cells over 15 rows of 4 filled cells | pass | `ec-group-rows` |
 | I | no output at all, on a page with a `page_near_empty` test | `max_empty_cell_ratio` 0.5, on a page with a `page_near_empty` test | `""` | pass | `ec-blank-page` |
+| I | no output at all: nothing written is nothing wrong written | `max_empty_cell_ratio` 0.5 | `""` | pass | `ec-no-output` |
 <!-- /cases -->
 
 What it does not look at, so a wrong output passes:
@@ -90,7 +88,6 @@ What it penalizes:
 | P | cells with white space, a no-break space or a zero-width space are empty | `max_empty_cell_ratio` 0.5 | a table of 20 cells of `&nbsp;` | fail | `ec-no-visible-text` |
 | P | the same table with its values blanked: no filled cell is outside a group row, so no empty cell is excused | `max_empty_cell_ratio` 0.1 | 5 group rows over 15 rows of a label and 3 empty cells | fail | `ec-group-values-blank` |
 | P | 500 rows of a year and empty cells: group rows excuse nothing without filled cells beside them | `max_empty_cell_ratio` 0.5 | 500 rows of `year | | |` | fail | `ec-year-rows` |
-| P | no output at all, on a page that is not blank | `max_empty_cell_ratio` 0.5 | `""` | fail: `no output: a test of what the page does not hold passes only an output that writes something, unless the page is blank (a page_near_empty test)` | `ec-no-output` |
 <!-- /cases -->
 
 ## Building a test

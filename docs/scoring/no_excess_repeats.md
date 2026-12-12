@@ -9,7 +9,7 @@ This test asks whether the output repeats a passage more often than the page pri
 
 - **Free:** a passage the page itself prints twice, written twice, a table flattened to paragraphs, and a figure's text (including the text a pipeline read out of a figure region), which is not read.
 - **Costs an edit:** nothing: the test has no edit budget.
-- **Always fails:** a sentence, a whole page or a loop written more often than the page prints it, one word repeated, and an empty output on a page that is not blank. A copy with one word changed in every 16 passes (case `rx-near-copy`).
+- **Always fails:** a sentence, a whole page or a loop written more often than the page prints it, one word repeated. A copy with one word changed in every 16 passes (case `rx-near-copy`).
 <!-- /summary -->
 
 **Asks:** the output repeats no passage more often than the page prints its words.
@@ -115,6 +115,7 @@ What the test ignores:
 | I | a figure's text is not read, its caption is | the page's two sentences | `<p>The committee met on Monday to review the budget and the plans for the new library downtown.</p><p>Members asked for a second estimate before the vote.</p><figure><p>The committee met on Monday to review the budget and the plans for the new library downtown.</p><figcaption>Figure 1.</figcaption></figure>` | pass | `rx-figure` |
 | I | text read out of a figure region (`<p class="img-text">`) is not read | the page's two sentences | `<p>The committee met on Monday to review the budget and the plans for the new library downtown.</p><p>Members asked for a second estimate before the vote.</p><p class="img-text">The committee met on Monday to review the budget and the plans for the new library downtown.</p>` | pass | `rx-img-text` |
 | I | a compound broken at a line end, written twice where the page prints it twice | the sentence twice | `<p>The self-<br>aware system logs each request it serves and the reply it sends back to the client.</p><p>The self-aware system logs each request it serves and the reply it sends back to the client.</p>` | pass | `rx-wrapped` |
+| I | nothing written: nothing wrong written | the page's two sentences | `""` | pass | `rx-empty` |
 <!-- /cases -->
 
 What it does not look at, so a wrong output passes:
@@ -136,7 +137,6 @@ What it penalizes:
 <!-- cases:repeats-penalized -->
 | | difference | gold | output | verdict | case |
 |---|---|---|---|---|---|
-| P | nothing written: no output to check | the page's two sentences | `""` | fail: `no output: a test of what the page does not hold passes only an output that writes something, unless the page is blank (a page_near_empty test)` | `rx-empty` |
 | P | a sentence written twice | the page's two sentences | `<p>The committee met on Monday to review the budget and the plans for the new library downtown.</p><p>The committee met on Monday to review the budget and the plans for the new library downtown.</p><p>Members asked for a second estimate before the vote.</p>` | fail: `'the committee met on monday to review the budget and the plans for the new libra' appears 2x, and its words more often than the page prints them (e.g. 'the' 9x, the page 5x)` | `rx-duplicate` |
 | P | a loop | the page's two sentences | `<p>The committee met on Monday to review the budget and the plans for the new library downtown.</p><p>Members asked for a second estimate before the vote.</p><p>and the plans and the plans and the plans and the plans and the plans and the plans and the plans and the plans and the plans and the plans and the plans and the plans </p>` | fail: `'the plans and the plans and the plans and the plans and the plans and the' appears 7x, and its words more often than the page prints them (e.g. 'the' 17x, the page 5x)` | `rx-loop` |
 | P | one word repeated | the page's two sentences | `<p>budget budget budget budget budget budget budget budget budget budget budget budget budget budget budget budget budget budget budget budget budget budget budget budget budget budget budget budget budget budget budget budget budget budget budget budget budget budget budget budget </p>` | fail | `rx-loop-word` |
@@ -149,10 +149,7 @@ What it penalizes:
 
 ## Empty output
 
-The rule is in [Empty output](README.md#empty-output). An output with no text a reader sees (nothing, white space,
-an image alone) fails with `no output: a test of what the page does not hold passes only an output that writes
-something, unless the page is blank (a page_near_empty test)` (case rx-empty). On a blank page, an empty output is
-the right answer and passes (case rx-empty-blank).
+The rule is in [Empty output](README.md#empty-output). An output with no text a reader sees (nothing, white space, an image alone) passes, on a blank page or not (cases rx-empty, rx-empty-blank): nothing written repeats nothing.
 
 ## Building a test
 

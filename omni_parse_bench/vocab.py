@@ -18,6 +18,8 @@ DERIVATIONS = (
 # test type -> the output type it grades
 READS = {
     "present": "html",
+    "absent": "html",
+    "blank_field": "html",
     "order": "html",
     "repeat": "html",
     "page_near_empty": "html",
@@ -40,7 +42,8 @@ READS = {
 # test type -> the capability it measures. The headline is the mean of the families' scores (each
 # family's flat over its tests), so how many tests a family has never sets its weight (docs/design.md).
 FAMILIES = {
-    "present": "text", "order": "text", "repeat": "text", "page_near_empty": "text", "verbatim": "text",
+    "present": "text", "absent": "text", "blank_field": "text", "order": "text", "repeat": "text",
+    "page_near_empty": "text", "verbatim": "text",
     "no_excess_repeats": "text", "no_invented_text": "text", "table_cell": "tables", "max_tables": "tables",
     "empty_cell_ratio": "tables", "no_block_in_cell": "tables",
     "layout_kind": "layout", "layout_absent": "layout",

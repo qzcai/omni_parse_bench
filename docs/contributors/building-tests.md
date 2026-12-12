@@ -323,3 +323,27 @@ derivation is `model_panel`.
 | `heading-count` | write a `heading_levels` test of fewer than two headings |
 | `unclosed-list` | end a text claim in a parenthesis opened on a list of numbers (`(7, 8`) |
 | `digit-sub` | write `digit<sub>digit` in a claim |
+
+## Test schema
+
+A test says its type, its args (what it claims) and, only for a switch that cuts across types (`equiv`), its settings. The loader reads this form and the older one (a threshold, kinds, marks or depths in `settings`; `absent` and `blank_after` as settings of `present`; a `max_diffs` on a type with no budget; the table_cell flag `end`); the gold lint refuses the older one (rule `legacy-form`), so a release holds one form.
+
+| type | args | notes |
+|---|---|---|
+| `present` | `content` (text, number or latex arg), `equiv` | found in the output |
+| `absent` | `content` (text arg with `max_diffs`) | a reading the page does not print; 20 folded characters, or one symbol glyph; passes an output with nothing in it |
+| `blank_field` | `label` (text arg), `printed`, `stops` | a form field's label followed by nothing |
+| `order` | `before`, `after` | |
+| `repeat` | `content`, `count` `{"value": N}`, N 1 or more | an absence is an `absent` test |
+| `verbatim` | `start`, `end`, `content` (text args with no `max_diffs`: they are exact) | |
+| `no_excess_repeats`, `no_invented_text` | `content` (and `extra`), text args with no `max_diffs` | |
+| `table_cell` | `cell`, the relation roles; a side may be `{"empty": true}` or `{"edge": true}` | |
+| `layout_kind` | `content` (a place label, no `max_diffs`), `kind` `{"value": ...}` | |
+| `layout_absent` | `kinds` `{"value": [...]}` | |
+| `format` | `span`, `before`, `after` (text args, no `max_diffs`); `marks` or `forbidden` `{"value": [...]}` | |
+| `max_tables`, `empty_cell_ratio`, `page_near_empty` | `max` `{"value": n}` | |
+| `min_alt_images` | `min` `{"value": n}` | |
+| `heading_levels` | `headings`, `depths` `{"value": [...]}` | |
+| `list_markers`, `figure_text`, `no_block_in_cell` | as before | |
+
+A threshold, kind, mark or depth is an arg of the kind `{"value": v}`. One test is one form: the target form reads as the older one (relation M514).

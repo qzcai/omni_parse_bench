@@ -131,9 +131,9 @@ def test_an_empty_output_fails_with_its_documented_reason_and_markup_noise_never
     Why it matters for a score: an empty answer costs its tests and a garbled one is graded, never a
     scorer crash (docs/scoring/layout_kind.md; docs/scoring/table_cell.md, case cell-no-table)."""
     for t in TESTS:
-        # (an empty output has no copy: it passes a page_near_empty test, a present test of `absent` and an
-        # empty block list a layout_absent test)
-        empty_passes = (t.test_type in ("page_near_empty", "layout_absent") or t.settings.get("absent") is True)
+        # (an empty output passes page_near_empty and every negative test: nothing written is nothing wrong
+        # written, README "Empty output")
+        empty_passes = (t.test_type in NEGATIVE_TYPES or t.settings.get("absent") is True)
         if t.output_type == "html":
             got = verdict({"html": ""}, t)
             assert got.result == ("pass" if empty_passes else "fail"), (t.id, got)
@@ -206,6 +206,8 @@ def merged(outputs: list[dict]) -> dict:
 # ------------------------------------------------------------------------------------ aggregation
 
 # Restated from docs/scoring/README.md, not read from `vocab`, so a changed family map is caught
+NEGATIVE_TYPES = ("page_near_empty", "layout_absent", "no_excess_repeats", "max_tables", "empty_cell_ratio",
+                  "no_block_in_cell")
 FAMILY = {"present": "text", "order": "text", "repeat": "text", "page_near_empty": "text", "table_cell": "tables",
           "layout_kind": "layout", "format": "format"}
 READS = {**dict.fromkeys(FAMILY, "html"), "layout_kind": "blocks"}

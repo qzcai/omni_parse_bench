@@ -1,7 +1,7 @@
 # ruff: noqa: E501
 """Relations of the negative tests on an empty output (M196 to M198): `present` with `{"absent": true}`, `no_excess_repeats` and
-`layout_absent` fail an output that writes nothing, unless the page's gold holds a `page_near_empty` test; an output that writes
-something gets the verdict the test's own runner gives it."""
+`layout_absent` pass an output that writes nothing (nothing written is nothing wrong written), on a blank page or not; an output
+that writes something gets the verdict the test's own runner gives it."""
 from __future__ import annotations
 
 from omni_parse_bench.scorers.unit_tests import layout_format
@@ -68,15 +68,15 @@ def empty_pred(html: str, kind: str) -> dict:
                         "characters, no text, an image alone; no blocks)",
           pool="text, order, repeat, table_cell")
 @given(st.sampled_from(STRINGS), st.sampled_from(["absent", "no_excess_repeats", "layout_absent"]), st.sampled_from(EMPTY_HTML))
-def test_an_empty_output_fails_a_negative_test_on_a_normal_page(x, kind, html):
-    """An output that writes nothing (no html, or html with nothing a reader sees; no blocks) fails a
+def test_an_empty_output_passes_a_negative_test_on_a_normal_page(x, kind, html):
+    """An output that writes nothing (no html, or html with nothing a reader sees; no blocks) passes a
     `present` test with `{"absent": true}`, a `no_excess_repeats` test and a `layout_absent` test, on a page
     whose gold holds no `page_near_empty` test. [M196]
-    Why it matters for a score: silence earns nothing on a test of what a page does not hold; before, an
-    empty output passed all three."""
+    Why it matters for a score: nothing written is nothing wrong written (docs/scoring/README.md, "Empty
+    output"); a test of what a page does not hold passes silence as it passes any output without the reading."""
     assume(loadable(kind, x))
     ok, why = verdict(kind, x, empty_pred(html, kind))
-    assert not ok and why.startswith("no output"), (kind, html, why)
+    assert ok, (kind, html, why)
 
 
 @relation(HOLDS, domain="every loaded text string of 20+ folded characters x 3 negative tests x 6 empty outputs "
@@ -116,10 +116,10 @@ def test_an_output_that_writes_something_gets_its_runners_verdict(x, kind, which
 
 
 @every_real_test("text strings", note="each as the text of a negative test, on a normal page and a blank one, empty output")
-def test_every_real_text_string_fails_an_empty_output_as_a_negative_test_and_passes_it_on_a_blank_page():
+def test_every_real_text_string_passes_an_empty_output_as_a_negative_test():
     """Every real text string (20 or more folded characters for absent) as the text of an absent test, of a
-    `no_excess_repeats` test and (for its length) of a `layout_absent` test fails an empty output on a normal
-    page and passes it on a page with a `page_near_empty` test. [M196, M197]
+    `no_excess_repeats` test and (for its length) of a `layout_absent` test passes an empty output on a normal
+    page and on a page with a `page_near_empty` test. [M196, M197]
     Why it matters for a score: as for M196 and M197, over the dataset's own strings."""
     n = 0
     for x in sorted({x for t in TESTS for x in text_strings(t.params)}):
@@ -129,7 +129,7 @@ def test_every_real_text_string_fails_an_empty_output_as_a_negative_test_and_pas
             if not loadable(kind, x):
                 continue
             pred = empty_pred("", kind)
-            assert not verdict(kind, x, pred)[0], (kind, x)
+            assert verdict(kind, x, pred)[0], (kind, x)
             assert verdict(kind, x, pred, blank=True)[0], (kind, x)
             n += 1
     assert n, "no real string: the check is empty"

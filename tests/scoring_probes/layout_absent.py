@@ -15,6 +15,7 @@ TABLES = [
         layout_absent("la-figure", "I", "a figure (a stain, a stamp, a plate)", [("figure", PAGE, "")]),
         layout_absent("la-form", "I", "ruled lines read as a form", [("form", PAGE, "")]),
         layout_absent("la-other-kinds", "I", "a heading, when the test forbids only tables", [("heading", MID, "SAMPLE HEADING")], kinds=("table",)),
+        layout_absent("la-no-blocks", "I", "no blocks at all: nothing written is nothing wrong written", []),
     ),
     table(
         "layout-absent-blind",
@@ -23,7 +24,6 @@ TABLES = [
     ),
     table(
         "layout-absent-penalized",
-        layout_absent("la-no-blocks", "P", "no blocks at all, on a page that is not blank: nothing was read", [], why=True),
         layout_absent("la-heading", "P", "a heading block", [("heading", MID, "SAMPLE HEADING")], why=True),
         layout_absent("la-table", "P", "an empty table", [("table", MID, "")], why=True),
         layout_absent("la-list", "P", "a list block (labels are compared as written: a list is not text here)", [("list", MID, "- item")]),

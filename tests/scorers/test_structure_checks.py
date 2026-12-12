@@ -184,9 +184,8 @@ def test_each_table_test_gives_its_own_reason():
 @pytest.mark.parametrize("test_type, params", [
     ("max_tables", table_shape.MaxTables(0)), ("empty_cell_ratio", table_shape.EmptyCellRatio(0.5)),
     ("no_block_in_cell", table_shape.NoBlockInCell())])
-def test_the_table_tests_are_negative_tests_that_need_an_output(test_type, params):
-    assert runners.negative(params)
-    assert runners.run(test_type, params, runners.views.html("")) == (False, runners.SILENT)
+def test_the_table_tests_are_negative_tests_that_pass_silence(test_type, params):
+    assert runners.run(test_type, params, runners.views.html("")) == (True, "")
     assert runners.run(test_type, params, runners.views.html(""), blank=True) == (True, "")
 
 

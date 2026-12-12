@@ -12,8 +12,9 @@ A row is a small record:
     relation    how witnesses are built from the args
     quantifier  over the witnesses: exists, unique, all, not_exists, count, or a locator and no claim
     budget      where the edit budget comes from
-    gate        what an empty (supplied) output means: `fail`, `blank` (a bare negative test passes only on a
-                page whose gold holds a `page_near_empty` test) or `count` (the statistic decides)
+    gate        what an empty (supplied) output means: `fail`, `blank` (a bare negative test: it passes an
+                output with nothing in it, as it passes any output without the reading it forbids) or `count`
+                (the statistic decides)
     unit        what a window of the claim may cross
 
 A missing output (`html` or `blocks` absent or null) fails every row. Rows of one type that differ in a
@@ -63,9 +64,9 @@ ROWS: tuple[Row, ...] = (
     _row("present", "present.latex", "text", "html", ("content", "printed", "stops"), ("content",),
          "math, then flat with math as symbols", "off chain (KaTeX)",
          "contiguous symbol sequence at symbol edges", EXISTS, "0", FAIL),
-    _row("present", "present.absent", "text", "html", ("content", "printed", "stops"), ("content",), "flat",
+    _row("absent", "absent", "text", "html", ("content",), ("content",), "flat",
          "Words", "match_k(content)", NOT_EXISTS, "at most a quarter of the content", BLANK),
-    _row("present", "present.blank_field", "text", "html", ("content", "printed", "stops"), ("content",),
+    _row("blank_field", "blank_field", "text", "html", ("label", "printed", "stops"), ("label",),
          "flat + grid", "Text", "anchors = copies of the label; region(label to next stop) eq_0 empty or printed",
          ALL, "0", FAIL),
     _row("order", "order", "text", "html", ("before", "after"), ("before", "after"), "flat", "Words",
@@ -142,9 +143,9 @@ def variant(test_type: str, params: Any) -> Row:
         content = getattr(params, "content", None)
         kind = type(content).__name__
         if getattr(params, "absent", False):
-            return SCHEMA["present.absent"]
+            return SCHEMA["absent"]
         if getattr(params, "blank_after", False):
-            return SCHEMA["present.blank_field"]
+            return SCHEMA["blank_field"]
         if kind == "Number":
             return SCHEMA["present.number"]
         if kind == "Latex":

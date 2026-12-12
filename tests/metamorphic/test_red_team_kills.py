@@ -27,7 +27,6 @@ from support.answers import TESTS
 WORD = st.text("abcdefghijklmnopqrstuvwxyz", min_size=4, max_size=9)
 INVISIBLE = ["​", "‍", "﻿", "­", " ", " ", "⁠"]
 IMG = '<img src="a.png" alt="a">'
-SILENT = runners.SILENT
 
 
 def grid(cells: list[str], per_row: int = 5) -> str:
@@ -112,15 +111,12 @@ def test_each_table_of_a_page_is_judged_on_its_own(empty, ratio):
                         ("empty_cell_ratio", table_shape.EmptyCellRatio(0.5)),
                         ("no_block_in_cell", table_shape.NoBlockInCell())]),
        st.sampled_from(["", " ", "<p></p>", "<p>​</p>"]))
-def test_the_table_shape_tests_fail_an_empty_output_unless_the_page_is_blank(named, empty):
-    """`max_tables`, `empty_cell_ratio` and `no_block_in_cell` fail an output that writes nothing a reader sees, with
-    the reason 'no output...', unless the page's gold holds a `page_near_empty` test, and pass an output that
-    writes something. [M447]
-    Why it matters for a score: a system that returns nothing passes no test of what a page does not hold, so the
-    three table-shape tests cannot be passed by an empty answer."""
+def test_the_table_shape_tests_pass_an_empty_output(named, empty):
+    """`max_tables`, `empty_cell_ratio` and `no_block_in_cell` pass an output that writes nothing a reader sees,
+    on a blank page or not, and pass an output that writes something within their limit. [M447]
+    Why it matters for a score: nothing written is nothing wrong written (docs/scoring/README.md, "Empty output")."""
     name, params = named
-    ok, why = runners.run(name, params, views.html(empty))
-    assert not ok and why == SILENT
+    assert runners.run(name, params, views.html(empty))[0]
     assert runners.run(name, params, views.html(empty), blank=True)[0]
     assert runners.run(name, params, views.html("<p>text</p>"))[0]
 

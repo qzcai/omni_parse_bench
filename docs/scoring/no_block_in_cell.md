@@ -9,7 +9,7 @@ This test asks whether no table cell holds block markup.
 
 - **Free:** inline tags, a superscript, and one `<br>` in a cell.
 - **Costs an edit:** nothing: the test has no edit budget.
-- **Always fails:** a paragraph, a list or a table in a cell, two line breaks in a row, and an empty output on a page that is not blank.
+- **Always fails:** a paragraph, a list or a table in a cell, two line breaks in a row.
 <!-- /summary -->
 
 **Asks:** no table cell holds block markup. It is a test of the whole output, not of one cell (`table_cell` reads a
@@ -38,10 +38,7 @@ Family: tables. Reads: `html`. Tests in the dataset: <!-- count:type.no_block_in
 
 **Hidden markup** (`<template>`, `hidden`, `display:none`, a script) is not read, as for every html test.
 
-**Empty output.** `no_block_in_cell` only says what the output must not hold, so it is a negative test: it fails an
-output with nothing in it (case nb-no-output), unless the page's gold holds a `page_near_empty` test (case
-nb-blank-page); see [the empty output](README.md#empty-output). A page with a `no_block_in_cell` test needs no
-`page_near_empty` test.
+**Empty output.** `no_block_in_cell` only says what the output must not hold, so it is a negative test: it passes an output with nothing in it (case nb-no-output), on a blank page or not (case nb-blank-page); see [the empty output](README.md#empty-output): nothing written is nothing wrong written.
 
 ## Rules
 
@@ -53,6 +50,7 @@ What the test ignores:
 | I | inline markup and one line break in a cell | `no_block_in_cell` | `<table><tr><td>a <b>b</b><sup>1</sup><br>c <code>d</code></td></tr></table>` | pass | `nb-inline` |
 | I | block markup outside every cell | `no_block_in_cell` | `<p>x</p><div>y</div><table><tr><th>h</th></tr></table>` | pass | `nb-block-outside` |
 | I | no output at all, on a page with a `page_near_empty` test | `no_block_in_cell`, on a page with a `page_near_empty` test | `""` | pass | `nb-blank-page` |
+| I | no output at all: nothing written is nothing wrong written | `no_block_in_cell` | `""` | pass | `nb-no-output` |
 <!-- /cases -->
 
 What it does not look at, so a wrong output passes:
@@ -68,7 +66,6 @@ What it penalizes:
 <!-- cases:no-block-in-cell-penalized -->
 | | difference | gold | output | verdict | case |
 |---|---|---|---|---|---|
-| P | no output at all, on a page that is not blank | `no_block_in_cell` | `""` | fail: `no output: a test of what the page does not hold passes only an output that writes something, unless the page is blank (a page_near_empty test)` | `nb-no-output` |
 | P | a paragraph in a cell | `no_block_in_cell` | `<table><tr><td>a <p>b</p></td></tr></table>` | fail: `a <p> in a cell: 'a b'` | `nb-p-in-cell` |
 | P | a list in a cell | `no_block_in_cell` | `<table><tr><td><ul><li>a</li></ul></td></tr></table>` | fail | `nb-list-in-cell` |
 | P | a table in a cell | `no_block_in_cell` | `<table><tr><td><table><tr><td>a</td></tr></table></td></tr></table>` | fail | `nb-table-in-cell` |

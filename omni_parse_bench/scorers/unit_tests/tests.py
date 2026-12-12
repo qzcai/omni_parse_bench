@@ -175,7 +175,8 @@ def test(page_id: str, t: Mapping[str, Any]) -> Test:
             raise ValueError(f"{where}: {name}={getattr(params, name)!r:.80} isn't a {hint}")
     if test_type in runners.VALID and not (rule := runners.VALID[test_type])[0](params):
         raise ValueError(f"{where}: {rule[1]}")
-    equiv.load(where, test_type, t["args"], t["settings"])  # the declaration, checked against the test
+    # the declaration of the test's own equivalence, checked against the test
+    equiv.load(where, *legacy(where, test_type, t["args"], t["settings"]))
     return Test(t["id"], page_id, test_type, output_type, t["derivation"], tuple(t["tags"]), t["args"],
                 t["settings"])
 
@@ -186,8 +187,72 @@ def _tag(x: str) -> bool:
         r.fullmatch(x) for r in (_LANGUAGE, _SCRIPT, _CENTURY, _GEO))
 
 
+# The target schema's threshold args: `{"value": v}` under the role named here, for the type, and the setting
+# it is read as (the form the runners were built on, still accepted; the gold lint refuses it).
+_VALUE_ROLES = {
+    "repeat": ("count", "expected_count"), "page_near_empty": ("max", "max_chars"),
+    "max_tables": ("max", "max_tables"), "empty_cell_ratio": ("max", "max_empty_cell_ratio"),
+    "min_alt_images": ("min", "min"), "layout_absent": ("kinds", "kinds"), "layout_kind": ("kind", "kind"),
+    "heading_levels": ("depths", "depths"),
+}
+_NO_BUDGET = frozenset({"format", "verbatim", "layout_kind", "no_excess_repeats", "no_invented_text"})
+
+
+def _value(where: str, role: str, a: Any) -> Any:
+    if not (isinstance(a, dict) and set(a) == {"value"}):
+        raise ValueError(f"{where}: {role} is a threshold arg {{value}}, not {a!r:.80}")
+    return a["value"]
+
+
+def legacy(where: str, test_type: str, args: Any, settings: Any) -> tuple[str, Any, Any]:
+    """A test written in the target schema as (test type, args, settings) of the form the runners read:
+    `absent` and `blank_field` are `present`; a threshold arg `{value}` is a setting; a type with no budget
+    has no `max_diffs`; `format`'s `marks` and `forbidden` are settings; `table_cell`'s flag `edge` is
+    `end`. A test already in that form is returned as it is."""
+    if not (isinstance(args, dict) and isinstance(settings, dict)):
+        return test_type, args, settings
+    args, settings = dict(args), dict(settings)
+    if test_type == "absent":
+        if settings:
+            raise ValueError(f"{where}: absent has no settings, not {sorted(settings)}")
+        return "present", args, {"absent": True}
+    if test_type == "blank_field":
+        if settings:
+            raise ValueError(f"{where}: blank_field has no settings, not {sorted(settings)}")
+        if "label" not in args:
+            raise ValueError(f"{where}: blank_field needs a label")
+        args["content"] = args.pop("label")
+        return "present", args, {"blank_after": True}
+    if test_type == "format" and any(r in args for r in ("marks", "forbidden")):
+        for role, key in (("marks", "marks"), ("forbidden", "absent")):
+            if role in args:
+                settings[key] = _value(where, role, args.pop(role))
+    elif test_type in _VALUE_ROLES and _VALUE_ROLES[test_type][0] in args:
+        role, key = _VALUE_ROLES[test_type]
+        if settings:
+            raise ValueError(f"{where}: {test_type} takes {role} as an arg, with no settings")
+        settings[key] = _value(where, role, args.pop(role))
+        if test_type == "repeat" and settings[key] == 0:
+            raise ValueError(f"{where}: repeat's count is 1 or more; an absence is an absent test")
+    if test_type in _NO_BUDGET:
+        args = {r: _budgeted(a) for r, a in args.items()}
+    if test_type == "table_cell":
+        args = {r: ({"end": True} if a == {"edge": True} else a) for r, a in args.items()}
+    return test_type, args, settings
+
+
+def _budgeted(a: Any) -> Any:
+    """A text arg of a type with no budget, given the `max_diffs` 0 the runners read."""
+    if isinstance(a, list):
+        return [_budgeted(x) for x in a]
+    if isinstance(a, dict) and "text" in a and "max_diffs" not in a:
+        return {**a, "max_diffs": 0}
+    return a
+
+
 def _params(where: str, test_type: str, args: Any, settings: Any) -> Any:
     """The runner's parameters from a test's args and settings."""
+    test_type, args, settings = legacy(where, test_type, args, settings)
     if isinstance(args, dict):
         # `equiv` is the test's own, no role (`chain/equiv.py`)
         args = {r: v for r, v in args.items() if r != equiv.FIELD}

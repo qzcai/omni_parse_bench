@@ -1,15 +1,17 @@
 # ruff: noqa: E501
-"""Relations of three edges found in the release triage (M458 to M512): a Unicode prime after a subscript
+"""Relations of three edges found in the release triage (M458 to M514): a Unicode prime after a subscript
 (law `tex-primes`), a `verbatim` anchor that writes a footnote-like mark itself, and a run of spaces in a gold
 (a run of white space is one blank, as on a page)."""
 from __future__ import annotations
+
+from types import SimpleNamespace
 
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
 from metamorphic.common import HOLDS, passes, relation
 from omni_parse_bench.reading import views
-from omni_parse_bench.scorers.unit_tests import repeat, runners, table_cells, text_claims, verbatim
+from omni_parse_bench.scorers.unit_tests import lint, repeat, runners, table_cells, text_claims, verbatim
 
 # ------------------------------------------------------------------------------ M458: primes after a subscript
 
@@ -883,3 +885,67 @@ def test_an_absent_claim_of_one_symbol_glyph_fails_where_the_page_writes_it(glyp
         except ValueError:
             continue
         raise AssertionError(f"{short!r} accepted as an absent claim")
+
+
+# ------------------------------------------------------------------------------ M513: an anchor may stand in a text group of a math span
+
+@relation(HOLDS, domain="6 formatting commands (none, `\\underline`, `\\textbf`, `\\emph`, `\\mathrm`, `\\boxed`) around a `\\text` group, the end anchor in the group or after the span, the region's words right or wrong", pool=None)
+@given(st.sampled_from(["", "\\underline", "\\textbf", "\\emph", "\\mathrm", "\\boxed"]),
+       st.booleans(), st.booleans())
+def test_a_verbatim_end_anchor_inside_a_text_group_of_a_math_span_closes_the_region(command, anchor_inside, right):
+    """A verbatim test whose end anchor is written inside the `\\text` group of a `$...$` span passes when the region before it holds the gold's words and fails when it does not, as when the anchor is written after the span. [M513]
+    Why it matters for a score: the content of a text group is words (law `text_groups_are_prose`); an anchor in it is as findable as one after it."""
+    words = "alpha beta" if right else "alpha gamma"
+    group = "\\text{" + (words + " (section 3)." if anchor_inside else words) + "}"
+    span = "$ " + (command + "{" + group + "}" if command else group) + " $"
+    page = f"<p>Adds a {span}{'' if anchor_inside else ' (section 3).'}</p>"
+    test = verbatim.Verbatim("Adds a", "(section 3).", "alpha beta", 0)
+    assert passes(test, page) == right, (page, right)
+
+
+# ------------------------------------------------------------------------------ M514: the target schema reads as the older form
+
+def _t(kind, args, settings=None, output="html"):
+    return {"id": "a", "test_type": kind, "output_type": output, "derivation": "authored", "tags": [],
+            "args": args, "settings": settings or {}}
+
+
+_TX = {"text": "Johnathan Quincy Smithers", "max_diffs": 2}
+_LB = {"text": "Name:", "max_diffs": 0}
+_SPAN = {"text": "Total due", "max_diffs": 0}
+PAIRS = {
+    "absent": (_t("absent", {"content": _TX}), _t("present", {"content": _TX}, {"absent": True})),
+    "blank_field": (_t("blank_field", {"label": _LB}), _t("present", {"content": _LB}, {"blank_after": True})),
+    "count": (_t("repeat", {"content": _LB, "count": {"value": 3}}),
+              _t("repeat", {"content": _LB}, {"expected_count": 3})),
+    "page_near_empty": (_t("page_near_empty", {"max": {"value": 20}}), _t("page_near_empty", {}, {"max_chars": 20})),
+    "max_tables": (_t("max_tables", {"max": {"value": 2}}), _t("max_tables", {}, {"max_tables": 2})),
+    "empty_cell_ratio": (_t("empty_cell_ratio", {"max": {"value": 0.5}}),
+                         _t("empty_cell_ratio", {}, {"max_empty_cell_ratio": 0.5})),
+    "min_alt_images": (_t("min_alt_images", {"min": {"value": 1}}), _t("min_alt_images", {}, {"min": 1})),
+    "layout_absent": (_t("layout_absent", {"kinds": {"value": ["table"]}}, output="blocks"),
+                      _t("layout_absent", {}, {"kinds": ["table"]}, output="blocks")),
+    "format_marks": (_t("format", {"span": {"text": "Total due"}, "marks": {"value": ["bold"]}}),
+                     _t("format", {"span": _SPAN}, {"marks": ["bold"]})),
+    "format_forbidden": (_t("format", {"span": {"text": "Total due"}, "forbidden": {"value": ["italic"]}}),
+                         _t("format", {"span": _SPAN}, {"absent": ["italic"]})),
+}
+
+
+@relation(HOLDS, domain="10 test forms of the target schema (absent, blank_field, repeat count, page_near_empty, max_tables, empty_cell_ratio, min_alt_images, layout_absent, format marks and forbidden), each against its older form", pool=None)
+@given(st.sampled_from(sorted(PAIRS)))
+def test_a_test_in_the_target_schema_has_the_parameters_of_its_older_form(name):
+    """A test written in the target schema (its own test type, thresholds and marks as args, no budget where the type has none) has the parameters the same test has in the older form, and only the older form is a `legacy-form` hit of the gold lint. [M514]
+    Why it matters for a score: the schema changes how a gold says a claim, never what the claim is (building-tests.md, "Test schema")."""
+    new, old = (_tests.parse("p", {"tests": [x]})[0] for x in PAIRS[name])
+    assert new.params == old.params, name
+    page = SimpleNamespace(page_id="p", suite="synth_exact")
+    assert not lint.lint([page], [new], strict=True), name
+    assert {h.rule for h in lint.lint([page], [old], strict=True)} == {"legacy-form"}, name
+    # a repeat of count 0 is no form of the target schema: an absence is an `absent` test
+    zero = _t("repeat", {"content": _LB, "count": {"value": 0}})
+    try:
+        _tests.parse("p", {"tests": [zero]})
+    except ValueError:
+        return
+    raise AssertionError("count 0 accepted")

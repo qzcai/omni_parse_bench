@@ -13,7 +13,7 @@ TEST = {"id": "a", "test_type": "present", "output_type": "html", "derivation": 
 
 @pytest.mark.parametrize("html", [" ", "<p>​</p>", "<p>\xa0</p>", "<p> </p>", "<p>\xad</p>", "<p>&nbsp;&nbsp;</p>", "<br>", "⁠", "﻿", "<p>​ \xa0<br>\xad</p>"])
 def test_an_output_of_only_blanks_and_invisibles_is_empty(html):
-    assert score({"html": html}, gold.parse("p", {"tests": [TEST]}))[0].result == "fail"
+    assert score({"html": html}, gold.parse("p", {"tests": [TEST]}))[0].result == "pass"   # nothing written
 
 
 @pytest.mark.parametrize("html", ["<p>\x00</p>", "<p>&#0;</p>"])

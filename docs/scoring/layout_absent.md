@@ -9,7 +9,7 @@ This test asks whether no block on the page has one of the listed labels; it is 
 
 - **Free:** a `figure` block (a stain, a stamp, a plate, case `la-figure`).
 - **Costs an edit:** nothing: labels are compared as written and the test has no edit budget.
-- **Always fails:** a block with a listed label, however small, and no blocks on a page that is not blank.
+- **Always fails:** a block with a listed label, however small, .
 <!-- /summary -->
 
 **Asks:** no layout block on the page has one of these labels. It is the layout
@@ -65,6 +65,7 @@ What the test ignores:
 | I | a figure (a stain, a stamp, a plate) | none of the blank-page set | `figure [0, 0, 1, 1] ''` | pass | `la-figure` |
 | I | ruled lines read as a form | none of the blank-page set | `form [0, 0, 1, 1] ''` | pass | `la-form` |
 | I | a heading, when the test forbids only tables | no `table` | `heading [0.2, 0.4, 0.8, 0.5] 'SAMPLE HEADING'` | pass | `la-other-kinds` |
+| I | no blocks at all: nothing written is nothing wrong written | none of the blank-page set | no blocks | pass | `la-no-blocks` |
 <!-- /cases -->
 
 What it does not look at, so a wrong output passes:
@@ -81,7 +82,6 @@ What it penalizes:
 <!-- cases:layout-absent-penalized -->
 | | difference | gold | output | verdict | case |
 |---|---|---|---|---|---|
-| P | no blocks at all, on a page that is not blank: nothing was read | none of the blank-page set | no blocks | fail: `no output: a test of what the page does not hold passes only an output that writes something, unless the page is blank (a page_near_empty test)` | `la-no-blocks` |
 | P | a heading block | none of the blank-page set | `heading [0.2, 0.4, 0.8, 0.5] 'SAMPLE HEADING'` | fail: `a heading block at [0.20, 0.40, 0.80, 0.50]: 'SAMPLE HEADING'` | `la-heading` |
 | P | an empty table | none of the blank-page set | `table [0.2, 0.4, 0.8, 0.5] ''` | fail: `a table block at [0.20, 0.40, 0.80, 0.50]: ''` | `la-table` |
 | P | a list block (labels are compared as written: a list is not text here) | none of the blank-page set | `list [0.2, 0.4, 0.8, 0.5] '- item'` | fail | `la-list` |
@@ -100,9 +100,8 @@ What it penalizes:
   a line of text). A faithful system that labels such a mark `heading` would fail.
 - **Pair it with `page_near_empty`** for the text on the page: this test allows text blocks. The loader does not
   require the pairing, so `layout_absent` may stand alone: kinds `["table"]` on a text page is a 'no table block'
-  test. What the pairing decides is the empty output: an output with no block fails `layout_absent` (case
-  la-no-blocks) unless the page's gold holds a `page_near_empty` test, which makes the page blank, and then an empty
-  block list passes (case la-none). Add the pairing where the page is blank by its gold.
+  test. An output with no block passes `layout_absent` (cases la-no-blocks, la-none): nothing written is nothing wrong
+  written. Add the pairing where the page is blank by its gold.
 
 ## Blind spots
 

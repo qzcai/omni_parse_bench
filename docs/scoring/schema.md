@@ -10,7 +10,7 @@ roles from it, the runner reads the gate on an empty output from it, and this pa
   keeping the leftmost candidate and, among those starting there, the longest, and dropping overlaps
   (`quantifiers.select`).
 - **Gate on an empty output** (an output supplied but holding nothing a reader sees): `fail` fails it; `blank`
-  (a bare negative test) passes it only on a page whose gold holds a `page_near_empty` test; `count` lets the
+  (a bare negative test) passes it, as it passes any output without the reading it forbids; `count` lets the
   statistic decide (`repeat` fails it, `page_near_empty` passes it).
 - **Scoring point.** The point of the chain a claim is read at ([chain.md](chain.md)); locators read Words with
   budget 0.
@@ -21,8 +21,8 @@ roles from it, the runner reads the gate on an empty output from it, and this pa
 | present | html | flat | Words (Cased with exact_case) | match_k(content) | exists | content | fail |
 | present.number | html | flat | Words | match_0(one Qty) | exists | 0 | fail |
 | present.latex | html | math, then flat with math as symbols | off chain (KaTeX) | contiguous symbol sequence at symbol edges | exists | 0 | fail |
-| present.absent | html | flat | Words | match_k(content) | not_exists | at most a quarter of the content | blank |
-| present.blank_field | html | flat + grid | Text | anchors = copies of the label; region(label to next stop) eq_0 empty or printed | all | 0 | fail |
+| absent | html | flat | Words | match_k(content) | not_exists | at most a quarter of the content | blank |
+| blank_field | html | flat + grid | Text | anchors = copies of the label; region(label to next stop) eq_0 empty or printed | all | 0 | fail |
 | order | html | flat | Words | (w_b, w_a), w_b before w_a, each match at its own budget | exists | before, after | fail |
 | repeat | html | flat | Words | match_0(content); selection | count | 0 | count |
 | page_near_empty | html | flat | Id | visible characters | count | - | count |

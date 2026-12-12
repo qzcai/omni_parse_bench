@@ -14,7 +14,7 @@ from omni_parse_bench.math import marks
 from omni_parse_bench.reading import views
 from omni_parse_bench.scorers.unit_tests import (
     blank_fields, empty_page, figure, format_structure, headings, layout_format, no_excess, no_invented,
-    numbers, repeat, schema, table_cells, table_shape, text_claims, verbatim,
+    numbers, repeat, table_cells, table_shape, text_claims, verbatim,
 )
 
 Mark = tuple[bool, str]                            # passed, and why not
@@ -28,39 +28,15 @@ def present(t: text_claims.Present, v: views.Html) -> Mark:
     return blank_fields.blank_after(t, v) if t.blank_after else text_claims.found(t.content, v)
 
 
-# --------------------------------------------------------------------------- negative tests need an output
-
-
-def negative(params: Any) -> bool:
-    """Whether a test only says what the output must not hold, so that an empty output passes it by writing
-    nothing: the rows of `schema` whose gate is `blank` (`present` with `{"absent": true}`,
-    `no_excess_repeats`, `layout_absent`, `max_tables`, `empty_cell_ratio`, `no_block_in_cell`). Every other
-    type needs a positive reading (its text, cell, anchor or kind) and fails an empty output already."""
-    kinds = {text_claims.Present: "present", no_excess.NoExcessRepeats: "no_excess_repeats",
-             layout_format.LayoutAbsent: "layout_absent"}
-    kinds[table_shape.MaxTables] = "max_tables"
-    kinds[table_shape.EmptyCellRatio] = "empty_cell_ratio"
-    kinds[table_shape.NoBlockInCell] = "no_block_in_cell"
-    name = kinds.get(type(params))
-    return name is not None and schema.variant(name, params).gate == schema.BLANK
-
-
-def silent(view: Any) -> bool:
-    """Whether the output holds nothing a reader sees: an html output with no characters outside image alt
-    text (`page_near_empty` at 0, so an image alone is silent), a blocks output with no block."""
-    return empty_page.characters(view) == 0 if isinstance(view, views.Html) else not view
-
-
-SILENT = ("no output: a test of what the page does not hold passes only an output that writes something, "
-          "unless the page is blank (a page_near_empty test)")
+# --------------------------------------------------------------------------- negative tests and silence
 
 
 def run(test_type: str, params: Any, view: Any, blank: bool = False) -> Mark:
-    """One test's verdict on its output's view: its runner's, except that a negative test fails an empty
-    output (`SILENT`) unless `blank`, the page's gold holding a `page_near_empty` test. See
-    docs/scoring/README.md, "Empty output"."""
-    if not blank and negative(params) and silent(view):
-        return False, SILENT
+    """One test's verdict on its output's view: its runner's. A test that only says what the output must not
+    hold (`absent`, `no_excess_repeats`, `layout_absent`, `max_tables`, `empty_cell_ratio`,
+    `no_block_in_cell`) passes an output with nothing in it: nothing written is nothing wrong written.
+    `blank` (the page's gold holding a `page_near_empty` test) is not read here. See docs/scoring/README.md,
+    "Empty output"."""
     return TYPES[test_type][1](params, view)
 
 
@@ -70,6 +46,8 @@ Runner = Callable[[Any, Any], Mark]
 
 TYPES: dict[str, tuple[type, Runner]] = {
     "present": (text_claims.Present, present),
+    "absent": (text_claims.Present, present),
+    "blank_field": (text_claims.Present, present),
     "order": (text_claims.Order, text_claims.order),
     "repeat": (repeat.Repeat, repeat.repeat),
     "page_near_empty": (empty_page.PageNearEmpty, empty_page.page_near_empty),

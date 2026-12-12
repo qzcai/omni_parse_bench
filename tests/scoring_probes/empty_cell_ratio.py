@@ -42,6 +42,7 @@ TABLES = [
         empty_cell_ratio("ec-group-rows", "I", "group-heading rows (a label, then empty cells) are left out of the count", GROUPED, 0.1,
                          show="5 group rows of a label and 3 empty cells over 15 rows of 4 filled cells"),
         empty_cell_ratio("ec-blank-page", "I", "no output at all, on a page with a `page_near_empty` test", "", 0.5, blank=True),
+        empty_cell_ratio("ec-no-output", "I", "no output at all: nothing written is nothing wrong written", "", 0.5),
     ),
     table(
         "empty-cell-ratio-blind",
@@ -62,6 +63,5 @@ TABLES = [
                          show="5 group rows over 15 rows of a label and 3 empty cells"),
         empty_cell_ratio("ec-year-rows", "P", "500 rows of a year and empty cells: group rows excuse nothing without filled cells beside them", YEAR_ROWS, 0.5,
                          show="500 rows of `year | | |`"),
-        empty_cell_ratio("ec-no-output", "P", "no output at all, on a page that is not blank", "", 0.5, why=True),
     ),
 ]

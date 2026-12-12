@@ -9,7 +9,7 @@ This test asks whether the output draws no more tables than the page has.
 
 - **Free:** any number of tables up to the limit, and a grid drawn with `<div>` elements, which is not a table.
 - **Costs an edit:** nothing: the test has no edit budget.
-- **Always fails:** more tables than the limit (a table inside a table counts), and an empty output on a page that is not blank.
+- **Always fails:** more tables than the limit (a table inside a table counts).
 <!-- /summary -->
 
 **Asks:** the output draws no more tables than the page has. It is a test of the whole output, not of one cell
@@ -39,10 +39,7 @@ read through a table's cells, so a spurious table costs them nothing.
 
 **Hidden markup** (`<template>`, `hidden`, `display:none`, a script) is not read, as for every html test.
 
-**Empty output.** `max_tables` only says what the output must not hold, so it is a negative test: it fails an
-output with nothing in it (case mt-no-output), unless the page's gold holds a `page_near_empty` test (case
-mt-blank-page); see [the empty output](README.md#empty-output). A page with a `max_tables` test needs no
-`page_near_empty` test.
+**Empty output.** `max_tables` only says what the output must not hold, so it is a negative test: it passes an output with nothing in it (case mt-no-output), on a blank page or not (case mt-blank-page); see [the empty output](README.md#empty-output): nothing written is nothing wrong written.
 
 ## Rules
 
@@ -54,6 +51,7 @@ What the test ignores:
 | I | two tables, when two are allowed | `max_tables` 2 | `<table><tr><td>a</td></tr></table><table><tr><td>b</td></tr></table>` | pass | `mt-two-tables` |
 | I | no table at all, when none is allowed | `max_tables` 0 | `<p>Plain text only.</p>` | pass | `mt-no-table` |
 | I | no output at all, on a page with a `page_near_empty` test | `max_tables` 0, on a page with a `page_near_empty` test | `""` | pass | `mt-blank-page` |
+| I | no output at all: nothing written is nothing wrong written | `max_tables` 0 | `""` | pass | `mt-no-output` |
 <!-- /cases -->
 
 What it does not look at, so a wrong output passes:
@@ -69,7 +67,6 @@ What it penalizes:
 <!-- cases:max-tables-penalized -->
 | | difference | gold | output | verdict | case |
 |---|---|---|---|---|---|
-| P | no output at all, on a page that is not blank | `max_tables` 0 | `""` | fail: `no output: a test of what the page does not hold passes only an output that writes something, unless the page is blank (a page_near_empty test)` | `mt-no-output` |
 | P | three tables, when two are allowed | `max_tables` 2 | `<table><tr><td>a</td></tr></table><table><tr><td>a</td></tr></table><table><tr><td>a</td></tr></table>` | fail: `3 tables, more than 2` | `mt-too-many-tables` |
 | P | a table inside a table counts as a table | `max_tables` 1 | `<table><tr><td><table><tr><td>a</td></tr></table></td></tr></table>` | fail | `mt-nested-table` |
 <!-- /cases -->

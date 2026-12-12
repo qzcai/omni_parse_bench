@@ -158,12 +158,38 @@ def r_digit_sub(t: _tests.Test, suite: str) -> list[Hit]:
     return []
 
 
+_LEGACY_SETTINGS = frozenset({"absent", "blank_after", "expected_count", "max_chars", "max_tables",
+                              "max_empty_cell_ratio", "min", "kinds", "kind", "depths", "marks"})
+_NO_BUDGET = frozenset({"format", "verbatim", "layout_kind", "no_excess_repeats", "no_invented_text"})
+
+
+def r_legacy_form(t: _tests.Test, suite: str) -> list[Hit]:
+    """`legacy-form`: one claim, one form: a test is written in the target schema (test types `absent` and
+    `blank_field`; thresholds, kinds, marks and depths as args `{value}`; no `max_diffs` on a type with no
+    budget; the table_cell flag `edge`), not in the older one the loader still reads (docs/contributors/
+    building-tests.md, "Test schema")."""
+    old = sorted(_LEGACY_SETTINGS & set(t.settings))
+    if old:
+        return [Hit("legacy-form", t.id, f"{t.test_type} with settings {old}: write it as args")]
+    if t.test_type in _NO_BUDGET:
+        for v in t.args.values():
+            for x in (v if isinstance(v, (list, tuple)) else [v]):
+                if isinstance(x, dict) and "max_diffs" in x:
+                    return [Hit("legacy-form", t.id, f"{t.test_type} has no budget: leave max_diffs out")]
+    if t.test_type == "table_cell" and any(v == {"end": True} for v in t.args.values()):
+        return [Hit("legacy-form", t.id, "table_cell's flag end is written edge")]
+    return []
+
+
 _FORM_SUITES = frozenset({"forms_filled", "forms_documentcloud", "realdoc_pdfs", "realdoc_pages",
                           "docparsing_images"})
 
 Rule = Callable[[_tests.Test, str], list[Hit]]
 PER_TEST: tuple[Rule, ...] = (r_ignorable, r_forbidden, r_repeat_zero, r_no_excess_source, r_heading_count,
                               r_order_containment, r_latex_exact, r_unclosed_list, r_digit_sub)
+# The gate of a release also refuses the older form the loader still reads (`unit_tests.check` does not, so a
+# fixture or a user's gold in it still loads).
+STRICT: tuple[Rule, ...] = (*PER_TEST, r_legacy_form)
 
 
 def _duplicates(tests: Sequence[_tests.Test]) -> list[Hit]:
@@ -197,11 +223,13 @@ def exemptions(root: Path) -> dict[str, dict[str, str]]:
 
 
 def lint(pages: Sequence[data.Page], tests: Iterable[_tests.Test],
-         exempt: Mapping[str, Mapping[str, str]] | None = None) -> list[Hit]:
-    """Every hit of every rule over `tests` (the tests of `pages`) that its rule's exemptions do not list."""
+         exempt: Mapping[str, Mapping[str, str]] | None = None, strict: bool = False) -> list[Hit]:
+    """Every hit of every rule over `tests` (the tests of `pages`) that its rule's exemptions do not list;
+    with `strict`, the release's rules (`STRICT`), which refuse the older form of a test as well."""
     suite_of = {p.page_id: p.suite for p in pages}
     tests = list(tests)
-    hits = [h for t in tests for rule in PER_TEST for h in rule(t, suite_of[t.page_id])]
+    rules = STRICT if strict else PER_TEST
+    hits = [h for t in tests for rule in rules for h in rule(t, suite_of[t.page_id])]
     hits += _duplicates(tests)
     hits += _max_tables_scope(tests, suite_of)
     return [h for h in hits if h.test_id not in (exempt or {}).get(h.rule, ())]
@@ -213,7 +241,8 @@ def counts(hits: Iterable[Hit]) -> dict[str, int]:
 
 def check(pages: Sequence[data.Page], tests: Iterable[_tests.Test],
           exempt: Mapping[str, Mapping[str, str]] | None = None) -> None:
-    """Raise when any rule has a hit, naming the count per rule and a few tests."""
-    hits = lint(pages, tests, exempt)
+    """The release gate: raise when any rule has a hit, `legacy-form` included, naming the count per rule and
+    a few tests."""
+    hits = lint(pages, tests, exempt, strict=True)
     if hits:
         raise ValueError(f"gold lint: {counts(hits)}; e.g. {[tuple(h) for h in hits[:3]]}")

@@ -173,25 +173,16 @@ these, before any rule is read:
 
 ## Empty output
 
-A test that only says what the output must not hold (`present` with `{"absent": true}`, `no_excess_repeats`,
-`layout_absent`, `max_tables`, `empty_cell_ratio`, `no_block_in_cell`) fails an output with nothing in it: html with no character a reader sees outside image
-descriptions (as `page_near_empty` counts), or no block at all. It is a floor, not a guard: one stray character, or
-one block with no text, is an output, and passes. A page with a `layout_absent` test needs no `page_near_empty`
-test, but without one its empty answer fails. Every other test
-type needs its text, cell, anchor or label and already fails an empty output. The exception is a blank page: a page
-is blank when its gold holds a `page_near_empty` test or declares `"blank": true` (a field of the gold file, beside
-`tests`), and on it an empty output is the right answer and passes all of these. On a blank page an output with no
-`blocks` is read as no blocks, so the layout tests see an empty list (a system that returns only text is not failed for
-what it has no way to say about a page with nothing on it); a page with no output at all, a failed page, still fails every
-test. So an
-empty output, on a page that is not blank, passes no test but `page_near_empty` (and a `verbatim` test with no anchor and no content, which asks
-the page to be blank). Each type's page gives its cases. The reason such a failure records is:
-
-<!-- why:empty-output -->
-| reason | rule | cases |
-|---|---|---|
-| `no output: a test of what the page does not hold passes only an output that writes something, unless the page is blank (a page_near_empty test)` | [Empty output](#empty-output) | `rx-empty`, `ab-empty`, `ab-image-only`, `la-no-blocks`, `mt-no-output` (+2 more) |
-<!-- /why -->
+A test that only says what the output must not hold (`absent`, `no_excess_repeats`, `layout_absent`, `max_tables`,
+`empty_cell_ratio`, `no_block_in_cell`) passes an output with nothing in it: html with no character a reader sees
+outside image descriptions (as `page_near_empty` counts), or no block at all. Nothing written is nothing wrong
+written, on a blank page or not. Every other test type needs its text, cell, anchor or label and fails an empty
+output. A page is blank when its gold holds a `page_near_empty` test or declares `"blank": true` (a field of the gold
+file, beside `tests`); on a blank page an output with no `blocks` is read as no blocks, so the layout tests see an empty
+list (a system that returns only text is not failed for what it has no way to say about a page with nothing on it). A
+page with no output at all, a failed page, fails every test. So an empty output, on a page that is not blank, passes
+the negative tests and `page_near_empty` (and a `verbatim` test with no anchor and no content, which asks the page to
+be blank), and fails every other test. Each type's page gives its cases.
 
 ## Degenerate output
 

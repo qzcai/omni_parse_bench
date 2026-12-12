@@ -101,6 +101,21 @@ def _chain_verbatim(t: Verbatim, v: views.Html) -> Mark:
     from omni_parse_bench import chain
     # K: a page's own NUL is read as U+FFFD, as the text path reads it
     out = chain.tokens_of_output(empty_page.NOTHING.sub("", v.html).replace(WRAP, "\ufffd"))
+    result = _region_check(t, out)
+    if not result[0] and getattr(out, "folded", None) is not None:
+        # an anchor may stand inside a math span that renders as text (`$\\text{M-20-06 (section 31.3).}$`):
+        # the page read with its math spans as the text they render is the other reading, add-only
+        # (law `text_groups_are_prose`, present-text.md "Math spans and their limits")
+        rendered = list(out.folded)
+        if not any(x.math for x in chain.tokens_of_gold(t.content or "")):
+            other = _region_check(t, rendered)
+            if other[0]:
+                return other
+    return result
+
+
+def _region_check(t: Verbatim, out: list) -> Mark:
+    from omni_parse_bench import chain
     free = policy.locator_rules(policy.CONTENT)  # no seam rule; a footnote mark in the region is content
     # anchors are LOCATED, not scored: a gold space deleted in one stays free; the content between
     # them is scored

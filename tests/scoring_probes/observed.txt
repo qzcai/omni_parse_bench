@@ -752,6 +752,7 @@ rx-alt	pass
 rx-figure	pass
 rx-img-text	pass
 rx-wrapped	pass
+rx-empty	pass
 ## repeats-blind
 rx-once-invented	pass
 rx-near-copy	pass
@@ -761,7 +762,6 @@ rx-loop-hyphens	pass
 rx-loop-counter	pass
 rx-short-blocks	pass
 ## repeats-penalized
-rx-empty	fail	no output: a test of what the page does not hold passes only an output that writes something, unless the page is blank (a page_near_empty test)
 rx-duplicate	fail	'the committee met on monday to review the budget and the plans for the new libra' appears 2x, and its words more often than the page prints them (e.g. 'the' 9x, the page 5x)
 rx-loop	fail	'the plans and the plans and the plans and the plans and the plans and the' appears 7x, and its words more often than the page prints them (e.g. 'the' 17x, the page 5x)
 rx-loop-word	fail	'budget budget budget budget budget budget budget budget budget budget budget bud' appears 25x, and its words more often than the page prints them (e.g. 'budget' 40x, the page 1x)
@@ -806,12 +806,12 @@ ab-alt	pass
 ab-empty-blank	pass
 ab-glyph-left-out	pass
 ab-text-order	pass
+ab-empty	pass
+ab-image-only	pass
 ## absent-blind
 ab-paraphrase	pass
 ab-split	pass
 ## absent-penalized
-ab-empty	fail	no output: a test of what the page does not hold passes only an output that writes something, unless the page is blank (a page_near_empty test)
-ab-image-only	fail	no output: a test of what the page does not hold passes only an output that writes something, unless the page is blank (a page_near_empty test)
 ab-read-through	fail	'Johnathan Quincy Smithers' found, a reading the page does not print
 ab-near	fail	'Johnathan Quincy Smithers' found, a reading the page does not print
 ab-case-spacing	fail	'Johnathan Quincy Smithers' found, a reading the page does not print
@@ -829,11 +829,11 @@ la-text	pass
 la-figure	pass
 la-form	pass
 la-other-kinds	pass
+la-no-blocks	pass
 ## layout-absent-blind
 la-heading-as-text	pass
 la-text-unread	pass
 ## layout-absent-penalized
-la-no-blocks	fail	no output: a test of what the page does not hold passes only an output that writes something, unless the page is blank (a page_near_empty test)
 la-heading	fail	a heading block at [0.20, 0.40, 0.80, 0.50]: 'SAMPLE HEADING'
 la-table	fail	a table block at [0.20, 0.40, 0.80, 0.50]: ''
 la-list	fail	a list block at [0.20, 0.40, 0.80, 0.50]: '- item'
@@ -981,10 +981,10 @@ fm-neg-code-no-marks	fail	the output has no marks at all, so it cannot show that
 mt-two-tables	pass
 mt-no-table	pass
 mt-blank-page	pass
+mt-no-output	pass
 ## max-tables-blind
 mt-div-grid	pass
 ## max-tables-penalized
-mt-no-output	fail	no output: a test of what the page does not hold passes only an output that writes something, unless the page is blank (a page_near_empty test)
 mt-too-many-tables	fail	3 tables, more than 2
 mt-nested-table	fail	2 tables, more than 1
 ## empty-cell-ratio-ignored
@@ -994,6 +994,7 @@ ec-small-tables	pass
 ec-image-cell	pass
 ec-group-rows	pass
 ec-blank-page	pass
+ec-no-output	pass
 ## empty-cell-ratio-blind
 ec-filler-cells	pass
 ec-split-cells	pass
@@ -1003,15 +1004,14 @@ ec-per-table	fail	table 2: 36 of 40 cells are empty (90%), more than 50%
 ec-no-visible-text	fail	table 1: 20 of 20 cells are empty (100%), more than 50%
 ec-group-values-blank	fail	table 1: 60 of 80 cells are empty (75%), more than 10%
 ec-year-rows	fail	table 1: 1500 of 2000 cells are empty (75%), more than 50%
-ec-no-output	fail	no output: a test of what the page does not hold passes only an output that writes something, unless the page is blank (a page_near_empty test)
 ## no-block-in-cell-ignored
 nb-inline	pass
 nb-block-outside	pass
 nb-blank-page	pass
+nb-no-output	pass
 ## no-block-in-cell-blind
 nb-split-cells	pass
 ## no-block-in-cell-penalized
-nb-no-output	fail	no output: a test of what the page does not hold passes only an output that writes something, unless the page is blank (a page_near_empty test)
 nb-p-in-cell	fail	a <p> in a cell: 'a b'
 nb-list-in-cell	fail	a <ul> in a cell: 'a' (and 1 more)
 nb-table-in-cell	fail	a <table> in a cell: 'a'

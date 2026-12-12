@@ -10,6 +10,7 @@ TABLES = [
         no_block_in_cell("nb-inline", "I", "inline markup and one line break in a cell", "<table><tr><td>a <b>b</b><sup>1</sup><br>c <code>d</code></td></tr></table>"),
         no_block_in_cell("nb-block-outside", "I", "block markup outside every cell", "<p>x</p><div>y</div><table><tr><th>h</th></tr></table>"),
         no_block_in_cell("nb-blank-page", "I", "no output at all, on a page with a `page_near_empty` test", "", blank=True),
+        no_block_in_cell("nb-no-output", "I", "no output at all: nothing written is nothing wrong written", ""),
     ),
     table(
         "no-block-in-cell-blind",
@@ -18,7 +19,6 @@ TABLES = [
     ),
     table(
         "no-block-in-cell-penalized",
-        no_block_in_cell("nb-no-output", "P", "no output at all, on a page that is not blank", "", why=True),
         no_block_in_cell("nb-p-in-cell", "P", "a paragraph in a cell", "<table><tr><td>a <p>b</p></td></tr></table>", why=True),
         no_block_in_cell("nb-list-in-cell", "P", "a list in a cell", "<table><tr><td><ul><li>a</li></ul></td></tr></table>"),
         no_block_in_cell("nb-table-in-cell", "P", "a table in a cell", "<table><tr><td><table><tr><td>a</td></tr></table></td></tr></table>"),

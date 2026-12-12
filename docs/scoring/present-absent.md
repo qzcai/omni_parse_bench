@@ -9,7 +9,7 @@ This test passes when the output does not hold a reading the page does not print
 
 - **Free:** an image description (case `ab-alt`), part of the text short of the budget, and the words apart with other text between them.
 - **Costs an edit:** a near copy within `max_diffs` counts as the reading, so it fails the test (case `ab-near`).
-- **Always fails:** an output with nothing in it, on a page that is not blank (case `ab-empty`), and the reading written in a table cell, in markdown, or in another case.
+- **Always fails:** the reading written in a table cell, in markdown, or in another case.
 <!-- /summary -->
 
 **Asks:** the output does not hold a reading the page does not print. It is a `present` test with the setting `{"absent": true}` (default false). It is the test for a known wrong reading: text
@@ -67,6 +67,8 @@ What the test ignores:
 | I | nothing written, on a blank page (its gold holds a `page_near_empty` test) | not `Johnathan Quincy Smithers` (md 3), on a page with a `page_near_empty` test | `""` | pass | `ab-empty-blank` |
 | I | a checkbox glyph that the page does not write: one glyph needs no 20 characters | not `☐` | `<p>Pay by cheque</p>` | pass | `ab-glyph-left-out` |
 | I | a two-line notice in the order its text layer reads | not `North station opens Tuesday` (md 3) | `<p>Opens Tuesday</p><p>North station</p>` | pass | `ab-text-order` |
+| I | nothing written: nothing wrong written | not `Johnathan Quincy Smithers` (md 3) | `""` | pass | `ab-empty` |
+| I | an image alone, whose description is not read | not `Johnathan Quincy Smithers` (md 3) | `<img alt='Johnathan Quincy Smithers'>` | pass | `ab-image-only` |
 <!-- /cases -->
 
 What it does not look at, so a wrong output passes:
@@ -83,8 +85,6 @@ What it penalizes:
 <!-- cases:absent-penalized -->
 | | difference | gold | output | verdict | case |
 |---|---|---|---|---|---|
-| P | nothing written: no reading to hold the text against | not `Johnathan Quincy Smithers` (md 3) | `""` | fail: `no output: a test of what the page does not hold passes only an output that writes something, unless the page is blank (a page_near_empty test)` | `ab-empty` |
-| P | an image alone, whose description is not read | not `Johnathan Quincy Smithers` (md 3) | `<img alt='Johnathan Quincy Smithers'>` | fail | `ab-image-only` |
 | P | the hidden text read through the box | not `Johnathan Quincy Smithers` (md 3) | `<p>Patient name: Johnathan Quincy Smithers</p>` | fail: `'Johnathan Quincy Smithers' found, a reading the page does not print` | `ab-read-through` |
 | P | a near copy, within the budget | not `Johnathan Quincy Smithers` (md 3) | `<p>Patient name: Jonathan Quincy Smithers</p>` | fail | `ab-near` |
 | P | another case and spacing | not `Johnathan Quincy Smithers` (md 3) | `<p>PATIENT NAME:JOHNATHAN QUINCY SMITHERS</p>` | fail | `ab-case-spacing` |
@@ -122,12 +122,7 @@ What it penalizes:
 - **A reading written into an image description passes** (case ab-alt): the test reads what the page shows. An
   output that is only an image fails, as an empty one does (case ab-image-only).
 
-**An empty output fails.** The rule is in [Empty output](README.md#empty-output). An output with no text a reader
-sees outside image descriptions (nothing, white space, an image alone) fails with `no output: a test of what the page
-does not hold passes only an output that writes something, unless the page is blank (a page_near_empty test)`,
-whatever the text (cases ab-empty, ab-image-only). On a blank page, an empty output is the right answer and passes
-(case ab-empty-blank). A page is blank by its gold, not by what the output holds, so an output that writes the
-reading on a blank page still fails.
+**An empty output passes.** The rule is in [Empty output](README.md#empty-output). An output with no text a reader sees outside image descriptions (nothing, white space, an image alone) passes, whatever the text, on a blank page or not (cases ab-empty, ab-image-only, ab-empty-blank): nothing written is nothing wrong written. An output that writes the reading, as the character or as an entity, still fails, on a blank page too.
 
 ## Why it fails
 

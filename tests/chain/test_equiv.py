@@ -280,8 +280,8 @@ def test_absent_and_present_use_the_same_witnesses_with_opposite_quantifiers():
     assert verdict(p("Nothing relevant to the case at all"), absent(ABS))   # the existing nonempty gate stays
 
 
-def test_absent_keeps_its_blank_page_gate():
-    assert not verdict("", absent(ABS))
+def test_absent_passes_an_empty_output():
+    assert verdict("", absent(ABS))
 
 
 def order(before: str, after: str, equiv_: object = IJ, d: int = 0):
@@ -442,7 +442,7 @@ def test_a_gold_blank_page_gate_is_not_moved_by_the_field():
                             "tags": [], "args": {}, "settings": {"max_chars": 5}})
     assert results("", blank, absent(ABS)) == ["pass", "pass"]            # a bare negative passes on a gold-blank page
     assert results("", blank, absent(ABS, equiv_=None)) == ["pass", "pass"]
-    assert results("", absent(ABS)) == results("", absent(ABS, equiv_=None)) == ["fail"]   # and fails on an empty output elsewhere
+    assert results("", absent(ABS)) == results("", absent(ABS, equiv_=None)) == ["pass"]   # and passes on an empty output elsewhere
 
 
 def test_dataset_mode_reads_the_field_from_a_gold_file_and_scores_it_per_test(tmp_path):

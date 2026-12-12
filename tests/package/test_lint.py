@@ -90,5 +90,5 @@ ROOT = Path(os.environ.get("OPB_DATASET", "")).expanduser()
 def test_the_published_gold_has_no_lint_hit():
     _, pages = data.read_manifest(ROOT)
     tests = [t for p in pages for t in gold.read(p.gt_path)]
-    found = lint.lint(pages, tests, lint.exemptions(ROOT))
+    found = lint.lint(pages, tests, lint.exemptions(ROOT), strict=True)
     assert not found, f"{lint.counts(found)}; e.g. {[tuple(h) for h in found[:4]]}"

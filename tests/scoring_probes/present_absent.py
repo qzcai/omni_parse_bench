@@ -19,6 +19,8 @@ TABLES = [
         absent("ab-empty-blank", "I", "nothing written, on a blank page (its gold holds a `page_near_empty` test)", H, "", md=3, blank=True),
         absent("ab-glyph-left-out", "I", "a checkbox glyph that the page does not write: one glyph needs no 20 characters", "\u2610", "<p>Pay by cheque</p>", md=0),
         absent("ab-text-order", "I", "a two-line notice in the order its text layer reads", SIGN, "<p>Opens Tuesday</p><p>North station</p>", md=3),
+        absent("ab-empty", "I", "nothing written: nothing wrong written", H, "", md=3),
+        absent("ab-image-only", "I", "an image alone, whose description is not read", H, "<img alt='Johnathan Quincy Smithers'>", md=3),
     ),
     table(
         "absent-blind",
@@ -27,8 +29,6 @@ TABLES = [
     ),
     table(
         "absent-penalized",
-        absent("ab-empty", "P", "nothing written: no reading to hold the text against", H, "", md=3, why=True),
-        absent("ab-image-only", "P", "an image alone, whose description is not read", H, "<img alt='Johnathan Quincy Smithers'>", md=3),
         absent("ab-read-through", "P", "the hidden text read through the box", H, "<p>Patient name: Johnathan Quincy Smithers</p>", md=3, why=True),
         absent("ab-near", "P", "a near copy, within the budget", H, "<p>Patient name: Jonathan Quincy Smithers</p>", md=3),
         absent("ab-case-spacing", "P", "another case and spacing", H, "<p>PATIENT NAME:JOHNATHAN QUINCY SMITHERS</p>", md=3),
