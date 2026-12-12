@@ -191,6 +191,9 @@ class Cell(NamedTuple):
     caps: str = ""
     # the gold's letter was a capital `I` (folded to `i`): the dotless `ı` meets it, and no other `i`
     capital_i: bool = False
+    # a later cell of an output's raised run (`x²³`, `x<sup>23</sup>`, `x^2x`): free to insert only with the
+    # whole run, so a gold's `x²` is not found in the longer run (one atom: law `raised-run-whole`)
+    tail: bool = False
 
 
 class CellContext(NamedTuple):

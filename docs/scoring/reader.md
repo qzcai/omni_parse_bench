@@ -228,6 +228,7 @@ exponent stays a literal caret. An exponent that has Unicode superscript glyphs 
 as a `<sup>` run, so the run then follows every rule of a raised run (the quantity exponent, the either reading of
 a raised run glued to a word: `kg/m^2` is found in `kg/m2`). Text in `<sup>`, `<sub>` and `<code>`, and the
 inside of a math span (`$x^2$`, `\(..\)`), is left alone; a math span holds the same raised run in its own reading.
+A raised run is one atom in all three forms (law `raised-run-whole`, `Cell.tail`): a gold's run must equal the output's whole run, so `x²` is not found in `x^23`, `x²³`, `x<sup>23</sup>` or `x^2x` (a bare caret takes the maximal run of digits and letters; braces delimit it), and a run is free to leave out only whole, as a footnote mark is. Cases: `text-raised-*`.
 Cases: `text-caret`, `text-caret-glyph`, `text-caret-sup`, `text-caret-sup-gold`, `text-caret-unit`,
 `text-caret-sign`, `text-caret-braced` (I) and `text-caret-spaced`, `text-caret-alone`, `text-caret-other` (P).
 

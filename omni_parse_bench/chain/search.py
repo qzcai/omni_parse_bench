@@ -72,14 +72,16 @@ class _Rows:
                 j, c = j0, c0
                 free = 0    # the free cells this insertion run has taken in a row
                 while j < n:
-                    if b[j].free:
+                    # Note: a later cell of a raised run is free only inserted with the run (`Cell.tail`)
+                    gratis = b[j].free and not (b[j].tail and j == j0)
+                    if gratis:
                         free += 1
                         if free > cap:
                             break
                     else:
                         free = 0
                     c += (
-                        0 if b[j].free
+                        0 if gratis
                         else (
                             INF if b[j].kind in EXACT
                             or (

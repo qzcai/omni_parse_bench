@@ -327,3 +327,18 @@ def word_glyph_digits(out: list[Cell], tokens: list[Token], gold: bool, cased: b
             out[x] = c._replace(sym=str(ord(c.sym) - 0x2080), kind="z")
         elif gold and c.sym in _SUPERSCRIPTS:
             out[x] = c._replace(kind="g")
+
+
+def raised_run_tails(out: list[Cell], tokens: list[Token], gold: bool) -> None:
+    """The output's raised runs are one atom (law `raised-run-whole`): each cell after the first of a run, in
+    `<sup>`, as superscript glyphs or as a caret exponent, is a `tail`, free to insert only with the whole
+    run, so a gold's `x²` is not found in `x²³`, `x<sup>23</sup>` or `x^2x`."""
+    if gold: return
+    for x in range(1, len(out)):
+        c, p = out[x], out[x - 1]
+        if not c.free or c.tail or c.tok >= len(tokens): continue
+        t = tokens[c.tok]
+        same_mark = p.tok == c.tok and t.cls in (MARK, WORD) and "sup" in t.markup
+        glyphs = p.kind == "d" and c.kind == "d" and p.up and c.up and not c.start
+        if same_mark or glyphs:
+            out[x] = c._replace(tail=True)

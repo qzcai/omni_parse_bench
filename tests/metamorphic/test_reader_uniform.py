@@ -604,3 +604,27 @@ def test_a_percent_or_per_mille_sign_after_the_equation_continues_it(gold, sign,
     assert not found(gold, "$" + way.format(gold, sign) + "$"), (gold, sign, way)
     assert found(gold, f"${gold}$" + sign.lstrip("\\")) and found(gold, f"${gold}$ " + sign.lstrip("\\"))
     assert found(gold + sign, "$" + way.format(gold, sign) + "$"), (gold, sign, way)
+
+
+@relation(HOLDS, domain="3 bases x 4 exponents x 3 forms of the gold x 4 forms of the page, a longer or shorter run for another", pool=None)
+@given(st.sampled_from(["x", "10", "kg/m"]), st.sampled_from(["2", "23", "-1", "n"]),
+       st.sampled_from(["2", "23", "-1", "n"]))
+def test_a_raised_run_is_one_atom_in_all_its_forms(base, gold_exp, page_exp):
+    """A raised run is one atom whatever its form (caret, `<sup>`, Unicode superscripts): a `present` text test
+    whose gold writes the run in the caret or glyph form is found in a page that writes the same run in any of the
+    three forms, and not in one that writes a longer, a shorter or another run (`x²` is not in `x²³`,
+    `x<sup>23</sup>`, `x^23` or `x^2x`). [M593]
+    Why it matters for a score: the exponent is part of the value (P9 whole expressions, P22); a longer run
+    is another power."""
+    glyphs = str.maketrans("0123456789-n", "\u2070\u00b9\u00b2\u00b3\u2074\u2075\u2076\u2077\u2078\u2079\u207b\u207f")
+
+    def forms(exp):
+        return [f"{base}^{exp}", f"{base}<sup>{exp}</sup>", f"{base}{exp.translate(glyphs)}"]
+
+    def found(gold, page):
+        return text_claims.found(text_claims.Text(gold, 0), views.html(f"<p>{page}</p>"))[0]
+
+    for gold in (forms(gold_exp)[0], forms(gold_exp)[2]):
+        for page in forms(page_exp):
+            assert found(gold, page) == (gold_exp == page_exp), (gold, page)
+    assert not found(f"{base}{gold_exp.translate(glyphs)}", f"{base}^{gold_exp}x")

@@ -26,6 +26,12 @@ text-sup-inside	pass
 text-tex-zero-in-digits	pass
 text-unit-exponent-raised	pass
 text-unit-exponent-glyph	pass
+text-raised-longer-caret	fail	[quantity_spec,space_charged] 'x²' not found within 0 edits at Words
+text-raised-longer-glyph	fail	[quantity_spec,space_charged] 'x²' not found within 0 edits at Words
+text-raised-longer-sup	fail	[chain] 'x²' not found within 0 edits at Words
+text-raised-letter-caret	fail	[word_edges] 'x²' not found within 0 edits at Words
+text-raised-shorter-caret	fail	[chain] 'x^23' not found within 0 edits at Words
+text-raised-shorter-sup	fail	[chain] 'x²³' not found within 0 edits at Words
 text-caret-spaced	fail	[chain] 'a ^ b' not found within 0 edits at Words
 text-caret-alone	fail	[chain] '^2' not found within 0 edits at Words
 text-caret-other	fail	[chain] 'x^4' not found within 0 edits at Words
@@ -99,6 +105,8 @@ text-separator-dash	pass
 text-window-letter-edge	pass
 text-window-sign-split	pass
 text-caret	pass
+text-raised-whole-caret	pass
+text-raised-whole-sup	pass
 text-caret-glyph	pass
 text-caret-sup	pass
 text-caret-sup-gold	pass
