@@ -59,7 +59,16 @@ tools and the test suite) it names instead the rules whose removal alone would h
 
 Tokens are fixed per output, so a window at one point is a window at every coarser point (the raw candidates only
 grow along the chain). Each law is a test: inclusion of windows across Text, Cased and Words; the fold applied
-twice is the fold applied once; a swap of gold and output gives the same whole-string verdict at Text.
+twice is the fold applied once, except on four documented shapes; a swap of gold and output gives the same
+whole-string verdict at Text.
+
+The four shapes where a second fold changes the text (relations M1a to M1c and M1e, each pinned by a fixed case):
+a line-end hyphen (a letter, a hyphen, a blank, a letter: kept before a capital, joined before a lowercase letter);
+a dash at a line end (kept, written as `-`, joined by the second fold); an elision `[...]` or `[x...]` (the leader
+step makes a box that a second fold reads as a checkbox); and two bullets separated by blanks (fold removes a bullet
+that starts a line, so the second then starts the text). Each is a rule that reads a neighbour the first fold
+changed, so making the fold idempotent would change those readings and is not a small fix; the law is stated with its
+exceptions. A scored comparison folds each side once.
 
 ## Enclosed digits, whole mode and fold spans
 
