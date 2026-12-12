@@ -712,8 +712,9 @@ def test_a_relation_text_meets_a_raised_digit_and_a_trailing_leader():
     """A relation text of the gold that ends in a plain digit (`Alleles (bp) 1`, `Bi et al. 16`) is found in an
     output that sets that digit raised, glued to its word or after a blank (`Alleles (bp)<sup>1</sup>`); another
     digit fails, and a gold without the mark is free of it. A run of four or more dots (`…` counts three), with or without
-    blanks between, ending the output's text is layout and free (`Hettinger....` for `Hettinger`); one to three dots
-    cost an edit (M560). [M304]
+    blanks between, ending the output's text is layout and free (`Hettinger....` for `Hettinger`); and in a locator a
+    trailing run of dots or `…` is free at any length, one included (`Hettinger.`: Hunter's ruling A of 12-12, M565;
+    a content claim keeps four, M560). [M304]
     Why it matters for a score: a heading or a row group is a locator; the footnote digit a table prints after
     it is the digit the gold writes, and a row of leader dots is the page's layout, not its text."""
     for d in "123456789":
@@ -734,8 +735,9 @@ def test_a_relation_text_meets_a_raised_digit_and_a_trailing_leader():
     for run in ("....", ". . . .", "\u2026.", "\u2026 ..."):
         assert cell_passes(cell_test("v", {"left_heading": "Hettinger"}), rows_html([[th(f"Hettinger{run}"), td("v")]])), run
         assert cell_passes(cell_test("v", {"down": "1 qualifying child"}), rows_html([[td("v")], [td(f"1 qualifying child {run}")]])), run
+    # Note: ruling A (M565): a run of dots or `…` that ends a locator is free at any length, one dot included
     for run in (".", "..", "...", ". . .", "\u2026"):
-        assert not cell_passes(cell_test("v", {"left_heading": "Hettinger"}), rows_html([[th(f"Hettinger{run}"), td("v")]])), run
+        assert cell_passes(cell_test("v", {"left_heading": "Hettinger"}), rows_html([[th(f"Hettinger{run}"), td("v")]])), run
 
 
 @relation(HOLDS, domain="a leader run of 3 to 9 dots, `…`, or a mix, glued or set apart by one blank each side, between two "
