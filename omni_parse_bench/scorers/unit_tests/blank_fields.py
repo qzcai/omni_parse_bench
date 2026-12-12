@@ -47,8 +47,16 @@ def _fold(s: str) -> str:
 
 @functools.lru_cache(maxsize=65536)
 def _fold_cached(s: str, keep_blanks: bool) -> str:
-    # the script folds every text claim reads (Arabic yeh and kaf, chillus) come first
-    return normalize.fold(normalize.arabic_joining(normalize.chillu(s)))
+    # the script folds every text claim reads (Arabic yeh and kaf, chillus) come first; the same fold as every
+    # claim. It only LOCATES a label: `found` has judged case first, on the chain, and a string cannot tell the
+    # dotless `ı` (the lower case of `I`) from `i`, so both read as `i` here
+    return _locate(normalize.arabic_joining(normalize.chillu(s)))
+
+
+def _locate(s: str) -> str:
+    """`normalize.fold(s)` with the dotless `ı` read as `i`: the text a label is LOCATED in. `found` has judged
+    case on the chain first (the dotless `ı` is the lower case of `I`), and a string cannot tell it from `i`."""
+    return normalize.fold(s).replace("ı", "i")
 
 
 def _without_marks(text: str, label: str) -> str:
@@ -293,7 +301,7 @@ def _before(label: str, t: Present, hay: str, start: int, line: int = 0) -> str:
     if _is_blank(prior) or _FIELD_NUMBER_ONLY.fullmatch(prior):
         return ""
     for x in [*t.stops, t.content]:    # an earlier copy of the label is judged by its own region
-        if (f := normalize.fold(x.text)) and any(line < b <= start for _, b in folded_copies(f, hay, False)):
+        if (f := _locate(x.text)) and any(line < b <= start for _, b in folded_copies(f, hay, False)):
             return ""
     return f"{label[:60]!r} has {prior.strip()[:60]!r} before it"
 
@@ -301,7 +309,7 @@ def _before(label: str, t: Present, hay: str, start: int, line: int = 0) -> str:
 def _after_table(t: Present, flow: str, end: int) -> str:
     """Why the text after a label's table, up to the next stop, holds a value (a value written past the
     table), or "" when it is blank."""
-    stops = sorted(a for x in [*t.stops, t.content] if (f := normalize.fold(x.text))
+    stops = sorted(a for x in [*t.stops, t.content] if (f := _locate(x.text))
                    for a, _ in folded_copies(f, flow, False))
     cut = next((a for a in stops if a >= end), None)
     if not (rest := _rest(t, _TABLE_MARK.sub("", flow[end:cut]))):
@@ -347,7 +355,7 @@ def _flow(html: str) -> tuple[str, list[tuple[int, int, bool]], str, list[str]]:
         loose += [] if wholes[-1] else [chunks[-1]]
     else:
         loose.append(html[last:])
-    flow = normalize.fold(views.text(empty_page.NOTHING.sub("", "".join(parts)), alt=False))
+    flow = _locate(views.text(empty_page.NOTHING.sub("", "".join(parts)), alt=False))
     opens = [m.start() for m in re.finditer(re.escape(_TABLE_OPEN), flow)]
     closes = [m.end() for m in re.finditer(re.escape(_TABLE_CLOSE), flow)]
     closes += [len(flow)] * (len(opens) - len(closes))
@@ -380,13 +388,13 @@ def _regions(t: Present, hay: str) -> list[tuple[int, str, bool]]:
     """Each occurrence of the label in the folded `hay`: where it starts (in `hay`), the text after it up to
     the next stop or the end (in `hay`, or squeezed when the label is found only with its spaces removed),
     and whether a stop ended it. A copy inside a longer stop (`Name:` in `Last Name:`) is that stop."""
-    label = normalize.fold(t.content.text)
+    label = _locate(t.content.text)
     squeezed = not (spans := folded_copies(label, hay, False))
     if squeezed:
         spans = folded_copies(label, hay, True)
     kept = [k for k, c in enumerate(hay) if c != " "] if squeezed else None
     w = hay.replace(" ", "") if squeezed else hay
-    stops = sorted(s for x in t.stops if (f := normalize.fold(x.text))
+    stops = sorted(s for x in t.stops if (f := _locate(x.text))
                    for s in folded_copies(f, hay, squeezed))
     ends = sorted([a for a, _ in stops] + [i for i, _ in spans])    # the next copy of the label ends one too
     out = []
@@ -412,7 +420,7 @@ def _rest(t: Present, region: str) -> str:
     """What a field's region shows besides one copy of its printed placeholder and the characters a blank
     shows; "" when it is blank."""
     if t.printed is not None:
-        printed = normalize.fold(t.printed.text)
+        printed = _locate(t.printed.text)
         for mask in (printed, printed.replace(" ", "")):
             if mask.strip() and mask in region:
                 region = region.replace(mask, "", 1)
@@ -456,7 +464,7 @@ def _value_cell(t: Present, table: tables.Table, rc: tables.Cell) -> tuple[str, 
     and the cells to its left, back to another field's label (the value of that field, not this one's). An
     image is a value. Neighbors are read raw (no stand-in)."""
     # another field's label, or another copy of this one, ends a region
-    stops = [f for x in [*t.stops, t.content] if (f := normalize.fold(x.text))]
+    stops = [f for x in [*t.stops, t.content] if (f := _locate(x.text))]
     def is_label(x: tables.Cell) -> bool:
         """Whether the cell's text is a field's label, or begins with one (after a field number): the cell is
         another field, with its own value."""

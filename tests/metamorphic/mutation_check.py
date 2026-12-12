@@ -141,7 +141,7 @@ MUTATIONS: list[tuple[str, str, str, str]] = [
      '    if prev and nxt and _JOINS_NEXT.match(prev) and _JOINS_PREV.match(nxt):\n        return True',
      '    if prev and nxt and _JOINS_NEXT.match(prev) and _JOINS_PREV.match(nxt):\n        return False'),
     ('M587', 'scorers/unit_tests/blank_fields.py',
-     '    return normalize.fold(normalize.arabic_joining(normalize.chillu(s)))',
+     '    return _locate(normalize.arabic_joining(normalize.chillu(s)))',
      '    return s.lower()'),
     ('M580', 'chain/cost.py',
      '        g.caps and g.kind == o.kind == "c" and g.sym == o.sym\n        and g.caps.isupper() != (o.caps or o.sym).isupper()\n',

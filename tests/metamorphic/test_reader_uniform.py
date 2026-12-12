@@ -572,15 +572,14 @@ def test_an_enclosed_numeral_is_not_its_number(n):
 @relation(HOLDS, domain="3 Turkish words with the dotted capital, the dotless small letter or neither, 4 spellings of the first letter (`İ`, `I`, `i̇`, `ı`, `i`), read by `present`, `heading_levels`, `list_markers` and a `table_cell` section", pool=None)
 @given(st.sampled_from(["stanbul", "zmir", "nci"]), st.sampled_from(["the {}stanbul trip is long", "visit {} and see it today", "a {} town of note here"]))
 def test_the_turkish_i_letters_pair_by_case_only(rest, frame):
-    """In a sentence, a gold `İ` is found as `i̇` (`i` and a dot above) and not as `I` or `i`; a gold `ı` is found as `I` and not as `i` or `İ`; a gold `I` or `i` keeps its case-free reading and is not found as `İ` or `i̇` (an `I` is found as `ı`); by `present`, `heading_levels`, `list_markers` and a `table_cell` section (a `blank_field` label too, but for `ı`). [M585]
+    """In a sentence, a gold `İ` is found as `i̇` (`i` and a dot above) and not as `I` or `i`; a gold `ı` is found as `I` and not as `i` or `İ`; a gold `I` or `i` keeps its case-free reading and is not found as `İ` or `i̇` (an `I` is found as `ı`); by `present`, `heading_levels`, `list_markers` and a `table_cell` section (a `blank_field` label in a table cell too). [M585]
     Why it matters for a score: `İ` and `I` are two Turkish letters, as are `ı` and `i` (docs/scoring/chain.md, Words)."""
     def read(first, page_first, kind):
         return verdicts(frame.format(first + rest), frame.format(page_first + rest))[kind]
     for kind in CAPS_TYPES:
         assert read("İ", "i̇", kind), kind
         assert not read("İ", "I", kind) and not read("İ", "i", kind), kind
-        # (open: a `blank_field` label in a cell is found by the text fold of `blank_fields._regions`, not by the chain, so `ı` meets no `I` there)
-        assert kind == "blank_field" or (read("ı", "I", kind) and read("I", "ı", kind)), kind
+        assert read("ı", "I", kind) and read("I", "ı", kind), kind
         assert not read("ı", "i", kind) and not read("i", "ı", kind), kind
         assert not read("ı", "İ", kind), kind
         assert read("I", "i", kind) and read("i", "I", kind), kind
@@ -699,10 +698,10 @@ def test_an_inert_joiner_inserted_anywhere_changes_no_verdict(text, joiner, data
 @given(st.sampled_from([
     ("Date of BIRTH", "Date of birth"), ("Date of birth", "Date of BIRTH"), ("Total ①", "Total 1"), ("Total 1", "Total ①"),
     ("NFκB", "NFkB"), ("Naρe", "Nape"), ("Nape", "Naρe"), ("Name", "Na‌me"), ("Na‌me", "Name"),
-    ("می‌خواهم", "میخواهم"), ("میخواهم", "می‌خواهم"), ("İstanbul", "Istanbul"), ("Istanbul", "İstanbul"),
+    ("می‌خواهم", "میخواهم"), ("میخواهم", "می‌خواهم"), ("İstanbul", "Istanbul"), ("Istanbul", "İstanbul"), ("ıstanbul", "Istanbul"), ("Istanbul", "ıstanbul"), ("ıstanbul", "istanbul"), ("istanbul", "ıstanbul"),
 ]))
 def test_the_blank_field_label_agrees_with_present_on_case_and_folds(pair):
-    """A `blank_field` label is found exactly where `present` finds it, for case (an all-caps word is exact), an enclosed numeral, Greek letters, joiners and the Turkish dotted capital. (The dotless `ı` against `I` is the one open difference: a label inside a table cell is found by the text fold of `blank_fields._regions`, not by the chain.) [M587]
+    """A `blank_field` label is found exactly where `present` finds it, for case (an all-caps word is exact), an enclosed numeral, Greek letters, joiners and the Turkish dotted capital. [M587]
     Why it matters for a score: one reading of a text for every claim type."""
     gold, page = pair
     v = verdicts(gold, page)

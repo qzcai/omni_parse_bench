@@ -52,8 +52,8 @@ Tokens are fixed for an output: no later step splits or joins one.
 | `Wrap` | in an output only: a hyphen at the end of a line, directly after a letter, before a lowercase letter; the line break is part of it | `self-⏎aware` |
 | `Math` | a `<math>` element, with its TeX source | |
 
-A space between two Han or kana characters is not content, and the reader drops it. ZWJ and ZWNJ stay inside
-the word they sit in. A combining mark belongs to its base. A boundary between two script classes is an edge,
+A space between two Han or kana characters is not content, and the reader drops it. A ZWJ or ZWNJ that draws something (between Arabic-script letters that join, after a virama, between emoji)
+is part of the word it sits in; one that draws nothing is dropped (law `joiners`). A combining mark belongs to its base. A boundary between two script classes is an edge,
 so `iPhone手机` is `iPhone`, `手`, `机`.
 
 ### A stray `<` (rule `stray_lt`)

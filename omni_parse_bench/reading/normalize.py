@@ -20,7 +20,8 @@ from omni_parse_bench.math import mathspans, texsymbols
 from omni_parse_bench.reading import joiners, views
 
 # Note: Cf is the whole invisible-formatting category, so a stray one (a zero-width space in "Ac\u200bme")
-# never splits a word; but the prepended concatenation marks are Cf and printed (the Arabic number
+# never splits a word, except the joiners ZWNJ and ZWJ, which are dropped only where they draw nothing
+# (`reading/joiners.py`); but the prepended concatenation marks are Cf and printed (the Arabic number
 # sign U+0600 draws under the digits it precedes), so they stay.
 _VISIBLE_FORMAT = frozenset("\u0600\u0601\u0602\u0603\u0604\u0605\u06dd\u070f\u0890\u0891\u08e2"
                             "\U000110bd\U000110cd")
