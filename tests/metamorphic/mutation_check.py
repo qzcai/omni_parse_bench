@@ -710,6 +710,15 @@ MUTATIONS: list[tuple[str, str, str, str]] = [
     ('M416', 'reading/markdown.py',
      '        parts[i] = _hold_math(parts[i], held, pads, rows=bool(i % 2))\n',
      ''),
+    ('M540', 'scorers/unit_tests/verbatim.py',
+     '        return chain.windows(gold, out, chain.WORDS, 0, rules=located)',
+     '        return chain.windows(gold, out, chain.TEXT, 0, rules=located)'),
+    ('M540', 'scorers/unit_tests/blank_fields.py',
+     'ws = chain.windows(gold, _out, chain.WORDS, 0, rules=rules)  # one cell',
+     'ws = chain.windows(gold, _out, chain.TEXT, 0, rules=rules)  # one cell'),
+    ('M543', 'scorers/unit_tests/repeat.py',
+     'from __future__ import annotations',
+     'from __future__ import annotations\nimport difflib'),
 ]
 
 

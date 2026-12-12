@@ -28,6 +28,7 @@ def real_sizes() -> dict[str, int]:
     from metamorphic.common import CELL, NO_INVENTED, NUMBER, ORDER, REPEAT, REPEAT_NUMBER, TEXT, of, text_strings
     from metamorphic.test_equivalences import LATEX
     from metamorphic.test_fold_and_case import EXACT, TESTS
+    TESTS_ALL = TESTS
     from metamorphic.test_tables_and_layout import SIDED
     from metamorphic.test_text_matching import DIGIT_EDGED, FUZZY_NUMBERED, NUMBERED, VULGAR
     from omni_parse_bench.scorers.unit_tests import format_structure, headings, table_shape, text_claims
@@ -46,6 +47,9 @@ def real_sizes() -> dict[str, int]:
             "heading tests": len(of(headings.HeadingLevels)),
             "list tests": len(of(format_structure.ListMarkers)),
             "table-shape tests": len(of(table_shape.MaxTables, table_shape.EmptyCellRatio, table_shape.NoBlockInCell)),
+            "all tests": len(TESTS_ALL),
+            "all-claim tests": len([t for t in TESTS_ALL if t.test_type == "verbatim" or getattr(t.params, "blank_after", False)]),
+            "repeat tests of one": len([t for t in TESTS_ALL if t.test_type == "repeat" and isinstance(t.params.content, text_claims.Text) and t.params.expected_count == 1]),
             "fraction text": sum(any(VULGAR.search(x) for x in text_strings(t.params)) for t in TEXT + ORDER + REPEAT + CELL)}
 
 

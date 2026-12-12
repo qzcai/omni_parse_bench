@@ -205,6 +205,9 @@ REAL = {
     "list tests": ("real list_markers tests (none in the published dataset yet)", 0),
     "table-shape tests": ("real max_tables, empty_cell_ratio and no_block_in_cell tests", 2_137),  # noqa: E501
     "present text tests": ("real present tests with a text arg that are not absent", 3_684),
+    "all tests": ("real tests of every type", 141_819),
+    "all-claim tests": ("real verbatim and blank_field tests", 6_611),
+    "repeat tests of one": ("real repeat tests with a text and a count of one", 1_013),
     "fraction text": ("real text, order, repeat and table_cell tests with a vulgar fraction", 148),
 }
 
