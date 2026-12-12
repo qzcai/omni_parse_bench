@@ -5,7 +5,7 @@ from __future__ import annotations
 from hypothesis import given
 from hypothesis import strategies as st
 
-from metamorphic.common import HOLDS, escaped, every_real_test, of, relation
+from metamorphic.common import HOLDS, escaped, every_real_test, more_evidence, of, relation
 from omni_parse_bench.reading import views
 from omni_parse_bench.scorers.unit_tests import headings as _headings
 from omni_parse_bench.scorers.unit_tests import runners
@@ -122,3 +122,48 @@ def test_every_real_heading_text_is_found_as_present_finds_it():
                 assert heading == present, (t.id, h, page_text, heading, present)
                 seen += 1
     assert seen, "no real heading test: the check is empty"
+
+
+def _real_output_headings(root: str, limit: int = 3000) -> list[str]:
+    """The html of the headings (`<h1>`..`<h6>`) of saved outputs: every `*.json` under `root` holding
+    `{"pages": [{"html": ...}]}`, the first `limit` headings."""
+    import json
+    from pathlib import Path
+
+    out: list[str] = []
+    for path in sorted(Path(root).rglob("*.json")):
+        try:
+            pages = json.loads(path.read_text(encoding="utf-8")).get("pages", [])
+        except (ValueError, AttributeError, OSError):
+            continue
+        for page in pages if isinstance(pages, list) else []:
+            html = page.get("html") if isinstance(page, dict) else None
+            if isinstance(html, str):
+                out += [frag for _, _, frag in _headings.read_html(html)]
+        if len(out) >= limit:
+            break
+    return out[:limit]
+
+
+@more_evidence()
+def test_every_heading_of_a_real_output_is_found_as_present_finds_it():
+    """Set `OPB_OUTPUTS` to a folder of saved outputs (`*.json` with `{"pages": [{"html": ...}]}`): each of their headings, its own visible text as the gold, passes `heading_levels` exactly where `present` passes on a page of that heading alone. [M528]
+    Why it matters for a score: the same promise as M528, over what systems write (footnote marks, wrapped words, math, struck text inside real headings), not only pages built from the gold."""
+    import os
+
+    import pytest
+    from bs4 import BeautifulSoup
+
+    root = os.environ.get("OPB_OUTPUTS")
+    if not root:
+        pytest.skip("needs saved outputs: set OPB_OUTPUTS to a folder of them")
+    seen = 0
+    for frag in _real_output_headings(root):
+        element = BeautifulSoup(frag, "html.parser").find()
+        gold = " ".join(element.get_text("").split())
+        if not gold:
+            continue
+        heading, present = _heading_vs_present(gold, element.decode_contents())
+        assert heading == present, (gold, frag, heading, present)
+        seen += 1
+    assert seen, "no heading in OPB_OUTPUTS: the check is empty"
