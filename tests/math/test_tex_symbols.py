@@ -7,7 +7,7 @@ import textwrap
 
 import pytest
 
-from omni_parse_bench.math import equations, texsymbols
+from omni_parse_bench.math import _pykatex, equations, texsymbols
 from omni_parse_bench.reading import normalize, views
 from omni_parse_bench.scorers.unit_tests import runners
 
@@ -179,3 +179,35 @@ def test_each_thread_reads_math_on_its_own_context_without_a_global_lock():
     with ThreadPoolExecutor(4) as pool:
         got = list(pool.map(lambda n: equations.symbols(f"x_{n} + y"), range(32)))
     assert all(g is not None for g in got) and len(set(got)) == 32
+
+
+def test_a_missing_math_runtime_is_an_environment_error_never_an_unrenderable_equation():
+    """Without quickjs-ng (an install with --no-deps) every LaTeX used to read as one that does not render,
+    and a gold was rejected as wrong. A missing or unstartable runtime now raises `MathRuntimeError`."""
+    from pathlib import Path
+
+    root = Path(equations.__file__).parents[2]
+    code = (
+        f"import sys\nsys.path.insert(0, {str(root)!r})\nsys.modules['quickjs'] = None\n"
+        "from omni_parse_bench.math import equations\n"
+        "from omni_parse_bench.scorers.unit_tests import tests\n"
+        "for call in (lambda: equations.symbols('x', False), lambda: equations.appears('x', '<p>$x$</p>'),\n"
+        "             lambda: tests._renders('t', 'gold', {'latex': 'x'})):\n"
+        "    try: print('VERDICT', call())\n"
+        "    except equations.MathRuntimeError as e: print('ENV', str(e)[:30])\n"
+        "    except Exception as e: print('OTHER', type(e).__name__, str(e)[:60])\n"
+    )
+    out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=60).stdout
+    assert out.split("\n")[:3] == ["ENV the math runtime is missing: i"] * 3, out
+
+
+def test_a_runtime_that_cannot_start_is_an_environment_error(monkeypatch):
+    def boom(*a, **k):
+        raise _pykatex.BundleError("failed to initialize KaTeX bundle")
+
+    monkeypatch.setattr(_pykatex, "render", boom)
+    with pytest.raises(equations.MathRuntimeError):
+        equations._katex().render("x", False)
+    # a limit or a TeX error stays a verdict
+    monkeypatch.undo()
+    assert equations._katex().render(r"\frac{", False).get("error")

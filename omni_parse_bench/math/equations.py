@@ -114,6 +114,8 @@ class _KaTeX:
             return {"mathml": _pykatex.render(
                 tex, output="mathml", display_mode=display, strict="ignore", throw_on_error=True, trust=False,
                 macros=self.macros, katex_js=KATEX, limits=self.limits)}
+        except (ImportError, _pykatex.BundleError, OSError) as e:  # the runtime itself, never a verdict
+            raise MathRuntimeError(f"the math runtime cannot start: {e}") from e
         except Exception as e:  # KaTeXError, or QuickJS aborting on a limit
             return {"error": str(e)[:300]}
 
@@ -136,8 +138,25 @@ def _too_deep(tex: str) -> bool:
     return False
 
 
+class MathRuntimeError(RuntimeError):
+    """The math runtime (quickjs-ng and the KaTeX bundle) is missing or cannot start. An environment error: a
+    verdict must never come of it (every equation would read as one that does not render)."""
+
+
+@functools.lru_cache(maxsize=1)
+def _runtime_present() -> bool:
+    import importlib.util
+
+    return importlib.util.find_spec("quickjs") is not None
+
+
 @functools.cache
 def _katex() -> _KaTeX:
+    if not _runtime_present():
+        raise MathRuntimeError(
+            "the math runtime is missing: install quickjs-ng (a dependency of omni-parse-bench; an install "
+            "with --no-deps leaves it out). No LaTeX can be read or scored without it."
+        )
     return _KaTeX()
 
 

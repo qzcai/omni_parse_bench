@@ -11,6 +11,7 @@ regrade of saved predictions. Each PR used its own set of systems, so the counts
 
 ## [Unreleased]
 
+- Math: a missing or unstartable math runtime (quickjs-ng absent, an install with `--no-deps`; a KaTeX bundle that cannot start) raises `equations.MathRuntimeError` at first use; it used to read every LaTeX as one that does not render, which rejected golds as wrong.
 - Chain: a raised run behaves as a letter at a word edge: a gold `x²` is no longer found in `x²y` or `x<sup>2</sup>y`, as `cat` is not found in `cats` (cases `text-raised-word-edge*`, relation M594).
 - Chain: a raised run is one atom in all its forms (`<sup>`, Unicode superscripts, caret): only the whole run is free to insert (`Cell.tail`), so a gold `x²` is no longer found in `x^23`, `x²³`, `x<sup>23</sup>` or `x^2x` (the first three passed at 031e6407, the glyph and `<sup>` ones before it too); cases `text-raised-*`, relation M593.
 - `present.latex`: U+2044 reads as `/` in math and in the plain-text reading (the text fold's own definition), so `1⁄2` holds `\frac12`; fractions are whole expressions (`11/2`, `1/23`, `1/2/2020`, `21/2` do not hold `\frac12`); and a postfix `%`, `\%`, `‰` or `\permil` right after the match continues the expression, so `x=1` is not found in `$x=1\%$` (cases tex-fraction-slash-char*, tex-fraction-edge-*, tex-percent-*, relations M590 and M592).
