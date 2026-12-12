@@ -306,6 +306,9 @@ _PLAIN_TAGS = re.compile(
 )
 
 
+_NON_ASCII_ALPHA = re.compile(r"[^A-Za-z]+")
+
+
 def _too_many_letters(chain, gold, got: str, markup: str, k: int, rules) -> bool:
     """The early exit (docs/scoring/chain.md, "Edit cost bound"): whether the cell holds more letters than
     the gold has cells and `k` edits can make up, so no reading of it matches. In a cell of plain markup
@@ -320,7 +323,10 @@ def _too_many_letters(chain, gold, got: str, markup: str, k: int, rules) -> bool
         return False
     if "<" in got or "\u200b" in got:
         return False
-    letters = sum(1 for ch in got if ch.isalpha() and unicodedata.category(ch) != "Lm")
+    if got.isascii():
+        letters = len(_NON_ASCII_ALPHA.sub("", got))
+    else:
+        letters = sum(1 for ch in got if ch.isalpha() and unicodedata.category(ch) != "Lm")
     if letters <= k:
         return False
     return letters - len(chain.cells(gold, chain.WORDS, gold=True, rules=rules)) > k

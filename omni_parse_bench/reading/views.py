@@ -183,6 +183,8 @@ def blocks(raw: list) -> tuple[Block, ...]:
 
 def text(s: str, *, alt: bool = True) -> str:
     """The text a reader sees; without `alt`, image alt text is left out."""
+    if "<" not in s and "&" not in s and "![" not in s:
+        return s
     return reading(Seq(s), alt=alt).s
 
 

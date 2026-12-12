@@ -79,6 +79,19 @@ def read(h: str, *, rules: Iterable[str] | None = None, output: bool = True) -> 
         raise MalformedOutput(f"html must be a string, not {type(h).__name__}: {h!r:.80}")
     rules = _rules(rules)
     before = work.snapshot()
+    if len(h) >= 7 and h.startswith("<p>") and h.endswith("</p>"):
+        body_text = h[3:-4]
+        if (
+            "<" not in body_text and "&" not in body_text
+            and "\r" not in body_text and "\x00" not in body_text
+        ):
+            b = _Builder(rules, output)
+            b.begin("text", None)
+            if body_text:
+                b.text(body_text, frozenset())
+            doc = b.finish()
+            work.check_read(len(h), before)
+            return doc
     h, root, maths, hidden, bare = _prepare_tree(h, rules)
     b = _Builder(rules, output)
     _traverse(root, hidden, b, rules, maths, bare)

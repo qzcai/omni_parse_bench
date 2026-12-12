@@ -6,6 +6,7 @@ A rewrite of olmOCR-bench's table parser (https://github.com/allenai/olmocr, Apa
 """
 from __future__ import annotations
 
+import contextvars
 import functools
 import re
 import xml.etree.ElementTree as ET
@@ -60,26 +61,40 @@ def parse(html: str) -> tuple[Table, ...]:
     return _parse(html)
 
 
-def _row_ranges(soup) -> tuple[list, dict[int, tuple[int, int]]]:
-    """Every `<tr>` of the page in document order, and for each `<table>` (by id) the slice of them that lie under it."""
+def _row_ranges(soup) -> tuple[list, dict[int, tuple[int, int]], set[int], set[int]]:
+    """Every `<tr>` of the page in document order, for each `<table>` (by id) the slice of them that lie
+    under it, the `<tr>` ids inside a `<thead>`, and the element ids that contain a `<table>`."""
     trs: list = []
     ranges: dict[int, tuple[int, int]] = {}
-    stack = [(soup, iter(soup.contents), len(trs))]
+    in_thead: set[int] = set()
+    has_table: set[int] = set()
+    stack = [(soup, iter(soup.contents), len(trs), False, False)]
     while stack:
-        el, kids, start = stack[-1]
+        el, kids, start, thead, saw_tbl = stack[-1]
         kid = next(kids, None)
         if kid is None:
             stack.pop()
             if el.name == "table":
                 ranges[id(el)] = (start, len(trs))
+                saw_tbl = True
+            if saw_tbl:
+                has_table.add(id(el))
+                if stack:
+                    e2, k2, s2, th2, _ = stack[-1]
+                    stack[-1] = (e2, k2, s2, th2, True)
             continue
         name = getattr(kid, "name", None)
         if name is None:
             continue
         if name == "tr":
             trs.append(kid)
-        stack.append((kid, iter(kid.contents), len(trs)))
-    return trs, ranges
+            if thead:
+                in_thead.add(id(kid))
+        stack.append((kid, iter(kid.contents), len(trs), thead or name == "thead", False))
+    return trs, ranges, in_thead, has_table
+
+
+_READS_CTX: contextvars.ContextVar[_CellReads | None] = contextvars.ContextVar("_READS_CTX", default=None)
 
 
 @functools.lru_cache(maxsize=16)
@@ -92,26 +107,34 @@ def _parse(html: str) -> tuple[Table, ...]:
     # table around it. A cell is read in place (its `<br>` tags and raw newlines are rewritten), so its first
     # reading differs from the next ones and every later one is the second: each cell is read twice at most,
     # whatever the depth (`_CellReads`), and a row's head-ness once.
-    reads = _CellReads()
-    trs, rows_of = _row_ranges(soup)
-    for tag in soup.find_all("table"):
-        # the `<tr>` under the table in document order, from one scan of the page (not one per table around a row)
-        lo, hi = rows_of[id(tag)]
-        rows = trs[lo:hi]
-        specs = []
-        for r, tr in enumerate(rows):
-            in_thead = reads.in_thead(tr)
-            row = []
-            for td in reads.cells_of(tr):
-                text, raw_rowspan, colspan, header, figure = reads.cell(td, in_thead)
-                # Note: rowspan="0" means "to the end of the table section".
-                to_end = isinstance(raw_rowspan, str) and raw_rowspan.strip() == "0"
-                rowspan = max(1, len(rows) - r) if to_end else _span(raw_rowspan)
-                row.append((text, rowspan, colspan, header, figure))
-            specs.append(row)
-        if specs and (table := _grid(specs)):
-            out.append(table)
-            tags.append(tag)
+    trs, rows_of, thead_trs, has_table = _row_ranges(soup)
+    reads = _CellReads(thead_trs, has_table, soup)
+    tok = _READS_CTX.set(reads)
+    try:
+        for tag in soup.find_all("table"):
+            # the `<tr>` under the table in document order, from one scan of the page (not one per table around a row)
+            lo, hi = rows_of[id(tag)]
+            rows = trs[lo:hi]
+            specs = []
+            for r, tr in enumerate(rows):
+                in_thead = reads.in_thead(tr)
+                row = []
+                for td in reads.cells_of(tr):
+                    text, raw_rowspan, colspan, header, figure = reads.cell(td, in_thead)
+                    # Note: rowspan="0" means "to the end of the table section".
+                    if raw_rowspan is None:
+                        rowspan = 1
+                    elif isinstance(raw_rowspan, str) and raw_rowspan.strip() == "0":
+                        rowspan = max(1, len(rows) - r)
+                    else:
+                        rowspan = _span(raw_rowspan)
+                    row.append((text, rowspan, colspan, header, figure))
+                specs.append(row)
+            if specs and (table := _grid(specs)):
+                out.append(table)
+                tags.append(tag)
+    finally:
+        _READS_CTX.reset(tok)
     where = {id(tag): i for i, tag in enumerate(tags)}
     return tuple(t._replace(follower=where.get(id(_next_table(tag))), column_headed=_column_headed(tag),
                             hidden=_hidden(tag))
@@ -127,22 +150,52 @@ class _CellReads:
     reading is of the cell as written, the second of the rewritten cell, and every later one equals the
     second: the first two are kept and the rest are looked up."""
 
-    def __init__(self) -> None:
+    def __init__(self, thead_trs: set[int] | None = None, has_table: set[int] | None = None, soup=None) -> None:
         self._cells: dict[int, list[tuple]] = {}
-        self._heads: dict[int, bool] = {}
+        self._thead_trs = thead_trs or set()
+        self._has_table = has_table or set()
+        self._soup = soup
+        self._decoded: dict[int, str] = {}
         self._tds: dict[int, list] = {}
 
     def cells_of(self, tr) -> list:
         key = id(tr)
-        if key not in self._tds:
-            self._tds[key] = tr.find_all(["th", "td"], recursive=False)
-        return self._tds[key]
+        tds = self._tds.get(key)
+        if tds is None:
+            tds = [c for c in tr.contents if getattr(c, "name", None) in ("th", "td")]
+            self._tds[key] = tds
+        return tds
 
     def in_thead(self, tr) -> bool:
-        key = id(tr)
-        if key not in self._heads:
-            self._heads[key] = tr.find_parent("thead") is not None
-        return self._heads[key]
+        return id(tr) in self._thead_trs
+
+    def _decode_contents(self, tag) -> str:
+        if id(tag) not in self._has_table:
+            return tag.decode_contents()
+        return self._decode_inner(tag)
+
+    def _decode_inner(self, tag) -> str:
+        parts = []
+        for c in tag.contents:
+            if getattr(c, "name", None) is None:
+                parts.append(c.output_ready() if type(c).__name__ == "NavigableString" else c.decode())
+            elif id(c) in self._decoded:
+                parts.append(self._decoded[id(c)])
+            elif id(c) in self._has_table:
+                inner = self._decode_inner(c)
+                if not c.attrs:
+                    s = f"<{c.name}>{inner}</{c.name}>"
+                else:
+                    stub = self._soup.new_tag(c.name, attrs=c.attrs)
+                    open_tag = stub.decode()[:-len(f"</{c.name}>")]
+                    s = f"{open_tag}{inner}</{c.name}>"
+                self._decoded[id(c)] = s
+                parts.append(s)
+            else:
+                s = c.decode()
+                self._decoded[id(c)] = s
+                parts.append(s)
+        return "".join(parts)
 
     def cell(self, td, in_thead: bool) -> tuple:
         seen = self._cells.setdefault(id(td), [])
@@ -167,22 +220,29 @@ class _CellReads:
                 return (
                     _text(td, raw, "", raw),
                     td.get("rowspan"),
-                    _span(td.get("colspan")),
+                    1 if (cs := td.get("colspan")) is None else _span(cs),
                     td.name == "th" or in_thead,
                     False,
                 )
+        ctx = _READS_CTX.get()
         has_str_nl, has_attr_nl = _scan_newlines(td)
         wrapped = _wrapped_text(td, has_str_nl or has_attr_nl)
         if has_str_nl:
             _newlines_to_spaces(td)
+            if ctx is not None:
+                ctx._decoded.clear()
         # before the <br> tags below are read as newlines: the shared reader tells a line break from a newline
-        markup = td.decode_contents()
+        markup = ctx._decode_contents(td) if ctx is not None else td.decode_contents()
         brs = td.find_all("br") if "<br" in markup else ()
-        for br in brs:
-            br.replace_with("\n")
+        if brs:
+            for br in brs:
+                br.replace_with("\n")
+            if ctx is not None:
+                ctx._decoded.clear()
         has_fig = td.find(FIGURES) is not None if any(f"<{f}" in markup for f in FIGURES) else False
         # (a cell without a `<br>` reads as the markup just taken: one serialization less)
-        return (_text(td, markup, wrapped, None if brs else markup), td.get("rowspan"), _span(td.get("colspan")),
+        return (_text(td, markup, wrapped, None if brs else markup), td.get("rowspan"),
+                1 if (cs := td.get("colspan")) is None else _span(cs),
                 td.name == "th" or in_thead, has_fig)
 
 
@@ -379,7 +439,7 @@ def _grid(specs: list[list[tuple]]) -> Table | None:
         return None
     text, headings, figures, grid = placed
     rel, covers = tablegrid.links(text, grid)
-    return Table(text, frozenset(headings), *rel, tuple(tuple(row) for row in grid), covers, _labels(text),
+    return Table(text, frozenset(headings), *rel, tuple(map(tuple, grid)), covers, _labels(text),
                  frozenset(figures))
 
 

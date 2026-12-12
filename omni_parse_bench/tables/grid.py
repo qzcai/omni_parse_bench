@@ -66,6 +66,7 @@ def links(text: dict[Cell, str], grid: list[list[Cell | None]]) -> tuple[
         covers: dict[Cell, tuple[tuple[int, ...], tuple[int, ...]]] = {}
         h_1 = height - 1
         w_1 = width - 1
+        col_tuples = [(c,) for c in range(width)]
         for r in range(height):
             rt = (r,)
             for c in range(width):
@@ -74,7 +75,7 @@ def links(text: dict[Cell, str], grid: list[list[Cell | None]]) -> tuple[
                 down[cell] = frozenset(((r + 1, c),)) if r < h_1 else _EMPTY
                 left[cell] = frozenset(((r, c - 1),)) if c > 0 else _EMPTY
                 right[cell] = frozenset(((r, c + 1),)) if c < w_1 else _EMPTY
-                covers[cell] = (rt, (c,))
+                covers[cell] = (rt, col_tuples[c])
         return (up, down, left, right), covers
 
     # Note: neighbors are read off the slots each cell holds, not the spans it declares: the grid, not the
