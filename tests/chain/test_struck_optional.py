@@ -44,7 +44,8 @@ def test_what_is_not_struck_is_still_compared():
 
 
 def test_a_page_that_only_strikes_the_claim_still_holds_it_on_the_printed_reading():
-    # either reading (D6): a positive claim passes on the printed reading, so a claim made of struck text alone is found there
+    # either reading (D6): a positive claim passes on the printed reading,
+    # so a claim made of struck text alone is found there
     assert present("Ann Lee", "<p><s>Ann Lee</s></p>")
 
 
