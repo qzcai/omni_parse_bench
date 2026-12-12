@@ -130,6 +130,7 @@ def _huge_table():
 
 ODD = {
     "nested 5000": _nested,
+    "nested unclosed headings": lambda: "<h1><b>Intro <span class='" + "y" * 50 + "'>" * 1500,
     "unclosed tags": lambda: "<b><i><p>Total <td>5<tr><li>Intro<h1>" * 400,
     "huge table": _huge_table,
     "long text": lambda: "<p>" + "Total due 5 kg, " * 20000 + "</p>",

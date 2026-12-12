@@ -161,8 +161,10 @@ def test_every_heading_of_a_real_output_is_found_as_present_finds_it():
     seen = 0
     for frag in _real_output_headings(root):
         element = BeautifulSoup(frag, "html.parser").find()
-        # a heading read from its first characters of text (`headings.MAX_FRAGMENT`) comes as escaped text
-        inner = element.decode_contents() if element is not None and _headings._H.fullmatch(element.name) else frag
+        # an over-cap heading (`headings.MAX_FRAGMENT`) comes as its tree cut after 300 characters of text: it is
+        # a heading element like any other, checked as such
+        assert element is not None and _headings._H.fullmatch(element.name), frag
+        inner = element.decode_contents()
         gold = " ".join(BeautifulSoup(inner, "html.parser").get_text("").split())
         if not gold:
             continue
@@ -173,6 +175,21 @@ def test_every_heading_of_a_real_output_is_found_as_present_finds_it():
         assert heading == present, (gold, frag, heading, present)
         seen += 1
     assert seen, "no heading in OPB_OUTPUTS: the check is empty"
+
+
+@relation(HOLDS, domain="3 headings, 6 attribute lengths from 0 to 5000 bytes, 6 text lengths from 0 to 3000 characters around the cap, plain and with a footnote mark", pool=None)
+@given(st.sampled_from(["Related work", "Methods and data", "Total due"]), st.sampled_from([0, 10, 1900, 2100, 5000, 50]),
+       st.sampled_from([0, 100, 900, 1800, 2100, 3000]), st.booleans())
+def test_a_headings_cap_counts_text_and_elements_never_attribute_bytes(gold, attr, extra, mark):
+    """A heading `<h1><span data-id="x…">Related<sup>1</sup> work</span> more text</h1>` is found by `heading_levels` as `present` finds it, whatever the attribute's length and whether the heading is over the cap (text and element count) or not; and a text that is not its start still fails. [M536]
+    Why it matters for a score: a long attribute or a long heading must not turn a footnote mark into text (heading_levels.md, the cap)."""
+    first, _, rest = gold.partition(" ")
+    shown = f"{first}<sup>1</sup> {rest}" if mark else gold
+    tail = " " + ("and more text here " * (extra // 19 + 1))[:extra] if extra else ""
+    page = f'<h1><span data-id="{"x" * attr}">{shown}</span>{tail}</h1>'
+    heading = runners.run("heading_levels", _headings.HeadingLevels((gold,), (0,)), views.html(page))[0]
+    assert heading, (attr, extra, mark)
+    assert not runners.run("heading_levels", _headings.HeadingLevels(("Other words",), (0,)), views.html(page))[0]
 
 
 @relation(HOLDS, domain="3 words, 3 figures, a gold with the figure raised, as a digit, or left out; present and verbatim on a page with the figure raised and glued", pool=None)

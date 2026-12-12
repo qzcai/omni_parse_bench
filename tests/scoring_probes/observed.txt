@@ -1158,6 +1158,9 @@ lm-hidden	fail	item 1 'alpha one' is a bullet list item, not numbered
 ## heading-levels-ignored
 hl-wrap-flat	pass
 hl-footnote-mark	pass
+hl-long-attribute-mark	pass
+hl-over-cap-mark	pass
+hl-over-cap-text	fail	[heading] 'Other words' is not a heading of the page
 hl-mark-as-digit	pass
 hl-mark-superscript-figure	pass
 hl-mark-after-symbol	pass

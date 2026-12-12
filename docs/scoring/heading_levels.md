@@ -53,7 +53,7 @@ moving every level up or down by the same amount keeps the verdict (case hl-shif
 
 **An element that is not a heading fails.** A text the output holds only as a paragraph, bold text or a heading by
 role only (`<div role="heading">`) is not a heading (cases hl-plain, hl-bold, hl-markdown-plain, hl-aria): the
-output did not mark it. A heading the page hides is not read (case hl-hidden). A heading element whose markup is longer than 2,000 characters holds more than a heading (unclosed tags nest the rest of the page in it): only its first 300 characters of text are read.
+output did not mark it. A heading the page hides is not read (case hl-hidden). A heading element whose text plus ten per element it holds is more than 2,000 holds more than a heading (unclosed tags nest the rest of the page in it): only its first 300 characters of text are read, with the inline elements around them (`<sup>`, `<del>`); attribute bytes are never counted (cases hl-long-attribute-mark, hl-over-cap-mark, hl-over-cap-text; relation M536).
 
 **A text found twice.** A text written as the heading more than once may be any of its copies: the test passes when
 some choice of one copy for each gold heading satisfies the law (case hl-copy). The choices are tried in one fixed
@@ -75,6 +75,9 @@ What the test ignores:
 |---|---|---|---|---|---|
 | I | a heading broken at a line end, written with a hyphen and a space | `Introduction to methods` (0), `Results` (1) | `<h1>Introduc- tion to methods</h1><h2>Results</h2>` | pass | `hl-wrap-flat` |
 | I | a footnote mark inside a heading is no text | `Related work` (0), `Results` (1) | `<h1>Related<sup>1</sup> work</h1><h2>Results</h2>` | pass | `hl-footnote-mark` |
+| I | a long attribute is no heading text: the footnote mark is still no text (the cap counts text and elements, not attribute bytes) | `Related work` (0), `Results` (1) | `<h1><span data-id="xxxx…2200 characters">Related<sup>1</sup> work</span></h1>` | pass | `hl-long-attribute-mark` |
+| I | a heading that holds a page (over the cap) is read from its first 300 characters of text with its inline elements: the footnote mark is still no text | `Related work` (0), `Results` (1) | `<h1>Related<sup>1</sup> work` and 2,280 more characters of text | pass | `hl-over-cap-mark` |
+| P | a text the first 300 characters of an over-cap heading do not begin with is not found | `Other words` (0), `Results` (1) | `<h1>Related<sup>1</sup> work` and 2,280 more characters of text | fail | `hl-over-cap-text` |
 | I | a gold that writes the footnote mark as a digit is read too (the page's mark is kept as text in the other reading) | `REVEGETATION AMENDMENTS 1` (0), `Results` (1) | `<h1>REVEGETATION AMENDMENTS <sup>1</sup></h1><h2>Results</h2>` | pass | `hl-mark-as-digit` |
 | I | a gold with a superscript figure is the raised digit of the page | `ORDERING INFORMATION²` (0), `Results` (1) | `<h1>ORDERING INFORMATION<sup>2</sup></h1><h2>Results</h2>` | pass | `hl-mark-superscript-figure` |
 | I | a footnote mark between a leading symbol and the text is no text | `■ SENSORS` (0), `Results` (1) | `<h1>■<sup>1</sup> SENSORS</h1><h2>Results</h2>` | pass | `hl-mark-after-symbol` |
@@ -127,7 +130,7 @@ Each reason is the text a failed test records, with `{x}` for text from the page
 | reason | rule | cases |
 |---|---|---|
 | `[heading] {x} (h{n}) is not {relation} {x} (h{n})` | [How it reads](#how-it-reads) | `hl-swapped`, `hl-flat`, `hl-split`, `hl-one-of-three` |
-| `[heading] {x} is not a heading of the page` | [An element that is not a heading fails](#how-it-reads) | `hl-glued-words`, `hl-missing`, `hl-hidden` |
+| `[heading] {x} is not a heading of the page` | [An element that is not a heading fails](#how-it-reads) | `hl-over-cap-text`, `hl-glued-words`, `hl-missing`, `hl-hidden` |
 | `[heading] {x} is written but not as a heading` | [An element that is not a heading fails](#how-it-reads) | `hl-plain`, `hl-bold`, `hl-markdown-plain`, `hl-aria` |
 | `[heading] two of the texts are one heading of the page` | [A text found twice](#how-it-reads) | `hl-one-heading` |
 <!-- /why -->

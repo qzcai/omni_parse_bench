@@ -7,6 +7,8 @@ import itertools
 import re
 from typing import NamedTuple
 
+from bs4 import CData, NavigableString, Tag
+
 from omni_parse_bench.scorers.unit_tests import format_structure
 
 Mark = tuple[bool, str]
@@ -29,11 +31,58 @@ def read(html: str) -> list[tuple[int, str]]:
     return [(level, text) for level, text, _ in read_html(html)]
 
 
-# A heading element whose markup is longer than this holds more than a heading (unclosed tags nest the rest of
-# the page in it): it is read from its first `MAX_TEXT` characters of text, so that n nested ones do not cost
-# n times the page.
+# A heading element that holds more than a heading (unclosed tags nest the rest of the page in it) is read from
+# its first `MAX_TEXT` characters of text, so that n nested ones do not cost n times the page. "More than a
+# heading" is measured on what the page shows, never on attribute bytes: its text plus `ELEMENT_WEIGHT` per
+# element is over `MAX_FRAGMENT`. An over-cap heading keeps its tree up to those characters (inline elements
+# such as `<sup>` and `<del>` stay), so a long attribute changes nothing about how the heading reads.
 MAX_FRAGMENT = 2000
 MAX_TEXT = 300
+ELEMENT_WEIGHT = 10
+
+
+def _over_cap(el, text: str) -> bool:
+    """Whether the heading `el` (its squeezed `text`) is over `MAX_FRAGMENT`: text plus element count, with no
+    attribute counted; stops counting at the cap."""
+    left = (MAX_FRAGMENT - len(text)) // ELEMENT_WEIGHT
+    if left < 0:
+        return True
+    return sum(1 for _ in itertools.islice((d for d in el.descendants if isinstance(d, Tag)), left + 1)) > left
+
+
+def _truncated(el, limit: int = MAX_TEXT) -> str:
+    """The html of `el` cut after its first `limit` characters of text (white space squeezed): every element
+    that holds that text is kept, with its attributes, and closed; nothing after is."""
+    parts: list[str] = []
+    used = 0
+    stack = []
+
+    def open_(e) -> None:
+        attrs = "".join(
+            f' {k}="{_html.escape(" ".join(v) if isinstance(v, list) else str(v))}"' for k, v in e.attrs.items()
+        )
+        if e.is_empty_element:
+            parts.append(f"<{e.name}{attrs}/>")
+        else:
+            parts.append(f"<{e.name}{attrs}>")
+            stack.append((e, iter(e.contents)))
+
+    open_(el)
+    while stack and used < limit:
+        e, kids = stack[-1]
+        kid = next(kids, None)
+        if kid is None:
+            parts.append(f"</{e.name}>")
+            stack.pop()
+        elif isinstance(kid, Tag):
+            open_(kid)
+        elif type(kid) in (NavigableString, CData):
+            text = re.sub(r"\s+", " ", str(kid))[: limit - used]
+            used += len(text)
+            parts.append(_html.escape(text, quote=False))
+    while stack:
+        parts.append(f"</{stack.pop()[0].name}>")
+    return "".join(parts)
 
 
 def read_html(html: str) -> list[tuple[int, str, str]]:
@@ -42,9 +91,8 @@ def read_html(html: str) -> list[tuple[int, str, str]]:
     for el in format_structure._soup(html).find_all(_H):
         text = " ".join(el.get_text(" ").split())
         if text:
-            frag = str(el)
-            if len(frag) > MAX_FRAGMENT:     # a "heading" that holds a page: read its first lines of text
-                frag = _html.escape(text[:MAX_TEXT], quote=False)
+            # a "heading" that holds a page: read its first lines of text, inline elements kept
+            frag = _truncated(el) if _over_cap(el, text) else str(el)
             out.append((int(el.name[1]), text, frag))
     return out
 
