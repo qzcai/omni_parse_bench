@@ -1,11 +1,13 @@
 # ruff: noqa: E501
 """Generated relations over the registries of the reader (M547 to M549 and M596): one witness per fold operation (`reading.fold.FOLD`) and
+"""Generated relations over the registries of the reader (M547 to M551): one witness per fold operation (`reading.fold.FOLD`) and
 per reader rule (`reading.reader.records.RULES`), each run through every text-reading test type, so a new operation or rule is
 either covered or the lint (M549) fails.
 
     M547  every fold op and reader rule: the 7 text-reading types agree with `present` on its witness, bar the documented exceptions
     M548  both directions: a witness written as text reads the same with gold and page swapped, bar the documented one-way rules
-    M549  the generators cover every op and every rule of the registries"""
+    M549  the generators cover every op and every rule of the registries
+    M550  a window does not cross a row or a cell; M551  the gate-1 suite is marked by row and counted"""
 from __future__ import annotations
 
 import pytest
@@ -143,3 +145,26 @@ def test_the_generators_cover_every_fold_op_and_every_reader_rule():
     missing = set(RULES) - COVERED
     assert not missing, f"rules with no witness: {sorted(missing)}"
     assert set(OPS) <= {o.name for o in FOLD} and COVERED <= set(RULES), "a witness for an op or rule that is gone"
+
+
+# ================================================================== M551: the gate-1 suite is a named part of the certificate
+
+GATE1_FILES, GATE1_FUNCTIONS = 26, 302      # tests/metamorphic/test_gate1_*.py: files, and test functions (5,247 parametrized cases)
+
+
+@relation(HOLDS, domain="the 26 gate-1 test files (302 test functions, 5,247 parametrized cases): the verdicts the old scorer guaranteed on the rows of the reader's gate", pool=None)
+def test_the_gate_1_suite_is_marked_by_row_and_counted():
+    """Every test file of the gate-1 suite (`tests/metamorphic/test_gate1_*.py`) marks its tests with the row of the gate it checks
+    (`pytest.mark.row`), and the suite holds 26 files and 302 test functions: a gate-1 test is a named part of the certificate, so a
+    file or a test that goes missing changes this count. [M551]
+    Why it matters for a score: the gate-1 verdicts were guaranteed by the old scorer; the certificate states that they still hold,
+    with the count, not by silence."""
+    import ast
+    from pathlib import Path
+    files = sorted(Path(__file__).parent.glob("test_gate1_*.py"))
+    functions = 0
+    for f in files:
+        tree = ast.parse(f.read_text())
+        assert "pytest.mark.row(" in f.read_text(), f"{f.name} has no row marker"
+        functions += sum(isinstance(x, ast.FunctionDef) and x.name.startswith("test_") for x in ast.walk(tree))
+    assert (len(files), functions) == (GATE1_FILES, GATE1_FUNCTIONS), (len(files), functions)
