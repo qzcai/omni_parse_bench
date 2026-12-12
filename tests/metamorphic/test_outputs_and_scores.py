@@ -122,9 +122,10 @@ def test_an_output_of_the_wrong_shape_fails_only_the_tests_that_read_it():
 
 @relation(HOLDS, domain="every loaded test; html '' and blocks []; 3 fixed table cases (a table that fails a field test, the same cells without a `<tr>`, a value beside the label); and 40 random strings of markup characters")
 def test_an_empty_output_fails_with_its_documented_reason_and_markup_noise_never_raises():
-    """An empty html (`""`) fails every loaded test except a `page_near_empty` test, which it passes; a
-    `table_cell` test then reads `no tables found`; an empty blocks list fails every layout test with `no block
-    covers 50% of its place`; a table with `<td>` outside a `<tr>` is parsed as a table (WHATWG gives it an implied
+    """An empty html (`""`) fails every loaded test except a `page_near_empty` test and the negative tests
+    (`absent`, `no_excess_repeats`, `max_tables`, `empty_cell_ratio`, `no_block_in_cell`), which it passes; a
+    `table_cell` test then reads `no tables found`; an empty blocks list passes `layout_absent` and fails every
+    other layout test with `no block covers 50% of its place`; a table with `<td>` outside a `<tr>` is parsed as a table (WHATWG gives it an implied
     row), so a form-field test reads its cells in that one row, and a value beside the
     label fails as a cell (present-text.md); and html
     made of unclosed, stray or nested tag characters never raises, giving a verdict for every test. [M140]

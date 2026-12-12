@@ -36,7 +36,7 @@ A repeat test with a **number** arg (`{"number": "1,240"}`) counts the copies th
 as in that page, and it takes the same gold (a number that reads as two numbers, `12,5`, is refused when the
 test loads). It differs from `present` in what it reads: **line by line** (a block, a table cell and a `<br>`
 each end a line, so a space-grouped number is never counted across two cells), **without image descriptions**
-(`present` reads them), and without the digits a footnote mark (`<sup>2</sup>`, `[2]`) or the numbers a browser
+(`present` does not read them either), and without the digits a footnote mark (`<sup>2</sup>`, `[2]`) or the numbers a browser
 draws for an ordered list would add (but a footnote mark between the groups of a number written with spaces is
 kept, so `12 500` is no copy in `12<sup>2</sup> 500`, which `present` reads as two numbers too: case
 repn-footnote-between-groups). Only prose has such marks: a bracketed number list in a `<pre>` or `<code>` is a value of the code, so `torch.Size([1, 832, 3, 3])` holds one copy of `832` (case repn-code-brackets), while the same list in a paragraph is a citation and holds none. A gold of plain or space-grouped digits is a copy after or before another
