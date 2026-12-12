@@ -1147,6 +1147,7 @@ lm-wrap-marker	pass
 lm-wrap-u2010	pass
 lm-wrap-u2011	pass
 lm-wrap-endash	pass
+lm-wrap-shy	pass
 lm-wrap-u2012	pass
 lm-wrap-emdash	pass
 lm-wrap-fe63	pass

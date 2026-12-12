@@ -13,6 +13,7 @@ TABLES = [
         list_markers("lm-wrap-u2010", "I", "a wrap at a `<br>` after U+2010 is one item, as `present` reads it", ("Introduction", "Next"), "<ol><li>Introduc\u2010<br>tion</li><li>Next</li></ol>"),
         list_markers("lm-wrap-u2011", "I", "a wrap at a `<br>` after U+2011 is one item, as `present` reads it", ("Introduction", "Next"), "<ol><li>Introduc\u2011<br>tion</li><li>Next</li></ol>"),
         list_markers("lm-wrap-endash", "I", "a wrap at a `<br>` after an en dash is one item, as `present` reads it", ("Introduction", "Next"), "<ol><li>Introduc\u2013<br>tion</li><li>Next</li></ol>"),
+        list_markers("lm-wrap-shy", "I", "a wrap at a `<br>` after a soft hyphen is one item, as `present` reads it", ("Introduction", "Next"), "<ol><li>Introduc\u00ad<br>tion</li><li>Next</li></ol>"),
         list_markers("lm-wrap-u2012", "I", "a wrap at a `<br>` after U+2012 is one item, as `present` reads it", ("Introduction", "Next"), "<ol><li>Introduc\u2012<br>tion</li><li>Next</li></ol>"),
         list_markers("lm-wrap-emdash", "I", "a wrap at a `<br>` after an em dash is one item, as `present` reads it", ("Introduction", "Next"), "<ol><li>Introduc\u2014<br>tion</li><li>Next</li></ol>"),
         list_markers("lm-wrap-fe63", "I", "a wrap at a `<br>` after U+FE63 is one item, as `present` reads it", ("Introduction", "Next"), "<ol><li>Introduc\ufe63<br>tion</li><li>Next</li></ol>"),

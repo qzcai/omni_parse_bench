@@ -161,6 +161,8 @@ def _wraps(prev: str, text: str) -> bool:
     if not (len(prev) > 1 and not prev[-1].isalnum() and prev[-2].isalpha() and text[:1].islower()):
         return False
     last, first = prev.split()[-1], text.split()[0]
+    if prev[-1] == "\u00ad":    # present drops a soft hyphen in its first step: the break then joins the word
+        return True
     page = views.html(f"<p>{last}<br>{first}</p>")
     return found(Text(last[:-1] + first, 0), page)[0] and not found(Text(last[:-1] + " " + first, 0), page)[0]
 

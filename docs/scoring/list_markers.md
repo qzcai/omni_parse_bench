@@ -66,6 +66,7 @@ What the test ignores:
 | I | a wrap at a `<br>` after U+2010 is one item, as `present` reads it | `Introduction`, `Next` | `<ol><li>Introduc‐<br>tion</li><li>Next</li></ol>` | pass | `lm-wrap-u2010` |
 | I | a wrap at a `<br>` after U+2011 is one item, as `present` reads it | `Introduction`, `Next` | `<ol><li>Introduc‑<br>tion</li><li>Next</li></ol>` | pass | `lm-wrap-u2011` |
 | I | a wrap at a `<br>` after an en dash is one item, as `present` reads it | `Introduction`, `Next` | `<ol><li>Introduc–<br>tion</li><li>Next</li></ol>` | pass | `lm-wrap-endash` |
+| I | a wrap at a `<br>` after a soft hyphen is one item, as `present` reads it | `Introduction`, `Next` | `<ol><li>Introduc­<br>tion</li><li>Next</li></ol>` | pass | `lm-wrap-shy` |
 | I | a wrap at a `<br>` after U+2012 is one item, as `present` reads it | `Introduction`, `Next` | `<ol><li>Introduc‒<br>tion</li><li>Next</li></ol>` | pass | `lm-wrap-u2012` |
 | I | a wrap at a `<br>` after an em dash is one item, as `present` reads it | `Introduction`, `Next` | `<ol><li>Introduc—<br>tion</li><li>Next</li></ol>` | pass | `lm-wrap-emdash` |
 | I | a wrap at a `<br>` after U+FE63 is one item, as `present` reads it | `Introduction`, `Next` | `<ol><li>Introduc﹣<br>tion</li><li>Next</li></ol>` | pass | `lm-wrap-fe63` |

@@ -366,9 +366,9 @@ def test_every_context_of_a_real_output_is_located_where_present_finds_it():
     print(f"M531-real: {seen} contexts, {skipped} skipped (readers count differently)")
 
 
-@relation(HOLDS, domain="4 items and 11 ways a page writes one (as is, a flat wrap, a wrap at a break with 5 kinds of hyphen, a footnote mark, a short struck run, a break without a hyphen, a letter dropped)", pool=None)
+@relation(HOLDS, domain="4 items and 11 ways a page writes one (as is, a flat wrap, a wrap at a break with every dash form, a soft hyphen, and a minus sign (which is no wrap), a footnote mark, a short struck run, a break without a hyphen, a letter dropped)", pool=None)
 @given(st.sampled_from(["Introduction to methods", "Related work here", "Total due now", "Models of ten kilos"]),
-       st.sampled_from(["{}", "flat", "break", "mark", "struck", "plainbreak", "drop", "u2010", "u2011", "endash", "u2012", "emdash", "fe63", "ff0d"]))
+       st.sampled_from(["{}", "flat", "break", "mark", "struck", "plainbreak", "drop", "u2010", "u2011", "endash", "u2012", "emdash", "fe63", "ff0d", "shy", "minus"]))
 def test_a_list_items_text_is_found_as_present_finds_it(gold, shape):
     """On a page of an `<ol>` with this item and a second one, `list_markers` finds the item's text exactly where `present` finds it. [M533]
     Why it matters for a score: an item split at a wrap, or read otherwise than the chain reads it, fails a faithful page (reader.md, "Who reads how")."""
@@ -379,7 +379,8 @@ def test_a_list_items_text_is_found_as_present_finds_it(gold, shape):
                "plainbreak": f"{first}<br>{rest}", "drop": gold[:-1],
                "u2010": f"{first[:4]}\u2010<br>{first[4:]} {rest}", "u2011": f"{first[:4]}\u2011<br>{first[4:]} {rest}",
                "endash": f"{first[:4]}\u2013<br>{first[4:]} {rest}", "u2012": f"{first[:4]}\u2012<br>{first[4:]} {rest}", "emdash": f"{first[:4]}\u2014<br>{first[4:]} {rest}",
-               "fe63": f"{first[:4]}\ufe63<br>{first[4:]} {rest}", "ff0d": f"{first[:4]}\uff0d<br>{first[4:]} {rest}"}[shape]
+               "fe63": f"{first[:4]}\ufe63<br>{first[4:]} {rest}", "ff0d": f"{first[:4]}\uff0d<br>{first[4:]} {rest}",
+               "shy": f"{first[:4]}\u00ad<br>{first[4:]} {rest}", "minus": f"{first[:4]}\u2212<br>{first[4:]} {rest}"}[shape]
     items = runners.run("list_markers", parse("list_markers", {"items": [a(gold), a("second item")]}), views.html(f"<ol><li>{written}</li><li>second item</li></ol>"))[0]
     present = runners.run("present", parse("present", {"content": a(gold)}), views.html(f"<ol><li>{written}</li></ol>"))[0]
     if shape == "plainbreak":      # a `<br>` with no hyphen before it still ends a line (list_markers.md, "The rule")
