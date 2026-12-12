@@ -60,7 +60,7 @@ def _params(kind: str):
 
 
 TESTS = [(kind, _params(kind)) for kind in runners.TYPES]
-SPECIAL = "℡№™㎏℃ﬃßẞﷻ⁄½¼¾ǆ0123456789.,+-−$€°′″¹²³́̈‍̸\U0001f600 "
+SPECIAL = "ῃᾳῳİ℡№™㎏℃ﬃßẞﷻ⁄½¼¾ǆ0123456789.,+-−$€°′″¹²³́̈‍̸\U0001f600 "
 CHARS = st.one_of(
     st.characters(blacklist_categories=(), max_codepoint=0x1FFFF),
     st.integers(0xD800, 0xDFFF).map(chr),
@@ -97,6 +97,7 @@ def test_every_test_type_has_a_record():
 @given(st.text(CHARS, max_size=30), st.text(CHARS, max_size=30), st.sampled_from(SHAPES))
 @example("\x19Í\x8d¼", "2×", "<table><tr><td>{}</td><td>{}</td></tr></table>")
 @example("¼", "5", "<p>{}</p><p>{}</p>")
+@example("ῃ", "12.5", "<p>{}<br>{}</p>")
 def test_no_test_type_raises_on_any_text(x, y, shape):
     both = html_lib.escape(x), html_lib.escape(y)
     run_all(shape.replace("{}", "{0}", 1).replace("{}", "{1}", 1).format(*both))
