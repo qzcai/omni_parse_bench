@@ -324,6 +324,7 @@ class _Builder:
         joined = join_combs(text, "spaced_separators" not in self.rules)
         if joined == text:
             return run
+        self.doc.combed = True    # the page is also read as written (`combed`)
         marks = [m for t, m in run for _ in t]
         kept, x = [], 0
         for ch in joined:

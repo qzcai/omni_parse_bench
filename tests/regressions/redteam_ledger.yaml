@@ -200,7 +200,7 @@ entries:
   expect: pass
   principle: P3
   relation: M230
-  pending: {branch: hunter/opb-1.11.3, sha: unfixed-at-2605678f}
+  fixed_in: 9b50242c
 - id: leader-three-dots-not-a-label
   found_by: math-redteam
   finding: "Hettinger... (3 dots) is not the heading Hettinger: the cell relation fails"

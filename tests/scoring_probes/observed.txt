@@ -176,8 +176,8 @@ text-transposition	pass
 ## text-blind
 text-range-spaced	pass
 text-exact-case-css-lower	pass
-text-strike-short	pass
 text-strike-css	pass
+text-strike-short	pass
 text-strike	pass
 text-loop	pass
 text-table-flat	pass
@@ -232,7 +232,12 @@ text-checkbox-code	fail	[chain] 'a[x]' not found within 0 edits at Words
 text-checkbox-product	fail	[chain] '2 × 3' not found within 0 edits at Words
 text-homoglyph	fail	[chain] 'l' not found within 0 edits at Words
 text-literal-stars	fail	[chain] 'Total Due' not found within 0 edits at Words
-text-strike-long	fail	[chain] 'Smith and Jones' not found within 0 edits at Words
+text-strike-long	pass
+text-strike-2-words	pass
+text-strike-3-words	pass
+text-strike-20-chars	pass
+text-strike-21-chars	pass
+text-strike-long-other	fail	[chain] 'Smith and Jones' not found within 0 edits at Words
 text-sup-long-run	fail	[chain] 'Smith and Jones' not found within 0 edits at Words
 text-sup-not-after-strike	fail	[chain] 'this little entry' not found within 0 edits at Words
 text-sup-exponent	fail	[chain] '10 cells' not found within 0 edits at Words
@@ -381,6 +386,7 @@ blank-cell-footnote-label	pass
 blank-cell-label-with-star	pass
 blank-struck-overlay	pass
 blank-struck-css	pass
+blank-struck-long	pass
 blank-glued-words	fail	[chain] 'Date of birth:' not found within 0 edits at Words
 blank-markdown	pass
 blank-table-2col	pass
@@ -1017,6 +1023,9 @@ fm-bold-style	pass
 fm-italic	pass
 fm-underline	pass
 fm-strike	pass
+fm-struck-inside	pass
+fm-struck-before	pass
+fm-struck-after	pass
 fm-fn-raised	pass
 fm-fn-tex	pass
 fm-fn-absent-inline	pass

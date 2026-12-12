@@ -222,8 +222,8 @@ What it does not look at, so a wrong output passes:
 |---|---|---|---|---|---|
 | I | a gold range written tight is found spaced on both sides (law N2) | `12.20-13.20` | `12.20 - 13.20` | pass | `text-range-spaced` |
 | B | with `exact_case`, text styled to look uppercase counts as the case it is written in | `nasa` (exact case) | `<p><span style='text-transform:uppercase'>nasa</span></p>` | pass | `text-exact-case-css-lower` |
-| I | a struck run of at most two words and 20 characters is optional: the page read without it holds the gold | `Smith and Jones` | `<p>Smith <del>wrong</del> and Jones</p>` | pass | `text-strike-short` |
 | I | a short struck run written as an inline `line-through` style is struck as `<del>` is (one predicate: tags, overlay, style) | `Smith and Jones` | `<p>Smith <span style="text-decoration:line-through">wrong</span> and Jones</p>` | pass | `text-strike-css` |
+| I | a struck run is optional, whatever its length: the page read without it holds the gold | `Smith and Jones` | `<p>Smith <del>wrong</del> and Jones</p>` | pass | `text-strike-short` |
 | B | struck-through text still counts | `Total Due` | `<p><s>Total Due</s></p>` | pass | `text-strike` |
 | B | the string repeated in a loop | `Total Due` | `Total Due Total Due Total Due` | pass | `text-loop` |
 | B | two adjacent cells read as one string | `1 2` | `<table><tr><td>1</td><td>2</td></tr></table>` | pass | `text-table-flat` |
@@ -284,7 +284,12 @@ What it penalizes:
 | P | a `×` between two operands is no box | `2 × 3` | `<p>2 ☒ 3</p>` | fail | `text-checkbox-product` |
 | P | a look-alike character | `l` | `1` | fail | `text-homoglyph` |
 | P | markdown stars printed in html inside a word (glued to its end they are a footnote mark) | `Total Due` | `To**tal** Due` | fail | `text-literal-stars` |
-| P | a struck run longer than two words or 20 characters stays text, so it is not left out (law: struck text is optional only when short) | `Smith and Jones` | `<p>Smith <del>wrong text that is long here</del> and Jones</p>` | fail | `text-strike-long` |
+| I | a struck run of any length is optional: a long one (here 5 words, 25 characters) is left out as a short one is (law: struck text is read both ways) | `Smith and Jones` | `<p>Smith <del>wrong text that is long here</del> and Jones</p>` | pass | `text-strike-long` |
+| I | a struck run of two words is optional (the old cliff, 2 words) | `Smith and Jones` | `<p>Smith <del>wrong text</del> and Jones</p>` | pass | `text-strike-2-words` |
+| I | a struck run of three words is optional (the old cliff, 3 words) | `Smith and Jones` | `<p>Smith <del>wrong text here</del> and Jones</p>` | pass | `text-strike-3-words` |
+| I | a struck word of 20 characters is optional (the old cliff, 20 characters) | `Smith and Jones` | `<p>Smith <del>abcdefghijklmnopqrst</del> and Jones</p>` | pass | `text-strike-20-chars` |
+| I | a struck word of 21 characters is optional (the old cliff, 21 characters) | `Smith and Jones` | `<p>Smith <del>abcdefghijklmnopqrstu</del> and Jones</p>` | pass | `text-strike-21-chars` |
+| P | a word that is not struck is still compared: a long struck run does not excuse another word | `Smith and Jones` | `<p>Smith <del>wrong text that is long here</del> and Jonas</p>` | fail | `text-strike-long-other` |
 | P | a raised run of more than 3 characters is page text, not a free mark (law: affiliation marks) | `Smith and Jones` | `<p>Smith <sup>wrong text</sup> and Jones</p>` | fail | `text-sup-long-run` (M323) |
 | P | a raised word of 4 to 12 characters not after a struck run is page text | `this little entry` | `<p>this little <sup>tiny</sup> entry</p>` | fail | `text-sup-not-after-strike` |
 | P | a superscript after a digit is an exponent, not a marker | `10 cells` | `<p>10<sup>5</sup> cells</p>` | fail | `text-sup-exponent` |
@@ -337,8 +342,8 @@ a percent sign or a unit (`4.8` in `(4.8%).`, `5.00` in `$5.00`; rule `number_in
 | P | a gold ending in a digit is guarded at that end | `x1` | `x12` | fail | `edge-end-digit` |
 | P | a gold ending in a letter is not either: `x1y` is one word (law: word_edges) | `x1` | `x1y` | fail | `edge-end-letter` |
 | P | spacing removed, then judged on the spaced text | `1 2` | `123` | fail | `edge-squeeze-glued` |
-| P | a space splits a number, so the squeeze never joins two | `1 2` | `12 3` | fail | `edge-squeeze-spaced` |
-| P | a spaced copy is two numbers | `40` | `400 4 0` | fail | `edge-glued-and-spaced` |
+| I | a gold of two boxes is the number joined, which the page holds (two boxes are a comb) | `1 2` | `12 3` | pass | `edge-squeeze-spaced` |
+| I | a spaced copy of two boxes is the number joined (two boxes are a comb) | `40` | `400 4 0` | pass | `edge-glued-and-spaced` |
 | I | digits spaced out, one per box, are the number joined (rule: comb_runs) | `305357` | `3 0 5 3 5 7` | pass | `edge-squeeze-digits` |
 | P | a space dropped between a word and a number costs an edit (law: space_charged_words) | `Total 40` | `Total40` | fail | `edge-squeeze-word` |
 | I | a blank before, after or around a plus-minus sign between numbers (law: N1) | `2.14 ±0.14` | `2.14±0.14` | pass | `edge-pm-blanks` |
@@ -396,7 +401,7 @@ a budget can still drop it, and a spaced minus in the middle of a text (`was −
 |---|---|---|---|---|---|
 | P | with an edit to spend, a different number | `Total: 41` (md 1) | `Total: 400` | fail: `[chain] 'Total: 41' not found within 1 edits at Words` | `text-fuzzy-wrong-gold` |
 | P | a changed digit | `Total: 41` (md 3) | `Total: 40` | fail | `num-fuzzy-digit` |
-| P | a number split by a space | `Total: 41` (md 1) | `Total: 4 1` | fail | `num-fuzzy-split` |
+| I | a number one digit per box (two boxes are a comb) | `Total: 41` (md 1) | `Total: 4 1` | pass | `num-fuzzy-split` |
 | P | a number split by a point | `Total: 41` (md 3) | `Total 4.1` | fail | `num-fuzzy-point` |
 | P | a letter read as a digit adds a number | `Total 41` (md 1) | `Tota1 41` | fail | `num-fuzzy-added` |
 | P | two numbers joined | `Pages 1 to 2` (md 3) | `Pages 12` | fail | `num-fuzzy-joined` |
@@ -506,13 +511,19 @@ The full rule is in [reader.md](reader.md#a-filled-comb-rule-comb_runs). The cas
 | I | a comb of letters | `NAF` | `N A F` | pass | `comb-letters` |
 | I | a comb inside a longer line | `Numéro 1 8 5 0 5 fin` | `Numéro 18505 fin` | pass | `comb-in-line` |
 | P | a changed character in the comb | `1 8 5 0 5` | `1 8 6 0 5` | fail | `comb-changed-digit` |
-| P | a character more after the comb | `1 8 5` | `1 8 5 0` | fail | `comb-longer` |
+| I | a character more after the comb: the characters as written hold the gold (the page as written is read too) | `1 8 5` | `1 8 5 0` | pass | `comb-longer` |
+| I | two single digits are a comb (the old cliff, 2 boxes) | `12` | `1 2` | pass | `comb-two-digits` |
+| I | three single digits are a comb (the old cliff, 3 boxes) | `123` | `1 2 3` | pass | `comb-three-digits` |
+| I | two single capitals are a comb | `AB` | `A B` | pass | `comb-two-letters` |
+| I | a gold of two boxes against the characters joined | `1 2` | `12` | pass | `comb-two-gold` |
+| I | a gold of two single capitals against the letters joined | `A B` | `AB` | pass | `comb-two-letters-gold` |
+| I | two boxes of the gold inside a longer run of the page, as written | `A B` | `N A B` | pass | `comb-two-in-longer-run` |
+| P | a changed character of a two-box comb | `1 2` | `1 3` | fail | `comb-two-changed` |
 | P | groups of several characters keep their spaces: a thousands group is not a comb | `1 132 650` | `1132650` | fail | `comb-thousands` |
 | P | the thousands group the other way round | `1132650` | `1 132 650` | fail | `comb-thousands-reverse` |
 | P | a group of two or more characters beside a space is no comb | `10 000` | `10000` | fail | `comb-ten-thousand` |
 | P | an amount with a currency sign | `35 000 €` | `35000 €` | fail | `comb-amount` |
 | P | one single character beside groups is no comb | `1 85 05` | `18505` | fail | `comb-mixed-groups` |
-| P | two single characters are no comb | `1 2` | `12` | fail | `comb-two-singles` |
 | I | a date written with spaces round its printed slashes | `12/03/1980` | `12 / 03 / 1980` | pass | `seg-date` |
 | I | a leader run after the text's own full stop | `(52) U.S. Cl.` | `(52) U.S. Cl. ..... 705/41` | pass | `leader-after-period` |
 | I | a number list the gold leaves in an open bracket | `(7, 8` | `(7, 8)` | pass | `bracket-list-open` |
@@ -645,6 +656,7 @@ edge, in one paragraph or one table cell`, `'Date of birth:' is followed by '01/
 | I | a label that ends in its own `*` is found with it, behind a placeholder in the cell | `Meghatalmazott aláírása*` | `<table><tr><td>.....<br/>Meghatalmazott aláírása*</td></tr></table>` | pass | `blank-cell-label-with-star` |
 | I | a short struck run drawn with overlay letters is a crossed-out entry, as `<del>` is | `Name :` | `<p>Name : d̶o̶n̶e̶</p>` | pass | `blank-struck-overlay` |
 | I | a short entry struck by an inline `line-through` style is a crossed-out entry, as `<del>` is | `Name :` | `<p>Name : <span style="text-decoration-line: line-through">done</span></p>` | pass | `blank-struck-css` |
+| I | a crossed-out entry of any length is no value: the field read without it is blank (the old cliff, 3 words) | `Name :` | `<p>Name : <s>one two three four</s></p>` | pass | `blank-struck-long` |
 | P | a text layer that glues words: each space lost between letters costs an edit (law: space_charged_words) | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<p>Dateofbirth:____Placeofbirth:Paris</p>` | fail | `blank-glued-words` |
 | I | markdown, as the harness converts it | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `Name: Ann\n\nDate of birth: \n\nPlace of birth: Paris` | pass | `blank-markdown` |
 | I | a two-column label and value table, the value cell empty | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<table><tr><td>Date of birth:</td><td></td></tr><tr><td>Place of birth:</td><td>Paris</td></tr></table>` | pass | `blank-table-2col` |
@@ -775,7 +787,7 @@ Each reason is the text a failed test records, with `{x}` for text from the page
 <!-- why:text -->
 | reason | rule | cases |
 |---|---|---|
-| `[chain] {x} not found within {n} edits at {point}` | [How it reads](#how-it-reads); [Numbers are exact](#numbers-are-exact); [The digit edge](#the-digit-edge) | `text-arabic-yeh-final`, `text-gershayim-kept`, `text-raised-longer-caret`, `text-raised-longer-glyph`, `text-raised-longer-sup` (+160 more) |
+| `[chain] {x} not found within {n} edits at {point}` | [How it reads](#how-it-reads); [Numbers are exact](#numbers-are-exact); [The digit edge](#the-digit-edge) | `text-arabic-yeh-final`, `text-gershayim-kept`, `text-raised-longer-caret`, `text-raised-longer-glyph`, `text-raised-longer-sup` (+156 more) |
 | `{x} is followed by {x} to the end of the page` | [Blank fields](#blank-fields-blank_after) | `blank-checkbox-checked`, `invent-amount`, `invent-hint-word`, `invent-comb-digit`, `invent-comb-letter` (+6 more) |
 | `{x} is followed by {x} before the next field` | [Blank fields](#blank-fields-blank_after) | `blank-value-far`, `invent-repeated-one-filled`, `invent-repeated-cell-paragraph`, `invent-value`, `invent-na` (+1 more) |
 | `{x} cell's value cell ({side}) holds {x}` | [Blank fields](#blank-fields-blank_after) | `invent-repeated-row`, `invent-table-right-column-below`, `invent-table-two-right`, `invent-table-below-blank-right`, `invent-table-two-down` (+8 more) |
