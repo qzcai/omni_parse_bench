@@ -140,6 +140,8 @@ What the test ignores:
 | I | inline or display, braces | `x^2` | `$$x^{2}$$` | pass | `tex-display` |
 | I | a full stop after the equation is no added term | `a=b` | `$a=b.$` | pass | `tex-full-stop-after` |
 | I | another statement before it (`x=1, a=b`): the comma ends the first | `a=b` | `$x=1, a=b$` | pass | `tex-prefix-statement` |
+| I | the border of a span is the border of an expression: a signed equation after another span | `-a=b` | `$x$ $-a=b$` | pass | `tex-border-before` |
+| I | an operator that opens the next span does not continue the equation before it | `a=b` | `$a=b$ $+c$` | pass | `tex-border-after` |
 | I | `\not=` is the not-equal sign | `a\neq b` | `$a\not= b$` | pass | `tex-not-equal` |
 | I | `\(..\)` for `$..$` | `x=1` | `\(x=1\)` | pass | `tex-delimiters` |
 | I | an equation environment and its tag | `x=1` | `\begin{equation}x=1\tag{3}\end{equation}` | pass | `tex-environment` |

@@ -480,6 +480,8 @@ num-qty-gold-sign	fail	[chain] '-4.8' not found within 0 edits at Words
 tex-display	pass
 tex-full-stop-after	pass
 tex-prefix-statement	pass
+tex-border-before	pass
+tex-border-after	pass
 tex-not-equal	pass
 tex-delimiters	pass
 tex-environment	pass

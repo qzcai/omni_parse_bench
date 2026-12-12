@@ -123,7 +123,7 @@ MUTATIONS: list[tuple[str, str, str, str]] = [
      '    if not result[0] and _GLUED_SUP.search(v.html):',
      '    if False:'),
     ('M530', 'math/equations.py',
-     '            f"(?!{skip}[{binary}]{skip}[^{stops}])" if binary and _operand(want[-1]) else ""]',
+     '            f"(?!{blank}[{binary}]{blank}[^{stops}])" if binary and _operand(want[-1]) else ""]',
      '            ""]'),
     ('M530', 'math/equations.py',
      '    if not binary or not (sign_first or _operand_first(want)):',

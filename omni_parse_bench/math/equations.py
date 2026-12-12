@@ -905,6 +905,7 @@ def _search(want: tuple[str, ...], hay: list[str], words: bool = False, exact: b
     # Note: a point between digits joins them (2.5, and 2\cdot 5 as a product), so no number ends at one.
     points = "".join(c for t, c in code.items() if t in ("·", "."))
     binary = "".join(c for t, c in code.items() if t in _BINARY)
+    blank = f"{enc(_SPACE)}*"    # a space inside a span; the border of a span is the border of an expression
     stops = "".join(c for t, c in code.items()
                     if t in _OPS or t in (")", "]", "}", "|", "‖", _HARD, _SOFT, _SPACE, _DISPLAY_END, _ROW)
                     or t.startswith(_GAP) or t in _PUNCT.values()) or "\uffff"
@@ -917,7 +918,7 @@ def _search(want: tuple[str, ...], hay: list[str], words: bool = False, exact: b
             f"(?![{points}][{digits}])" if _last_digit(want) and digits and points else "",
             f"(?![{scripts}])" if want[-1] not in _OPS and scripts else "",
             # an arithmetic operator and an operand after it continue the last term (`a=b` is not in `a=b+c`)
-            f"(?!{skip}[{binary}]{skip}[^{stops}])" if binary and _operand(want[-1]) else ""]
+            f"(?!{blank}[{binary}]{blank}[^{stops}])" if binary and _operand(want[-1]) else ""]
     if exact: return re.fullmatch(enc(_HARD) + skip + body + skip + enc(_HARD), text) is not None
     pattern = re.compile("".join(edges) + body + "".join(ends))
     sign_first = want[0] in _BINARY
@@ -927,7 +928,7 @@ def _search(want: tuple[str, ...], hay: list[str], words: bool = False, exact: b
     # `x+a=b`), and an operand just before a match that starts with a sign makes that sign binary
     # (`-a=b` is not in `x-a=b`): such a match is no whole expression, so the search goes on after it
     operands = {c for t, c in code.items() if _operand(t)}
-    blanks = {code[t] for t in (_SOFT, _SPACE, _DISPLAY_END) if t in code}
+    blanks = {code[_SPACE]} if _SPACE in code else set()
 
     def operand_before(i: int) -> bool:
         while i and text[i - 1] in blanks:

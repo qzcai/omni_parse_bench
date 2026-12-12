@@ -8,6 +8,8 @@ TABLES = [
         latex("tex-display", "I", "inline or display, braces", "x^2", "$$x^{2}$$"),
         latex("tex-full-stop-after", "I", "a full stop after the equation is no added term", "a=b", "$a=b.$"),
         latex("tex-prefix-statement", "I", "another statement before it (`x=1, a=b`): the comma ends the first", "a=b", "$x=1, a=b$"),
+        latex("tex-border-before", "I", "the border of a span is the border of an expression: a signed equation after another span", "-a=b", "$x$ $-a=b$"),
+        latex("tex-border-after", "I", "an operator that opens the next span does not continue the equation before it", "a=b", "$a=b$ $+c$"),
         latex("tex-not-equal", "I", "`\\not=` is the not-equal sign", r"a\neq b", r"$a\not= b$"),
         latex("tex-delimiters", "I", "`\\(..\\)` for `$..$`", "x=1", r"\(x=1\)"),
         latex("tex-environment", "I", "an equation environment and its tag", "x=1", r"\begin{equation}x=1\tag{3}\end{equation}"),

@@ -212,3 +212,7 @@ def test_an_equation_with_a_term_added_after_it_is_not_the_equation(gold, op, op
     # and before it: an operand and an operator continue its first term
     assert not found(f"${operand}{op}{tight}{gold}$"), (gold, op, operand)
     assert found(f"$x=1, {gold}$") and found(f"${operand}$ and ${gold}$")
+    # the border of a span is the border of an expression: neighbouring spans never continue each other
+    assert found(f"${operand}$ ${gold}$")
+    assert found(f"${gold}$ ${op}{tight}{operand}$"), (gold, op, operand)
+    assert _latex_found("-" + gold, views.html(f"<p>${operand}$ $-{gold}$</p>"))[0]
