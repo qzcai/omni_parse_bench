@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import bisect
+import itertools
 import re
 from collections.abc import Sequence
 from typing import NamedTuple
@@ -166,13 +167,23 @@ def _places(p: Format, html: str, flat: marks.Marked) -> list[tuple[int, int, in
     if not ls:
         return None
     pos = [k for k, c in enumerate(flat.text) if c.isalnum()]
-    out = chain.tokens_of_output(html)
+    # (a comment never closed hides nothing, as the marks reader reads it: the chain reads it without)
+    out = chain.tokens_of_output(_UNCLOSED_COMMENT.sub("", html))
     # the page as printed, and without its struck text (a struck run is optional, whatever its length): the
     # context is placed on each, the struck letters left out of the second
     readings = [(out, pos)]
     if (bare := chain.unstruck(out)) is not None:
         readings.append((bare, [k for k in pos if "strike" not in flat.marks[k]]))
     found: dict[tuple[int, int], tuple[int, int, int, int]] = {}
+    # whether the span's text is on the page with its word edges relaxed, and nothing else (the context
+    # around it only locates it)
+    with chain.slash_bounds(p.span or ""):
+        span_gold = chain.tokens_of_gold(p.span or "")
+    span_rules = text_claims.claim_rules(p.span or "") - EDGE_RULES
+    relaxed = any(chain.windows(span_gold, toks, chain.WORDS, 0, rules=span_rules) for toks, _ in readings)
+    tiers: list = []
+    gb, gs, ga = (len(_gold_letters(x)) for x in (p.before, p.span, p.after))
+    want_gold = "".join(_gold_letters(x) for x in (p.before, p.span, p.after))
     for toks, pp in readings:
         # the chain's letters and digits, each with the token it is in
         # math as the text it renders
@@ -189,29 +200,89 @@ def _places(p: Format, html: str, flat: marks.Marked) -> list[tuple[int, int, in
         def at(n: int, to_m=to_m) -> int | None:
             return n if to_m is None else to_m.get(n)
 
+        tiers.append((low, at, pp))
+
         for sep in ("", " "):
             context = sep.join(x for x in (p.before, p.span, p.after) if x)
             with chain.slash_bounds(context):
                 gold = chain.tokens_of_gold(context)
-            for w in chain.windows(gold, toks, chain.WORDS, 0, rules=text_claims.claim_rules(context)):
+            rules = text_claims.claim_rules(context)
+            for w in chain.windows(gold, toks, chain.WORDS, 0, rules=rules):
                 start = first_of.get(w.first, len(cs))
                 end = bisect.bisect_right(owner, w.last)
-                if end - start != lb + ls + la:
-                    continue
-                mapped = [at(n) for n in (start, start + lb, start + lb + ls - 1, end - 1)]
+                if (idx := _subsequence(low, start, end, want_gold)) is None or gs == 0:
+                    continue    # (letters the gold has not, a footnote mark in the span, are skipped)
+                mapped = [at(n) for n in (idx[0], idx[gb] if gb else idx[0], idx[gb + gs - 1], idx[-1])]
                 if None in mapped:
                     continue
-                place = (pp[mapped[0]], pp[mapped[1]] if lb else pp[mapped[0]],
+                place = (pp[mapped[0]], pp[mapped[1]] if gb else pp[mapped[0]],
                          pp[mapped[2]] + 1, pp[mapped[3]] + 1)
                 found[place[0], place[3]] = place
-    if not found:    # no word-level window: the context by its letters (a span edge may fall inside a word)
+    # no word-level window: the context by its letters, where a span edge falls inside a word of the page.
+    # The span's text is a claim (signs, digits, separators, currency, case, its blanks between digits): the
+    # letters place it only when the page holds the context with its word edges relaxed and nothing else
+    if not found:
         want = "".join(_letters(x or "") for x in (p.before, p.span, p.after))
         for toks, pp in readings:
             found = _by_letters(pp, "".join(flat.text[k] for k in pp), (lb, ls, la), want)
             found = _caps_exact(found, toks, pp, flat, p)
+            if not relaxed:    # (a raised or lowered figure is a script: its digits are the claim)
+                found = {k: v for k, v in found.items() if _script(flat, v[1], v[2])}
+            if found:
+                break
+    if not found and relaxed and gs:
+        # the context as the chain's letters, where the page holds digits of marks between them (the context
+        # only locates the span): the same placing, on the readers' own letters
+        pat = re.compile(r"\d*".join(re.escape(c) for c in want_gold))
+        for low, at, pp in tiers:
+            for m in itertools.islice(pat.finditer("".join(low)), MAX_LETTER_PLACES):
+                idx = _subsequence(low, m.start(), m.end(), want_gold)
+                ends = (idx[0], idx[gb] if gb else idx[0], idx[gb + gs - 1], idx[-1]) if idx else ()
+                mapped = [at(n) for n in ends] or [None]
+                if None in mapped:
+                    continue
+                place = (pp[mapped[0]], pp[mapped[1]] if gb else pp[mapped[0]],
+                         pp[mapped[2]] + 1, pp[mapped[3]] + 1)
+                found[place[0], place[3]] = place
             if found:
                 break
     return _exact_edges(sorted(found.values()), p, flat)
+
+
+_UNCLOSED_COMMENT = re.compile(r"<!--(?![\s\S]*?-->)")
+EDGE_RULES = frozenset({"word_edges", "window_edges"})
+
+
+def _script(flat: marks.Marked, start: int, end: int) -> bool:
+    """Whether every letter or digit of `flat.text[start:end]` carries a script mark (`sup` or `sub`)."""
+    cs = [k for k in range(start, end) if flat.text[k].isalnum()]
+    return bool(cs) and all(flat.marks[k] & {"sup", "sub"} for k in cs)
+
+
+def _gold_letters(text: str | None) -> str:
+    """The letters and digits of a test's text as the chain reads them (maths as the text it renders)."""
+    from omni_parse_bench import chain
+
+    if not text:
+        return ""
+    with chain.slash_bounds(text):
+        toks = chain.tokens_of_gold(text)
+    return "".join(c for t in toks for c in marks.fold(t.canon if t.cls == "Math" else t.text) if c.isalnum())
+
+
+def _subsequence(low: list[str], start: int, end: int, want: str) -> list[int] | None:
+    """The indices in `low[start:end]` of `want`, letter by letter in order, the letters of the page between
+    them skipped (None if some letter of `want` is not found)."""
+    out: list[int] = []
+    i = start
+    for c in want:
+        while i < end and low[i] != c:
+            i += 1
+        if i >= end:
+            return None
+        out.append(i)
+        i += 1
+    return out
 
 
 def _caps_exact(found: dict, toks: list, pp: list[int], flat: marks.Marked, p: Format) -> dict:

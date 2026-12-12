@@ -162,3 +162,9 @@ def test_the_reasons_are_the_agreed_exceptions():
     assert by[schema.STRUCTURE] == {"layout_kind", "layout_absent", "max_tables", "empty_cell_ratio",
                                     "no_block_in_cell", "min_alt_images"}
 
+
+
+def test_every_regime_names_a_row_and_a_reason():
+    """A regime inside an on-chain row (`schema.REGIMES`) names a row of the schema and says what it reads instead. [M801]"""
+    for name, (row, why) in schema.REGIMES.items():
+        assert row in schema.SCHEMA and len(why) > 40, name

@@ -48,24 +48,8 @@ def broken(t1, t2, arrangement) -> dict[str, str]:
     return {k: "" for k, ok in both.items() if ok is False and first.get(k) is True and second.get(k) is True}
 
 
-# (family 1, name 1, family 2, name 2, arrangement, harness) on which both transforms pass alone and the composition fails: neon batches 15-16; the 14 are
-# all `format` (the span's text is a claim: owner release, the format span-text fix)
-KNOWN: set[tuple[str, str, str, str, str, str]] = {
-('case', 'unit_mW_vs_MW', 'joiners', 'chillu_zwj', 'adjacent', 'format_absent'),
-('case', 'unit_mW_vs_MW', 'joiners', 'chillu_zwj', 'adjacent', 'format_after'),
-('case', 'unit_mW_vs_MW', 'joiners', 'chillu_zwj', 'adjacent', 'format_before'),
-('case', 'unit_mW_vs_MW', 'joiners', 'chillu_zwj', 'adjacent', 'format_span'),
-('case', 'unit_mW_vs_MW', 'joiners', 'chillu_zwj', 'apart', 'format_absent'),
-('case', 'unit_mW_vs_MW', 'joiners', 'chillu_zwj', 'apart', 'format_after'),
-('case', 'unit_mW_vs_MW', 'joiners', 'chillu_zwj', 'apart', 'format_before'),
-('case', 'unit_mW_vs_MW', 'joiners', 'chillu_zwj', 'apart', 'format_span'),
-('leaders', '4_asterisks', 'scripts', 'arabic_yeh_kaf', 'adjacent', 'format_after'),
-('leaders', '4_asterisks', 'scripts', 'arabic_yeh_kaf', 'apart', 'format_after'),
-('marks', 'bracket_1_end', 'scripts', 'hebrew_gershayim', 'adjacent', 'format_after'),
-('marks', 'bracket_1_end', 'scripts', 'hebrew_gershayim', 'apart', 'format_after'),
-('marks', 'sup_digit_end', 'spacing', 'thin_space', 'adjacent', 'format_after'),
-('marks', 'sup_digit_end', 'spacing', 'thin_space', 'apart', 'format_after'),
-}
+# (family 1, name 1, family 2, name 2, arrangement, harness) on which both transforms pass alone and the composition fails: neon batches 15-16
+KNOWN: set[tuple[str, str, str, str, str, str]] = set()   # the 14 format breaks are fixed (the span's text is a claim, M800)
 
 
 @pytest.mark.parametrize("arrangement", sorted(ARRANGEMENTS))

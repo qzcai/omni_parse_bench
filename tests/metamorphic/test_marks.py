@@ -149,7 +149,7 @@ def test_a_run_of_a_mark_is_one_run_however_the_page_splits_or_nests_it(phrase, 
     words = [escaped(w) for w in span.split()]
     wrap = SPELLINGS[kind][0].format
     other = SPELLINGS["bold" if kind != "bold" else "italic"][0].format
-    inner = {"split": "".join(wrap(w) for w in words), "spaced": " ".join(wrap(w) for w in words),
+    inner = {"split": "".join(wrap(w + " ") for w in words[:-1]) + wrap(words[-1]), "spaced": " ".join(wrap(w) for w in words),
              "nested-out": wrap(other(" ".join(words))), "nested-in": other(wrap(" ".join(words))),
              "paragraphs": "</p><p>".join(wrap(w) for w in words)}[how]
     html = f"<p>{escaped(before)}{inner}{escaped(after)}</p>"
@@ -628,9 +628,9 @@ def test_every_written_form_of_a_script_gives_the_verdict_of_the_element(digits,
     # Given the script as the element and as another form, between plain words, on a page with a mark elsewhere
     other = "sub" if kind == "sup" else "sup"
     forms = written_forms(kind)
-    page_of = lambda w: f"<p>the wor{w}9 end</p><p><b>x</b></p>"   # noqa: E731
-    tests = [fmt("the word", digits, "9 end", kind=kind), fmt("the word", digits, "9 end", absent=kind),
-             fmt("the word", digits, "9 end", kind=other)]
+    page_of = lambda w: f"<p>the wor{w} end</p><p><b>x</b></p>"   # noqa: E731
+    tests = [fmt("the word", digits, " end", kind=kind), fmt("the word", digits, " end", absent=kind),
+             fmt("the word", digits, " end", kind=other)]
     # When the same tests run on both; Then the verdicts are the same, and the right ones
     element, other_form = page_of(forms[0]("d", digits)), page_of(forms[form]("d", digits))
     verdicts = [passes(t, element) for t in tests]

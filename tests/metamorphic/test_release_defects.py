@@ -985,6 +985,7 @@ _FORMAT_PAGES = [
     ("plain-not-sup", "x", "2", "+ 1", ("sup",), (), "<p>x2 + 1</p>", False),
     ("caps-exact", None, "US", None, ("bold",), (), "<p>in <b>US</b></p>", True),
     ("caps-case-differs", None, "US", None, ("bold",), (), "<p>in <b>us</b></p>", False),
+    ("caps-in-context", "in US ", "total", None, ("bold",), (), "<p>in us <b>total</b></p>", False),
     ("edge-symbols", "-", "distinguishing", ")", (), ("italic",),
      "<p><i>future distinguishing</i> and a d-distinguishing) one</p>", True),
     ("edge-symbols-other", "-", "distinguishing", ")", (), ("italic",),
@@ -994,7 +995,7 @@ _FORMAT_PAGES = [
 ]
 
 
-@relation(HOLDS, domain="11 pages: a typed caret exponent, a raised tag and a raised glyph as `sup` (and a plain digit not), an all-caps span in its case and not, a context with edge symbols placed where it is written, a span after 6 maths spans")
+@relation(HOLDS, domain="12 pages: a typed caret exponent, a raised tag and a raised glyph as `sup` (and a plain digit not), an all-caps span in its case and not, a context with edge symbols placed where it is written, a span after 6 maths spans")
 @given(st.sampled_from(_FORMAT_PAGES))
 def test_format_reads_a_caret_a_case_edge_symbols_and_a_math_stretch_as_present_does(row):
     """`format` reads a typed caret exponent as a raised run (as `<sup>` and a Unicode superscript are), finds an all-caps span in capitals only, places a context with edge symbols (`-distinguishing)`) where the page writes them, and keeps its place after a stretch the two readers hold differently (maths). [M800]
@@ -1004,3 +1005,44 @@ def test_format_reads_a_caret_a_case_edge_symbols_and_a_math_stretch_as_present_
     name, before, span, after, on, off, page, expected = row
     got = layout_format.format_mark(layout_format.Format(before, span, after, 0, on, off), views.html(page))[0]
     assert got is expected, (name, got)
+
+
+# (name, before, span, after, page, format passes): the span of a format test is a claim, read as `present` reads a
+# text with its word edges relaxed (the span may start or end inside a word of the page); the context only locates it
+_SPAN_CLAIMS = [
+    ("sign", "x ", "-5", None, "<p>x <b>5</b></p>", False),
+    ("sign-kept", "x ", "-5", None, "<p>x <b>-5</b></p>", True),
+    ("separator", None, "1,240", " total", "<p><b>1240</b> total</p>", False),
+    ("separator-kept", None, "1,240", " total", "<p><b>1,240</b> total</p>", True),
+    ("currency", "cost ", "$677", None, "<p>cost <b>677</b></p>", False),
+    ("blank-between-digits", "code ", "10 20", " ok", "<p>code <b>1020</b> ok</p>", False),
+    ("caps-inside", "start ", "start US end", None, "<p>start <b>start us end</b></p>", False),
+    ("caps-inside-kept", "start ", "start US end", None, "<p>start <b>start US end</b></p>", True),
+    ("footnote-dagger", None, "Total†", " revenue", "<p><b>Total</b> revenue</p>", False),
+    ("kaf", None, "كتب", None, "<p><b>کتب</b></p>", True),
+    ("math-in-span", None, "$x \\le 5$", None, "<p><b>x ≤ 5</b></p>", True),
+    ("edge-inside-a-word", "con", "cat", "enate", "<p>con<b>cat</b>enate</p>", True),
+    ("edge-inside-italic", "l'", "Histoire des plantes", " de", "<p>l'<i>Histoire des plantes</i> de</p>", True),
+    ("mark-inside-span", None, "Smith and Jones", " said", "<p><b>Smith<sup>1</sup> and Jones</b> said</p>", True),
+    ("bracket-inside-span", None, "Smith and Jones", " said", "<p><b>Smith [1] and Jones</b> said</p>", True),
+    ("struck-after-span", None, "Smith and Jones", " said", "<p><b>Smith and Jones</b><s>extra</s> said</p>", True),
+]
+
+
+@relation(HOLDS, domain="16 spans (a sign, a separator, a currency sign, a blank between digits, a capital word, a footnote dagger, kaf and keheh, a maths span, an edge inside a word, a footnote mark or a struck run inside or after the span) x the page that keeps or changes them", pool=None)
+@given(st.sampled_from(_SPAN_CLAIMS))
+def test_format_passes_only_a_span_whose_text_is_found_with_word_edges_relaxed(row):
+    """`format` passes a span only when the span's own text is found on the page as `present` reads a text with its word edges relaxed and nothing else: a sign, a digit separator, a currency sign, a blank between digits, a capital word's case and a footnote dagger of the span must be on the page as written (a mark inside the span, a struck run, `ک` for `ك` need not); the context before and after only locates it. [M801]
+    Why it matters for a score: a format test is a claim about its span's text; a page that writes `1240` for `1,240` or `us` for `US` must not carry the mark for the span."""
+    from omni_parse_bench import chain
+    from omni_parse_bench.scorers.unit_tests import layout_format, text_claims
+
+    name, before, span, after, page, expected = row
+    kind = "italic" if "<i>" in page else "bold"
+    got = layout_format.format_mark(layout_format.Format(before, span, after, 0, (kind,), ()), views.html(page))[0]
+    assert got is expected, (name, got)
+    if got:    # a pass means the span's text is on the page with its word edges relaxed
+        toks = chain.tokens_of_output(views.html(page).html)
+        gold = chain.tokens_of_gold(span)
+        rules = text_claims.claim_rules(span) - layout_format.EDGE_RULES
+        assert chain.windows(gold, toks, chain.WORDS, 0, rules=rules) or name == "math-in-span", name

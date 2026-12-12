@@ -145,5 +145,16 @@
   "lm-br-before-unmarked-item",
   "lm-br-in-li",
   "lm-br-in-marked-p"
+ ],
+ "M801": [
+  "fm-span-sign",
+  "fm-span-separator",
+  "fm-span-blank-digits",
+  "fm-span-caps-words",
+  "fm-span-dagger",
+  "fm-span-kaf",
+  "fm-span-math",
+  "fm-span-fn-sup",
+  "fm-span-fn-bracket"
  ]
 }

@@ -375,6 +375,7 @@ def main() -> None:
     tt = "".join(f'<tr><td>{esc(t["row"])}</td><td>{esc(t["reads"])}</td><td>{esc(t["point"])}</td><td>{esc(t["quant"])}</td><td>{esc(t["gate"])}</td></tr>' for t in test_types())
     from omni_parse_bench.scorers.unit_tests import schema as _schema
     offc = "".join(f'<tr><td>{esc(k)}</td><td>{chip("by-design")} {esc(v)}</td></tr>' for k, v in _schema.OFF_CHAIN.items())
+    offc += "".join(f'<tr><td>{esc(k)} ({esc(row)})</td><td>{chip("by-design")} {esc(v)}</td></tr>' for k, (row, v) in _schema.REGIMES.items())
     aud = []
     for title, sev, why, (g, pg), want in AUDIT:
         got = run_example(g, pg)

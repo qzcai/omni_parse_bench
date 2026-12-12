@@ -135,6 +135,21 @@ OFF_CHAIN: dict[str, str] = {
     "min_alt_images": STRUCTURE,
 }
 
+# Regimes inside a row that is on the chain: by design, a part of its reading is not the chain's word-level
+# window (docs/scoring/format.md). Each names its row and the rule it follows instead.
+REGIMES: dict[str, tuple[str, str]] = {
+    "format span edges inside a word": (
+        "format",
+        "the span of a format test may start or end inside a word of the page (`con<b>cat</b>enate`): the "
+        "context only locates it, blanks free, and the span's own text is a claim, read as present reads a "
+        "text with its word edges relaxed (a sign, a digit separator, a currency sign, a blank between digits, "
+        "a capital word's case and a footnote dagger of the span must be on the page as written)"),
+    "format symbol span": (
+        "format",
+        "a span made only of footnote symbols (`*`, `\u2020`, `\u2021`, `\u00a7`, `\u00b6`) has no letter or "
+        "digit: it is read on the symbols themselves, located by the context around it"),
+}
+
 SCHEMA: dict[str, Row] = {r.name: r for r in ROWS}
 TYPES = tuple(dict.fromkeys(r.type for r in ROWS))
 BASE: dict[str, Row] = {r.type: r for r in reversed(ROWS)}      # the type's first row

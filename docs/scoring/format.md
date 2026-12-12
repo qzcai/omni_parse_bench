@@ -35,6 +35,17 @@ is found as `present` finds it (the chain's windows at Words: a wrapped word, a 
 a span whose letters repeat the end of the context before it is not mistaken for the letters before it (case
 fm-repeat-at-edge).
 
+The span's own text is a claim, whatever the context finds. The context before and after only locates the
+span (blanks free, as a table locator is); the span itself is read as `present` reads a text with its word edges
+relaxed and nothing else (regime `format span edges inside a word`: a span may start or end inside a word of the
+page, `con<b>cat</b>enate`). A sign, a digit separator (`1,240` is not `1240`), a currency sign, a blank between
+digits (`10 20` is not `1020`), the case of a word of capitals (`US` is not `us`) and a footnote dagger of the span
+must be on the page as written; a footnote mark inside the span (`Smith<sup>1</sup> and Jones`, `Smith [1] and
+Jones`), a struck run and a letter the reader folds (Arabic kaf for Persian keheh) need not (relation M801, cases
+fm-span-sign, fm-span-separator, fm-span-blank-digits, fm-span-caps-words, fm-span-dagger, fm-span-kaf,
+fm-span-math, fm-span-fn-sup, fm-span-fn-bracket). A footnote-symbol-only span is read on the symbols themselves
+(regime `format symbol span`).
+
 Only letters and digits are looked at, in the span and around it, except that a span of footnote symbols has none and
 is read on its own symbols: a symbol raised (`Total<sup>†</sup>`, or `Total${}^{\dagger}$`) carries `sup`, one written
 inline (`Total†`) does not, so a positive test of `sup` on it fails there and an absent one fails on the raised symbol
