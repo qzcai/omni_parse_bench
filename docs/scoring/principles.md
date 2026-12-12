@@ -260,6 +260,8 @@ pages, and [tests/metamorphic/README.md](../../tests/metamorphic/README.md) (the
   for a handwriting page, `min(2, G // 40)` for a degraded page, and 0 otherwise; a claim under 12 graphemes has
   budget 0.
 - **Scope.** The gold of `present`, `order`, `table_cell` text claims (the types with a `max_diffs`).
+  Math gets no edit budget: an equation claim (`present.latex`) is read at budget 0 as a whole expression (Hunter 12-12,
+  via the OPB overseer; `M530`: a term added or a term before it fails; P9), so no `max_diffs` loosens it.
 - **Why.** A budget forgives the noise of a source, never the content: it grows only where the page is hard to read,
   and with the claim's length.
 - **Source.** Hunter 12-04, enforced 12-12 (stated by the OPB overseer; the gate is gatefix's work).
@@ -280,6 +282,11 @@ pages, and [tests/metamorphic/README.md](../../tests/metamorphic/README.md) (the
   `text-dash`, `text-dash-sign-fold`). And a syntax equivalence, not a notation change: a typed caret exponent is a
   superscript (`10^2` is `10²` is `10<sup>2</sup>`), and a fraction written stacked, with a slash or as a glyph is one
   fraction (P22).
+  Leaders are layout on both sides, in the gold and in the output, in a relation text and in cell content alike: four or
+  more leader glyphs between words are layout, three or fewer are text, and `…` counts three (Hunter 12-12, via the OPB
+  overseer; D6). Dots are the rule at the tip (`tests/reading/test_leader_content.py::test_a_mid_text_run_of_four_dots_is_the_gold_blank_but_three_are_content`,
+  `tests/reading/test_leader_content.py::test_three_dots_ending_the_gold_stay_content`); the thresholds for middle dots,
+  dashes and underscores are listed under *Not yet principles*.
 - **Scope.** The Id to Text fold (`reading/fold.py`) and every claim read through it.
 - **Why.** The fold forgives how a thing is drawn, never what is written (P22).
 - **Source.** Hunter 12-12 (the decisions of P11, P12, P22 and the fraction and enclosed-numeral decisions, gathered by
@@ -432,8 +439,25 @@ pages, and [tests/metamorphic/README.md](../../tests/metamorphic/README.md) (the
   `tests/metamorphic/test_release_defects.py::test_a_footnote_mark_ending_a_locator_cell_is_free`, `M472`, `M473`,
   `tests/metamorphic/test_verbatim.py::test_an_anchor_is_found_however_it_is_spaced_or_styled_or_glued`.
 
+## The relations that prove the principles
+
+The relations (`tests/metamorphic`) a principle rests on, as the certificate numbers them; the *Enforcement* line of each
+principle lists them with their tests. P10 has none at this tip (its relations are owned by 1212-sonnet-quant; the
+cliff relations `M313`, `M527`, `M534` and `M535` describe the replaced two-word cap and are not proofs of it).
+
+| Principle | Relations at this tip |
+|---|---|
+| P10 struck text is optional on either reading | none yet (strict xfail) |
+| P12 case | `M580` (a gold word of capitals keeps its case), `M587` (`blank_field` agrees with `present`), `M15a` (exact case) |
+| P15 edit budget | `M23a`, and for math `M530` |
+| P16 the fold | `M550`, `M551`, `M552` (gershayim, raised dot, ideographic marks), `M442` (joiners), `M585` (Turkish), `M591`, `M594` (caret and exponent boundary), `M130` (full-width marks, R3), `M1a`, `M1b` |
+| P22 page fidelity | `M583` (Greek other than kappa), `M584` (enclosed numerals), `M590` (fractions), `M587`, `M12c`, `M438`, `M439` |
+| P23 combs and marks | `M581` (inline markup on a comb); the either-reading relations are not written yet (strict xfail) |
+| P24 locators anchor, claims grade | `M472`, `M473`, `tests/tables/test_relation_locators.py` |
+
 ## Not yet principles
 
 Left out because no source rules them yet: an exact policy for a gold `max_diffs`, the heading cap and the
 struck/leader predicate rewrite (1212-sonnet-strike), the table-cell ratio matcher and the `#` mark
-(1212-sonnet-unif), the fold proofs (1212-sonnet-proofs), the vendored KaTeX (1212-sonnet-pykatex).
+(1212-sonnet-unif), the leader glyphs other than dots (middle dots, dashes, underscores: chain.md reads three dashes as a
+leader, the decision says four glyphs, 1212-sonnet-unif), the fold proofs (1212-sonnet-proofs), the vendored KaTeX (1212-sonnet-pykatex).
