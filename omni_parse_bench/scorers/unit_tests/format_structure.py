@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import re
-import unicodedata
 from typing import NamedTuple
 
 from bs4 import Comment, Declaration, Doctype, NavigableString, ProcessingInstruction
@@ -39,42 +38,45 @@ def _soup(html: str):
 def reading(fragment: str, *, gold: bool = False) -> tuple[str, ...]:
     """What a heading or a list item says, read as every text claim reads (the chain's reader and Text fold):
     a word broken at a line end is joined, a footnote mark inside the text is dropped (one that opens it is
-    kept: it is a written marker, `[12] `) or, the other reading, kept as text (the gold may write the mark
-    as a digit), a short struck run is read both ways. White space is squeezed.
+    kept: it is a written marker, `[12] `), a short struck run is read both ways. White space is squeezed.
     `fragment` is html, or the gold's plain text with `gold`."""
     tokens = chain.tokens_of_gold(fragment) if gold else chain.tokens_of_output(fragment)
     readings = [tokens]
     if (bare := getattr(tokens, "bare", None)) is not None:
         readings.append(bare)
     out = []
-    for toks, keep in [(r, k) for r in readings for k in (False, True)]:
-        # the other reading keeps the marks as text, add-only: the gold may write a mark as a digit (`ends 1`)
+    for toks in readings:
         parts: list[str] = []
         written = False
         for t in toks:
             if t.cls == "Wrap":
                 continue
-            if t.cls == "Mark" and written and not keep:
+            if t.cls == "Mark" and written:
                 continue
             if t.cls in ("Space", "Break"):
                 parts.append(" ")
                 continue
             written = written or t.cls != "Mark"
-            # a superscript figure is the digit it stands for, in the reading that keeps the marks as text
-            figure = keep and unicodedata.category(t.canon[:1]) == "No"
-            parts.append(unicodedata.normalize("NFKC", t.canon) if figure else t.canon)
+            parts.append(t.canon)
         out.append(" ".join("".join(parts).split()))
     return tuple(dict.fromkeys(out))
 
 
-def wants(gold_text: str) -> tuple[str, ...]:
-    """The readings of a gold heading or item as `squash`ed strings: any may open the page's line."""
-    return tuple(dict.fromkeys(squash(r) for r in reading(gold_text, gold=True)))
-
-
-def squash(text: str) -> str:
-    """A reading as a heading or an item is compared: case folded, no white space."""
-    return "".join(text.casefold().split())
+def opens_with(fragment: str, gold_text: str, ok) -> str | None:
+    """The text before the gold's match, when the html `fragment` (a heading or a line) begins with
+    `gold_text` as `present` finds it: the same chain, rules and Words point on both sides (a footnote mark,
+    a wrapped word, math, a fold are read as everywhere), a window with at most `MARKER_ROOM` characters of
+    tokens before it and `ok(those characters)` true. None when there is none."""
+    from omni_parse_bench.scorers.unit_tests import text_claims
+    with chain.slash_bounds(gold_text):
+        gold, out = chain.tokens_of_gold(gold_text), chain.tokens_of_output(fragment)
+    rules = text_claims.claim_rules(gold_text)
+    for toks in (out, chain.unstruck(out)):
+        for w in chain.windows(gold, toks, chain.WORDS, 0, rules=rules) if toks else ():
+            prefix = "".join(t.text for t in toks[:w.first])
+            if len(prefix.strip()) <= MARKER_ROOM and ok(prefix):
+                return prefix
+    return None
 
 
 def _lines(html: str) -> list[tuple[str | None, str]]:
@@ -146,17 +148,15 @@ def list_markers(t: ListMarkers, v) -> Mark:
     lines = _lines_html(v.html)
     at = 0
     for n, item in enumerate(t.items, 1):
-        want = wants(item)
         for k in range(at, len(lines)):
             kind, _, line = lines[k]
-            hit, text = next(((i, r) for r in reading(line) for i in range(min(MARKER_ROOM, len(r)) + 1)
-                              if _opens(r[:i]) and squash(r[i:]).startswith(want)), (None, ""))
+            hit = opens_with(line, item, _opens)
             if hit is not None:
                 break
         else:
             return False, f"item {n} {item[:40]!r} is not on a line after the previous item's"
         at = k + 1
-        prefix = text[:hit].strip()
+        prefix = hit.strip()
         if not (kind == "ol" or (prefix and MARKER.fullmatch(prefix))):
             how = "a bullet list item" if kind == "ul" else f"marked {prefix!r}" if prefix else "unmarked"
             return False, f"item {n} {item[:40]!r} is {how}, not numbered"

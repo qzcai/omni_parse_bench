@@ -382,6 +382,7 @@ invent-split-label	fail	'Date of birth:' not found whole, at a word edge, in one
 invent-read-across	fail	'Date of birth:' is followed by 'Sex:F' to the end of the page
 blank-read-across	pass
 blank-star-stop	pass
+blank-star-stop-cell	pass
 blank-cell-paragraphs	pass
 invent-cell-paragraph-line	fail	'Motif :' is followed by 'travaux' in its cell
 invent-cell-paragraph-after	fail	'Motif :' is followed by 'travaux' in its cell
@@ -1081,7 +1082,7 @@ lm-wrong-numbers	pass
 lm-ol-style-none	pass
 ## list-markers-penalized
 lm-ul	fail	item 1 'alpha one' is a bullet list item, not numbered
-lm-bullet-glyph	fail	item 1 'alpha one' is marked '•', not numbered
+lm-bullet-glyph	fail	item 1 'alpha one' is unmarked, not numbered
 lm-dash	fail	item 1 'alpha one' is marked '-', not numbered
 lm-dash-newlines	fail	item 1 'alpha one' is marked '-', not numbered
 lm-unmarked-newlines	fail	item 1 'alpha one' is unmarked, not numbered

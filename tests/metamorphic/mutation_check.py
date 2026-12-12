@@ -1,5 +1,5 @@
 # ruff: noqa: E501
-"""Mutation check: each relation of M126 to M144, M150 to M159, M160 to M167, M170 to M173, M174 to M177 and M196 to M198 and M407 to M416 and M454 to M457, M428 and M458 to M527 must FAIL when the scorer rule it pins is removed or changed.
+"""Mutation check: each relation of M126 to M144, M150 to M159, M160 to M167, M170 to M173, M174 to M177 and M196 to M198 and M407 to M416 and M454 to M457, M428 and M458 to M528 must FAIL when the scorer rule it pins is removed or changed.
 
 Not a test file (pytest does not collect it). From the repository root:
 
@@ -116,6 +116,9 @@ MUTATIONS: list[tuple[str, str, str, str]] = [
     ('M527', 'scorers/unit_tests/blank_fields.py',
      '(bare := table_cells.without_struck(v.html)) is not None',
      '(bare := None) is not None'),
+    ('M528', 'scorers/unit_tests/format_structure.py',
+     '    rules = text_claims.claim_rules(gold_text)\n',
+     '    rules = frozenset({"word_edges"})\n'),
     ('M512', 'scorers/unit_tests/text_claims.py',
      "    return len(s) == 1 and unicodedata.category(s) in (\"So\", \"Sm\")\n",
      "    return len(s) >= 1 and unicodedata.category(s[:1]) in (\"So\", \"Sm\", \"Lu\", \"Nd\")\n"),

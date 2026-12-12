@@ -44,14 +44,13 @@ def read_html(html: str) -> list[tuple[int, str, str]]:
 _SECTION_NUMBER = re.compile(r"\s*(?:[§\u00a7]\s*)?\d{1,3}(?:\.\d{1,3})*\.?\s*")
 
 
-def _starts(fragment: str, want: str) -> bool:
-    """Whether the html `fragment` begins with `want` once read as a text claim reads (`format_structure.
-    reading`), behind at most `MARKER_ROOM` characters that are no text: nothing, a symbol, or a written
-    number (`3.2 `). `want` is `format_structure.squash` of the gold's reading."""
-    return any((format_structure._opens(r[:i]) or _SECTION_NUMBER.fullmatch(r[:i]))
-               and format_structure.squash(r[i:]).startswith(want)
-               for r in format_structure.reading(fragment)
-               for i in range(min(format_structure.MARKER_ROOM, len(r)) + 1))
+def _starts(fragment: str, gold_text: str) -> bool:
+    """Whether the html `fragment` begins with the gold's text as `present` finds it (`format_structure.
+    opens_with`), behind at most `MARKER_ROOM` characters that are no text: nothing, a symbol, or a written
+    number (`3.2 `)."""
+    return format_structure.opens_with(
+        fragment, gold_text, lambda p: format_structure._opens(p) or bool(_SECTION_NUMBER.fullmatch(p))
+    ) is not None
 
 
 def _fits(levels: list[int], depths: tuple[int, ...]) -> tuple[int, int] | None:
@@ -69,7 +68,7 @@ def heading_levels(t: HeadingLevels, v) -> Mark:
     holds only outside a heading fails. When a text has several headings, some choice of them must fit.
     See docs/scoring/heading_levels.md."""
     found = read_html(v.html)
-    wants = [format_structure.wants(h) for h in t.headings]
+    wants = list(t.headings)
     cands = [[k for k, (_, _, frag) in enumerate(found) if _starts(frag, w)] for w in wants]
     for n, c in enumerate(cands):
         if not c:

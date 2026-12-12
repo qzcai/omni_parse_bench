@@ -88,7 +88,7 @@ What it penalizes:
 | | difference | gold | output | verdict | case |
 |---|---|---|---|---|---|
 | P | a bulleted list | `alpha one`, `beta two`, `gamma three` | `<ul><li>alpha one</li><li>beta two</li><li>gamma three</li></ul>` | fail: `item 1 'alpha one' is a bullet list item, not numbered` | `lm-ul` |
-| P | items that start with a bullet glyph | `alpha one`, `beta two`, `gamma three` | `<p>• alpha one</p><p>• beta two</p><p>• gamma three</p>` | fail: `item 1 'alpha one' is marked '•', not numbered` | `lm-bullet-glyph` |
+| P | items that start with a bullet glyph | `alpha one`, `beta two`, `gamma three` | `<p>• alpha one</p><p>• beta two</p><p>• gamma three</p>` | fail: `item 1 'alpha one' is unmarked, not numbered` | `lm-bullet-glyph` |
 | P | items that start with a dash | `alpha one`, `beta two`, `gamma three` | `<p>- alpha one</p><p>- beta two</p><p>- gamma three</p>` | fail | `lm-dash` |
 | P | items that start with a dash, one paragraph with newlines | `alpha one`, `beta two`, `gamma three` | `<p>- alpha one\n- beta two\n- gamma three</p>` | fail: `item 1 'alpha one' is marked '-', not numbered` | `lm-dash-newlines` |
 | P | items with no marker, one paragraph with newlines | `alpha one`, `beta two`, `gamma three` | `<p>alpha one\nbeta two\ngamma three</p>` | fail: `item 1 'alpha one' is unmarked, not numbered` | `lm-unmarked-newlines` |

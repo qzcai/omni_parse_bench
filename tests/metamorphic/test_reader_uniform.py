@@ -5,8 +5,9 @@ from __future__ import annotations
 from hypothesis import given
 from hypothesis import strategies as st
 
-from metamorphic.common import HOLDS, relation
+from metamorphic.common import HOLDS, escaped, every_real_test, of, relation
 from omni_parse_bench.reading import views
+from omni_parse_bench.scorers.unit_tests import headings as _headings
 from omni_parse_bench.scorers.unit_tests import runners
 from omni_parse_bench.scorers.unit_tests import tests as _tests
 
@@ -82,3 +83,42 @@ def test_a_short_struck_run_is_no_value_for_a_blank_field_and_no_text_for_a_verb
     assert region(f"<p>ZZSTART Smith{struck} ZZEND</p>")      # glued to the word
     long = "<s>a crossed out entry that is long</s>"
     assert not blank(f"<p>Name : {long}</p>") and not region(f"<p>ZZSTART Smith{long} ZZEND</p>")
+
+
+def _heading_vs_present(text: str, page_text: str) -> tuple[bool, bool]:
+    page = f"<h1>{page_text}</h1>"
+    heading = runners.run("heading_levels", _headings.HeadingLevels((text,), (0,)), views.html(page))[0]
+    present = runners.run("present", parse("present", {"content": a(text)}), views.html(page))[0]
+    return heading, present
+
+
+@relation(HOLDS, domain="5 gold headings and 5 ways a page writes one (as is, a footnote mark after the first word, after the last, a star, a trailing figure), each with and without a line break for a blank, heading_levels and present on a page of that heading alone", pool=None)
+@given(st.sampled_from(["Related work here", "Introduction to methods", "Total due now", "Models of 10 kg", "Methods and results"]),
+       st.sampled_from(["{}", "{0}<sup>1</sup>{1}", "{}<sup>1</sup>", "{}<sup>*</sup>", "{}\u00b2"]))
+def test_a_headings_text_is_found_as_present_finds_it(gold, shape):
+    """On a page that holds one heading and nothing else, `heading_levels` passes the heading's text exactly where `present` finds it (both directions). [M528]
+    Why it matters for a score: a heading read otherwise than the chain reads it fails a faithful page, or passes an unfaithful one (reader.md, "Who reads how")."""
+    words = gold.split(" ")
+    written = {"{}": gold, "{0}<sup>1</sup>{1}": f"{words[0]}<sup>1</sup> {' '.join(words[1:])}",
+               "{}<sup>1</sup>": gold + "<sup>1</sup>", "{}<sup>*</sup>": gold + "<sup>*</sup>",
+               "{}\u00b2": gold + "\u00b2"}[shape]
+    for page_text in (written, written.replace(" ", "<br>", 1)):
+        heading, present = _heading_vs_present(gold, page_text)
+        assert heading == present, (gold, page_text, heading, present)
+
+
+@every_real_test("heading tests", note="each heading text on a page holding it alone, as is, with a mark, with a line break")
+def test_every_real_heading_text_is_found_as_present_finds_it():
+    """Every real `heading_levels` text, written on a page of that heading alone as is, with a footnote mark after its first word, and with a line break for its first blank, passes `heading_levels` exactly where `present` passes. [M528]
+    Why it matters for a score: as for M528, over the dataset's own headings."""
+    seen = 0
+    for t in of(_headings.HeadingLevels):
+        for h in t.params.headings:
+            words = h.split(" ")
+            for page_text in (escaped(h), escaped(h) + "<sup>1</sup>",
+                              (escaped(words[0]) + "<sup>1</sup> " + escaped(" ".join(words[1:]))) if len(words) > 1 else escaped(h),
+                              escaped(h).replace(" ", "<br>", 1)):
+                heading, present = _heading_vs_present(h, page_text)
+                assert heading == present, (t.id, h, page_text, heading, present)
+                seen += 1
+    assert seen, "no real heading test: the check is empty"
