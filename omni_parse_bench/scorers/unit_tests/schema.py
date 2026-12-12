@@ -109,9 +109,9 @@ ROWS: tuple[Row, ...] = (
          FAIL),
     _row("min_alt_images", "min_alt_images", "figure", "html", (), (), "markup", "off chain",
          "images with non-blank alt text", COUNT, "", FAIL),
-    _row("format", "format", "format", "html", ("before", "span", "after"), ("span",), "marks", "off chain (marks fold)",
+    _row("format", "format", "format", "html", ("before", "span", "after"), ("span",), "marks", "Words (the context located by the chain; marks are markup)",
          "context match; the span carries the marks; no spill", EXISTS, "0", FAIL),
-    _row("format", "format.absent", "format", "html", ("before", "span", "after"), ("span",), "marks", "off chain (marks fold)",
+    _row("format", "format.absent", "format", "html", ("before", "span", "after"), ("span",), "marks", "Words (the context located by the chain; marks are markup)",
          "context match (locator); the span carries a mark the test says is off (claim)", LOCATOR_NOT, "0", FAIL),
 )
 
@@ -133,8 +133,6 @@ OFF_CHAIN: dict[str, str] = {
     "empty_cell_ratio": STRUCTURE,
     "no_block_in_cell": STRUCTURE,
     "min_alt_images": STRUCTURE,
-    "format": PENDING,
-    "format.absent": PENDING,
 }
 
 SCHEMA: dict[str, Row] = {r.name: r for r in ROWS}

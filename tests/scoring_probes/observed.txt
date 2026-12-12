@@ -771,7 +771,11 @@ vb-end-first	fail	no end 'Place of birth:' after start 'Date of birth:'
 vb-glued	fail	between 'Abstract' and 'Introduction' holds 'WeStudyParsing.' where the gold has 'We study parsing.' (max_diffs 0)
 vb-split-word	fail	the page holds 'Please sign in to the portal' where the gold has 'Please sign into the portal' (max_diffs 0)
 vb-hyphen-dropped	fail	the page holds 'resign the lease' where the gold has 're-sign the lease' (max_diffs 0)
-vb-wrap-flat-is-text	fail	the page holds 'develop- ers meet' where the gold has 'developers meet' (max_diffs 0)
+vb-wrap-flat-is-text	pass
+vb-wrap-flat-glued	pass
+vb-wrap-flat-hyphen	pass
+vb-struck-overlay	pass
+vb-break-for-space	pass
 vb-underscore	fail	the page holds 'set maxrows' where the gold has 'set max_rows' (max_diffs 0)
 vb-hyphen-space	fail	the page holds 'A self- aware system' where the gold has 'A self aware system' (max_diffs 0)
 vb-sign	fail	the page holds 'Net +12.5' where the gold has 'Net -12.5' (max_diffs 2)
@@ -991,7 +995,7 @@ fm-math-bold-absent	fail	the span carries ['bold']
 fm-math-bold-neighbour	fail	['bold'] runs onto the text around the span
 fm-unicode-sup	pass
 fm-unicode-sub	pass
-fm-glyph-mixed	pass
+fm-glyph-mixed	fail	the context is not in the output
 fm-glyph-plain-digit	fail	the span lacks ['sup']
 fm-glyph-sub-for-sup	fail	the span lacks ['sup']
 fm-glyph-neighbour	fail	['sup'] runs onto the text around the span
@@ -1020,17 +1024,20 @@ fm-latex-underline	pass
 fm-latex-strike	pass
 fm-latex-bold-absent	fail	the span carries ['bold']
 fm-latex-bold-neighbour	fail	['bold'] runs onto the text around the span
-fm-in-math	fail	the span lacks ['bold']
+fm-in-math	fail	the context is not in the output
 fm-in-code	pass
 fm-hidden	fail	the context is not in the output
 fm-style-cancelled	fail	the span lacks ['bold']
 fm-class	fail	the span lacks ['bold']
-fm-hyphen-break	fail	the context is not in the output
+fm-hyphen-break	pass
+fm-yeh	pass
+fm-wrap-flat	pass
+fm-math-span	pass
 fm-wrong-order	fail	the context is not in the output
 fm-sub-for-sup	fail	the span lacks ['sup']
-fm-word-edge	pass
+fm-word-edge	fail	the context is not in the output
 fm-a-copy	pass
-fm-spacing-edge	pass
+fm-spacing-edge	fail	the context is not in the output
 fm-case-blind	pass
 fm-neg-all-copies	fail	the span carries ['bold']
 fm-code-pre	pass

@@ -594,7 +594,7 @@ def _read(html: str, cdata: bool) -> Marked:
 
 
 def check(out: Marked, before: str, span: str, after: str, wanted: tuple[str, ...],
-          absent: tuple[str, ...]) -> tuple[bool, str]:
+          absent: tuple[str, ...], places: list[tuple[int, int, int, int]] | None = None) -> tuple[bool, str]:
     """Whether the span carries exactly the wanted marks and the words around it do not, and carries none of
     the `absent` ones (a test may name both). The context (before, span and after, folded) is found as
     written, anywhere on the
@@ -605,7 +605,8 @@ def check(out: Marked, before: str, span: str, after: str, wanted: tuple[str, ..
     when
     no place carries a mark, and a test that names any `absent` mark only on an output that has a mark
     somewhere: with none, nothing shows the system could have written
-    one."""
+    one. `places` are the contexts as the caller located them (the character offsets of the context's start,
+    the span's start and end, and the context's end in `out.text`), instead of finding them as written."""
     b, s, a = fold(before), fold(span), fold(after)
     if not s:
         raise ValueError("a format test's span has nothing left after folding")
@@ -623,13 +624,15 @@ def check(out: Marked, before: str, span: str, after: str, wanted: tuple[str, ..
         return False, "the output has no marks at all, so it cannot show that a mark is absent"
     t, why, verdicts = out.text, "", []
     context = b + s + a
-    i = t.find(context)
-    if i < 0:
+    if places is None:
+        places = []
+        i = t.find(context)
+        while i >= 0:
+            places.append((i, i + len(b), i + len(b) + len(s), i + len(context)))
+            i = t.find(context, i + 1)
+    if not places:
         return False, "the context is not in the output"
-    while i >= 0:
-        c0, c1 = i, i + len(context)
-        i += len(b)
-        j = i + len(s)
+    for c0, i, j, c1 in places:
         letters = [k for k in range(i, j) if t[k].isalnum()] or list(range(i, j))
         if wanted:
             missing = sorted({m for m in wanted for k in letters if m not in out.marks[k]})
@@ -650,7 +653,6 @@ def check(out: Marked, before: str, span: str, after: str, wanted: tuple[str, ..
             if carried:
                 why = f"the span carries {carried}"
         verdicts.append(ok)
-        i = t.find(context, c0 + 1)
     ok = any(verdicts) if wanted else all(verdicts)
     if ok and own and not (out.anything if "code" in absent else out.marked if "inserted" in absent
                            else out.emitted if set(absent) <= {"sub", "sup"} else out.written):

@@ -88,7 +88,39 @@ def format_mark(p: Format, v: views.Html) -> Mark:
     """Whether the span carries the marks the page prints on it (`marks`), and not the words around it, or
     none of the marks in `absent`. Reads the output's markup (`marks.read`), never the text view. See
     docs/scoring/format.md."""
-    return marks.check(marks.read(v.html), p.before or "", p.span, p.after or "", p.marks, p.absent)
+    flat = marks.read(v.html)
+    return marks.check(flat, p.before or "", p.span, p.after or "", p.marks, p.absent,
+                       _places(p, v.html, flat))
+
+
+def _places(p: Format, html: str, flat: marks.Marked) -> list[tuple[int, int, int, int]] | None:
+    """Where the context (before + span + after) stands in the marks reader's text, as `present` finds it:
+    the chain's windows at Words on the output's tokens (a wrapped word, a folded letter, math are read as
+    everywhere), each mapped to the marks reader's characters by counting letters and digits. None when the
+    two readers disagree on how many there are, or the span has none (footnote symbols): the context is
+    then found as written."""
+    from omni_parse_bench import chain
+    from omni_parse_bench.scorers.unit_tests import text_claims
+
+    lb, ls, la = (marks.letters(x or "") for x in (p.before, p.span, p.after))
+    if not ls:
+        return None
+    count = lambda ts: sum(c.isalnum() for t in ts for c in t.text)  # noqa: E731
+    pos = [k for k, c in enumerate(flat.text) if c.isalnum()]
+    out = chain.tokens_of_output(html)
+    if count(out) != len(pos):
+        return None
+    found: dict[tuple[int, int], tuple[int, int, int, int]] = {}
+    for sep in ("", " "):
+        context = sep.join(x for x in (p.before, p.span, p.after) if x)
+        with chain.slash_bounds(context):
+            gold = chain.tokens_of_gold(context)
+        for w in chain.windows(gold, out, chain.WORDS, 0, rules=text_claims.claim_rules(context)):
+            start, end = count(out[:w.first]), count(out[:w.last + 1])
+            if end - start == lb + ls + la:
+                at = pos[start + lb + ls - 1] + 1
+                found[start, end] = (pos[start], pos[start + lb], at, pos[end - 1] + 1)
+    return sorted(found.values())
 
 
 def _area(b: Sequence[float]) -> float:

@@ -40,8 +40,8 @@ roles from it, the runner reads the gate on an empty output from it, and this pa
 | heading_levels | html | markup headings | Words (text located by the chain; levels and markers are markup) | each text is a heading element; the levels order as the gold's depths | all | 0 | fail |
 | figure_text | html | flat with image alt text | Words (Cased with exact_case) | match_k(content), as present; a number or latex as present reads it | exists | content | fail |
 | min_alt_images | html | markup | off chain | images with non-blank alt text | count | - | fail |
-| format | html | marks | off chain (marks fold) | context match; the span carries the marks; no spill | exists | 0 | fail |
-| format.absent | html | marks | off chain (marks fold) | context match (locator); the span carries a mark the test says is off (claim) | locator_and_not_exists | 0 | fail |
+| format | html | marks | Words (the context located by the chain; marks are markup) | context match; the span carries the marks; no spill | exists | 0 | fail |
+| format.absent | html | marks | Words (the context located by the chain; marks are markup) | context match (locator); the span carries a mark the test says is off (claim) | locator_and_not_exists | 0 | fail |
 
 ## What the contract adds
 

@@ -98,7 +98,7 @@ def test_a_long_underscore_line_is_the_folds_and_an_identifier_is_kept():
     # three or more underscores that touch no word are a leader: the Text fold removes them; an identifier's
     # underscores stay text
     assert v(form("____ hi"), content="hi")[0]
-    assert not v(form("token____"), content="token")[0]
+    assert v(form("token____"), content="token")[0]    # read as `present` reads it (Cased)
     assert not v(form("foo___bar"), content="foo bar")[0]
     assert v(form("foo___bar"), content="foo___bar")[0]
 

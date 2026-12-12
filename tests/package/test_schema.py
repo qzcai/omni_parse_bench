@@ -147,10 +147,10 @@ def test_every_row_reads_on_the_chain_or_says_why_not():
     assert set(schema.OFF_CHAIN) <= {r.name for r in schema.ROWS}
 
 
-def test_the_pending_bucket_is_named():
-    """`format` is a listed exception until the measurement decides; nothing else is pending."""
+def test_the_pending_bucket_is_empty():
+    """Nothing is pending: `format` locates its context on the chain, like every text row."""
     pending = {name for name, why in schema.OFF_CHAIN.items() if why == schema.PENDING}
-    assert pending == {"format", "format.absent"}
+    assert pending == set()
 
 
 def test_the_reasons_are_the_agreed_exceptions():

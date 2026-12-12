@@ -7,7 +7,7 @@ This test asks whether the text between two anchors is exactly what the page pri
 
 **Fails:** the same test, output `Date of birth: 12/03/1985`: a value in a blank field (case `vb-filled`).
 
-- **Free:** an empty element or a line break in a blank field, a word broken at a line end by a line break (`develop-<br>ers`; a flat `develop- ers` and a footnote mark in the region are text here, case `vb-wrap-flat-is-text`), a short struck run, text before the start anchor (case `vb-before-start`).
+- **Free:** an empty element or a line break in a blank field, a word broken at a line end by a line break (`develop-<br>ers`, and a flat `develop- ers` as `present` reads it, case `vb-wrap-flat-is-text`; a footnote mark in the region is text), a short struck run, text before the start anchor (case `vb-before-start`).
 - **Costs an edit:** a misread letter in the content, up to the content's `max_diffs` (case `vb-within-budget`); the anchors have no budget.
 - **Always fails:** text added or left out between the anchors, a changed number even within the budget (case `vb-number-in-budget`), and a filler, a dash or `N/A` for a blank.
 <!-- /summary -->
@@ -63,7 +63,7 @@ once blank and once filled, fails (case vb-second-copy). A copy of `start` with 
 vb-end-first), and so does a copy of `start` that opens again before its `end`: there is no nesting. Without a
 `start`, one region opens at the page start and ends at the first copy of `end`.
 
-**The comparison.** The region and the content are compared as whole strings at Text, never by searching one in
+**The comparison.** The region and the content are compared as whole strings at the level `present` reads at (Cased: case and marks kept; Text when the test has edits to spend, since the chain keeps a Cased claim's budget at 0), never by searching one in
 the other: the region must be the content within the test's edit budget. Case is kept (`WE STUDY PARSING.` is
 not `We study parsing.`). With no edits to spend, nothing that changes the text passes:
 
@@ -181,7 +181,11 @@ What it penalizes:
 | P | words glued together: a space is text | `Abstract` … `Introduction`: `We study parsing.` | `<p>Abstract WeStudyParsing. Introduction</p>` | fail | `vb-glued` |
 | P | a word split in two | page start … page end: `Please sign into the portal` | `Please sign in to the portal` | fail: `the page holds 'Please sign in to the portal' where the gold has 'Please sign into the portal' (max_diffs 0)` | `vb-split-word` |
 | P | a hyphen inside a word dropped (`re-sign` is not `resign`) | page start … page end: `re-sign the lease` | `resign the lease` | fail: `the page holds 'resign the lease' where the gold has 're-sign the lease' (max_diffs 0)` | `vb-hyphen-dropped` |
-| P | a word broken with a hyphen and a space on one line is text in a region (`develop- ers`), unlike the line break (documented) | page start … page end: `developers meet` | `develop- ers meet` | fail | `vb-wrap-flat-is-text` |
+| I | a word broken with a hyphen and a space on one line (`develop- ers`) is the wrapped word, as `present` reads it | page start … page end: `developers meet` | `develop- ers meet` | pass | `vb-wrap-flat-is-text` |
+| I | a flat wrap is the word it broke, without the hyphen in the gold (`pro- found` is `profound`) | page start … page end: `profound` | `pro- found` | pass | `vb-wrap-flat-glued` |
+| I | a flat wrap is also the hyphenated word (`self- aware` is `self-aware`) | page start … page end: `A self-aware system` | `A self- aware system` | pass | `vb-wrap-flat-hyphen` |
+| I | a strike-overlay letter is a short struck run, as `present` reads it | page start … page end: `Smith` | `S̶mith` | pass | `vb-struck-overlay` |
+| I | a line break between words is the space (`the<br>end`), as `present` reads it | page start … page end: `the end` | `the<br>end` | pass | `vb-break-for-space` |
 | P | an underscore inside a name dropped | page start … page end: `set max_rows` | `set maxrows` | fail | `vb-underscore` |
 | P | a hyphen a line broke after, read as a space | page start … page end: `A self aware system` | `A self-<br>aware system` | fail: `the page holds 'A self- aware system' where the gold has 'A self aware system' (max_diffs 0)` | `vb-hyphen-space` |
 | P | a sign changed, within the budget | page start … page end: `Net -12.5` (md 2) | `Net +12.5` | fail: `the page holds 'Net +12.5' where the gold has 'Net -12.5' (max_diffs 2)` | `vb-sign` |
@@ -254,7 +258,7 @@ Each reason is the text a failed test records, with `{x}` for text from the page
 <!-- why:verbatim -->
 | reason | rule | cases |
 |---|---|---|
-| `{where} holds {x} where the gold has {x} (max_diffs {n})` | [How it reads](#how-it-reads) | `vb-alt-region`, `vb-filled`, `vb-filler`, `vb-dash`, `vb-mask-filled` (+32 more) |
+| `{where} holds {x} where the gold has {x} (max_diffs {n})` | [How it reads](#how-it-reads) | `vb-alt-region`, `vb-filled`, `vb-filler`, `vb-dash`, `vb-mask-filled` (+31 more) |
 | `start {x} not found whole, at a word edge` | [How it reads](#how-it-reads) | `vb-no-start` |
 | `end {x} not found whole, at a word edge` | [How it reads](#how-it-reads) | `vb-no-end` |
 | `no end {x} after start {x}` | [How it reads](#how-it-reads) | `vb-end-first` |

@@ -20,9 +20,9 @@ FOLDS = {
     "footnote mark": ("Related work here", "Related<sup>1</sup> work here"),
     "wrapped word": ("Introduction to methods", "Introduc- tion to methods"),
 }
-# the documented differences: `verbatim` reads a flat wrap `develop- ers` and a footnote mark as text
+# the documented difference: `verbatim` reads a footnote mark as text
 # (verbatim.md, "The comparison")
-EXCEPT = {("wrapped word", "verbatim"), ("footnote mark", "verbatim")}
+EXCEPT = {("footnote mark", "verbatim")}
 
 
 def parse(kind, args, settings=None):
@@ -216,3 +216,93 @@ def test_an_equation_with_a_term_added_after_it_is_not_the_equation(gold, op, op
     assert found(f"${operand}$ ${gold}$")
     assert found(f"${gold}$ ${op}{tight}{operand}$"), (gold, op, operand)
     assert _latex_found("-" + gold, views.html(f"<p>${operand}$ $-{gold}$</p>"))[0]
+
+
+WRITINGS = ["{}", "{0}- {1}", "{0}-<br>{1}", "{0}<del>x</del>{1}", "{0}\u0336{1}", "{0}\u00a0{1}", "{0}  {1}",
+            "{0}<br>{1}", "{0}-{1}", "{0}{1}"]
+
+
+@relation(HOLDS, domain="4 golds and 10 ways a page writes one (flat wrap, wrap at a break, short struck run, overlay, no-break space, footnote mark, two spaces, a break for a space, a hyphen, glued), at case kept", pool=None)
+@given(st.sampled_from(["profound meaning", "Introduction to methods", "Smith lives here", "Total due now"]), st.sampled_from(WRITINGS),
+       st.booleans())
+def test_verbatim_reads_a_region_as_present_reads_it_with_case_and_marks_kept(gold, shape, upper):
+    """On a page with one region, `verbatim` (no edits to spend) passes the gold exactly when `present` with `exact_case` finds it, whatever of its writing `Cased` frees: a wrap, a short struck run, white space; case and marks still count. [M532]
+    Why it matters for a score: a region read at a stricter level than `present` fails a faithful page (verbatim.md, reader.md "Who reads how").
+    """
+    first, _, rest = gold.partition(" ") if shape in ("{0}<br>{1}", "{0}  {1}", "{0}\u00a0{1}") else (gold[:3], "", gold[3:])
+    written = shape.format(gold, "") if shape == "{}" else shape.format(first, rest)
+    if upper:
+        written = written.upper()
+    page = f"<p>ZZSTART {written} ZZEND</p>"
+    region = runners.run("verbatim", parse("verbatim", {"start": a("ZZSTART"), "content": a(gold), "end": a("ZZEND")}), views.html(page))[0]
+    present = runners.run("present", parse("present", {"content": {"text": gold, "max_diffs": 0, "exact_case": True}}), views.html(f"<p>{written}</p>"))[0]
+    if present:
+        assert region, (gold, written)
+
+
+def _format_and_present(before: str, span: str, after: str, page_span: str, page_before: str, page_after: str) -> tuple[bool, bool]:
+    page = f"<p>{page_before} <b>{page_span}</b> {page_after}</p>"
+    fmt = runners.run("format", parse("format", {"before": a(before), "span": a(span), "after": a(after), "marks": {"value": {"bold": True}}}),
+                      views.html(page))[0]
+    present = runners.run("present", parse("present", {"content": a(f"{before} {span} {after}")}), views.html(page))[0]
+    return fmt, present
+
+
+@relation(HOLDS, domain="3 contexts (Latin, Arabic, Persian letters) and 6 ways a page writes the span (as is, a Persian yeh for an Arabic one, a flat wrap, a wrap at a break, a letter dropped, a word glued on)", pool=None)
+@given(st.sampled_from([("the quick", "brown fox", "jumps over"), ("كيف", "كتاب", "جدا"), ("the", "profound", "meaning")]),
+       st.sampled_from(["{}", "yeh", "flat", "break", "drop", "glued"]))
+def test_format_finds_its_context_where_present_finds_it(context, writing):
+    """On a page that holds the context with the span in bold, `format` (bold) passes exactly when `present` finds before + span + after. [M531]
+    Why it matters for a score: a context located otherwise than the chain locates it fails a faithful page, or passes an unfaithful one (reader.md, "Who reads how")."""
+    before, span, after = context
+    shown = {"{}": span, "yeh": span.replace("\u0643", "\u06a9").replace("\u064a", "\u06cc"),
+             "flat": span[:3] + "- " + span[3:], "break": span[:3] + "-<br>" + span[3:],
+             "drop": span[:-1], "glued": span + "x"}[writing]
+    fmt, present = _format_and_present(before, span, after, shown, before, after)
+    assert fmt == present, (context, writing, fmt, present)
+
+
+@more_evidence()
+def test_every_context_of_a_real_output_is_located_where_present_finds_it():
+    """Set `OPB_OUTPUTS` to a folder of saved outputs: three consecutive words of each page (spaced evenly through its text) as before, span and after are located by `format` exactly where `present` finds them. [M531]
+    Why it matters for a score: the same promise as the relation above, over what systems write (wraps, math, folds, footnote marks)."""
+    import json
+    import os
+    from pathlib import Path
+
+    import pytest
+
+    from omni_parse_bench.math import marks
+    from omni_parse_bench.scorers.unit_tests import layout_format
+
+    root = os.environ.get("OPB_OUTPUTS")
+    if not root:
+        pytest.skip("needs saved outputs: set OPB_OUTPUTS to a folder of them")
+    seen = skipped = 0
+    for path in sorted(Path(root).rglob("*.json"))[:40]:
+        try:
+            pages = json.loads(path.read_text(encoding="utf-8")).get("pages", [])
+        except (ValueError, AttributeError, OSError):
+            continue
+        for page in pages if isinstance(pages, list) else []:
+            html = page.get("html") if isinstance(page, dict) else None
+            if not isinstance(html, str):
+                continue
+            words = views.html(html).text.split()
+            for at in range(0, max(len(words) - 3, 0), max(len(words) // 6, 1)):
+                b, sp, af = words[at:at + 3]
+                if not (marks.letters(b) and marks.letters(sp) and marks.letters(af)):
+                    continue
+                p = layout_format.Format(b, sp, af, 0, ("bold",), ())
+                got = layout_format._places(p, html, marks.read(html))
+                if got is None:
+                    skipped += 1
+                    continue
+                try:
+                    present = runners.run("present", parse("present", {"content": a(f"{b} {sp} {af}")}), views.html(html))[0]
+                except ValueError:
+                    continue
+                assert bool(got) == present, (b, sp, af, bool(got), present)
+                seen += 1
+    assert seen, "no context in OPB_OUTPUTS: the check is empty"
+    print(f"M531-real: {seen} contexts, {skipped} skipped (readers count differently)")

@@ -30,10 +30,8 @@ none of them may carry. The test passes when every `true` mark is on the span an
 law that the output must show a mark somewhere applies to a test with a `false` entry (below). A test may hold both
 kinds (`{"bold": true, "italic": false}`), and one mark is not both (relation M525). The loader also reads the
 earlier forms (settings `marks` and `absent`, a `forbidden` arg, a `marks` list), which the release gate refuses. There is no edit budget: the context (before, span and after, together)
-is found as written, anywhere on the output, and a wrong, missing or added character in it means it is not found
-(case fm-wrong-letter). Contexts are kept short, just enough to make the span unique on the page. The words are
-compared as `marks.fold` leaves them: the character forms unified, case folded, and no white space (not the whole
-[fold](../contributors/internals.md): no footnote, hyphen, bullet or maths rule), so the span is read at its place in the context, and
+is found as `present` finds it (the chain's windows at Words: a wrapped word, a folded letter such as Arabic yeh for Persian yeh, and math are read as everywhere; cases fm-yeh, fm-wrap-flat, fm-math-span), anywhere on the output, and a wrong, missing or added character in it means it is not found
+(case fm-wrong-letter). Contexts are kept short, just enough to make the span unique on the page. The window the chain finds is mapped to the marks reader's letters and digits (counted on both sides; a span of footnote symbols, or a page the two readers count differently, is found as `marks.fold` leaves the text: character forms unified, case folded, no white space), and the marks are read on that span. The span is read at its place in the context, and
 a span whose letters repeat the end of the context before it is not mistaken for the letters before it (case
 fm-repeat-at-edge).
 
@@ -99,7 +97,7 @@ written (one form: glyph = `<sup>` = math script): a Unicode superscript or subs
 `⁻¹`, `ᵗʰ`, `⁽¹⁾`) carries the `sup` or `sub` mark exactly as `<sup>` and `<sub>` do, and its letter or digit is compared as
 its base character (`²` is `2`; cases fm-unicode-sup, fm-unicode-sub); so does the text of a `<math>` element that holds a
 script, read as the maths it holds (case fm-math-element-sup). Forms mix inside one span (`¹<sup>2</sup>` is all
-superscript, case fm-glyph-mixed), a plain digit is not raised (case fm-glyph-plain-digit), a glyph of the
+superscript on its own span, but a context spelled `12` does not find it, as `present` does not, case fm-glyph-mixed), a plain digit is not raised (case fm-glyph-plain-digit), a glyph of the
 other script is not the mark asked (case fm-glyph-sub-for-sup), a glyph or a maths script on the neighbor runs onto it as
 a `<sup>` does (case fm-glyph-neighbour), and an `absent` test fails on a glyph or a maths script as on `<sup>` (cases
 fm-glyph-absent, fm-latex-sup-absent). A glyph read this way is evidence for an absent `sub` or `sup` test only, as a maths
@@ -230,7 +228,7 @@ former code test type is this mark; no published test used it.
 | P | mathematical bold letters on the neighbor run onto the span | bold on `total`, context `the total due` | `the <b>total</b> 𝐝𝐮𝐞` | fail: `['bold'] runs onto the text around the span` | `fm-math-bold-neighbour` |
 | I | a Unicode superscript is `<sup>` | sup on `2`, context `x2 + 1` | `x² + 1` | pass | `fm-unicode-sup` |
 | I | a Unicode subscript is `<sub>` | sub on `2`, context `H2O` | `H₂O` | pass | `fm-unicode-sub` |
-| I | a glyph and `<sup>` in one span are one superscript | sup on `12`, context `x12 + 1` | `x¹<sup>2</sup> + 1` | pass | `fm-glyph-mixed` |
+| P | a raised glyph and a `<sup>` figure are not the figure the gold writes: the context is found as `present` finds it | sup on `12`, context `x12 + 1` | `x¹<sup>2</sup> + 1` | fail | `fm-glyph-mixed` |
 | P | a plain digit is no superscript | sup on `2`, context `x2 + 1` | `x2 + 1` | fail: `the span lacks ['sup']` | `fm-glyph-plain-digit` |
 | P | a subscript glyph where a superscript is asked | sup on `2`, context `x2 + 1` | `x₂ + 1` | fail: `the span lacks ['sup']` | `fm-glyph-sub-for-sup` |
 | P | a glyph on the neighbor runs onto the text around the span | sup on `2`, context `x23 + 1` | `x<sup>2</sup>³ + 1` | fail: `['sup'] runs onto the text around the span` | `fm-glyph-neighbour` |
@@ -259,17 +257,20 @@ former code test type is this mark; no published test used it.
 | I | `\sout` in maths is struck through | strike on `total`, context `the total due` | `the $\sout{total}$ due` | pass | `fm-latex-strike` |
 | P | an absent-bold test fails on `\mathbf` | not bold on `total`, context `the total due` | `the $\mathbf{total}$ due` | fail: `the span carries ['bold']` | `fm-latex-bold-absent` |
 | P | a bold run in maths that takes in the neighbor runs onto the span | bold on `total`, context `the total due` | `$\mathbf{the total} due$` | fail: `['bold'] runs onto the text around the span` | `fm-latex-bold-neighbour` |
-| P | a mark inside `<math>` is not read | bold on `total`, context `the total due` | `the <math><b>total</b></math> due` | fail: `the span lacks ['bold']` | `fm-in-math` |
+| P | a mark inside `<math>` is not read | bold on `total`, context `the total due` | `the <math><b>total</b></math> due` | fail: `the context is not in the output` | `fm-in-math` |
 | I | a mark inside `<code>` is read like any other | bold on `total`, context `the total due` | `the <code><b>total</b></code> due` | pass | `fm-in-code` |
 | P | a mark inside a script is not on the page | bold on `total`, context `the total due` | `the <script><b>total</b></script> due` | fail: `the context is not in the output` | `fm-hidden` |
 | P | a style that draws the text plain inside `<b>` | bold on `total`, context `the total due` | `the <b><span style="font-weight:normal">total</span></b> due` | fail: `the span lacks ['bold']` | `fm-style-cancelled` |
 | P | a class is not read: there is no style sheet | bold on `total`, context `the total due` | `the <span class="bold">total</span> due` | fail: `the span lacks ['bold']` | `fm-class` (M57b) |
-| P | a word broken at a line end is not joined | bold on `total`, context `the total due` | `the <b>to-\ntal</b> due` | fail: `the context is not in the output` | `fm-hyphen-break` (M57b) |
+| I | a word broken at a line end is the word, as `present` reads it | bold on `total`, context `the total due` | `the <b>to-\ntal</b> due` | pass | `fm-hyphen-break` (M57b) |
+| I | an Arabic yeh in the gold and a Persian yeh on the page are one letter, as `present` reads them | bold on `كتاب`, context `كيف كتاب جدا` | `كيف <b>کتاب</b> جدا` | pass | `fm-yeh` |
+| I | a word broken with a hyphen and a space on one line is the word | bold on `profound`, context `the profound due` | `the <b>pro- found</b> due` | pass | `fm-wrap-flat` |
+| I | math in the span is read as the text it renders | bold on `x`, context `the x due` | `the <b>$x$</b> due` | pass | `fm-math-span` |
 | P | the words in another order | bold on `total amount`, context `the total amount due` | `the <b>amount total</b> due` | fail: `the context is not in the output` | `fm-wrong-order` |
 | P | a subscript where a superscript is asked | sup on `2`, context `H2O` | `H<sub>2</sub>O` | fail: `the span lacks ['sup']` | `fm-sub-for-sup` |
-| B | a span inside a longer word is found: word edges are not read | bold on `total`, context `total` | `<b>subtotal</b>` | pass | `fm-word-edge` |
+| P | a span inside a longer word is not found: word edges are read, as `present` reads them | bold on `total`, context `total` | `<b>subtotal</b>` | fail | `fm-word-edge` |
 | B | one marked copy among unmarked ones passes | bold on `total`, context `the total due` | `<p>the total due</p><p>the <b>total</b> due</p>` | pass | `fm-a-copy` |
-| B | spaces are not compared, so words may be run together | bold on `total`, context `the total due` | `the<b>total</b>due` | pass | `fm-spacing-edge` |
+| P | words run together are not the words of the gold, as for `present` | bold on `total`, context `the total due` | `the<b>total</b>due` | fail | `fm-spacing-edge` |
 | B | a case error on the span is not seen | bold on `Total`, context `the Total due` | `the <b>TOTAL</b> due` | pass | `fm-case-blind` |
 | P | a negative test fails when any copy is marked | not bold on `total`, context `the total due` | `<p>the total due</p><p>the <b>total</b> due</p>` | fail: `the span carries ['bold']` | `fm-neg-all-copies` |
 | I | a `<pre>` block is code, a line of prose around it is not | code on `def total(xs):\n    s = 0\n    return s`, context `def total(xs):\n    s = 0\n    return safter` | `<p>intro</p><pre>def total(xs):\n    s = 0\n    return s</pre><p>after</p>` | pass | `fm-code-pre` |
@@ -287,14 +288,13 @@ former code test type is this mark; no published test used it.
 
 ## Blind spots
 
-- **Word edges are not read.** A span inside a longer word is found, so `total` is bold in `<b>subtotal</b>` (case
-  fm-word-edge); the three words of a context give the test its anchor, so tests should carry one.
-- **Spaces are not compared**, so words run together are the same words (case fm-spacing-edge).
+- **Word edges and spaces are read as `present` reads them**: `total` is not found in `<b>subtotal</b>` (case
+  fm-word-edge), nor `the total due` in `the<b>total</b>due` (case fm-spacing-edge); the three words of a context give
+  the test its anchor, so tests should carry one.
 - **Case is not compared**: a case error on the span is the exact-text tests' business (case fm-case-blind).
 - **A second copy** of the phrase elsewhere on the page can carry the mark for a positive test (case fm-a-copy).
 
-- A word broken at a line end is not joined, so a span a system hyphenates fails with "the context is not in the output"
-  (case fm-hyphen-break). A character form that spans two runs (a combining accent, two apostrophes that fold to a
+- A word broken at a line end is the word, as `present` reads it (case fm-hyphen-break). A character form that spans two runs (a combining accent, two apostrophes that fold to a
   quotation mark, an arrow written in two characters) is read as written when a mark boundary falls inside it
   (relation M57b in the certificate).
 - It reads no style sheet or class (case fm-class); a system that writes `<span class="bold">` fails.
@@ -311,10 +311,10 @@ Each reason is the text a failed test records, with `{x}` for text from the page
 <!-- why:format-rules -->
 | reason | rule | cases |
 |---|---|---|
-| `the span lacks [{x}]` | [How it reads](#how-it-reads) | `fm-mixed-lacks`, `fm-no-mark`, `fm-wrong-mark`, `fm-half`, `fm-inserted-u` (+21 more) |
+| `the span lacks [{x}]` | [How it reads](#how-it-reads) | `fm-mixed-lacks`, `fm-no-mark`, `fm-wrong-mark`, `fm-half`, `fm-inserted-u` (+20 more) |
 | `the span carries [{x}]` | [How it reads](#how-it-reads) | `fm-mixed-carried`, `fm-neg-inserted`, `fm-fn-absent-raised`, `fm-neg-marked`, `fm-math-bold-absent` (+6 more) |
 | `[{x}] runs onto the text around the span` | [What a mark is](#what-a-mark-is) | `fm-whole-paragraph`, `fm-neighbour`, `fm-math-bold-neighbour`, `fm-glyph-neighbour`, `fm-overlay-neighbour` (+2 more) |
-| `the context is not in the output` | [How it reads](#how-it-reads) | `fm-wrong-letter`, `fm-neg-missing`, `fm-missing-context`, `fm-raw-markdown`, `fm-latex-sub-other-script` (+7 more) |
+| `the context is not in the output` | [How it reads](#how-it-reads) | `fm-wrong-letter`, `fm-neg-missing`, `fm-missing-context`, `fm-raw-markdown`, `fm-glyph-mixed` (+10 more) |
 | `the output has no marks at all, so it cannot show that a mark is absent` | [How it reads](#how-it-reads) | `fm-neg-no-marks`, `fm-neg-ins-none-bold`, `fm-neg-ins-none-underline`, `fm-neg-empty-element`, `fm-latex-absent-bold` (+1 more) |
 <!-- /why -->
 

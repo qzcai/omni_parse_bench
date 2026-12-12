@@ -170,10 +170,13 @@ def _region_check(t: Verbatim, out: list) -> Mark:
         # and its math spans read as the text they render (`($p = 0.068$)` is `(p = 0.068)`): add-only
         rendered = [regions.trim(_dots_blank(_uncompared(r), anchored))
                     for r in chain.rendered_slices(out, c.last + 1, c.stop, gold)]
-        if not any(chain.equal(g, region, chain.TEXT, t.max_diffs, rules=free) for g in golds) and not (
-            lit is not None and any(chain.equal(g, lit, chain.TEXT, t.max_diffs, rules=free) for g in golds)
+        # Note: at present's level, Cased (case kept, marks kept); the chain keeps a Cased claim's budget
+        # at 0, so a test with edits to spend is read at Text
+        point = chain.CASED if not t.max_diffs else chain.TEXT
+        if not any(chain.equal(g, region, point, t.max_diffs, rules=free) for g in golds) and not (
+            lit is not None and any(chain.equal(g, lit, point, t.max_diffs, rules=free) for g in golds)
         ) and not any(
-            chain.equal(g, r, chain.TEXT, t.max_diffs, rules=free) for r in rendered for g in golds
+            chain.equal(g, r, point, t.max_diffs, rules=free) for r in rendered for g in golds
         ):
             have = re.sub(r"\s+", " ", "".join(x.text for x in region)).strip()
             want = re.sub(r"\s+", " ", "".join(x.text for x in gold)).strip()
