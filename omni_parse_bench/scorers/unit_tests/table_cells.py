@@ -6,6 +6,7 @@ from __future__ import annotations
 import functools
 import html as html_lib
 import re
+import unicodedata
 from collections.abc import Callable, Sequence
 from typing import Literal, NamedTuple
 
@@ -290,6 +291,34 @@ def _spans_cell(chain, gold, out, k: int, rules, content: bool) -> bool:
         return chain.match(gold, out, chain.WORDS, k, rules=rules)
 
 
+# the markup a cell may hold for the early exit below: tags that draw nothing but their text (no raised, struck,
+# listed, hidden, math or image text, no style), with at most the attributes of a table
+_PLAIN_TAGS = re.compile(
+    r"</?(?:table|thead|tbody|tfoot|tr|td|th|p|div|br|b|i|em|strong|span)"
+    r"(?:\s+(?:colspan|rowspan|class|id)=\"[^\"<>]*\")*\s*/?>"
+)
+
+
+def _too_many_letters(chain, gold, got: str, markup: str, k: int, rules) -> bool:
+    """The early exit (docs/scoring/chain.md, "Edit cost bound"): whether the cell holds more letters than
+    the gold has cells and `k` edits can make up, so no reading of it matches. In a cell of plain markup
+    (`_PLAIN_TAGS`: no raised, struck, listed, hidden, math or image text) each letter of the cell text is a
+    cell of its own that no reading leaves out for free, and a window that takes in the whole cell pays 1 for
+    every cell the gold does not match (`chain._too_long`): a cell of `L` letters is not within `k` edits of
+    a gold of `m` cells when `L - m > k`. The count is of the text the cell holds, so a cell that is a nested
+    table of thousands of words costs a scan of it, not a reading."""
+    if not chain.EARLY_EXIT or chain.equiv.current() is not None or len(got) <= 64 or "$" in got or "\\" in got or "$" in markup or "\\" in markup:
+        return False
+    if markup and "<" in _PLAIN_TAGS.sub("", markup):
+        return False
+    if "<" in got or "\u200b" in got:
+        return False
+    letters = sum(1 for ch in got if ch.isalpha() and unicodedata.category(ch) != "Lm")
+    if letters <= k:
+        return False
+    return letters - len(chain.cells(gold, chain.WORDS, gold=True, rules=rules)) > k
+
+
 def _chain_cell_under(want: str, got: str, k: int, markup: str, rules: frozenset[str] | None,
                       content: bool = False) -> bool:
     from omni_parse_bench import chain
@@ -297,8 +326,10 @@ def _chain_cell_under(want: str, got: str, k: int, markup: str, rules: frozenset
     if markup and "<math" in markup:
         # (6): a cell's MathML is read as the cell text view reads it (`$\\pm$`), also beside a <br/>
         markup = views._MATH.sub(views._math, markup)
-    page = f"<div>{markup}</div>" if markup else f"<p>{html_lib.escape(got, quote=False)}</p>"
     gold = chain.tokens_of_gold(want, in_cell=True)
+    if _too_many_letters(chain, gold, got, markup, k, rules):
+        return False
+    page = f"<div>{markup}</div>" if markup else f"<p>{html_lib.escape(got, quote=False)}</p>"
     out = chain.tokens_of_output(page, in_cell=True)
     if _spans_cell(chain, gold, out, k, rules, content):
         return True
@@ -557,13 +588,20 @@ def _goes_on(a: tables.Table, b: tables.Table, kind: str) -> bool:
     return same and not b.column_headed
 
 
+@functools.lru_cache(maxsize=4096)
+def _pieces(markup: str, lines: bool) -> tuple[str, ...]:
+    """The readings of a cell's markup: all of it, and (with `lines`) each line (`<br>`, `<li>`, `<p>`) alone,
+    those that hold text. A cell is read once for every table around it, so its pieces are kept."""
+    pieces = [markup, *(_LINE.split(markup) if lines else ())]
+    return tuple(h for h in dict.fromkeys(pieces) if _LINE.sub("", h).strip())
+
+
 def _one_of(want: str, got: str, thr: float, raw: str = "", lines: bool = True,
             locator: bool = False) -> bool:
     """Whether cell text `got`, or one of its lines (unless `lines` is False), matches the folded `want`; or,
     given `raw` (the gold as written), is it with a hyphen a line broke after read kept or dropped
     (`_hyphenated_cell`, the folded-string reading; the chain's wrap law alone decides). `locator`: `want` is
     a relation's text, read with blanks free (`_chain_cell`)."""
-    parts = [x for x in {got, *(_lines_of(got) if lines else ())} if x.strip()]
     k = getattr(thr, "k", 0)
     # a hyphen that ends a source line of the cell is read as the page reads a wrap (`Me-\net`), as well
     if (wrapped := getattr(got, "wrapped", "")) and _chain_cell(raw or want, got, k, wrapped, locator):
@@ -574,11 +612,8 @@ def _one_of(want: str, got: str, thr: float, raw: str = "", lines: bool = True,
     # a cell with <sup>/<sub>/<br> is read with its markup, as present reads a paragraph
     markup = getattr(got, "html", "")
     if markup:
-        pieces = [markup, *(_LINE.split(markup) if lines else ())]   # a line (<br>, <li>, <p>) reads alone
-        return any(
-            _chain_cell(raw or want, got, k, h, locator)
-            for h in dict.fromkeys(pieces) if _LINE.sub("", h).strip()
-        )
+        return any(_chain_cell(raw or want, got, k, h, locator) for h in _pieces(markup, lines))
+    parts = [x for x in {got, *(_lines_of(got) if lines else ())} if x.strip()]
     return any(_chain_cell(raw or want, f, k, "", locator) for f in parts)
 
 

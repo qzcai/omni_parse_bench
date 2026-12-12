@@ -2,7 +2,7 @@
 """M526: the text-reading types read a page as `present` does (the reader audit, docs/scoring/reader.md, "Who reads how")."""
 from __future__ import annotations
 
-from hypothesis import given
+from hypothesis import given, settings
 from hypothesis import strategies as st
 
 from metamorphic.common import HOLDS, escaped, every_real_test, more_evidence, of, relation
@@ -256,6 +256,42 @@ def test_reading_nested_tables_costs_at_worst_the_square_of_their_depth(depth):
     cpu(30)
     small, large = min(cpu(depth) for _ in range(2)), min(cpu(2 * depth) for _ in range(2))
     assert large < 6 * small, (small, large)
+
+
+@relation(HOLDS, domain="200 random cells (words, raised marks, struck text, math, breaks, leaders) against 3 golds and 3 budgets, in content and locator reading, the early exits on and off", pool=None)
+@settings(max_examples=8, deadline=None)
+@given(st.integers(0, 2**31))
+def test_the_edit_cost_exits_never_change_a_table_cells_verdict(seed):
+    """A cell that holds more letters than the gold has cells and the budget makes up is read as not matching without the search (`chain.EARLY_EXIT`); with the exits turned off the verdict is the same, for every random cell, gold, budget and reading. [M563]
+    Why it matters for a score: the exit is a bound, not a rule: it may only spare work the search would have spent to say no (chain.md, "Edit cost bound")."""
+    import random
+
+    from omni_parse_bench import chain
+
+    rng = random.Random(seed)
+    words = ["Total", "due", "5", "kg", "Smith", "and", "Jones", "x1", "10", "mg", "Line", "Regulation", "a", "b"]
+    own = " ".join(rng.choice(words) for _ in range(rng.randint(14, 30)))        # a plain cell and its own gold
+    assert table_cells._chain_cell(own, own, 0, "", False), own
+    assert not table_cells._chain_cell(" ".join(own.split()[:3]), own, 0, "", False), own   # a gold of 3 words is not it
+    bits = ["<br>", "<sup>1</sup>", "<b>", "</b>", "<s>x</s>", "$x^2$", "[1]", "*", "...", "....", " ", "<p>", "</p>", "-\n"]
+    for _ in range(25):
+        cell = " ".join(rng.choice(words) for _ in range(rng.randint(1, 25)))
+        for _ in range(rng.randint(0, 3)):
+            i = rng.randint(0, len(cell))
+            cell = cell[:i] + rng.choice(bits) + cell[i:]
+        cell = cell * 3 if len(cell) < 40 else cell
+        plain = "".join(ch for ch in cell if ch not in "<>").split()
+        for want in (" ".join(plain[: rng.randint(1, 4)]), " ".join(plain), rng.choice(words)):
+            for k, locator in ((0, False), (2, False), (1, True)):
+                verdicts = []
+                for flag in (True, False):
+                    chain.EARLY_EXIT = flag
+                    table_cells._chain_cell_cached.cache_clear()
+                    try:
+                        verdicts.append(table_cells._chain_cell(want, cell, k, cell if "<" in cell else "", locator))
+                    finally:
+                        chain.EARLY_EXIT = True
+                assert verdicts[0] == verdicts[1], (want, cell, k, locator)
 
 
 @relation(HOLDS, domain="3 words, 3 figures, a gold with the figure raised, as a digit, or left out; present and verbatim on a page with the figure raised and glued", pool=None)

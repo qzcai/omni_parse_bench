@@ -1348,6 +1348,8 @@ def _windows_once(
     # a gold that is nothing but footnote marks keeps them, and so does the output it is read against
     keep = not any(t.cls in CONTENT for t in gold) and any(t.cls == MARK for t in gold)
     a = cells(gold, point, gold=True, rules=rules, keep_marks=keep, lists_anywhere=lists_anywhere)
+    if EARLY_EXIT and (whole or _SPANNING.get()) and equiv.current() is None and _letters(out) - len(a) > k:
+        return []       # the whole unit, or a spanning window, takes in more letters than the gold has cells
     b = cells(out, point, gold=False, rules=rules, keep_marks=keep)
     a, b = _reglue_quantity_tails(a, gold, b, out), _reglue_quantity_tails(b, out, a, gold)
     a, b = _align_unit_chains(a, b, gold, out, point)
@@ -1358,6 +1360,8 @@ def _windows_once(
         # the whole supplied unit: one cell group (a unit across table cells is refused), and an empty gold
         # equals an empty unit (free spaces and breaks aside)
         if len({c.group for c in b if out[c.tok].cls in CONTENT}) > 1:
+            return []
+        if _too_long(a, b, k, sum(1 for c in b if not c.free)):
             return []
         found = [
             Window(-1, -1, c, 0, len(b)) for _,
@@ -1378,6 +1382,8 @@ def _windows_once(
         return []
     spanning = _SPANNING.get()
     held = (_held_bounds(b, out) or False) if spanning else None    # False: no cell to cover
+    if held and _too_long(a, b, k, sum(1 for c in b[held[0]:held[1] + 1] if not c.free)):
+        return []       # a window that covers the whole cell cannot be within `k` of a gold this short
     marks = "marks_compared" in rules and not keep and RANK[point] >= RANK[CASED]
 
     def stands(w: Window) -> bool:
@@ -1394,6 +1400,31 @@ def _windows_once(
         wins = [w for w in wins if mark_lattice.marks_agree(gold, out, w, k, point)]
     return wins
 
+
+
+EARLY_EXIT = True   # the edit cost bound below; a test turns it off to run the search it spares (M563)
+_NOT_PLAIN = frozenset({"sup", "sub", "raised_tail", "enumerator", "mark"})
+
+
+def _letters(out: list[Token]) -> int:
+    """The letters of the output's words that no reading leaves out for free: a letter of a word is a cell of
+    its own that costs 1 to leave out or to insert (a raised, marked or enumerator token is read apart: it may
+    be a free mark). See `_too_long`: a window that takes in the whole unit pays for each of them."""
+    return sum(
+        sum(1 for ch in t.text if ch.isalpha() and unicodedata.category(ch) != "Lm")
+        for t in out if t.cls == WORD and not t.markup & _NOT_PLAIN
+    )
+
+
+def _too_long(a: list[Cell], b: list[Cell], k: int, covered: int) -> bool:
+    """Whether the output's `covered` cells that cost to leave out (the non-free cells a window must take in:
+    the whole unit, or the cells from the first to the last held cell of a spanning window) cannot be within
+    `k` edits of the gold's cells `a`. The bound (docs/scoring/chain.md, "Edit cost bound"): the search prices
+    a substitution at one gold cell for one output cell, a swap two for two, a deletion one gold cell, and an
+    insertion one output cell at 1 (0 if free, never if exact); so each gold cell accounts for at most one
+    output cell and every other cell that is not free costs at least 1: a window's cost is at least
+    `covered - len(a)`."""
+    return EARLY_EXIT and equiv.current() is None and covered - len(a) > k
 
 
 def _ends_on_enumerator(w: Window, out: list[Token]) -> bool:

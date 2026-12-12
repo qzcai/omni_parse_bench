@@ -6,6 +6,7 @@ A rewrite of olmOCR-bench's table parser (https://github.com/allenai/olmocr, Apa
 """
 from __future__ import annotations
 
+import bisect
 import functools
 import re
 import xml.etree.ElementTree as ET
@@ -60,6 +61,28 @@ def parse(html: str) -> tuple[Table, ...]:
     return _parse(html)
 
 
+def _row_ranges(soup) -> tuple[list, dict[int, tuple[int, int]]]:
+    """Every `<tr>` of the page in document order, and for each `<table>` (by id) the slice of them that lie under it."""
+    trs: list = []
+    ranges: dict[int, tuple[int, int]] = {}
+    stack = [(soup, iter(soup.contents), len(trs))]
+    while stack:
+        el, kids, start = stack[-1]
+        kid = next(kids, None)
+        if kid is None:
+            stack.pop()
+            if el.name == "table":
+                ranges[id(el)] = (start, len(trs))
+            continue
+        name = getattr(kid, "name", None)
+        if name is None:
+            continue
+        if name == "tr":
+            trs.append(kid)
+        stack.append((kid, iter(kid.contents), len(trs)))
+    return trs, ranges
+
+
 @functools.lru_cache(maxsize=16)
 def _parse(html: str) -> tuple[Table, ...]:
     out: list[Table] = []
@@ -71,13 +94,16 @@ def _parse(html: str) -> tuple[Table, ...]:
     # reading differs from the next ones and every later one is the second: each cell is read twice at most,
     # whatever the depth (`_CellReads`), and a row's head-ness once.
     reads = _CellReads()
+    trs, rows_of = _row_ranges(soup)
     for tag in soup.find_all("table"):
-        rows = tag.find_all("tr")
+        # the `<tr>` under the table in document order, from one scan of the page (not one per table around a row)
+        lo, hi = rows_of[id(tag)]
+        rows = trs[lo:hi]
         specs = []
         for r, tr in enumerate(rows):
             in_thead = reads.in_thead(tr)
             row = []
-            for td in tr.find_all(["th", "td"], recursive=False):
+            for td in reads.cells_of(tr):
                 text, raw_rowspan, colspan, header, figure = reads.cell(td, in_thead)
                 # Note: rowspan="0" means "to the end of the table section".
                 to_end = isinstance(raw_rowspan, str) and raw_rowspan.strip() == "0"
@@ -105,6 +131,13 @@ class _CellReads:
     def __init__(self) -> None:
         self._cells: dict[int, list[tuple]] = {}
         self._heads: dict[int, bool] = {}
+        self._tds: dict[int, list] = {}
+
+    def cells_of(self, tr) -> list:
+        key = id(tr)
+        if key not in self._tds:
+            self._tds[key] = tr.find_all(["th", "td"], recursive=False)
+        return self._tds[key]
 
     def in_thead(self, tr) -> bool:
         key = id(tr)
@@ -114,8 +147,16 @@ class _CellReads:
 
     def cell(self, td, in_thead: bool) -> tuple:
         seen = self._cells.setdefault(id(td), [])
-        if len(seen) < 2:
+        if not seen:
             seen.append(self._read(td, in_thead))
+        elif len(seen) == 1:
+            # A cell read a second time sits inside a cell read before it (a table holds its nested tables'
+            # rows, outermost first), which already rewrote its newlines and `<br>` tags: the second reading
+            # is the first without a line-end hyphen's raw newline (nothing is left of it).
+            text, *rest = seen[0]
+            again = CellText(text)
+            again.html = getattr(text, "html", "")
+            seen.append((again, *rest))
         return seen[-1]
 
     @staticmethod
@@ -147,11 +188,25 @@ def _newlines_to_spaces(td) -> None:
 _HYPHEN_NEWLINE = re.compile(r"(?<=[^\W\d_])[-\u2010\u00ad][ \t\r\f]*\n[ \t\r\n\f]*(?=[^\W\d_])")
 
 
+def _has_newline(td) -> bool:
+    """Whether a raw newline is anywhere in the cell's source, in its text or an attribute (the only places the
+    serialization `_wrapped_text` searches can hold one): a scan of the tree, not a serialization of it."""
+    for node in td.descendants:
+        if isinstance(node, str):
+            if "\n" in node:
+                return True
+        elif any("\n" in (v if isinstance(v, str) else " ".join(v)) for v in node.attrs.values() if v is not None):
+            return True
+    return False
+
+
 def _wrapped_text(td) -> str:
     """The cell's markup with each hyphen that ends a source line kept as a hyphen and a newline, as the page
     reads a line-end wrap (`Me-\net`), and every other raw newline a space; "" when the cell has no such
     hyphen. `_newlines_to_spaces` reads that newline as a blank, which the wrap law of a flat `Me- et` does
     not meet as it meets the wrap."""
+    if not _has_newline(td):
+        return ""
     html = td.decode_contents()
     if not _HYPHEN_NEWLINE.search(html):
         return ""

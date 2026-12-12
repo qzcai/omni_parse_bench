@@ -9,7 +9,7 @@ import re
 import unicodedata
 from typing import Any, NamedTuple
 
-from omni_parse_bench.reading import normalize, reader, views
+from omni_parse_bench.reading import caps, normalize, reader, views
 from omni_parse_bench.chain import policy
 from omni_parse_bench.math import quantity
 from omni_parse_bench.scorers.unit_tests import blank_fields, empty_page, quantifiers, regions
@@ -276,20 +276,19 @@ def _anchor_windows_under(gold, out, located, text):
 _LINE_END_HYPHEN = re.compile(r"([^\W\d_])([-\u2010\u2011])[ \t]*\n[ \t]*")
 
 
-_MAX_WRAP_CHOICES = 8     # past this many line-end hyphens, a content reads all kept or all joined
 
 
 def _content_readings(content: str) -> list[list]:
     """The tokens of the test's content, in each reading it admits. A line break the content holds after a
     hyphen that follows a letter (a text layer's line end) is a wrapped word, as on a page: the hyphen is free
     to be kept or dropped (docs/scoring/verbatim.md, Comparison), each one on its own, so a content with two
-    of them reads four ways. The first reading keeps every hyphen. Past `_MAX_WRAP_CHOICES` of them it reads
+    of them reads four ways. The first reading keeps every hyphen. Past `caps.MAX_WRAP_CHOICES` of them it reads
     all kept or all joined."""
     from omni_parse_bench import chain
     found = list(_LINE_END_HYPHEN.finditer(content))
     if not found:
         return [chain.tokens_of_gold(content)]
-    if len(found) > _MAX_WRAP_CHOICES:
+    if len(found) > caps.MAX_WRAP_CHOICES:
         return [chain.tokens_of_gold(_LINE_END_HYPHEN.sub(repl, content)) for repl in (r"\1\2", r"\1")]
     readings = []
     for choice in itertools.product((False, True), repeat=len(found)):

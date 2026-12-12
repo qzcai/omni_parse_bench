@@ -8,7 +8,7 @@ import dataclasses
 import unicodedata
 
 from ...math import quantity
-from ...reading import reader
+from ...reading import caps, reader
 from ...reading.reader import wraps
 from ..core import EXACT, RANK, TEXT, Cell, CellContext
 from ..cost import _script_glyph
@@ -287,16 +287,15 @@ def _fullwidth_blanks(out: list[Cell], tokens: list[Token], rules: frozenset[str
 
 
 _CLOSING_QUOTES = frozenset('"\'\u201d\u2019\u00bb\u203a\u201c')  # quotes as folded, curly closers
-_MARK_CHARS = 3  # a raised run of at most this many characters is a footnote or affiliation mark
 _INTERLINE_CHARS = 12  # one raised word of at most this many after a struck run: an interlined correction
 
 
 def _free_raised_run(tokens: list[Token], first: int, last: int) -> bool:
-    """Whether the raised run of tokens `first`..`last` may be left out: it is at most `_MARK_CHARS`
+    """Whether the raised run of tokens `first`..`last` may be left out: it is at most `caps.MARK_CHARS`
     characters, or one word of at most `_INTERLINE_CHARS` characters directly after a struck run
     (`<del>x</del><sup>y</sup>`, an interlined correction). A longer one is page text."""
     text = "".join(tokens[k].text for k in range(first, last + 1)).strip()
-    if len(text) <= _MARK_CHARS:
+    if len(text) <= caps.MARK_CHARS:
         return True
     if len(text) > _INTERLINE_CHARS or any(ch.isspace() for ch in text):
         return False

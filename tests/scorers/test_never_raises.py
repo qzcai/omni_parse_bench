@@ -128,7 +128,17 @@ def _huge_table():
     return "<table><tr>" + "<td>5</td>" * 40 + "</tr>" + row * 250 + "</table>"
 
 
+def _worst_nested():
+    """The worst page inside the guard caps: 65 nested tables (raw depth 195 of 200), 48,000 elements spent as rows at every level."""
+    levels, per = 65, 48000 // 65 // 3
+    return "".join(
+        "<table>" + "".join(f"<tr><td>c{i}r{j}</td><td>v{j}</td></tr>" for j in range(per // 2)) + "<tr><td>nest</td><td>"
+        for i in range(levels)
+    ) + "core" + "</td></tr></table>" * levels
+
+
 ODD = {
+    "worst nested tables": _worst_nested,
     "nested 5000": _nested,
     "nested unclosed headings": lambda: "<h1><b>Intro <span class='" + "y" * 50 + "'>" * 1500,
     "unclosed tags": lambda: "<b><i><p>Total <td>5<tr><li>Intro<h1>" * 400,

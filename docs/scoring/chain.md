@@ -196,3 +196,20 @@ A number of four digits from 1000 to 2099 ending in 0 with a glued `s` (`1990s`)
 a glued `s` after an apostrophe (`'80s`), is also a decade candidate: the number is a witness of its own, and the
 reading with the unit stays (`1200 s` is `1200s`). A bare `30s` is seconds: `30` is not found in it. The space before
 a word that is also a unit is free both ways inside the quantity (R19).
+
+## Edit cost bound
+
+A window that takes in a whole unit (a table cell, or a locator's text) pays for every cell it takes in that the
+gold does not match. The search prices a substitution at one gold cell for one output cell, a swap two for two,
+a deletion at one gold cell (0 if free), and an insertion of one output cell at 1 (0 if free, never if exact).
+So (with no `equiv` declaration in force: a declared equivalence lets one gold cell stand for several output cells, and the exits are off) each gold cell accounts for at most one output cell, every other cell of the unit that is not free costs at
+least 1, and the cost of any window that covers the unit is at least `covered - m`, where `covered` is the unit's
+cells that are not free and `m` the gold's cells. A unit with `covered - m > k` is not within `k` edits of the
+gold in any reading, and the search is not run for it (`chain._too_long`, and, before the unit's cells are built,
+`chain._letters`: the letters of its plain words, each a cell that no reading leaves out for free). For a table
+cell of plain markup (tags that draw nothing but their text: no raised, struck, listed, hidden, math or image
+text) the letters of the cell's text are counted before the cell is read at all
+(`table_cells._too_many_letters`). The exits only spare work the search would have spent to say no: a page of
+nested tables, whose outer cells hold everything below them, is graded in the time of its small cells. Relation
+M563 runs every cell with the exits on and off and the verdicts agree; M562 bounds the cost of reading the
+nested tables.

@@ -9,11 +9,11 @@ from typing import NamedTuple
 
 from bs4 import CData, NavigableString, Tag
 
+from omni_parse_bench.reading import caps
 from omni_parse_bench.scorers.unit_tests import format_structure
 
 Mark = tuple[bool, str]
 _H = re.compile(r"h([1-6])")
-_MAX_COMBOS = 20000
 
 
 class HeadingLevels(NamedTuple):
@@ -138,7 +138,7 @@ def heading_levels(t: HeadingLevels, v) -> Mark:
             return False, (f"[heading] {t.headings[n][:40]!r} is written but not as a heading" if plain
                            else f"[heading] {t.headings[n][:40]!r} is not a heading of the page")
     first = None
-    for pick in itertools.islice(itertools.product(*cands), _MAX_COMBOS):
+    for pick in itertools.islice(itertools.product(*cands), caps.MAX_COMBOS):
         if len(set(pick)) < len(pick):
             continue
         bad = _fits([found[k][0] for k in pick], t.depths)

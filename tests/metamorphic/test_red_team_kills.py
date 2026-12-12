@@ -259,7 +259,7 @@ def test_every_real_heading_test_reads_copies_and_folds(tests):
         # number or a symbol takes no second prefix (one marker is allowed)
         cased = [s.upper() if s.upper().lower() == s.lower() else s for s in w]
         page = "".join(f"<h{1 + x}>{'3.2 ' if s[:1].isalpha() else ''}{c} and more</h{1 + x}>" for s, c, x in zip(w, cased, d, strict=True))
-        # decoy copies of the first three headings only: the scorer reads at most 20,000 choices of copies (`_MAX_COMBOS`)
+        # decoy copies of the first three headings only: the scorer reads at most 20,000 choices of copies (`caps.MAX_COMBOS`)
         decoys = "".join(f"<h6>{s}</h6>" for s in w[:3])
         if not (heading_ok(w, d, page) and (len(set(d)) < 2 or heading_ok(w, d, decoys + page))):
             bad.append(t.id)
