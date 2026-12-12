@@ -47,7 +47,7 @@ def _locate(s: str) -> str:
     """`normalize.fold(s)` with the dotless `ı` read as `i`: the text a label is LOCATED in. `found` has
     judged case on the chain first (the dotless `ı` is the lower case of `I`), and a string cannot tell it
     from `i`."""
-    return normalize.fold(s).replace("ı", "i")
+    return normalize.fold_cached(s).replace("ı", "i")
 
 
 def blank_after(t: Present, v: views.Html) -> Mark:
