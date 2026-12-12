@@ -309,6 +309,16 @@ def test_a_final_sigma_is_the_sigma_from_cased_on_and_not_at_text():
     assert not found("λόγοσ", "λόγον", 0, chain.CASED)
 
 
+@relation(HOLDS, domain="a word of capitals with a final `ς` or a Latin ligature (`ΛΟΓΟς`, `OﬃCE`), against the same word written with the capital sigma or the capital letters, with the case kept", pool=None)
+def test_a_word_of_capitals_takes_its_ligature_and_final_sigma_as_capitals():
+    """`ΛΟΓΟς` is `ΛΟΓΟΣ` and `OﬃCE` is `OFFICE`, either way round, where the case is kept (Cased, `exact_case`): a word of capitals has no final form of its capital sigma and a ligature has no case of its own, so each takes the case of its word; a capitalised or lower-case word keeps its own (`OFFICE` is not `Oﬃce`, `λόγος` is not `ΛΟΓΟΣ`). [M606]
+    Why it matters for a score: a typesetter's glyph is not a different letter or another case."""
+    for gold, html in [("ΛΟΓΟς test", "ΛΟΓΟΣ test"), ("ΛΟΓΟΣ test", "ΛΟΓΟς test"), ("OﬃCE work", "OFFICE work"), ("OFFICE work", "OﬃCE work"), ("Oﬃce", "Office")]:
+        assert found(gold, html, 0, chain.CASED), (gold, html)
+        assert passes(text_claims.Present(text_claims.Text(gold, 0, exact_case=True)), f"<p>{html}</p>", exact=True), (gold, html)
+    assert not found("OFFICE", "Oﬃce", 0, chain.CASED) and not found("λόγος", "ΛΟΓΟΣ", 0, chain.CASED)
+
+
 LOWER_START = [x for x in STRINGS if re.match(r"[a-z]{3,}\b", x) and "\n" not in x and len(x) < 120]
 
 

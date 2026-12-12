@@ -102,7 +102,7 @@ def symbol_cells(
             first = False
         written = ""
         if r >= RANK[CASED] and word and "final_sigma" in rules and c == "ς":
-            c = "σ"  # a positional letterform, not case: `ς` and `σ` are one letter from Cased on, even where the case is kept
+            c = "Σ" if _capital_word(t.text) else "σ"  # a positional letterform, not case: `ς` and `σ` are one letter from Cased on, even where the case is kept
         if r >= RANK[WORDS] and word:
             written = "σ" if c == "ς" else c  # (the case is the letter's, not its form)
             c = "".join(lower(x) for x in c) if len(c) > 1 else lower(c)
@@ -458,6 +458,13 @@ def is_allcaps(text: str) -> bool:
     scripts are not."""
     cased = [ch for ch in text if ch.isupper() or ch.islower()]  # a caseless letter (Hebrew, Han) is ignored
     return len(cased) >= 2 and all(ch.isupper() for ch in cased)
+
+
+def _capital_word(text: str) -> bool:
+    """A word whose letters, a final `ς` apart, are all capitals (and one at least): it has no final form of
+    its capital, so its `ς` is the capital `Σ` written in the form of the lower case (`ΛΟΓΟς`)."""
+    rest = [x for x in text if x.isalpha() and x != "ς"]
+    return bool(rest) and all(x.isupper() for x in rest)
 
 
 def lower(c: str) -> str:

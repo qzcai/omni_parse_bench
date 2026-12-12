@@ -112,6 +112,16 @@ What the test ignores:
 <!-- cases:verbatim-ignored -->
 | | difference | gold | output | verdict | case |
 |---|---|---|---|---|---|
+| I | a start anchor that ends in a quantity and its unit holds them as its own: the region starts after the unit | `add 1/2 cup` … `ZZEND`: `BODYTEXT` | `<p>add 1/2 cup BODYTEXT ZZEND</p>` | pass | `vb-anchor-unit` |
+| I | the same with the vulgar glyph | `add ½ cup` … `ZZEND`: `BODYTEXT` | `<p>add ½ cup BODYTEXT ZZEND</p>` | pass | `vb-anchor-glyph-unit` |
+| I | an anchor that writes a footnote mark itself holds it | `Smith and Jones [1]` … `ZZEND`: `BODYTEXT` | `<p>Smith and Jones [1] BODYTEXT ZZEND</p>` | pass | `vb-anchor-mark` |
+| I | an anchor that ends in a leader holds it | `Line Regulation ....` … `ZZEND`: `BODYTEXT` | `<p>Line Regulation .... BODYTEXT ZZEND</p>` | pass | `vb-anchor-leader` |
+| I | an anchor with a comb of barred boxes is found on the same page (its as-written reading is placed on the page's tokens, the bars being blanks) | `code \|A\|B\|C\|D\| end` … `ZZEND`: `BODYTEXT` | `<p>code \|A\|B\|C\|D\| end BODYTEXT ZZEND</p>` | pass | `vb-anchor-comb-bars` |
+| I | an end anchor that ends in a quantity and its unit is read as the start anchor is | `ZZSTART` … `add 1/2 cup`: `BODYTEXT` | `<p>ZZSTART BODYTEXT add 1/2 cup</p>` | pass | `vb-anchor-unit-end` |
+| I | and one that writes a footnote mark | `ZZSTART` … `Smith and Jones [1]`: `BODYTEXT` | `<p>ZZSTART BODYTEXT Smith and Jones [1]</p>` | pass | `vb-anchor-mark-end` |
+| I | and one that ends in a leader | `ZZSTART` … `Line Regulation ....`: `BODYTEXT` | `<p>ZZSTART BODYTEXT Line Regulation ....</p>` | pass | `vb-anchor-leader-end` |
+| I | and one that holds a comb of barred boxes | `ZZSTART` … `code \|A\|B\|C\|D\| end`: `BODYTEXT` | `<p>ZZSTART BODYTEXT code \|A\|B\|C\|D\| end</p>` | pass | `vb-anchor-comb-end` |
+| I | an exponent written with a caret reads the same in the content and on the page | `ZZSTART` … `ZZEND`: `value x^2 here` | `<p>ZZSTART value x^2 here ZZEND</p>` | pass | `vb-anchor-caret` |
 | I | a short struck run glued to a word is optional, as `present` reads it (law struck_is_optional) | `Date of birth:` … `Place of birth:`: `Ann` | `<p>Name:</p><p>Date of birth: Ann<s>x</s></p><p>Place of birth: Paris</p>` | pass | `vb-struck-glued` |
 | I | a crossed-out entry in a blank field is no value | `Date of birth:` … `Place of birth:`: nothing | `<p>Name: Ann Lee</p><p>Date of birth: <del>N/A</del></p><p>Place of birth: Paris</p>` | pass | `vb-struck-entry` |
 | I | a short struck run written as an inline `line-through` style is optional too | page start … page end: `Smith` | `Smith<span style="text-decoration:line-through">x</span>` | pass | `vb-struck-css` (M535) |

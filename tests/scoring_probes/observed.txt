@@ -85,6 +85,12 @@ text-caps-word-page-caps	pass
 <<<<<<< HEAD
 =======
 text-strike-css	pass
+text-ligature-capital-word	pass
+text-ligature-capital-word-reverse	pass
+text-ligature-lower-word	pass
+text-ligature-case-kept	fail	[chain] 'OFFICE' not found within 0 edits at Cased
+text-final-sigma-capital-word	pass
+text-final-sigma-capital-word-reverse	pass
 text-final-sigma-exact	pass
 text-final-sigma-exact-reverse	pass
 text-final-sigma-exact-capital	fail	[chain] 'λόγος' not found within 0 edits at Cased
@@ -905,6 +911,16 @@ ne-item-number	fail	1 non-space characters (limit 0)
 ne-text	fail	8 non-space characters (limit 0)
 ne-cell	fail	1 non-space characters (limit 0)
 ## verbatim-ignored
+vb-anchor-unit	pass
+vb-anchor-glyph-unit	pass
+vb-anchor-mark	pass
+vb-anchor-leader	pass
+vb-anchor-comb-bars	pass
+vb-anchor-unit-end	pass
+vb-anchor-mark-end	pass
+vb-anchor-leader-end	pass
+vb-anchor-comb-end	pass
+vb-anchor-caret	pass
 vb-struck-glued	pass
 vb-struck-entry	pass
 vb-struck-css	pass

@@ -224,6 +224,7 @@ def _anchor_copies(out: list, located: Any, text: str, longer: str | None = None
     from omni_parse_bench import chain
     gold_tokens = chain.tokens_of_gold(text)
     ws = _anchor_windows(gold_tokens, out, located, text)
+    ws = [_with_written_tail(w, gold_tokens, out, text) for w in ws]
     ws = [w for w in ws if not _spaced_across_wrap(gold_tokens, out[w.first : w.last + 1])]
     if longer is not None and len(longer) > len(text):
         outer = _anchor_windows(chain.tokens_of_gold(longer), out, located, longer)
@@ -241,6 +242,30 @@ def _anchor_windows(gold, out, located, text):
         found = [_with_own_marks(w, gold, out) for w in
                  _anchor_windows_under(gold, out, policy.locator_rules(policy.CONTENT), text)]
     return found
+
+
+def _with_written_tail(w, gold, out, text=""):
+    """The window, ended on the page's own tokens that the anchor writes after the last token the chain's
+    match took (a unit after its number: `add 1/2 cup`, a footnote mark or a leader the gold writes:
+    `Smith [1]`, `Regulation ....`): the match leaves what is free to leave out, but the anchor's own text
+    is the anchor's, not the region's. Extended only while the page's text from the window's start, without
+    blanks, is still a prefix of the anchor's (case folded), so it never takes a token the anchor does not
+    write."""
+    start = "".join("".join(t.text.split()) for t in out[w.first : w.last + 1]).casefold()
+    # (the anchor's tokens, then its text as written: the reader drops a leader from the tokens of a gold)
+    for want in ("".join("".join(t.text.split()) for t in gold).casefold(), "".join(text.split()).casefold()):
+        have, last = start, w.last
+        if len(have) >= len(want) or not want.startswith(have):
+            continue
+        while last + 1 < len(out) and len(have) < len(want):
+            piece = "".join(out[last + 1].text.split()).casefold()
+            if piece and not want.startswith(have + piece):
+                break
+            have += piece
+            last += 1
+        if have == want:
+            return w._replace(last=last)
+    return w
 
 
 def _with_own_marks(w, gold, out):

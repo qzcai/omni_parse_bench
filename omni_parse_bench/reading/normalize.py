@@ -381,6 +381,19 @@ def enclosed(c: str) -> bool:
     return 0x2460 <= o <= 0x24FF or 0x2776 <= o <= 0x2793 or 0x3251 <= o <= 0x32BF
 
 
+def _capital_ligatures(s: str) -> str:
+    """A Latin ligature (ﬀ ﬁ ﬂ ﬃ ﬄ ﬅ ﬆ) inside a word of capitals is its letters in capitals (`OﬃCE` is `OFFICE`,
+    not `OffiCE`): a ligature has no case of its own, so it takes the case of the word it is set in."""
+    import re
+    def word(m):
+        w = m.group(0)
+        rest = [c for c in w if c.isalpha() and not "\ufb00" <= c <= "\ufb06"]
+        if rest and all(c.isupper() for c in rest):
+            return "".join(unicodedata.normalize("NFKC", c).upper() if "\ufb00" <= c <= "\ufb06" else c for c in w)
+        return w
+    return re.sub(r"[^\W\d_]+", word, s)
+
+
 def nfkc(s: str) -> str:
     """NFKC, except the enclosed alphanumerics U+2460-24FF, U+2776-2793 and
     U+3251-32BF, which keep their glyph: `⑴` is not `(1)` and `⒈` is not `1.` (the one reading
@@ -388,6 +401,8 @@ def nfkc(s: str) -> str:
     if s.isascii():
         return s  # NFKC leaves ASCII alone, and no ASCII character is an enclosed alphanumeric
     s = s.replace(_KORONIS, _PSILI)  # one glyph, two code points: the elision mark of Ancient Greek
+    if not s.isascii() and any("\ufb00" <= c <= "\ufb06" for c in s):
+        s = _capital_ligatures(s)
     if not any(enclosed(c) or c == _PSILI for c in s):
         return unicodedata.normalize("NFKC", s)
     out: list[str] = []
