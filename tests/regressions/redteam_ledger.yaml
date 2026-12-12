@@ -618,3 +618,14 @@ entries:
   principle: P16
   relation: M15b
   pending: {branch: hunter/opb-w-unif, sha: final-fold-pending}
+- id: cost-caret-math-99000
+  found_by: probes
+  finding: "COST, not run locally (sky only): html '<p>hello world sample $x' + '^2'*99000 + '$</p>' passes degenerate.check but compare.score is killed after 120 s (no verdict); expected bounded completion or an explicit guard fail. 49k braced nested carets: 38.3 s, 825 MB. Runnable: python ~/git/.hv/1210-sonnet-probes/sky_rt/code/case.py caret_math_99000 (sky, 4 cores, 120 s wall, RLIMIT_AS 12 GB); retest on the newer head"
+  kind: open
+  test_type: present
+  args: {content: {text: "hello world sample", max_diffs: 0}}
+  output: "<p>hello world sample $x{rep99000:^2}$</p>"
+  expect: pass
+  principle: P6
+  relation: M66
+  pending: {branch: none, sha: cost-bound-needed}
