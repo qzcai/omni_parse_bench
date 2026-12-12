@@ -935,7 +935,7 @@ def test_a_locators_unit_case_is_exact_in_a_neighbour_and_a_heading(units, n, le
     assert not holds(mine, other) and not holds(other, mine)
 
 
-# ------------------------------------------------------------------------------ M595 to M597: carets across markup, cost, case fractions
+# ------------------------------------------------------------------------------ M620 to M622: carets across markup, cost, case fractions
 
 TYPED = ["x^2", "m^-1", "10^2", "x^{n+1}", "a^b", "(a+b)^2"]
 
@@ -945,7 +945,7 @@ TYPED = ["x^2", "m^-1", "10^2", "x^{n+1}", "a^b", "(a+b)^2"]
 @given(st.sampled_from(TYPED), st.data())
 def test_a_caret_exponent_is_read_across_inline_markup(typed, data):
     """A gold that writes a caret exponent is found in a page that writes the same characters with any stretch of
-    them in `<b>`: the exponent is read on the line's text, as its words are. [M595]
+    them in `<b>`: the exponent is read on the line's text, as its words are. [M620]
     Why it matters for a score: where a model puts its markup is no part of what the page writes."""
     a = data.draw(st.integers(0, len(typed)))
     b = data.draw(st.integers(a, len(typed)))
@@ -960,7 +960,7 @@ CARET_CONSTRUCTS = ["x^{", "x^(", "x^{a^{", "$a$ x^2 ", "\\( x^2 ", "x^<b>2</b> 
                         "bracketed math, split by markup, in math and in `<sup>`) x a page of n and of 2n of them", pool=None)
 def test_the_cost_of_caret_constructs_grows_in_proportion_to_the_page():
     """Grading a page of `n` and one of `2n` of the same caret construct: the second costs at most 2.8 times the
-    first (a path that rescans the line for each caret, each brace or each math span costs 4). [M596]
+    first (a path that rescans the line for each caret, each brace or each math span costs 4). [M621]
     Why it matters for a score: grading time depends on the page's size alone (law `bounded_pages`)."""
     import time
 
@@ -992,7 +992,7 @@ def test_the_cost_of_caret_constructs_grows_in_proportion_to_the_page():
 @given(st.integers(1, 9), st.integers(2, 9), st.integers(1, 9))
 def test_a_case_fraction_and_a_typed_signed_exponent_are_what_they_spell(a, b, n):
     """`\\frac{a}{b}` is found in `a/b`, `<sup>a</sup>/<sub>b</sub>` and the glyph case fraction, and not in another
-    fraction; `x^{-n}` is found in `x^-n`, `x⁻ⁿ` (digits) and `x<sup>-n</sup>`, and not in another exponent. [M597]
+    fraction; `x^{-n}` is found in `x^-n`, `x⁻ⁿ` (digits) and `x<sup>-n</sup>`, and not in another exponent. [M622]
     Why it matters for a score: ½ = 1/2 = 1⁄2 = `\\frac{1}{2}` extends to the case form, and `m^-1` is `m⁻¹`."""
     sup, sub = str.maketrans("0123456789", "\u2070\u00b9\u00b2\u00b3\u2074\u2075\u2076\u2077\u2078\u2079"), \
         str.maketrans("0123456789", "\u2080\u2081\u2082\u2083\u2084\u2085\u2086\u2087\u2088\u2089")
@@ -1021,7 +1021,7 @@ def test_an_equation_is_found_at_a_term_boundary_and_not_inside_a_product(gold, 
     """An equation of the test is found where it begins and ends at a term boundary (a span edge, a comma, a space
     command, a relation, another span) and not as a factor of an implicit product, a function applied to it, a
     factorial or a term it multiplies: `x=1` is in `$a, x=1$` and not in `$2x=1$`, `$\\sin x=1$`, `$x=1y$` or
-    `$x=1!$`. [M598]
+    `$x=1!$`. [M623]
     Why it matters for a score: the match is a whole expression (P9, value, P22); `2x=1` is another equation."""
     def found(tex):
         return _latex_found(gold, views.html(f"<p>{tex}</p>"))[0]
