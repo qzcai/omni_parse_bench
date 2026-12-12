@@ -291,3 +291,212 @@ entries:
   principle: P16
   relation: M15b
   fixed_in: 2b77feec
+- id: exp-x²y
+  found_by: pykatex
+  finding: gold x² is not found in x²y (the whole exponent is the claim)
+  test_type: present
+  args:
+    content: {text: x², max_diffs: 0}
+  output: <p>x²y</p>
+  expect: fail
+  principle: P16
+  relation: M223
+  pending: {branch: hunter/opb-w-pykatex, sha: 7cef80bc}
+- id: exp-x_s_2_e_y
+  found_by: pykatex
+  finding: gold x² is not found in x<sup>2</sup>y (the whole exponent is the claim)
+  test_type: present
+  args:
+    content: {text: x², max_diffs: 0}
+  output: <p>x<sup>2</sup>y</p>
+  expect: fail
+  principle: P16
+  relation: M223
+  pending: {branch: hunter/opb-w-pykatex, sha: 7cef80bc}
+- id: exp-xc2x
+  found_by: pykatex
+  finding: gold x² is not found in x^2x (the whole exponent is the claim)
+  test_type: present
+  args:
+    content: {text: x², max_diffs: 0}
+  output: <p>x^2x</p>
+  expect: fail
+  principle: P16
+  relation: M223
+  fixed_in: 2b77feec
+- id: exp-longer-gold-3
+  found_by: pykatex
+  finding: gold x^23 is not found in x²
+  test_type: present
+  args:
+    content: {text: x^23, max_diffs: 0}
+  output: <p>x²</p>
+  expect: fail
+  principle: P16
+  relation: M223
+  fixed_in: 2b77feec
+- id: exp-longer-gold-4
+  found_by: pykatex
+  finding: gold x²³ is not found in x<sup>2</sup>
+  test_type: present
+  args:
+    content: {text: x²³, max_diffs: 0}
+  output: <p>x<sup>2</sup></p>
+  expect: fail
+  principle: P16
+  relation: M223
+  fixed_in: 2b77feec
+- id: exp-holds-5
+  found_by: pykatex
+  finding: gold x² is found in x^2
+  test_type: present
+  args:
+    content: {text: x², max_diffs: 0}
+  output: <p>x^2</p>
+  expect: pass
+  principle: P16
+  relation: M223
+  pending: {branch: hunter/opb-w-pykatex, sha: 7cef80bc}
+- id: exp-holds-6
+  found_by: pykatex
+  finding: gold x² is found in x<sup>2</sup>
+  test_type: present
+  args:
+    content: {text: x², max_diffs: 0}
+  output: <p>x<sup>2</sup></p>
+  expect: pass
+  principle: P16
+  relation: M223
+  fixed_in: 2b77feec
+- id: exp-holds-7
+  found_by: pykatex
+  finding: gold x² is found in x² y
+  test_type: present
+  args:
+    content: {text: x², max_diffs: 0}
+  output: <p>x² y</p>
+  expect: pass
+  principle: P16
+  relation: M223
+  fixed_in: 2b77feec
+- id: exp-holds-8
+  found_by: pykatex
+  finding: gold x² is found in x².
+  test_type: present
+  args:
+    content: {text: x², max_diffs: 0}
+  output: <p>x².</p>
+  expect: pass
+  principle: P16
+  relation: M223
+  fixed_in: 2b77feec
+- id: tex-percent-9
+  found_by: pykatex
+  finding: gold x=1 is not found in $x=1\%$ (a written percent or permille is part of the quantity)
+  test_type: present
+  args:
+    content: {latex: x=1}
+  output: <p>$x=1\%$</p>
+  expect: fail
+  principle: P22
+  relation: M302
+  pending: {branch: hunter/opb-w-pykatex, sha: f9b9a35f}
+- id: tex-percent-10
+  found_by: pykatex
+  finding: gold x=1 is not found in $x=1‰$ (a written percent or permille is part of the quantity)
+  test_type: present
+  args:
+    content: {latex: x=1}
+  output: <p>$x=1‰$</p>
+  expect: fail
+  principle: P22
+  relation: M302
+  pending: {branch: hunter/opb-w-pykatex, sha: f9b9a35f}
+- id: tex-percent-11
+  found_by: pykatex
+  finding: gold x=1 is not found in $x=1\permil$ (a written percent or permille is part of the quantity)
+  test_type: present
+  args:
+    content: {latex: x=1}
+  output: <p>$x=1\permil$</p>
+  expect: fail
+  principle: P22
+  relation: M302
+  pending: {branch: hunter/opb-w-pykatex, sha: f9b9a35f}
+- id: tex-frac-percent
+  found_by: pykatex
+  finding: gold x=\frac12 is not found in x=1/2%
+  test_type: present
+  args:
+    content: {latex: x=\frac12}
+  output: <p>x=1/2%</p>
+  expect: fail
+  principle: P22
+  relation: M266
+  fixed_in: 2b77feec
+- id: tex-fraction-no-11_2
+  found_by: pykatex
+  finding: gold \frac12 is not found in 11/2
+  test_type: present
+  args:
+    content: {latex: \frac12}
+  output: <p>11/2</p>
+  expect: fail
+  principle: P22
+  relation: M266
+  fixed_in: 2b77feec
+- id: tex-fraction-no-1_23
+  found_by: pykatex
+  finding: gold \frac12 is not found in 1/23
+  test_type: present
+  args:
+    content: {latex: \frac12}
+  output: <p>1/23</p>
+  expect: fail
+  principle: P22
+  relation: M266
+  fixed_in: 2b77feec
+- id: tex-fraction-no-1_2_2020
+  found_by: pykatex
+  finding: gold \frac12 is not found in 1/2/2020
+  test_type: present
+  args:
+    content: {latex: \frac12}
+  output: <p>1/2/2020</p>
+  expect: fail
+  principle: P22
+  relation: M266
+  fixed_in: 2b77feec
+- id: tex-fraction-no-21_2
+  found_by: pykatex
+  finding: gold \frac12 is not found in 21/2
+  test_type: present
+  args:
+    content: {latex: \frac12}
+  output: <p>21/2</p>
+  expect: fail
+  principle: P22
+  relation: M266
+  fixed_in: 2b77feec
+- id: tex-fraction-yes-17
+  found_by: pykatex
+  finding: gold \frac12 is found in 1⁄2
+  test_type: present
+  args:
+    content: {latex: \frac12}
+  output: <p>1⁄2</p>
+  expect: pass
+  principle: P22
+  relation: M266
+  pending: {branch: hunter/opb-w-pykatex, sha: d02ab250}
+- id: tex-fraction-yes-18
+  found_by: pykatex
+  finding: gold \frac12 is found in $1⁄2$
+  test_type: present
+  args:
+    content: {latex: \frac12}
+  output: <p>$1⁄2$</p>
+  expect: pass
+  principle: P22
+  relation: M266
+  pending: {branch: hunter/opb-w-pykatex, sha: d02ab250}
