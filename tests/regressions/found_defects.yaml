@@ -703,9 +703,9 @@ entries:
   principle: P16
   relation: M800
   fixed_in: 27386a55
-- id: format-allcaps-span-is-exact
+- id: format-allcaps-span-folds-by-default
   found_by: gemini-audit
-  finding: "bold US is found in <b>us</b>: a word of capitals folds at Words as any word does (exact case is the gold's exact_case, which format does not read)"
+  finding: "bold US is found in <b>us</b> by default (Hunter 12-12 17:42: all-caps exact is opt-in, the gold's exact_case flag, which only present and figure_text read); its exact_case twin is present-allcaps-exact-case-fails"
   test_type: format
   args: {before: {text: "in"}, span: {text: "US", max_diffs: 0}}
   settings: {marks: [bold]}
@@ -1063,7 +1063,7 @@ entries:
   fixed_in: b3c80463
 - id: gemini-rt-35
   found_by: gemini-audit
-  finding: "BY DESIGN (Hunter 17:42): all-caps exact is opt-in via exact_case; format reads the span as present reads a text, so a word of capitals in the gold folds against the page's lower-case word inside a longer span (gold 'start US end' is found in <b>start us end</b>); pins the current verdict. Same decision as format-allcaps-span-is-exact"
+  finding: "BY DESIGN (Hunter 17:42): all-caps exact is opt-in via exact_case; format reads the span as present reads a text, so a word of capitals in the gold folds against the page's lower-case word inside a longer span (gold 'start US end' is found in <b>start us end</b>); pins the current verdict. Same decision as format-allcaps-span-folds-by-default"
   test_type: format
   args: {span: {text: "start US end", max_diffs: 0}}
   settings: {marks: [bold]}
@@ -1157,3 +1157,13 @@ entries:
   principle: P1
   relation: M596
   pending: {branch: v1.2, sha: v1.2}
+- id: present-allcaps-exact-case-fails
+  found_by: gemini-audit
+  finding: "the opt-in twin of format-allcaps-span-folds-by-default: with exact_case the gold US is not found in the page's us (present; exact_case is read by present and figure_text only)"
+  test_type: present
+  args: {content: {text: "US", max_diffs: 0, exact_case: true}}
+  output: "<p>in <b>us</b></p>"
+  expect: fail
+  principle: P12
+  relation: M800
+  fixed_in: by-design-2026-12-12
