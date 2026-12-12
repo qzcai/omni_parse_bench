@@ -919,7 +919,41 @@ def _search(want: tuple[str, ...], hay: list[str], words: bool = False, exact: b
             # an arithmetic operator and an operand after it continue the last term (`a=b` is not in `a=b+c`)
             f"(?!{skip}[{binary}]{skip}[^{stops}])" if binary and _operand(want[-1]) else ""]
     if exact: return re.fullmatch(enc(_HARD) + skip + body + skip + enc(_HARD), text) is not None
-    return re.search("".join(edges) + body + "".join(ends), text) is not None
+    pattern = re.compile("".join(edges) + body + "".join(ends))
+    sign_first = want[0] in _BINARY
+    if not binary or not (sign_first or _operand_first(want)):
+        return pattern.search(text) is not None
+    # a binary operator and an operand just before the match continue its first term (`a=b` is not in
+    # `x+a=b`), and an operand just before a match that starts with a sign makes that sign binary
+    # (`-a=b` is not in `x-a=b`): such a match is no whole expression, so the search goes on after it
+    operands = {c for t, c in code.items() if _operand(t)}
+    blanks = {code[t] for t in (_SOFT, _SPACE, _DISPLAY_END) if t in code}
+
+    def operand_before(i: int) -> bool:
+        while i and text[i - 1] in blanks:
+            i -= 1
+        return bool(i) and text[i - 1] in operands
+
+    at = 0
+    while (m := pattern.search(text, at)) is not None:
+        i = m.start()
+        if sign_first:
+            joined = operand_before(i)
+        else:
+            while i and text[i - 1] in blanks:
+                i -= 1
+            joined = i >= 2 and text[i - 1] in binary and operand_before(i - 1)
+        if not joined:
+            return True
+        at = m.start() + 1
+    return False
+
+
+def _operand_first(want: tuple[str, ...]) -> bool:
+    """Whether `want` starts with a term (not an operator, a closer or a blank), so a binary operator before
+    it would continue that term."""
+    first = want[0] if want else _GAP
+    return first not in _OPS and first not in (")", "]", "}") and not first.startswith(_GAP)
 
 
 def _last_digit(want: tuple[str, ...]) -> bool:

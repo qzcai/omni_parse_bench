@@ -195,11 +195,11 @@ def test_verbatim_reads_a_glued_raised_figure_as_present_does(word, figure):
     assert not region(word), (page, word)
 
 
-@relation(HOLDS, domain="3 equations, 7 arithmetic operators, 2 operands: the equation alone, with a term added after it, and with the equation closing a longer text", pool=None)
+@relation(HOLDS, domain="3 equations, 7 arithmetic operators, 2 operands: the equation alone, with a term added after it and before it, and with the equation closing a longer text", pool=None)
 @given(st.sampled_from(["a=b", "x=1", "f=g"]), st.sampled_from(["+", "-", "/", "*", "\\cdot", "\\times", "\\div"]),
        st.sampled_from(["c", "2"]))
 def test_an_equation_with_a_term_added_after_it_is_not_the_equation(gold, op, operand):
-    """On a page that holds `gold` as `$gold$`, `present` finds it; on `$gold op operand$` (a term added) it does not; and the equation followed by a comma, a full stop or a second span is still found. [M530]
+    """On a page that holds `gold` as `$gold$`, `present` finds it; on `$gold op operand$` (a term added) or `$operand op gold$` (a term before it) it does not; and the equation followed by a comma, a full stop or a second span, or after another statement, is still found. [M530]
     Why it matters for a score: equations.appears says an added term fails (docs/scoring/present-latex.md); a match that ends mid-expression passes a different equation."""
     def found(tex):
         return _latex_found(gold, views.html(f"<p>{tex}</p>"))[0]
@@ -209,3 +209,6 @@ def test_an_equation_with_a_term_added_after_it_is_not_the_equation(gold, op, op
     assert not found(f"${gold}{op}{tight}{operand}$"), (gold, op, operand)
     assert not found(f"${gold} {op} {operand}$"), (gold, op, operand)
     assert found(f"${gold}.$") and found(f"${gold}$, ${operand}$")
+    # and before it: an operand and an operator continue its first term
+    assert not found(f"${operand}{op}{tight}{gold}$"), (gold, op, operand)
+    assert found(f"$x=1, {gold}$") and found(f"${operand}$ and ${gold}$")

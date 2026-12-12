@@ -139,6 +139,7 @@ What the test ignores:
 |---|---|---|---|---|---|
 | I | inline or display, braces | `x^2` | `$$x^{2}$$` | pass | `tex-display` |
 | I | a full stop after the equation is no added term | `a=b` | `$a=b.$` | pass | `tex-full-stop-after` |
+| I | another statement before it (`x=1, a=b`): the comma ends the first | `a=b` | `$x=1, a=b$` | pass | `tex-prefix-statement` |
 | I | `\not=` is the not-equal sign | `a\neq b` | `$a\not= b$` | pass | `tex-not-equal` |
 | I | `\(..\)` for `$..$` | `x=1` | `\(x=1\)` | pass | `tex-delimiters` |
 | I | an equation environment and its tag | `x=1` | `\begin{equation}x=1\tag{3}\end{equation}` | pass | `tex-environment` |
@@ -233,6 +234,9 @@ What it penalizes:
 | P | a term subtracted after it | `a=b` | `$a=b-c$` | fail | `tex-added-minus` |
 | P | a divisor after it | `a=b` | `$a=b/c$` | fail | `tex-added-quotient` |
 | P | a factor after it | `a=b` | `$a=b\cdot c$` | fail | `tex-added-product` |
+| P | a term and a sign before the equation: the match starts at the expression's edge | `a=b` | `$x+a=b$` | fail | `tex-prefix-plus` |
+| P | a minus after an operand is the subtraction, not the sign of the gold's `-a` | `-a=b` | `$x-a=b$` | fail | `tex-prefix-minus-binary` |
+| P | a factor and a product sign before the equation | `a=b` | `$x\cdot a=b$` | fail | `tex-prefix-product` |
 | P | case counts in an equation: the same `x^2` as a text arg would pass `X^2` | `x^2` | `$X^2$` | fail | `tex-case-counts` |
 | P | letter case | `x^2` | `$X^2$` | fail: `equation not found (4 symbols; the output's math has 4)` | `tex-case` |
 | P | math nested more than 64 groups deep is not read | `x` | `$\frac{1}{\frac{1}{…x…}}$`, 65 levels | fail | `tex-too-deep` |
@@ -282,7 +286,8 @@ What it penalizes:
 ## Blind spots
 
 - **Letters around the match are free** (case tex-letter-beside), and so is a prefix in the same span (case
-  tex-prefix).
+  tex-prefix), unless it is an operand and an arithmetic operator that continue the equation's first term (`x+a=b`: cases
+  tex-prefix-plus, tex-prefix-minus-binary, tex-prefix-product).
 - **A struck-out term still counts**: `\cancel`, `\bcancel`, `\xcancel` and `\sout` are not read as a deletion, so
   `a=b` is found in `$\cancel{a}=b$` (cases tex-cancel, tex-bcancel, tex-xcancel, tex-sout). Whether to read them is
   open.
@@ -308,7 +313,7 @@ Each reason is the text a failed test records, with `{x}` for text from the page
 <!-- why:latex -->
 | reason | rule | cases |
 |---|---|---|
-| `equation not found ({n} symbols; the output's math has {n})` | [How it reads](#how-it-reads) | `tex-added-plus`, `tex-added-minus`, `tex-added-quotient`, `tex-added-product`, `tex-case-counts` (+36 more) |
+| `equation not found ({n} symbols; the output's math has {n})` | [How it reads](#how-it-reads) | `tex-added-plus`, `tex-added-minus`, `tex-added-quotient`, `tex-added-product`, `tex-prefix-plus` (+39 more) |
 | `no math in the output` | [How it reads](#how-it-reads) | `tex-too-deep`, `tex-unicode-fence-parens`, `tex-unknown-five`, `tex-no-math`, `tex-one-symbol` (+2 more) |
 <!-- /why -->
 
