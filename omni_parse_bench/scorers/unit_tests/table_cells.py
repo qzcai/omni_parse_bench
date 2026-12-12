@@ -98,10 +98,20 @@ def _table_cell(t: TableCell, v: views.Html) -> Mark:
     reasons: list[str] = []    # why a cell is not the anchor
     held: list[str] = []       # why an anchor has something beside it
     anchors = 0
+    seen_match: dict[tuple[str, str, str], bool] = {}
     for i, table in enumerate(ts):
         if t.shapes and table.hidden:
             continue    # a shape guard reads what the page draws
-        for rc in [rc for rc, x in table.text.items() if _one_of(cell, x, thr, t.cell)]:
+        matched_rcs = []
+        for rc, x in table.text.items():
+            key = (x, getattr(x, "html", ""), getattr(x, "wrapped", ""))
+            hit = seen_match.get(key)
+            if hit is None:
+                hit = _one_of(cell, x, thr, t.cell)
+                seen_match[key] = hit
+            if hit:
+                matched_rcs.append(rc)
+        for rc in matched_rcs:
             failed = [why for k, want in expected.items()
                       if (why := _relation(table, rc, k, want, t.max_diffs, t.relations[k],
                                           (cell, thr, t.cell)))]
@@ -610,7 +620,9 @@ def _one_of(want: str, got: str, thr: float, raw: str = "", lines: bool = True,
     markup = getattr(got, "html", "")
     if markup:
         return any(_chain_cell(raw or want, got, k, h, locator) for h in _pieces(markup, lines))
-    parts = [x for x in {got, *(_lines_of(got) if lines else ())} if x.strip()]
+    if not lines or ("\n" not in got and "\u2029" not in got):
+        return bool(got.strip()) and _chain_cell(raw or want, got, k, "", locator)
+    parts = [x for x in {got, *_lines_of(got)} if x.strip()]
     return any(_chain_cell(raw or want, f, k, "", locator) for f in parts)
 
 

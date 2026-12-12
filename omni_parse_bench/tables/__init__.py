@@ -160,16 +160,30 @@ class _CellReads:
 
     @staticmethod
     def _read(td, in_thead: bool) -> tuple:
-        wrapped = _wrapped_text(td)
-        _newlines_to_spaces(td)
+        contents = td.contents
+        if len(contents) == 1 and type(contents[0]).__name__ == "NavigableString":
+            raw = str(contents[0])
+            if "\n" not in raw and "&" not in raw and "<" not in raw and ">" not in raw:
+                return (
+                    _text(td, raw, "", raw),
+                    td.get("rowspan"),
+                    _span(td.get("colspan")),
+                    td.name == "th" or in_thead,
+                    False,
+                )
+        has_str_nl, has_attr_nl = _scan_newlines(td)
+        wrapped = _wrapped_text(td, has_str_nl or has_attr_nl)
+        if has_str_nl:
+            _newlines_to_spaces(td)
         # before the <br> tags below are read as newlines: the shared reader tells a line break from a newline
         markup = td.decode_contents()
-        brs = td.find_all("br")
+        brs = td.find_all("br") if "<br" in markup else ()
         for br in brs:
             br.replace_with("\n")
+        has_fig = td.find(FIGURES) is not None if any(f"<{f}" in markup for f in FIGURES) else False
         # (a cell without a `<br>` reads as the markup just taken: one serialization less)
         return (_text(td, markup, wrapped, None if brs else markup), td.get("rowspan"), _span(td.get("colspan")),
-                td.name == "th" or in_thead, td.find(FIGURES) is not None)
+                td.name == "th" or in_thead, has_fig)
 
 
 _NEWLINE = re.compile(r"[ \t\r\f]*\n[ \t\r\n\f]*")
@@ -187,24 +201,39 @@ def _newlines_to_spaces(td) -> None:
 _HYPHEN_NEWLINE = re.compile(r"(?<=[^\W\d_])[-\u2010\u00ad][ \t\r\f]*\n[ \t\r\n\f]*(?=[^\W\d_])")
 
 
+def _scan_newlines(td) -> tuple[bool, bool]:
+    """Whether a raw newline is in any text node (`has_str_nl`) or any attribute (`has_attr_nl`) of `td`."""
+    has_str = False
+    has_attr = False
+    for node in td.descendants:
+        if isinstance(node, str):
+            if not has_str and "\n" in node:
+                has_str = True
+                if has_attr:
+                    break
+        elif not has_attr and any(
+            "\n" in (v if isinstance(v, str) else " ".join(v))
+            for v in node.attrs.values() if v is not None
+        ):
+            has_attr = True
+            if has_str:
+                break
+    return has_str, has_attr
+
+
 def _has_newline(td) -> bool:
     """Whether a raw newline is anywhere in the cell's source, in its text or an attribute (the only places the
     serialization `_wrapped_text` searches can hold one): a scan of the tree, not a serialization of it."""
-    for node in td.descendants:
-        if isinstance(node, str):
-            if "\n" in node:
-                return True
-        elif any("\n" in (v if isinstance(v, str) else " ".join(v)) for v in node.attrs.values() if v is not None):
-            return True
-    return False
+    has_str, has_attr = _scan_newlines(td)
+    return has_str or has_attr
 
 
-def _wrapped_text(td) -> str:
+def _wrapped_text(td, has_nl: bool | None = None) -> str:
     """The cell's markup with each hyphen that ends a source line kept as a hyphen and a newline, as the page
     reads a line-end wrap (`Me-\net`), and every other raw newline a space; "" when the cell has no such
     hyphen. `_newlines_to_spaces` reads that newline as a blank, which the wrap law of a flat `Me- et` does
     not meet as it meets the wrap."""
-    if not _has_newline(td):
+    if not (_has_newline(td) if has_nl is None else has_nl):
         return ""
     html = td.decode_contents()
     if not _HYPHEN_NEWLINE.search(html):
@@ -319,13 +348,18 @@ def label_rows(table: Table) -> dict[int, Cell]:
 def _labels(text: dict[Cell, str]) -> dict[int, Cell]:
     # Note: a label further right is a heading flattened beside empty cells ("| | Univariable | |"),
     # which covers only its own column; one after a row group's label is a gap in a data row.
-    starts: dict[int, list[Cell]] = {}
-    for c in text: starts.setdefault(c[0], []).append(c)
-    out = {}
-    for r, cs in starts.items():
-        full = [c for c in cs if text[c].strip()]
-        if len(cs) > 1 and len(full) == 1 and full[0][1] == 0: out[r] = full[0]
-    return out
+    count: dict[int, int] = {}
+    full_cell: dict[int, Cell | None] = {}
+    for c, v in text.items():
+        r = c[0]
+        count[r] = count.get(r, 0) + 1
+        if v.strip():
+            full_cell[r] = None if r in full_cell else c
+    return {
+        r: c
+        for r, c in full_cell.items()
+        if c is not None and c[1] == 0 and count[r] > 1
+    }
 
 
 def spanning_rows(table: Table, cell: Cell) -> bool:

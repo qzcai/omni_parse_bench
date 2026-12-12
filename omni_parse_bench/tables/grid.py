@@ -8,6 +8,7 @@ from __future__ import annotations
 Cell = tuple[int, int]
 
 _STEPS = {"up": (-1, 0), "down": (1, 0), "left": (0, -1), "right": (0, 1)}
+_EMPTY: frozenset[Cell] = frozenset()
 
 
 def place(specs: list[list[tuple]]) -> tuple[
@@ -32,11 +33,21 @@ def place(specs: list[list[tuple]]) -> tuple[
     while any(carried):
         grid.append([carry(c) if carried[c] is not None else None for c in range(len(carried))])
 
-    used = [c for row in grid for c, x in enumerate(row) if x is not None]
-    if not text or not used:
+    width = 0
+    for row in grid:
+        for c in range(len(row) - 1, -1, -1):
+            if row[c] is not None:
+                if c + 1 > width:
+                    width = c + 1
+                break
+    if not text or width == 0:
         return None
-    width = max(used) + 1
-    return text, headings, figures, [(row + [None] * width)[:width] for row in grid]
+    for i, row in enumerate(grid):
+        if len(row) < width:
+            grid[i] = row + [None] * (width - len(row))
+        elif len(row) > width:
+            grid[i] = row[:width]
+    return text, headings, figures, grid
 
 
 def links(text: dict[Cell, str], grid: list[list[Cell | None]]) -> tuple[
@@ -47,35 +58,71 @@ def links(text: dict[Cell, str], grid: list[list[Cell | None]]) -> tuple[
     height = len(grid)
     width = len(grid[0]) if grid else 0
 
-    def at(r: int, c: int) -> Cell | None:
-        return grid[r][c] if 0 <= r < height and 0 <= c < width else None
-
-    def first(cell: Cell, r: int, c: int, dr: int, dc: int) -> Cell | None:
-        """The first other cell from slot (r, c) on, stepping by (dr, dc)."""
-        while 0 <= r < height and 0 <= c < width:
-            if (x := grid[r][c]) is not None and x != cell: return x
-            r, c = r + dr, c + dc
-        return None
+    if height and width and len(text) == height * width:
+        up: dict[Cell, frozenset[Cell]] = {}
+        down: dict[Cell, frozenset[Cell]] = {}
+        left: dict[Cell, frozenset[Cell]] = {}
+        right: dict[Cell, frozenset[Cell]] = {}
+        covers: dict[Cell, tuple[tuple[int, ...], tuple[int, ...]]] = {}
+        h_1 = height - 1
+        w_1 = width - 1
+        for r in range(height):
+            rt = (r,)
+            for c in range(width):
+                cell = (r, c)
+                up[cell] = frozenset(((r - 1, c),)) if r > 0 else _EMPTY
+                down[cell] = frozenset(((r + 1, c),)) if r < h_1 else _EMPTY
+                left[cell] = frozenset(((r, c - 1),)) if c > 0 else _EMPTY
+                right[cell] = frozenset(((r, c + 1),)) if c < w_1 else _EMPTY
+                covers[cell] = (rt, (c,))
+        return (up, down, left, right), covers
 
     # Note: neighbors are read off the slots each cell holds, not the spans it declares: the grid, not the
     # HTML, is what the tests read.
-    rel: dict[str, dict[Cell, set[Cell]]] = {d: {c: set() for c in text} for d in _STEPS}
-    for r, row in enumerate(grid):
-        for c, cell in enumerate(row):
-            if cell is None: continue
-            for d, (dr, dc) in _STEPS.items():
-                if at(r + dr, c + dc) == cell: continue
-                if x := first(cell, r + dr, c + dc, dr, dc): rel[d][cell].add(x)
+    rel_up: dict[Cell, set[Cell]] = {c: set() for c in text}
+    rel_down: dict[Cell, set[Cell]] = {c: set() for c in text}
+    rel_left: dict[Cell, set[Cell]] = {c: set() for c in text}
+    rel_right: dict[Cell, set[Cell]] = {c: set() for c in text}
     rows_of: dict[Cell, set[int]] = {}
     cols_of: dict[Cell, set[int]] = {}
     for r, row in enumerate(grid):
-        for c, x in enumerate(row):
-            if x is None: continue
-            rows_of.setdefault(x, set()).add(r)
-            cols_of.setdefault(x, set()).add(c)
+        for c, cell in enumerate(row):
+            if cell is None:
+                continue
+            rows_of.setdefault(cell, set()).add(r)
+            cols_of.setdefault(cell, set()).add(c)
+            if r > 0 and grid[r - 1][c] != cell:
+                rr = r - 1
+                while rr >= 0:
+                    if (x := grid[rr][c]) is not None and x != cell:
+                        rel_up[cell].add(x)
+                        break
+                    rr -= 1
+            if r + 1 < height and grid[r + 1][c] != cell:
+                rr = r + 1
+                while rr < height:
+                    if (x := grid[rr][c]) is not None and x != cell:
+                        rel_down[cell].add(x)
+                        break
+                    rr += 1
+            if c > 0 and row[c - 1] != cell:
+                cc = c - 1
+                while cc >= 0:
+                    if (x := row[cc]) is not None and x != cell:
+                        rel_left[cell].add(x)
+                        break
+                    cc -= 1
+            if c + 1 < width and row[c + 1] != cell:
+                cc = c + 1
+                while cc < width:
+                    if (x := row[cc]) is not None and x != cell:
+                        rel_right[cell].add(x)
+                        break
+                    cc += 1
     covers = {x: (tuple(sorted(rows_of[x])), tuple(sorted(cols_of[x]))) for x in rows_of}
     return tuple(
-        {c: frozenset(v) for c, v in rel[d].items()} for d in ("up", "down", "left", "right")
+        {c: frozenset(v) if v else _EMPTY for c, v in d.items()}
+        for d in (rel_up, rel_down, rel_left, rel_right)
     ), covers
 
 
@@ -84,7 +131,9 @@ def _place_row(r, row, carried, carry, text, headings, figures) -> list[Cell | N
     each cell takes the first free slot from where the last one ended. A cell that reaches over a slot already
     taken leaves it to its holder, whose rowspan is never cut short; the cell holds the free slots it
     covers."""
-    slots: list[Cell | None] = [carry(c) if carried[c] is not None else None for c in range(len(carried))]
+    slots: list[Cell | None] = (
+        [carry(c) if carried[c] is not None else None for c in range(len(carried))] if carried else []
+    )
     col = 0
     for t, rowspan, colspan, is_heading, *rest in row:
         while col < len(slots) and slots[col] is not None: col += 1
