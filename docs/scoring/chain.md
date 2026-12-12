@@ -81,6 +81,17 @@ exceptions. A scored comparison folds each side once.
 - The chain is the reading of the rows of `schema.md` whose point is Id, Text, Cased or Words: `present` (text and number content, `absent` included), `order`, the `verbatim` region and the other text rows. `present.latex`, `layout_kind` and `layout_absent` are off the chain.
 - A gold that is nothing but footnote marks (`[25]`) keeps them at Cased, and so does the output it is read against: with the marks free the gold would be empty and unmatchable. A gold with any other content treats marks as free from Cased on.
 
+## Cost of a page (a bound, not a rule)
+
+Grading time is linear in the size of the page, with no per-start rescan: the reader's unit chains of a line
+are one shared walk (`quantity.bare_chain`; `a b a b ...` of N units cost N squared before), a long math span
+or raised run is classified once per token and once per run, not once per cell or character. The constant on
+the development laptop (one core, a `Text` claim): about 40 µs per character for a page of symbols
+(`+2+2...`, `,=,=...`), about 100 µs per caret for `$x^2^2...$` read as written, under 50 µs per character
+for words; at the 200,000-character guard that is 10 to 20 CPU seconds, the bound of the paper. A page that
+doubles in size at most about doubles the time: `tests/scorers/test_symbol_dense_cost.py`,
+`tests/math/test_bare_chain_linear.py`.
+
 ## Free cells in a window
 
 A window of the page that a claim is found in takes in at most 64 free cells (blanks, breaks and raised marks) in a row between two cells it matches or after its last, and opens on at most 3 free cells before the first cell it matches (law `free_run`; relations M466 and M467). The count of free cells starts again at each cell the search matches, never at a cell it passed as a free one: the search's work along a wall is bounded by the bound for each cell, not by the square of the wall. A page that writes more of them in a row, a wall of raised marks or of blanks, is not text the claim is found across: `alpha <sup>1</sup> <sup>1</sup> ... beta` with a hundred marks between the words does not hold `alpha beta`, and with twenty it does. The bound exists so that grading time and memory depend on the page's size alone.

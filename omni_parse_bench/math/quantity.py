@@ -403,49 +403,79 @@ def code_exposed(u: str, i: int, comps: list[tuple[int, int]]) -> list[tuple[int
     return out
 
 
+def _chain_node(u: str, q: int):
+    """One link of a unit chain at `q`: None when no unit is there, else
+    (plain, exp, sup_exp, spaced, end, next) with `next` the start of the following link (None when the chain
+    stops here). It depends on `q` alone, so the links of all the chains of a line are one shared walk
+    (`_chain_summary`)."""
+    n = len(u)
+    found = unit_at(u, q)
+    if found is None:
+        return None
+    e = found[0]
+    plain = found[1] not in RESERVED
+    x = exponent_at(u, e)
+    nxt, has_exp, sup_exp, spaced = e, False, False, False
+    if x is not None:
+        has_exp = True
+        sup_exp = u[e] == SUP_OPEN or u[e] in _SUP_GLYPHS or u[e] == "⁻"
+        nxt = x
+    q2 = None
+    if nxt < n and u[nxt] in UNIT_JOIN:
+        q2 = nxt + 1
+    elif nxt + 1 < n and u[nxt] == " ":
+        nu = unit_at(u, nxt + 1)
+        if nu is not None and (exponent_at(u, nu[0]) is not None or nu[1] not in RESERVED):
+            q2 = nxt + 1
+            spaced = x is None
+    if q2 is None:
+        nu = unit_at(u, nxt)
+        follow = nxt if x is not None and nu is not None and exponent_at(u, nu[0]) is not None else None
+    else:
+        follow = q2 if unit_at(u, q2) is not None else None
+    return plain, has_exp, sup_exp, spaced, nxt, follow
+
+
+@functools.lru_cache(maxsize=4)
+def _chain_summaries(u: str) -> dict:
+    return {}
+
+
+def _chain_summary(u: str, p: int):
+    """(units, plain, has_exp, sup_exp, spaced, end) of the chain starting at `p`, or None. The summary of a
+    start is its own link joined to the summary of the next link, kept per line, so all the starts of a line
+    cost one walk in all (a line of `a b a b ...` costs its length, not its square)."""
+    memo = _chain_summaries(u)
+    path = []
+    q = p
+    while q is not None and q not in memo:
+        node = _chain_node(u, q)
+        if node is None:
+            memo[q] = None
+            break
+        path.append((q, node))
+        q = node[5]
+    tail = memo.get(q) if q is not None else None
+    for q, (plain, has_exp, sup_exp, spaced, end, _) in reversed(path):
+        if tail is None:
+            tail = (1, plain, has_exp, sup_exp, spaced, end)
+        else:
+            tail = (tail[0] + 1, plain or tail[1], has_exp or tail[2], sup_exp or tail[3], spaced or tail[4],
+                    tail[5])
+        memo[q] = tail
+    return memo.get(p)
+
+
 def bare_chain(u: str, p: int) -> int:
     """Whether a unit chain with no number before it starts at `p` and is a token of its own (section 2.6,
     O6): a chain of two or more units joined by an operator, a space or glued with exponents, one of which has
     an exponent (`W·K-1`, `M-1s-1`, `mM kg-1`), or a single unit with a superscript exponent (`m²`). Then it
     is no Code (`K-1s`
     is one: a single unit with a dash exponent). Returns the end of the chain, or 0 when there is none."""
-    n = len(u)
-    units, has_exp, sup_exp, end = 0, False, False, 0
-    spaced, plain = False, False  # a space joins two units; one unit is not reserved 
-    q = p
-    while True:
-        found = unit_at(u, q)
-        if found is None:
-            break
-        e = found[0]
-        units += 1
-        plain |= found[1] not in RESERVED
-        x = exponent_at(u, e)
-        nxt = e
-        if x is not None:
-            has_exp = True
-            sup_exp |= u[e] == SUP_OPEN or u[e] in _SUP_GLYPHS or u[e] == "⁻"
-            nxt = x
-        end = nxt
-        q2 = None
-        if nxt < n and u[nxt] in UNIT_JOIN:
-            q2 = nxt + 1
-        elif nxt + 1 < n and u[nxt] == " ":
-            nu = unit_at(u, nxt + 1)
-            if nu is not None and (exponent_at(u, nu[0]) is not None or nu[1] not in RESERVED):
-                q2 = nxt + 1
-                spaced |= x is None
-        if q2 is None:
-            nu = unit_at(u, nxt)
-            if x is not None and nu is not None and exponent_at(u, nu[0]) is not None:
-                q = nxt
-                continue
-            break
-        if unit_at(u, q2) is None:
-            break
-        q = q2
-    if units == 0:
+    got = _chain_summary(u, p)
+    if got is None:
         return 0
+    units, plain, has_exp, sup_exp, spaced, end = got
     if units > 1 and spaced and not plain:
         # a space-joined chain without a number needs a unit that is not reserved (`W K-1` is a
         # Code)
