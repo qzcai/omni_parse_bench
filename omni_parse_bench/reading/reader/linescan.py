@@ -85,7 +85,7 @@ _FULLWIDTH_BETWEEN_DIGITS = re.compile(r"(?<=\d)(?:[。｡](?=\d)|[，､、](?=
 _WIDTH_FOLD = {
     c: k for c in [*range(0xFF01, 0xFF5F), *range(0xFFE0, 0xFFEF)]
     if len(k := unicodedata.normalize("NFKC", chr(c))) == 1 and k != chr(c)
-    and not chr(c).isalnum()          # (digits and letters keep their spelling: `qty_canon` and the text fold)
+    and not chr(c).isalnum()  # (digits and letters keep their spelling)
     and chr(c) not in "\uff0c\uff0e\uff1a\uff1b\uff01\uff1f"     # (CJK punctuation: `fullwidth_marks`)
 }
 
