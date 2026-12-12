@@ -124,7 +124,7 @@ What the test ignores:
 | | difference | gold | output | verdict | case |
 |---|---|---|---|---|---|
 | I | the cell as printed | `1,240` | A | pass | `cell-match` |
-| I | a short struck run written as an inline `line-through` style is optional in a cell, as `<del>` is | `1,240` | `<table><tr><td>1,240<span style="text-decoration:line-through">x</span></td><td>2</td></tr></table>` | pass | `cell-struck-css` |
+| I | a short struck run written as an inline `line-through` style is optional in a cell, as `<del>` is | `1,240` | `<table><tr><td>1,240<span style="text-decoration:line-through">x</span></td><td>2</td></tr></table>` | pass | `cell-struck-css` (M535) |
 | I | letter case of a gold word that is not all capitals | `total` | A | pass | `cell-case` |
 | P | a gold word of capitals keeps its case | `TOTAL` | A | fail: `no cell matching 'TOTAL' in any table` | `cell-caps-exact` |
 | I | bold tags | `1,240` | A[`1,240` → `<b>1,240</b>`] | pass | `cell-bold` |

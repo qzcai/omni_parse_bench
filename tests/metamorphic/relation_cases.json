@@ -108,5 +108,36 @@
   "fm-across-math",
   "fm-caps-exact",
   "fm-caret-plain"
+ "M591": [
+  "text-caret-alone",
+  "text-caret-braced",
+  "text-caret-glyph",
+  "text-caret-other",
+  "text-caret-sign",
+  "text-caret-spaced",
+  "text-caret-sup",
+  "text-caret-sup-gold",
+  "text-caret-unit"
+ ],
+ "M583": [
+  "text-greek-kappa",
+  "text-greek-nu-capital",
+  "text-greek-rho"
+ ],
+ "M584": [
+  "text-enclosed-not-digit",
+  "text-enclosed-not-number"
+ ],
+ "M581": [
+  "text-comb-inline-markup"
+ ],
+ "M534": [
+  "ni-struck-short"
+ ],
+ "M535": [
+  "blank-struck-css",
+  "cell-struck-css",
+  "text-strike-css",
+  "vb-struck-css"
  ]
 }

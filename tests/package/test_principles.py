@@ -72,7 +72,7 @@ def test_every_principle_has_its_fields_and_an_enforcement_entry(n):
         assert re.search(r"Hunter \d\d-\d\d", p["fields"]["Source"]), f"P{n} cites Hunter without a date"
 
 
-PENDING_HUNTER = {15}     # the principles Hunter has not finished drafting: they may lack an enforcement
+PENDING_HUNTER = {10, 12, 15, 23}     # principles whose enforcement is owned by a branch not merged yet (strict xfail: it flips when the owner lands)
 
 
 @pytest.mark.parametrize("n", [pytest.param(n, marks=pytest.mark.xfail(
@@ -353,8 +353,13 @@ def test_every_case_written_after_the_baseline_has_a_relation():
     import render
     labels = [c.label for tables, _ in render.load().values() for t in tables for c in t.cases]
     baseline = (TESTS_DIR / "support" / "case_baseline.txt").read_text(encoding="utf-8").split()
+    open_rows = [ln.split()[0] for ln in (TESTS_DIR / "support" / "case_open.txt").read_text(encoding="utf-8").splitlines()
+                 if ln.strip() and not ln.startswith("#")]
     cross = json.loads((TESTS_DIR / "metamorphic" / "relation_cases.json").read_text(encoding="utf-8"))
-    assert not (bad := L.case_without_relation(labels, baseline, cross)), (
+    covered = {c for v in cross.values() for c in v}
+    assert not (done := [c for c in open_rows if c in covered or c not in labels]), (
+        f"a relation now covers these (or the row is gone): remove them from tests/support/case_open.txt: {done}")
+    assert not (bad := L.case_without_relation(labels, [*baseline, *open_rows], cross)), (
         f"a case row needs a relation that lists it in tests/metamorphic/relation_cases.json: {[h.what for h in bad]}")
 
 

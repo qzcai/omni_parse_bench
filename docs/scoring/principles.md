@@ -217,10 +217,12 @@ pages, and [tests/metamorphic/README.md](../../tests/metamorphic/README.md) (the
 - **Why.** An all-caps word is a deliberate form (a heading, an acronym), and a short string has no context to forgive
   a case change; a case taken from an estimate would turn a spelling into a guess.
 - **Source.** Hunter 12-12 (option A, via the OPB overseer).
-- **Enforcement.** MISSING: (i) is owned by 1212-sonnet-unif (the all-caps exact-case change) and (ii) by gatefix (the
-  gold lint rule); this entry takes their tests and rule names when they land. Related today: `exact_case` is Cased
-  with no budget
+- **Enforcement.** (i) `M580` (`tests/metamorphic/test_reader_uniform.py::test_a_gold_word_of_capitals_keeps_its_case_in_every_text_reading_type`:
+  `present`, `heading_levels`, `list_markers`, `blank_field`, `table_cell`), `M587` (a `blank_field` label agrees with
+  `present`), `exact_case` is Cased with no budget
   (`tests/metamorphic/test_fold_and_case.py::test_swapping_the_case_of_one_letter_fails_exact_case_and_passes_without_it`).
+  MISSING: (ii), the gold lint rule for short claims, owned by gatefix (the rule lives in the gold build, not merged
+  here); the principle stays a strict xfail until it is.
 
 ### P13. `verbatim` reads at `present`'s level, with case and marks kept
 
@@ -288,8 +290,14 @@ pages, and [tests/metamorphic/README.md](../../tests/metamorphic/README.md) (the
   `fold.FOLD` is `same-mark` or `layout`, every reader rule also may be `token`; an op with no class fails),
   `tests/package/test_principles.py::test_an_op_with_no_class_fails_the_registry`, `lint:normalizer-home`, `M1a`, `M1b`.
   Idempotence proofs (folding twice is folding once) are owned by 1212-sonnet-proofs.
-  MISSING: the typed caret exponent is not folded yet (`10^2` is not found in `10²` or `10<sup>2</sup>` today); the
-  change and its relation need an owner, to be assigned by Hunter.
+  The typed caret exponent is one syntax with `<sup>` and a Unicode superscript (rule `caret_exponent`, law
+  `caret-is-superscript`): `M591` (a caret, a `<sup>` and a glyph power never flip a verdict), `M594` (the exponent
+  boundary: `x²y` is not found as `x²`), its registry class (`caret_exponent` is `same-mark` in the
+  fold-registry test above), and the ledger entries `caret-sup-glyph-equal` and
+  `caret-exponent-boundary` (the regression ledger in `tests/regressions/`). The fold cuts are `M550`, `M551`, `M552`
+  (gershayim, raised dot, ideographic marks), the joiner rule `M442`, the Turkish letters `M585`, and R3 for
+  `。` and `、` (`M130`, `tests/metamorphic/test_gate1_B13.py`: `12。34` = `12.34` and `1、000` = `1,000` in `present`, `number`, `order`
+  and `table_cell`, `a。b` is not `a.b`).
 
 ## Process
 
@@ -378,9 +386,10 @@ pages, and [tests/metamorphic/README.md](../../tests/metamorphic/README.md) (the
   `tests/chain/test_digits_exact.py::test_the_documented_consequences`,
   `lint:numeric-normalizer` (a `float(`, `Decimal(` or separator-stripping `.replace` outside `reading/`, `chain/` and `math/`
   is a hit, except the pinned debt).
-  MISSING: relations for `①` against `1` and Greek `κ` against `k`, and for the glyph side of the fraction
-  equivalence (`½` against `\frac{1}{2}` and `1/2`), owned by 1212-sonnet-unif with their changes. The stacked and
-  slash forms already agree in math (`tests/math/test_latex_fraction_unicode.py::test_a_stacked_fraction_equals_its_slash_form_in_both_directions`).
+  `M583` (a Greek letter other than kappa is never its Latin look-alike, kappa is `k`), `M584` (an enclosed numeral is
+  not its number), `M590` (a fraction in the slash, the stacked and the glyph form is one fraction; a date is not
+  one), `M587` (a `blank_field` label reads these as `present` does). The stacked and slash forms also agree in math
+  (`tests/math/test_latex_fraction_unicode.py::test_a_stacked_fraction_equals_its_slash_form_in_both_directions`).
 
 ### P23. Combs and footnote marks are optional on either reading
 
@@ -393,7 +402,35 @@ pages, and [tests/metamorphic/README.md](../../tests/metamorphic/README.md) (the
 - **Enforcement.** `tests/reading/test_comb_fields.py::test_a_present_comb_is_its_characters_joined`,
   `tests/metamorphic/test_format_and_style.py::test_a_footnote_mark_after_the_answer_does_not_change_a_present_verdict`,
   `lint:predicate-home`.
-  MISSING: the either-reading relations for combs and marks, owned by 1212-sonnet-quant.
+  `M581` (inline markup on a comb box changes no verdict).
+  MISSING: the either-reading relations for combs and footnote marks, owned by 1212-sonnet-quant.
+
+### P24. Locators anchor, claims grade
+
+- **Statement.** Text that only identifies where a claim is (a locator) is read with blanks free; the claimed text is
+  read exactly at its point. A locator finds its place and is not scored as content: a blank the gold has and the page
+  lacks, or the reverse, costs nothing in it, except between two digits (`10 20` is not `1020`); a footnote mark that
+  ends it is free as in `present`; its words, letters and digits stay exact, and it takes no edit budget.
+- **Scope.** The locators of a claim, in every type that has them:
+  - `table_cell`: the relation texts (`headings`, `section`, `row_groups`, `top_heading`, `left_heading`,
+    `right_heading` and the neighbours `up`, `down`, `left`, `right`), while the cell is the claim
+    ([table_cell.md](table_cell.md)).
+  - `format`: the context that places a span (the claim is the span's marks), and the negative form
+    `locator_and_not_exists` ([schema.md](schema.md)).
+  - `verbatim`: the two anchors (a copy at Words at token edges with no edits: case and the spaces of the anchor are
+    free), while the content between them is the claim ([verbatim.md](verbatim.md), Anchors).
+  - `blank_field`: the label and the stops that bound a field, while the field's value is the claim.
+  Not covered: the two texts of an `order` test are both claimed, each at its own budget.
+- **Why.** A locator carries no content of its own: a system that breaks a header or a label differently from the
+  page has not misread the claim, and a claim never graded at the point it is written would score a layout choice.
+- **Source.** The OPB overseer, 12-12 (the locator rows of the relation audit); the law is in table_cell.md and
+  verbatim.md.
+- **Enforcement.**
+  `tests/tables/test_relation_locators.py::test_blanks_dropped_or_added_cost_nothing_in_a_relation`,
+  `tests/tables/test_relation_locators.py::test_a_wrong_letter_in_a_relation_still_fails_at_no_budget`,
+  `tests/tables/test_relation_locators.py::test_a_blank_between_digits_stays_exact_in_a_relation`,
+  `tests/metamorphic/test_release_defects.py::test_a_footnote_mark_ending_a_locator_cell_is_free`, `M472`, `M473`,
+  `tests/metamorphic/test_verbatim.py::test_an_anchor_is_found_however_it_is_spaced_or_styled_or_glued`.
 
 ## Not yet principles
 
