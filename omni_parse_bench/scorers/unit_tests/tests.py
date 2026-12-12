@@ -14,6 +14,7 @@ import json
 import re
 import types
 import typing
+import unicodedata
 from collections.abc import Iterable, Mapping
 from pathlib import Path
 from typing import Any, NamedTuple
@@ -723,9 +724,31 @@ def _kind(where: str, role: str, a: Any) -> str:
     return k
 
 
+_ASCII_ALNUM = re.compile(r"[A-Za-z0-9]")
+_LINE_SPLIT = re.compile("[\n\u2029]")
+_LETTER_OR_DIGIT_CATS = frozenset(("Lu", "Ll", "Lt", "Lo", "Nd"))
+
+
+def _has_nonzero_cost(text: str) -> bool:
+    """Fast sufficient check that `len(normalize.fold(text)) >= 1` and `chain.claim_cost(text)` is
+    None or >= 1 (never 0). A line without `$` or `\\` (no math span or TeX command) that holds any
+    letter or decimal digit (Unicode Lu/Ll/Lt/Lo/Nd) always yields at least one non-free or exact cell."""
+    for line in _LINE_SPLIT.split(text):
+        if "$" in line or "\\" in line:
+            continue
+        if _ASCII_ALNUM.search(line):
+            return True
+        if any(unicodedata.category(ch) in _LETTER_OR_DIGIT_CATS for ch in line):
+            return True
+    return False
+
+
 def _diffs(where: str, role: str, a: Mapping[str, Any]) -> None:
     """A text arg's max_diffs: a whole number of edits, fewer than its folded text has characters."""
     text, d = a["text"], a["max_diffs"]
+    if (isinstance(text, str) and isinstance(d, int) and not isinstance(d, bool)
+            and d == 0 and _has_nonzero_cost(text)):
+        return
     if not (isinstance(text, str) and (n := len(normalize.fold(text)))):
         raise ValueError(f"{where}: {role}'s text must be a string with something left after folding, "
                          f"not {text!r:.80}")

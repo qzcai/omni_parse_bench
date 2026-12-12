@@ -45,6 +45,11 @@ def _strings(v: Any) -> Iterable[str]:
 # Characters a claim is written without: the fold deletes them (normalize: zero-width and format characters,
 # the tatweel), so a claim that holds one is the same claim written twice.
 _IGNORABLE = frozenset("ـ​﻿⁠­‎‏")
+_IGNORABLE_RE = re.compile(r"[ـ\u200b\ufeff\u2060\u00ad\u200e\u200f]")
+_FORBIDDEN_RE = re.compile(
+    r"[\x00-\x08\x0b-\x1f\x7f\u202a-\u202e\u2066-\u2069\ue000-\uf8ff\ufffd"
+    r"\U000f0000-\U000ffffd\U00100000-\U0010fffd]"
+)
 
 
 def _forbidden(ch: str) -> bool:
@@ -59,8 +64,8 @@ def r_ignorable(t: _tests.Test, suite: str) -> list[Hit]:
     """`ignorable`: a text claim holds no character that the fold deletes (reader.md `text_fold`: invisible
     characters, the tatweel); the claim is written without it."""
     for s in _strings(t.args):
-        if c := next((c for c in s if c in _IGNORABLE), None):
-            return [Hit("ignorable", t.id, f"U+{ord(c):04X} in {s[:40]!r}")]
+        if m := _IGNORABLE_RE.search(s):
+            return [Hit("ignorable", t.id, f"U+{ord(m[0]):04X} in {s[:40]!r}")]
     return []
 
 
@@ -70,8 +75,8 @@ def r_forbidden(t: _tests.Test, suite: str) -> list[Hit]:
     if t.test_type == "layout_kind":
         return []
     for s in _strings(t.args):
-        if c := next((c for c in s if _forbidden(c)), None):
-            return [Hit("forbidden-char", t.id, f"U+{ord(c):04X} in {s[:40]!r}")]
+        if m := _FORBIDDEN_RE.search(s):
+            return [Hit("forbidden-char", t.id, f"U+{ord(m[0]):04X} in {s[:40]!r}")]
     return []
 
 
