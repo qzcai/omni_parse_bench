@@ -4,7 +4,6 @@ judged by the cells the table reader (`tables.parse`) gives."""
 from __future__ import annotations
 
 import bisect
-import html as _html
 import itertools
 import dataclasses
 import html as html_lib
@@ -58,8 +57,7 @@ def _without_marks(text: str, label: str) -> str:
     if _fold(label) in _fold(text):
         return text
     # a cell with no markup of its own (`html` empty) is read as its text: the chain reads it as a paragraph
-    markup = getattr(text, "html", "") or _html.escape(str(text), quote=False)
-    return format_structure.reading(markup)[0]
+    markup = getattr(text, "html", "") or html_lib.escape(str(text), quote=False)
     tokens = chain.tokens_of_output(markup, in_cell=True)
     if any(t.cls == "Mark" for t in tokens):
         # a raised run is read both ways, as the chain reads it: a mark (dropped), or the digits it is written
@@ -70,7 +68,7 @@ def _without_marks(text: str, label: str) -> str:
         written = " ".join("".join(
             " " if t.cls in ("Space", "Break") else t.canon for t in tokens if t.cls != "Wrap").split())
         return written if _fold(label) in _fold(written) else dropped
-    return text
+    return format_structure.reading(markup)[0]    # as the chain reads running text (a CJK wrap, a leader)
 
 
 def blank_after(t: Present, v: views.Html) -> Mark:
@@ -153,6 +151,7 @@ def _chain_blank_flat(t: Present, html: str) -> tuple[int, list[str]]:
     it holds nothing but white space and placeholder symbols, once the printed mask (if the test has one) is
     taken out once; and what comes before the label in its block is blank, or another label or stop. Returns
     the number of copies judged and why each failed."""
+    from omni_parse_bench import chain
     from omni_parse_bench.chain import equiv
 
     out = chain.tokens_of_output(empty_page.NOTHING.sub("", html))
@@ -262,6 +261,7 @@ def _masks(printed: list, region: list, rules: frozenset[str], memo: dict) -> li
 
 
 def chain_windows(printed: list, region: list, rules: frozenset[str]) -> list:
+    from omni_parse_bench import chain
 
     return chain.windows(printed, region, chain.TEXT, 0, rules=rules)[:1]
 

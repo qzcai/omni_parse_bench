@@ -673,7 +673,7 @@ entries:
   expect: pass
   principle: P3
   relation: M596
-  pending: {branch: none, sha: ruling-needed}
+  fixed_in: 01b6d9db
 - id: table-cell-section-glued-words
   found_by: generator
   finding: "BY DESIGN, kept (overseer, via unif): a table_cell section 'Total Due' is found in 'TotalDue' where present is not: locators (section, headings, neighbours) only anchor which cell is graded and are read blanks-free; the cell's own text keeps its blanks. Refs: docs/scoring/table_cell.md rows cell-locator-digit-letter (I) and cell-pivot-blank (P); v1.10.0 notes line 73; table_cells.py _chain_cell_cached"
