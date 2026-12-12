@@ -31,6 +31,7 @@ TABLES = [
     ),
     table(
         "heading-levels-penalized",
+        heading_levels("hl-glued-words", "P", "white space is read as `present` reads it: a heading with its words run together is another text", ("ALSO SHOWING", "Results"), (0, 1), "<h1>ALSOSHOWING</h1><h2>Results</h2>"),
         heading_levels("hl-swapped", "P", "the child above its parent", IM, (0, 1), "<h2>Intro</h2><h1>Methods</h1>", why=True),
         heading_levels("hl-flat", "P", "a parent and its child at one level", IM, (0, 1), "<h2>Intro</h2><h2>Methods</h2>", why=True),
         heading_levels("hl-split", "P", "two headings at one level written at two", ("Methods", "Data"), (0, 0), "<h2>Methods</h2><h3>Data</h3>", why=True),

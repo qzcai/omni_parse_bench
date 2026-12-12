@@ -1112,6 +1112,7 @@ hl-between	pass
 hl-order	pass
 hl-copy	pass
 ## heading-levels-penalized
+hl-glued-words	fail	[heading] 'ALSO SHOWING' is not a heading of the page
 hl-swapped	fail	[heading] 'Intro' (h2) is not above 'Methods' (h1)
 hl-flat	fail	[heading] 'Intro' (h2) is not above 'Methods' (h2)
 hl-split	fail	[heading] 'Methods' (h2) is not at the level of 'Data' (h3)

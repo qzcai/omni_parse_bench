@@ -42,8 +42,8 @@ setting beside `marks` and `absent`.
 
 **The rule.** The output is read as lines in order: a block element or `<br>` ends a line, and so does a newline inside a block when a written marker or a bullet follows it (markdown writes a numbered list as one paragraph with a newline between the items, and `markdown.to_html` keeps it so, because a marker is page text; cases lm-newlines, lm-dash-newlines, lm-unmarked-newlines), hidden markup is
 dropped, and white space is squeezed. For each item in turn, a line after the one that held the previous item must
-begin with the item's text, compared after folding (case, white space and the character forms
-unified; the item may continue after its text), after at most 12 characters that are no text: nothing, a
+begin with the item's text, compared as `present` reads it (the same chain: case, character forms, footnote
+marks and wrapped words folded; white space is read; the item may continue after its text), after at most 12 characters that are no text: nothing, a
 bullet or other symbols, or a written marker. The item is numbered when its line is the first of an `<li>` whose
 nearest list is an `<ol>` (case lm-ol), or when what stands before its text is a written marker (cases lm-dot,
 lm-paren, lm-letter, lm-lines, lm-newlines), also inside a `<ul>` (case lm-in-ul). The test passes when every item is found,

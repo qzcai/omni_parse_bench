@@ -40,7 +40,7 @@ Family: format (reported beside the headline, like `list_markers`; the layout fa
 **The law.** Read the output's headings: each `<h1>` to `<h6>`, in reading order, hidden markup dropped, with its text
 squeezed. A markdown output is read after the harness has turned it into HTML, so `#` and `##` are `<h1>` and
 `<h2>`, and so is a line underlined with `=` or `-`. A gold heading is found as a heading of the output whose text
-begins with it after folding (case, white space and character forms unified), behind at most 12 characters that are
+begins with it as `present` reads it (the same chain: case, character forms, footnote marks and wrapped words folded; white space is read, so `ALSO SHOWING` is not `ALSOSHOWING`), behind at most 12 characters that are
 no text: nothing, a symbol, a list marker (`1.`, `(a)`, `iv.`) or a section number (`3.2 `, `1 `, `2.1.3 `, `§ 4 `: digit groups joined by points; case hl-folded; law `heading_number`, relations M436 and M437). A prefix with a letter run (`Chapter 3 `) is text. The test passes when the gold headings are
 found as distinct headings whose h-numbers relate as their depths do, for every two of them:
 
@@ -104,6 +104,7 @@ What it penalizes:
 <!-- cases:heading-levels-penalized -->
 | | difference | gold | output | verdict | case |
 |---|---|---|---|---|---|
+| P | white space is read as `present` reads it: a heading with its words run together is another text | `ALSO SHOWING` (0), `Results` (1) | `<h1>ALSOSHOWING</h1><h2>Results</h2>` | fail | `hl-glued-words` |
 | P | the child above its parent | `Intro` (0), `Methods` (1) | `<h2>Intro</h2><h1>Methods</h1>` | fail: `[heading] 'Intro' (h2) is not above 'Methods' (h1)` | `hl-swapped` |
 | P | a parent and its child at one level | `Intro` (0), `Methods` (1) | `<h2>Intro</h2><h2>Methods</h2>` | fail: `[heading] 'Intro' (h2) is not above 'Methods' (h2)` | `hl-flat` |
 | P | two headings at one level written at two | `Methods` (0), `Data` (0) | `<h2>Methods</h2><h3>Data</h3>` | fail: `[heading] 'Methods' (h2) is not at the level of 'Data' (h3)` | `hl-split` |
@@ -125,7 +126,7 @@ Each reason is the text a failed test records, with `{x}` for text from the page
 | reason | rule | cases |
 |---|---|---|
 | `[heading] {x} (h{n}) is not {relation} {x} (h{n})` | [How it reads](#how-it-reads) | `hl-swapped`, `hl-flat`, `hl-split`, `hl-one-of-three` |
-| `[heading] {x} is not a heading of the page` | [An element that is not a heading fails](#how-it-reads) | `hl-missing`, `hl-hidden` |
+| `[heading] {x} is not a heading of the page` | [An element that is not a heading fails](#how-it-reads) | `hl-glued-words`, `hl-missing`, `hl-hidden` |
 | `[heading] {x} is written but not as a heading` | [An element that is not a heading fails](#how-it-reads) | `hl-plain`, `hl-bold`, `hl-markdown-plain`, `hl-aria` |
 | `[heading] two of the texts are one heading of the page` | [A text found twice](#how-it-reads) | `hl-one-heading` |
 <!-- /why -->
