@@ -21,7 +21,7 @@ Fold operations of the Id to Text step (`reading/fold.py`, `FOLD`, run once in t
 `nfkc`, `greek` (a kappa in a Latin word is `k`: `NFκB` is `NFkB`; every other Greek letter stays Greek, `ρ` is not `p`), `wingdings` (check boxes), `chillu`, `arabic_joining`
 (Arabic and Persian yeh and kaf), `invisible` (invisible, private-use and bidi characters, variation
 selectors), `boxes`, `bullets` (only at a line start), `leaders` (runs of dots, dashes, underscores),
-`typography` (dash, quote, space and arrow families), `ellipsis_cjk`, `middot` (decimal), `aliases` (look-alike
+`typography` (dash, quote, space and arrow families; the Hebrew gershayim `״` is its own mark and stays, case `text-gershayim-kept`, relation M540), `ellipsis_cjk`, `middot` (decimal), `aliases` (look-alike
 symbols), `whitespace` and `nfkc_again`. Every text claim reads all of them; a test that reads page text
 without them is a defect (see "Who reads how").
 

@@ -414,8 +414,9 @@ def _fold_middle_dot(m: re.Match) -> str:
 # Note: wave dash and asterisk operator are the tilde and the asterisk, so "∗∗∗" is a leader like "***".
 _PRE_NFKC = str.maketrans({"〜": "~", "∗": "*"})
 # Note: Romanian writes ș and ț with a comma below, but a keyboard or font often gives the cedilla forms ş and
-# ţ; gershayim is the Hebrew double quote.
-_POST_NFKC = str.maketrans({"ş": "ș", "ţ": "ț", "Ş": "Ș", "Ţ": "Ț", "״": '"'})
+# ţ. The Hebrew gershayim ״ is a mark of its own, not a double quote: it stays as printed (principle P16: the
+# fold merges one mark drawn in two forms, never a different character).
+_POST_NFKC = str.maketrans({"ş": "ș", "ţ": "ț", "Ş": "Ș", "Ţ": "Ț"})
 _WRAP_HYPHEN = re.compile("[-‐‑](?=\\s)")
 # Note: one relation or operator, two glyphs: the slanted ≤ ≥ and their double-line forms are ≤ ≥ (so
 # `\leqslant` reads as ≤), an n-ary operator is its binary one, and the set relations and triangles fold
@@ -479,7 +480,7 @@ def fold(s: str) -> str:
                          white space may sit inside a run, but not a block break
         typography       dash, quote (with primes, ꞌ, ˈ), space and arrow families unified, then two single
                          quotes in a row (TeX's `` and '', or a mixed pair '’) -> "; the fraction slash
-                         -> "/"; "…" -> "..."; CJK full-width punctuation -> ASCII; ş ţ -> ș ț; ״ -> "
+                         -> "/"; "…" -> "..."; CJK full-width punctuation -> ASCII; ş ţ -> ș ț
         symbols          decimal middle dots -> "."; ♢ -> ◊; ≦ ⩽ -> ≤; ≧ ⩾ -> ≥; ⨀ ⨁ ⨂ ⨄ ⨆ -> ⊙ ⊕ ⊗ ⊎ ⊔;
                          ⫅ ⫆ ⫋ ⫌ -> ⊆ ⊇ ⊊ ⊋; ⊲ ⊳ -> ◃ ▹; ⟺ ⟷ -> ⇔ ↔; ⌅ -> ⊼
         case, spacing    lowercased (case kept for an arg with exact_case: `fold_cased`); whitespace

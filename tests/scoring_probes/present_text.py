@@ -16,6 +16,7 @@ TABLES = [
         text("text-fullwidth", "I", "full-width digits", "12", "１２"),
         text("text-arabic-yeh-initial", "I", "Arabic yeh in the middle of a word, drawn as the Persian one", "بسيار", "بسیار"),
         text("text-arabic-yeh-final", "P", "Arabic yeh at the end of a word, which has dots the Persian one lacks", "زيادي", "زیادی"),
+        text("text-gershayim-kept", "P", "the Hebrew gershayim is a mark of its own, not the ASCII double quote (principle: the fold never changes which character is written)", "\u05e6\u05d4\"\u05dc", "\u05e6\u05d4\u05f4\u05dc", show="`צה\"ל` against `צה״ל` (U+05F4)"),
         text("text-zero-width", "I", "zero-width space", "ab", "a\u200bb", show="`a` U+200B `b`"),
         text("text-invisible-in-code", "I", "a soft hyphen inside a letter-digit code", "10AUG23", "10A\u00adUG23", show="`10A` U+00AD `UG23`"),
         # one form: a combining overlay is the plain letter
