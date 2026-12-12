@@ -393,7 +393,7 @@ def _span(value: str | int | None) -> int:
 
 
 def _fresh_soup(html: str):
-    return _soup_of(htmltree._parse(html, True))
+    return _soup_of(htmltree._parse_readonly(html, True))
 
 
 def _soup_of(root):

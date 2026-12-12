@@ -4,9 +4,11 @@ and serializes it back (visible_html).
 
 from __future__ import annotations
 
+import copy
 import functools
 import html as _html
 import re
+import xml.etree.ElementTree as ET
 from collections.abc import Iterator
 
 import html5lib
@@ -127,6 +129,19 @@ _CLOSE_TITLE = re.compile(r"</title", re.I)
 
 
 def _parse(h: str, stray_lt: bool = False):
+    if len(h) >= 7 and h.startswith("<p>") and h.endswith("</p>"):
+        body_text = h[3:-4]
+        if (
+            "<" not in body_text and "&" not in body_text
+            and "\r" not in body_text and "\x00" not in body_text
+        ):
+            root = ET.Element("html")
+            ET.SubElement(root, "head")
+            body = ET.SubElement(root, "body")
+            p = ET.SubElement(body, "p")
+            if body_text:
+                p.text = body_text
+            return root
     if stray_lt:
         h = _STRAY_LT.sub("&lt;", h)  # `x <y then`: a `<` and a letter that no `>` closes is text, not a tag
     root = html5lib.parse(h, treebuilder="etree", namespaceHTMLElements=False, scripting=True)
@@ -134,6 +149,12 @@ def _parse(h: str, stray_lt: bool = False):
         if isinstance(el.tag, str) and el.tag.startswith("{"):
             el.tag = el.tag.rsplit("}", 1)[1]
     return root
+
+
+@functools.lru_cache(maxsize=16)
+def _parse_readonly(h: str, stray_lt: bool = False):
+    """Cached `_parse` for callers that do not mutate the returned tree."""
+    return _parse(h, stray_lt)
 
 
 def _is_hidden(el) -> bool:
@@ -189,7 +210,9 @@ def _prepare_tree(h: str, rules: frozenset[str]):
     if "visibility" in rules and "<" in h:
         # G: an unclosed `<title>` hides nothing
         h = _OPEN_TITLE.sub(lambda m: "<div>" if not _CLOSE_TITLE.search(h, m.end()) else m[0], h)
-    root = _parse(h, "stray_lt" in rules)
+    root = _parse_readonly(h, "stray_lt" in rules)
+    if next(root.iter("math"), None) is not None:
+        root = copy.deepcopy(root)
     maths: dict[int, str] = {}
     bare: set[int] = set()  # the <math> elements that hold only TeX text
     for el in list(root.iter("math")):  # a math element is its source: its children are not text
