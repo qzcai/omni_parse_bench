@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import re
+import unicodedata
 from typing import NamedTuple
 
 from bs4 import Comment, Declaration, Doctype, NavigableString, ProcessingInstruction
@@ -38,28 +39,37 @@ def _soup(html: str):
 def reading(fragment: str, *, gold: bool = False) -> tuple[str, ...]:
     """What a heading or a list item says, read as every text claim reads (the chain's reader and Text fold):
     a word broken at a line end is joined, a footnote mark inside the text is dropped (one that opens it is
-    kept: it is a written marker, `[12] `), a short struck run is read both ways. White space is squeezed.
+    kept: it is a written marker, `[12] `) or, the other reading, kept as text (the gold may write the mark
+    as a digit), a short struck run is read both ways. White space is squeezed.
     `fragment` is html, or the gold's plain text with `gold`."""
     tokens = chain.tokens_of_gold(fragment) if gold else chain.tokens_of_output(fragment)
     readings = [tokens]
     if (bare := getattr(tokens, "bare", None)) is not None:
         readings.append(bare)
     out = []
-    for toks in readings:
+    for toks, keep in [(r, k) for r in readings for k in (False, True)]:
+        # the other reading keeps the marks as text, add-only: the gold may write a mark as a digit (`ends 1`)
         parts: list[str] = []
         written = False
         for t in toks:
             if t.cls == "Wrap":
                 continue
-            if t.cls == "Mark" and written:
+            if t.cls == "Mark" and written and not keep:
                 continue
             if t.cls in ("Space", "Break"):
                 parts.append(" ")
                 continue
             written = written or t.cls != "Mark"
-            parts.append(t.canon)
+            # a superscript figure is the digit it stands for, in the reading that keeps the marks as text
+            figure = keep and unicodedata.category(t.canon[:1]) == "No"
+            parts.append(unicodedata.normalize("NFKC", t.canon) if figure else t.canon)
         out.append(" ".join("".join(parts).split()))
     return tuple(dict.fromkeys(out))
+
+
+def wants(gold_text: str) -> tuple[str, ...]:
+    """The readings of a gold heading or item as `squash`ed strings: any may open the page's line."""
+    return tuple(dict.fromkeys(squash(r) for r in reading(gold_text, gold=True)))
 
 
 def squash(text: str) -> str:
@@ -136,7 +146,7 @@ def list_markers(t: ListMarkers, v) -> Mark:
     lines = _lines_html(v.html)
     at = 0
     for n, item in enumerate(t.items, 1):
-        want = squash(reading(item, gold=True)[0])
+        want = wants(item)
         for k in range(at, len(lines)):
             kind, _, line = lines[k]
             hit, text = next(((i, r) for r in reading(line) for i in range(min(MARKER_ROOM, len(r)) + 1)

@@ -69,7 +69,7 @@ def heading_levels(t: HeadingLevels, v) -> Mark:
     holds only outside a heading fails. When a text has several headings, some choice of them must fit.
     See docs/scoring/heading_levels.md."""
     found = read_html(v.html)
-    wants = [format_structure.squash(format_structure.reading(h, gold=True)[0]) for h in t.headings]
+    wants = [format_structure.wants(h) for h in t.headings]
     cands = [[k for k, (_, _, frag) in enumerate(found) if _starts(frag, w)] for w in wants]
     for n, c in enumerate(cands):
         if not c:

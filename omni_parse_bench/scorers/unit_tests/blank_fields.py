@@ -50,12 +50,14 @@ def _fold_cached(s: str, keep_blanks: bool) -> str:
     return normalize.fold(normalize.arabic_joining(normalize.chillu(s)))
 
 
-def _without_marks(text: str) -> str:
+def _without_marks(text: str, label: str) -> str:
     """A cell's text read as the chain reads a paragraph where the cell holds a footnote mark
     (`Nom<sup>1</sup> :`): the mark is no text, so a label is found across it, as in running text. A cell
-    without one is read as it is, line by line."""
+    without one, or one that holds the label with its own mark (`Name*`), is read as it is, line by line."""
     markup = getattr(text, "html", "")
-    if markup and any(t.cls == "Mark" for t in chain.tokens_of_output(markup, in_cell=True)):
+    if not markup or _fold(label) in _fold(text):
+        return text
+    if any(t.cls == "Mark" for t in chain.tokens_of_output(markup, in_cell=True)):
         return format_structure.reading(markup)[0]
     return text
 
@@ -108,7 +110,7 @@ def _blank_after(t: Present, v: views.Html) -> Mark:
     for (_, end, parsed), chunk in zip(spans, chunks, strict=True):
         for n, table in enumerate(tables.parse(chunk) if parsed else ()):
             for rc, text in table.text.items():
-                text = _without_marks(text)
+                text = _without_marks(text, label)
                 cell = _fold(text)
                 for start, region, _cut in _regions(t, cell):
                     copies += 1

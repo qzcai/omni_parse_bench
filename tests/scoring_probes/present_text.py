@@ -322,6 +322,7 @@ TABLES = [
         blank("blank-moved-field", "I", "another field written before it", DOB, "<p>Place of birth: Paris</p><p>Date of birth:</p><p>Name: Ann</p>", PRINTED, STOPS),
         blank("blank-image-alt", "I", "an image description in the region is not text", DOB, "<p>Date of birth: <img alt='box'></p><p>Place of birth: Paris</p>", PRINTED, STOPS),
         blank("blank-cell-footnote-label", "I", "a footnote mark inside a label in a table cell is no text, as in a paragraph", "Nom du père :", "<table><tr><td>Nom du père<sup>1</sup> :</td><td></td></tr></table>"),
+        blank("blank-cell-label-with-star", "I", "a label that ends in its own `*` is found with it, behind a placeholder in the cell", "Meghatalmazott aláírása*", "<table><tr><td>.....<br/>Meghatalmazott aláírása*</td></tr></table>"),
         blank("blank-struck-overlay", "I", "a short struck run drawn with overlay letters is a crossed-out entry, as `<del>` is", "Name :", "<p>Name : d\u0336o\u0336n\u0336e\u0336</p>"),
         blank("blank-glued-words", "P", "a text layer that glues words: each space lost between letters costs an edit (law: space_charged_words)", DOB, "<p>Dateofbirth:____Placeofbirth:Paris</p>", PRINTED, STOPS),
         blank("blank-markdown", "I", "markdown, as the harness converts it", DOB, "Name: Ann\n\nDate of birth: \n\nPlace of birth: Paris", PRINTED, STOPS, from_markdown=True),

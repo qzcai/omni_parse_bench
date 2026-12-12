@@ -306,6 +306,7 @@ blank-case	pass
 blank-moved-field	pass
 blank-image-alt	pass
 blank-cell-footnote-label	pass
+blank-cell-label-with-star	pass
 blank-struck-overlay	pass
 blank-glued-words	fail	[chain] 'Date of birth:' not found within 0 edits at Words
 blank-markdown	pass
@@ -1093,6 +1094,8 @@ lm-hidden	fail	item 1 'alpha one' is a bullet list item, not numbered
 ## heading-levels-ignored
 hl-wrap-flat	pass
 hl-footnote-mark	pass
+hl-mark-as-digit	pass
+hl-mark-superscript-figure	pass
 hl-persian-yeh	pass
 hl-pass	pass
 hl-shift	pass

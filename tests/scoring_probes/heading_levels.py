@@ -10,6 +10,8 @@ TABLES = [
         "heading-levels-ignored",
         heading_levels("hl-wrap-flat", "I", "a heading broken at a line end, written with a hyphen and a space", ("Introduction to methods", "Results"), (0, 1), "<h1>Introduc- tion to methods</h1><h2>Results</h2>"),
         heading_levels("hl-footnote-mark", "I", "a footnote mark inside a heading is no text", ("Related work", "Results"), (0, 1), "<h1>Related<sup>1</sup> work</h1><h2>Results</h2>"),
+        heading_levels("hl-mark-as-digit", "I", "a gold that writes the footnote mark as a digit is read too (the page's mark is kept as text in the other reading)", ("REVEGETATION AMENDMENTS 1", "Results"), (0, 1), "<h1>REVEGETATION AMENDMENTS <sup>1</sup></h1><h2>Results</h2>"),
+        heading_levels("hl-mark-superscript-figure", "I", "a gold with a superscript figure is the raised digit of the page", ("ORDERING INFORMATION²", "Results"), (0, 1), "<h1>ORDERING INFORMATION<sup>2</sup></h1><h2>Results</h2>"),
         heading_levels("hl-persian-yeh", "I", "Persian yeh and kaf are the Arabic letters", ("كيف", "النتائج"), (0, 1), "<h1>کیف</h1><h2>النتائج</h2>"),
         heading_levels("hl-pass", "I", "a parent above its child", IM, (0, 1), "<h1>Intro</h1><h2>Methods</h2>"),
         heading_levels("hl-shift", "I", "every level moved down by one", IM, (0, 1), "<h2>Intro</h2><h3>Methods</h3>"),
