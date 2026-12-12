@@ -1,0 +1,325 @@
+# Scorer and gold principles
+
+The rules the scorer and the gold must keep whatever else changes, each stated once, with where it comes from and what
+makes it fail when it is broken. This page is the register: `tests/package/test_principles.py` reads it, and fails when
+a principle has no enforcement entry, when a test or relation an entry names does not exist or is not collected, or
+when a lint rule an entry names has no planted-violation test.
+
+How to read an entry:
+
+- **Statement**: the rule, exactly. **Scope**: what it covers. **Why**: one line.
+- **Source**: a Hunter ruling (with its date) or the document that states it. A rule with no ruling says "doc only";
+  nothing here is a ruling Hunter did not give.
+- **Enforcement**: one item per backtick. `path::test_name` is a test (a file under `tests/`); `M123` is a relation of
+  the certificate ([CERTIFICATE.md](../../tests/metamorphic/CERTIFICATE.md)); `lint:rule` is a rule of the source lint
+  (`tests/support/principles_lint.py`, each with a planted violation in `tests/package/test_principles.py`); `MISSING`
+  says what is not enforced yet and who owns it; `PENDING` is a principle Hunter has not yet ruled on.
+
+Docs that state these rules in full: [reader.md](reader.md) (the reader), [chain.md](chain.md) (the chain and the
+distance), [schema.md](schema.md) (the claim contract), [README.md](README.md) (the terms and what is blind), the type
+pages, and [tests/metamorphic/README.md](../../tests/metamorphic/README.md) (the relations).
+
+## Reading and matching
+
+### P1. Reader uniformity
+
+- **Statement.** Every test type that reads text reads it on the chain (Id, Text, Cased or Words), or has a row in
+  `schema.OFF_CHAIN` with a reason from the fixed list `schema.REASONS` (`math-semantics`, `reverse-direction`,
+  `structure-only`; `pending` is empty). A type that locates text (`heading_levels`, `list_markers`, `format`,
+  `verbatim`) locates it through chain matching, at the point `present` reads.
+- **Scope.** All rows of `schema.ROWS`; every reader of page text.
+- **Why.** A fold one type reads and another does not makes one page pass in one test and fail in another.
+- **Source.** Hunter 12-12 (commit 6b9f71a9, "reader-uniformity law"); [reader.md](reader.md) "Who reads how";
+  [schema.md](schema.md).
+- **Enforcement.**
+  `tests/package/test_schema.py::test_every_row_reads_on_the_chain_or_says_why_not`,
+  `tests/package/test_schema.py::test_the_pending_bucket_is_empty`,
+  `tests/package/test_schema.py::test_the_reasons_are_the_agreed_exceptions`,
+  `M526` (the text-reading types read a page as `present` does), `M531` (`format`), `M532` (`verbatim`),
+  `lint:off-chain-without-reason`.
+
+### P2. One predicate per concept
+
+- **Statement.** Each single-concept predicate is defined once, in its home module, and every type uses that definition:
+  *struck* (a struck run and its cap, `STRUCK_MAX_WORDS`, `STRUCK_MAX_CHARS`, home `reading/reader/htmltree.py`),
+  *leader* (a run of dots, dashes, underscores, equals signs or asterisks, home `reading/normalize.py`; a dot or dash
+  run is a leader from four units, `…` counts three), *footnote mark* (a raised run of one to three digits or
+  `* † ‡ § ¶ #`, `[n]`; home `reading/views.py` and the reader), *wrap* (a hyphen at a line end or flat,
+  `reading/reader/wraps.py`), *comb* (`reading/reader/combs.py`), *look-alike* (`reading/fold.py`, the `aliases`
+  and `greek` operations).
+- **Scope.** `omni_parse_bench/` outside the home modules.
+- **Why.** Two definitions of one concept drift, and then two types give two verdicts on one page.
+- **Source.** Hunter 12-12 (the challenge to formalize every principle); [reader.md](reader.md) "Who reads how" ("Struck
+  text is read by one rule, everywhere"); [chain.md](chain.md).
+- **Enforcement.** `lint:predicate-home` (a definition for the concept outside `reading/` is a hit, except the
+  pinned debt in `tests/support/principles_lint.py` (`DEBT`, by count per file), which can only shrink: a count above
+  its pin and a count below it both fail), `lint:named-threshold`. The lint names the package (`reading/`); the
+  modules above are where each predicate lives today.
+  Known debt, pinned and not fixed here: struck has three more definitions (`chain/__init__.py` `_STRIKE_HTML` and
+  `_struck`, `scorers/unit_tests/table_cells.py` `_STRUCK_*`, `scorers/unit_tests/repeat.py`), the leader has a second
+  one in `chain/__init__.py` (`_LEADER_RUN`), and the footnote mark is written in four places (`views.py`,
+  `reader/qtyscan.py`, `reader/linescan.py`, `table_cells.py`). Worker 1212-sonnet-strike owns the struck and leader
+  predicate; 1212-sonnet-unif owns the `#` mark.
+
+### P3. Text claims never fork
+
+- **Statement.** `present`, `order`, `number` (a `present` with a number arg), `repeat`, `table_cell` and `verbatim`
+  read the same text the same way: a claim that one finds, the others find in the same place; a `number` claim is a
+  `present` claim with a zero budget on the same chain.
+- **Scope.** The text types on the chain.
+- **Why.** The verdict on one string must not depend on which type asked.
+- **Source.** [reader.md](reader.md) "One reading of a number claim"; [chain.md](chain.md) intro.
+- **Enforcement.**
+  `tests/metamorphic/test_cross_type.py::test_a_repeat_of_one_is_a_present_that_finds_one_copy`,
+  `tests/metamorphic/test_cross_type.py::test_a_verbatim_pass_is_an_order_pass_on_each_side_of_its_content`,
+  `tests/tables/test_table_cell_chain.py::test_n1_table_cell_agrees_with_present_on_the_same_text`,
+  `tests/reading/test_leader_content.py::test_present_and_cell_agree_on_an_asterisk_run`,
+  `tests/reading/test_comb_fields.py::test_repeat_reads_a_comb_either_way`,
+  `tests/reading/test_comb_fields.py::test_order_reads_a_comb_either_way`,
+  `M526`.
+  Not covered: no one relation runs `present`, `order`, `number` and `repeat` on one drawn text (the cross-type tests
+  above pair two types at a time).
+
+### P4. Gold and output read by the same reader
+
+- **Statement.** The gold string and the output html are read by the same rules at the same scoring point; an
+  asymmetry is a named rule, written in the docs (a mark that only the page carries is free; a `Wrap` exists only in an
+  output).
+- **Scope.** Every chain test.
+- **Why.** A claim copied from the page must pass that page.
+- **Source.** [chain.md](chain.md) "The scoring points"; [README.md](README.md) Terms ("the chain");
+  [reader.md](reader.md) "Tokens".
+- **Enforcement.**
+  `tests/package/test_invariants.py::test_each_tests_own_answer_passes_it`,
+  `tests/metamorphic/test_chain.py::test_the_whole_relation_is_symmetric_at_text`,
+  `tests/chain/test_equiv.py::test_present_equivalence_is_symmetric_at_words_and_cased`,
+  `tests/package/test_properties.py::test_each_new_equation_fold_is_symmetric`.
+
+### P5. Monotonicity laws are never weakened
+
+- **Statement.** A test that passes with k edits passes with k + 1 (budget monotonicity); a test that passes on a page
+  passes on it with struck text or a footnote mark added; leaving text out costs the negative tests nothing. A
+  monotonicity relation holds on every example: none may be moved to DEVIATES, given an xfail, or have its examples
+  cut.
+- **Scope.** `present`, `order`, `table_cell` budgets; the relations M3, M25b, M313.
+- **Why.** A scorer that fails a page for a more generous budget cannot be tuned or trusted.
+- **Source.** [CERTIFICATE.md](../../tests/metamorphic/CERTIFICATE.md) M3, M25b; doc only for "never weakened".
+- **Enforcement.**
+  `M3`, `M25b`, `tests/metamorphic/test_cross_type.py::test_leaving_text_out_costs_the_negative_text_tests_nothing`,
+  `tests/metamorphic/test_certificate.py::test_each_status_matches_the_tests_xfail_marker`,
+  `lint:monotone-relations-hold` (M3, M25b and M313 are never in `known_deviations.json`).
+
+### P6. Bounded cost
+
+- **Statement.** Grading a page costs a bounded amount whatever the output holds: no input hangs, recurses without
+  bound, or is quadratic; an output over the caps (`degenerate.py`) fails every test of its page with a reason; KaTeX
+  input is capped (`equations.MAX_NESTING` 64, stack) so a deep span renders as no math and never kills the process.
+- **Scope.** Every output and every gold; the reader, the chain, the math reader.
+- **Why.** One loop output must not cost a grading run minutes, or take down the process.
+- **Source.** [README.md](README.md) "Degenerate output" (law `bounded_pages`); [present-latex.md](present-latex.md)
+  ("Math nested more than 64 groups deep is not read").
+- **Enforcement.**
+  `tests/scorers/test_never_raises.py::test_no_test_type_raises_or_stalls_on_an_odd_page`,
+  `tests/scorers/test_never_raises.py::test_no_test_type_raises_on_any_text`,
+  `tests/chain/test_long_page_work.py::test_the_work_is_linear_in_the_words`,
+  `tests/reading/test_reader.py::test_long_inputs_are_linear_and_do_not_recurse`,
+  `tests/metamorphic/test_tex_symbols.py::test_math_too_deeply_nested_to_read_fails_that_span_and_nothing_else`,
+  `M479`, `M480`, `M481`, `M489`, `M490`.
+
+### P7. Determinism
+
+- **Statement.** A score is a function of the gold and the output: the same inputs give the same verdict and the same
+  reason, in one process or across processes, whatever the order of tests or pages.
+- **Scope.** The scorer and the summary.
+- **Why.** A leaderboard that moves between runs cannot be compared.
+- **Source.** Doc only ([API.md](../API.md), the summary digest).
+- **Enforcement.**
+  `tests/package/test_invariants.py::test_scoring_is_deterministic`,
+  `tests/package/test_summary_slices.py::test_the_digest_does_not_depend_on_the_order_of_tests_or_pages_and_is_stable`,
+  `tests/package/test_uncertainty.py::test_the_interval_holds_the_score_and_is_deterministic`.
+  Not covered: a test across two processes (hash seed).
+
+### P8. Pages are never dropped
+
+- **Statement.** A page the system failed, refused or answered in the wrong shape counts with every test failed; it is
+  never left out of a mean, and a page that cannot be graded is not silently skipped.
+- **Scope.** The runner and the summary.
+- **Why.** Dropping the pages a system fails inflates its score.
+- **Source.** [README.md](README.md) "A failed page costs its tests"; case `score-failed-page`.
+- **Enforcement.**
+  `tests/package/test_flow.py::test_every_page_failing_has_headline_0`,
+  `tests/scorers/test_never_raises.py::test_every_test_type_has_a_record`,
+  `tests/metamorphic/test_outputs_and_scores.py::test_an_empty_output_fails_with_its_documented_reason_and_markup_noise_never_raises`.
+
+## Particular rules
+
+### P9. `present.latex` matches whole expressions, never across a span border
+
+- **Statement.** An equation claim is found only where it is a whole expression: the match is not continued at either
+  edge by an arithmetic operator and an operand (`a=b` is not in `a=b+c`; `-a=b` is not in `x-a=b`), and only a space
+  inside a span lies between the match and its operator or operand, so a neighbouring span never continues it
+  (`$x$ $-a=b$` holds `-a=b`). A comma, a full stop or a second span after it is still a whole expression.
+- **Scope.** `present` with a latex arg, both edges.
+- **Why.** An equation found inside a longer one is a different equation.
+- **Source.** [present-latex.md](present-latex.md) and `equations.appears`; commits fb8c3250, 36f7f83a, 2b77feec
+  (no Hunter ruling on the edge rule: doc and commits only).
+- **Enforcement.** `M530` (both edges; mutants killed), case rows listed in `tests/metamorphic/relation_cases.json`.
+
+### P10. Struck text is optional, text and math alike
+
+- **Statement.** A struck run (`<s>`, `<strike>`, `<del>`, letters with a strike overlay `U+0335`/`U+0336`, a
+  `line-through` style) of at most two words and 20 characters is optional: a gold finds the page with it and without
+  it, in text and in math; a longer run is text. A page struck through entirely, or a claim written only in struck
+  text, is not a place of the claim unless the gold strikes it.
+- **Scope.** Every type that reads page text.
+- **Why.** A crossed-out correction is not content; a struck sentence is printed text.
+- **Source.** Law `struck_is_optional` ([reader.md](reader.md) "Who reads how"); [chain.md](chain.md).
+- **Enforcement.**
+  `tests/chain/test_struck_optional.py::test_a_gold_passes_the_page_with_the_struck_text_and_without_it`,
+  `tests/chain/test_struck_optional.py::test_a_gold_that_holds_the_struck_text_passes_the_page_with_it`,
+  `tests/chain/test_struck_optional.py::test_struck_text_in_the_middle_of_a_line_and_in_a_number`,
+  `tests/metamorphic/test_struck_text.py::test_inserting_struck_text_anywhere_never_turns_a_text_pass_into_a_fail`,
+  `tests/metamorphic/test_fold_steps_and_table_rules.py::test_a_struck_run_is_dropped_only_up_to_two_words_and_twenty_characters`,
+  `M313`, `M527`.
+  MISSING: math struck (`\cancel`, `\sout` are read as not struck, an open row); 1212-sonnet-strike owns the predicate.
+
+### P11. No digit-script equivalence
+
+- **Statement.** Digits of one script are never equal to digits of another: Arabic-Indic digits are not Western digits,
+  and a raised run is not a lowered one; a number is equal by its spelling.
+- **Scope.** Quantities and digit runs, every type.
+- **Why.** The reader does not guess a locale or a script, and a changed digit is a different number.
+- **Source.** [reader.md](reader.md) "What a quantity is" ("digits of one script ... equality is by spelling"); law
+  `script_spellings` (M438, M439).
+- **Enforcement.**
+  `tests/metamorphic/test_script_spellings.py::test_another_digit_or_the_other_script_still_fails`,
+  `tests/reading/test_spec_scanner_regressions.py::test_am3_a_script_group_is_not_a_flat_digit_or_the_other_script`,
+  `M438`, `M439`.
+
+### P12. All-caps gold words need exact case
+
+- **Statement.** A gold word written in all capitals is compared with its case: it is not found in the same word in
+  another case.
+- **Scope.** `present`, `order`, `repeat`, `table_cell`, `verbatim` text claims.
+- **Why.** An all-caps word in the gold is a deliberate form (a heading, an acronym), not a casing accident.
+- **Source.** Hunter 12-12 (stated in the OPB overseer's brief; no doc line yet).
+- **Enforcement.** MISSING: owned by 1212-sonnet-unif (the all-caps exact-case change); the principle gets its tests
+  and its row when that commit lands. Related today: `exact_case` is Cased with no budget
+  (`tests/metamorphic/test_fold_and_case.py::test_swapping_the_case_of_one_letter_fails_exact_case_and_passes_without_it`).
+
+### P13. `verbatim` reads at `present`'s level, with case and marks kept
+
+- **Statement.** A `verbatim` region is read at the level `present` reads at (Cased when the test has no edits to
+  spend, Text otherwise): a wrap, a short struck run and white space are free where they are free in `present`; case
+  and footnote marks still count.
+- **Scope.** `verbatim`.
+- **Why.** The region and the claim are the same text; two readings of it would fork.
+- **Source.** [verbatim.md](verbatim.md) "The comparison"; commit 887fb330; [schema.md](schema.md).
+- **Enforcement.** `M532`, `M527`,
+  `tests/metamorphic/test_cross_type.py::test_a_verbatim_pass_is_an_order_pass_on_each_side_of_its_content`.
+  Documented difference (not a fork): a flat wrap and a footnote mark in the region are text (`vb-wrap-flat-is-text`,
+  `vb-struck-glued` in [reader.md](reader.md)).
+
+## Gold
+
+### P14. Exact-by-construction gold only
+
+- **Statement.** A gold claim is taken from a source exact by construction (a text layer, JATS, an authored page, a
+  human review), never from a model panel alone, and carries its `derivation`; a source that is not exact for a type
+  is barred from it (`no_excess_repeats` from a text layer that loses words).
+- **Scope.** The gold of the published dataset and any new test.
+- **Why.** A gold that is itself an estimate turns the benchmark into agreement with the estimator.
+- **Source.** [building-tests.md](../contributors/building-tests.md) ("take the content from a source that is exact by
+  construction"), `vocab.DERIVATIONS`.
+- **Enforcement.** `tests/package/test_lint.py::test_no_excess_repeats_from_a_barred_source_is_a_hit`,
+  `tests/package/test_lint.py::test_a_test_that_breaks_a_rule_is_a_hit_of_that_rule_alone`,
+  `tests/package/test_lint.py::test_the_published_gold_has_no_lint_hit` (needs `OPB_DATASET`).
+  Not covered: that a stated `derivation` is true.
+
+### P15. The edit budget
+
+- **Status.** PENDING Hunter: the principle is being drafted (gatefix). Today's behaviour, not a principle: a budget
+  counts exact edits (M23a); a budget that reaches the cost of the whole claim is a load error
+  (`tests/package/test_degenerate_claims.py::test_a_budget_that_reaches_the_cost_of_the_whole_claim_is_a_load_error`).
+- **Enforcement.** PENDING.
+
+### P16. The fold
+
+- **Status.** PENDING Hunter: the principle is being drafted (paper index). Today's behaviour: folding twice is folding
+  once (M1a to M1e); 1212-sonnet-proofs owns the idempotence proofs.
+- **Enforcement.** PENDING.
+
+## Process
+
+### P17. No test is skipped or xfailed without a written law
+
+- **Statement.** A test is skipped, expected to fail, or collected out only for a reason written next to it and, for a
+  scorer behaviour, a row of `known_deviations.json` (status, description, files). A skip is allowed only for a missing
+  input (the dataset, saved outputs, git history, an optional package) and says which.
+- **Scope.** `tests/`.
+- **Why.** A skipped test is a promise the suite no longer keeps, and nobody sees it break.
+- **Source.** Hunter 12-12 (the challenge, "no test skips without a written law"); [CERTIFICATE.md](../../tests/metamorphic/CERTIFICATE.md)
+  (a deviation is a strict xfail, with its entry).
+- **Enforcement.**
+  `tests/metamorphic/test_certificate.py::test_each_status_matches_the_tests_xfail_marker`,
+  `tests/metamorphic/test_certificate.py::test_every_deviation_cites_files_that_exist`,
+  `lint:skip-without-reason` (a `skip`, `skipif` or `xfail` with no `reason=`; a runtime `pytest.skip` with no message).
+
+### P18. Every behaviour change has a case row and a relation with a killed mutant
+
+- **Statement.** A change to what the scorer reads gets a case row in the doc table (an I, B or P row), a relation in
+  the certificate that states it, and a mutant of the scorer that the relation kills (`mutation_check.py`).
+- **Scope.** `omni_parse_bench/` reading, chain and type code.
+- **Why.** A rule with no case is undocumented; a case with no relation is not defended against a later edit.
+- **Source.** Hunter 12-12 (the challenge); [tests/metamorphic/README.md](../../tests/metamorphic/README.md)
+  ("Each of M126 ... was shown to fail when the scorer rule it pins is removed").
+- **Enforcement.**
+  `tests/package/test_scoring_reference.py::test_every_cited_case_exists`,
+  `tests/package/test_scoring_reference.py::test_every_relation_and_case_the_cross_reference_names_exists`,
+  `tests/metamorphic/test_certificate.py::test_every_mutation_names_a_relation_and_a_scorer_text_that_exists`,
+  `lint:case-without-relation` (a case label added after the pinned baseline must be listed in
+  `relation_cases.json`).
+  Not covered: `mutation_check.py` is not run by CI (killed mutants are shown by hand); the baseline
+  exempts the 1,327 cases written before this rule.
+
+### P19. The docs agree with the code
+
+- **Statement.** The case tables, counts and the schema table in `docs/scoring` are generated and equal what the code
+  gives; a page cites only cases that exist.
+- **Scope.** `docs/scoring`, `docs/counts.json`, the certificate.
+- **Why.** A doc that disagrees with the scorer is read as the scorer's rule.
+- **Source.** [style.md](../contributors/style.md) (the case tables, counts and columns are generated).
+- **Enforcement.**
+  `tests/package/test_scoring_reference.py::test_every_case_still_gives_what_it_claims`,
+  `tests/package/test_scoring_reference.py::test_the_record_is_up_to_date`,
+  `tests/package/test_scoring_reference.py::test_the_pages_show_the_record`,
+  `tests/package/test_schema.py::test_the_page_shows_the_table`,
+  `tests/package/test_doc_counts.py::test_the_markers_show_the_recorded_counts`,
+  `tests/metamorphic/test_certificate.py::test_the_certificate_is_current`.
+
+### P20. Normalization lives in `reading/` and `chain/`
+
+- **Statement.** A function that normalizes claim text (`casefold`, `lower`, `unicodedata.normalize`, `str.translate`)
+  is written in `reading/` or `chain/` only; other modules call the reader's fold, so no type folds text its own way.
+- **Scope.** `omni_parse_bench/` but `harness/`.
+- **Why.** It is how a type's private reading appears (P1, P3).
+- **Source.** Hunter 12-12 (the challenge: "a new text-normalizing function outside reading/ and chain/").
+- **Enforcement.** `lint:normalizer-home` (a ratchet: the files that fold today outside `reading/` and `chain/`
+  are pinned with their counts; a new one, or a higher count, is a hit).
+
+### P21. A threshold of these concepts is a named constant in its home module
+
+- **Statement.** A number that sets a cap of a concept of P2 (a struck run's words and characters, a leader's run
+  length, a mark's characters, a wrap or comb width) is a named constant in the concept's home module, used from
+  there, never a literal at the place of use.
+- **Scope.** `reading/`, `chain/`, `scorers/unit_tests/`.
+- **Why.** A cap written twice is two caps after the next change.
+- **Source.** Hunter 12-12 (the challenge: "a magic threshold ... that isn't a named constant in its home module").
+- **Enforcement.** `lint:named-threshold` (the cap constants of P2 are defined only in the home module, and a
+  comparison of a measured length of struck text against a bare literal is a hit).
+
+## Not yet principles
+
+Left out because no source rules them yet: an exact policy for a gold `max_diffs`, the heading cap and the
+struck/leader predicate rewrite (1212-sonnet-strike), the table-cell ratio matcher and the `#` mark
+(1212-sonnet-unif), the fold proofs (1212-sonnet-proofs), the vendored KaTeX (1212-sonnet-pykatex).
