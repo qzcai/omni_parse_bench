@@ -60,6 +60,8 @@ What the test ignores:
 <!-- cases:list-markers-ignored -->
 | | difference | gold | output | verdict | case |
 |---|---|---|---|---|---|
+| I | an item broken at a line end, written with a hyphen and a space | `the introduction`, `beta two` | `<ol><li>the introduc- tion</li><li>beta two</li></ol>` | pass | `lm-wrap-flat` |
+| I | a footnote mark inside an item is no text | `alpha one`, `beta two` | `<ol><li>alpha<sup>1</sup> one</li><li>beta two</li></ol>` | pass | `lm-footnote-mark` |
 | I | an ordered list | `alpha one`, `beta two`, `gamma three` | `<ol><li>alpha one</li><li>beta two</li><li>gamma three</li></ol>` | pass | `lm-ol` |
 | I | items that start `1.` | `alpha one`, `beta two`, `gamma three` | `<p>1. alpha one</p><p>2. beta two</p><p>3. gamma three</p>` | pass | `lm-dot` |
 | I | items that start `(1)` | `alpha one`, `beta two`, `gamma three` | `<p>(1) alpha one</p><p>(2) beta two</p><p>(3) gamma three</p>` | pass | `lm-paren` |

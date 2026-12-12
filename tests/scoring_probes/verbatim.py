@@ -9,6 +9,8 @@ TABLE = "<table><tr><td>Rent</td><td>100</td></tr><tr><td>Fuel</td><td>70</td></
 TABLES = [
     table(
         "verbatim-ignored",
+        verbatim("vb-struck-glued", "I", "a short struck run glued to a word is optional, as `present` reads it (law struck_is_optional)", D, P, "Ann", FORM.replace("Name: Ann Lee", "Name:").replace("Date of birth: {}", "Date of birth: Ann<s>x</s>")),
+        verbatim("vb-struck-entry", "I", "a crossed-out entry in a blank field is no value", D, P, None, FORM.format("<del>N/A</del>")),
         verbatim("vb-blank", "I", "a blank field", D, P, None, FORM.format("")),
         verbatim("vb-blank-gold-dots", "I", "a gold of only a dot is the blank region, as a page of dots is", D, P, "·", FORM.format("")),
         verbatim("vb-blank-line", "I", "a line to write on (three or more underscores or dots, which fold removes)", D, P, None, FORM.format("______")),
@@ -64,6 +66,7 @@ TABLES = [
         verbatim("vb-glued", "P", "words glued together: a space is text", "Abstract", "Introduction", "We study parsing.", "<p>Abstract WeStudyParsing. Introduction</p>"),
         verbatim("vb-split-word", "P", "a word split in two", None, None, "Please sign into the portal", "Please sign in to the portal", why=True),
         verbatim("vb-hyphen-dropped", "P", "a hyphen inside a word dropped (`re-sign` is not `resign`)", None, None, "re-sign the lease", "resign the lease", why=True),
+        verbatim("vb-wrap-flat-is-text", "P", "a word broken with a hyphen and a space on one line is text in a region (`develop- ers`), unlike the line break (documented)", None, None, "developers meet", "develop- ers meet"),
         verbatim("vb-underscore", "P", "an underscore inside a name dropped", None, None, "set max_rows", "set maxrows"),
         verbatim("vb-hyphen-space", "P", "a hyphen a line broke after, read as a space", None, None, "A self aware system", "A self-<br>aware system", why=True),
         verbatim("vb-sign", "P", "a sign changed, within the budget", None, None, "Net -12.5", "Net +12.5", md=2, why=True),

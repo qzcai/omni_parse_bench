@@ -11,10 +11,9 @@ import html as html_lib
 import re
 
 from omni_parse_bench.reading import markdown, normalize, views
-from omni_parse_bench.reading.reader.htmltree import struck_run_dropped
 from omni_parse_bench.chain import policy
-from omni_parse_bench import tables
-from omni_parse_bench.scorers.unit_tests import empty_page, format_structure, quantifiers
+from omni_parse_bench import chain, tables
+from omni_parse_bench.scorers.unit_tests import empty_page, format_structure, quantifiers, table_cells
 from omni_parse_bench.scorers.unit_tests.text_claims import Present, found
 
 Mark = tuple[bool, str]
@@ -47,33 +46,28 @@ def _fold(s: str) -> str:
 
 @functools.lru_cache(maxsize=65536)
 def _fold_cached(s: str, keep_blanks: bool) -> str:
-    return normalize.fold(s)
+    # the script folds every text claim reads (Arabic yeh and kaf, chillus) come first
+    return normalize.fold(normalize.arabic_joining(normalize.chillu(s)))
 
 
-_STRUCK_ELEMENT = r"<(?:s|strike|del)\b[^>]*>(?:(?!</?(?:s|strike|del)\b).)*</(?:s|strike|del)\s*>"
-_STRUCK_RUN = re.compile(rf"{_STRUCK_ELEMENT}(?:\s*{_STRUCK_ELEMENT})*", re.I | re.S)
-
-
-def _without_short_struck(html: str) -> str:
-    """The page without its short struck runs (`<s>`, `<strike>`, `<del>` over at most two words and 20
-    characters: law `struck_is_optional`), which are a crossed-out entry and no value. Elements that touch
-    (only blanks between them) are one run, read joined as the reader reads them."""
-    def drop(m: re.Match) -> str:
-        words = html_lib.unescape(re.sub(r"<[^>]*>", "", m[0]))
-        return "" if words.strip() and struck_run_dropped(words) else m[0]
-    return _STRUCK_RUN.sub(drop, html)
+def _without_marks(text: str) -> str:
+    """A cell's text read as the chain reads a paragraph where the cell holds a footnote mark
+    (`Nom<sup>1</sup> :`): the mark is no text, so a label is found across it, as in running text. A cell
+    without one is read as it is, line by line."""
+    markup = getattr(text, "html", "")
+    if markup and any(t.cls == "Mark" for t in chain.tokens_of_output(markup, in_cell=True)):
+        return format_structure.reading(markup)[0]
+    return text
 
 
 def blank_after(t: Present, v: views.Html) -> Mark:
     """`_blank_after` on the page as it is, and, where that fails and the page has a short struck run, on the
     page without it (add-only, as `present` reads a struck run: a crossed-out entry is no value)."""
     result = _blank_after(t, v)
-    if not result[0] and re.search(r"<\s*(?:s|strike|del)\b", v.html, re.I):
-        bare = _without_short_struck(v.html)
-        if bare != v.html:
-            again = _blank_after(t, views.html(bare))
-            if again[0]:
-                return again
+    if not result[0] and (bare := table_cells.without_struck(v.html)) is not None:
+        again = _blank_after(t, views.html(bare))
+        if again[0]:
+            return again
     return result
 
 
@@ -114,6 +108,7 @@ def _blank_after(t: Present, v: views.Html) -> Mark:
     for (_, end, parsed), chunk in zip(spans, chunks, strict=True):
         for n, table in enumerate(tables.parse(chunk) if parsed else ()):
             for rc, text in table.text.items():
+                text = _without_marks(text)
                 cell = _fold(text)
                 for start, region, _cut in _regions(t, cell):
                     copies += 1

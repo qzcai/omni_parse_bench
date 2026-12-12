@@ -149,11 +149,13 @@ What the test ignores:
 | I | blanks of a relation text added | `5`, up `Sample sizeb` | `<table><tr><td>Sample size b</td></tr><tr><td>5</td></tr></table>` | pass | `cell-locator-blanks-added` |
 | I | a raised digit glued to a heading word is the gold's digit there | `5`, headings `Alleles (bp) 1` | `<table><tr><th>Alleles (bp)<sup>1</sup></th></tr><tr><td>5</td></tr></table>` | pass | `cell-locator-raised-digit` |
 | I | a leader run of three dots ending a relation text is layout | `5`, left_heading `Hettinger` | `<table><tr><td>Hettinger...</td><td>5</td></tr></table>` | pass | `cell-locator-leader` (M472, M473) |
+| P | a trailing run of three dots in the cell itself is text: only a relation's text frees it (chain.md, table_cell.md) | `Hettinger` | `<table><tr><td>Hettinger...</td><td>5</td></tr></table>` | fail | `cell-content-leader` |
 | I | a leader run between two words of a cell is the gold's blank | `Line Regulation` | `<table><tr><td>Line ..... Regulation</td></tr></table>` | pass | `cell-interior-leader` (M472, M473) |
 | I | the section row above | `6`, section `Cohort 1` | C | pass | `cell-section` |
 | I | a data row that repeats a value does not hide the section above it | `6`, section `Cohort 1` | C[`<td colspan=2>Cohort 1</td>` → `<td colspan=2>Cohort 1</td></tr><tr><td>Yes</td><td>Yes</td>`] | pass | `cell-section-then-data` |
 | I | a letter edit beside a number | `Total 1,240` (md 1) | `<table><tr><td>Totel 1,240</td></tr></table>` | pass | `cell-letter-with-number` |
 | I | a section label written in each cell of its row, not merged | `6`, section `Cohort 1` | C[`<td colspan=2>Cohort 1</td>` → `<td>Cohort 1</td><td>Cohort 1</td>`] | pass | `cell-section-repeated` |
+| I | a footnote mark on a section row is no text, as on a heading | `6`, section `Cohort 1` | C[`<td colspan=2>Cohort 1</td>` → `<td colspan=2>Cohort 1<sup>a</sup></td>`] | pass | `cell-section-footnote-mark` |
 | I | a group written as a row of its own over its rows is their row group | `$200`, row groups `SERVICE OVER 400 AMPS` | `<table><tr><td>Code</td><td>Fee</td></tr><tr><td colspan=2><b>SERVICE OVER 400 AMPS</b></td></tr><tr><td>NEWC</td><td>$150</td></tr><tr><td>NEWD</td><td><b>$200</b></td></tr></table>` | pass | `cell-row-group-row` (M508, M509) |
 | P | a group row below the cell is not its row group | `$150`, row groups `SERVICE OVER 400 AMPS` | `<table><tr><td>NEWC</td><td>$150</td></tr><tr><td colspan=2>SERVICE OVER 400 AMPS</td></tr><tr><td>NEWD</td><td>$200</td></tr></table>` | fail: `cells matching '$150' found, but: not in the row groups 'SERVICE OVER 400 AMPS'` | `cell-row-group-row-above` (M508, M509) |
 | I | a row-spanning cell to the left | `6`, row groups `Male` | C | pass | `cell-row-group` |
@@ -348,7 +350,7 @@ Each reason is the text a failed test records, with `{x}` for text from the page
 | reason | rule | cases |
 |---|---|---|
 | `no tables found` | [How it reads](#how-it-reads) | `cell-no-table` |
-| `no cell matching {x} in any table` | [How it reads](#how-it-reads) | `cell-changed`, `cell-format`, `cell-extra-text`, `cell-extra-decimal`, `cell-stars` (+14 more) |
+| `no cell matching {x} in any table` | [How it reads](#how-it-reads) | `cell-content-leader`, `cell-changed`, `cell-format`, `cell-extra-text`, `cell-extra-decimal` (+15 more) |
 | `cells matching {x} found, but: not under the headings {x}` | [How it reads](#how-it-reads) | `cell-span-lines-other-column`, `cell-span-lines-too-many`, `cell-headings-swapped`, `cell-locator-letter`, `cell-locator-raised-other-digit` (+1 more) |
 | `cells matching {x} found, but: {relation} {x} doesn't match {x} ({n})` | [How it reads](#how-it-reads) | `cell-right-heading-wrong`, `cell-rtl-page-order`, `cell-heading-other-row`, `cell-neighbour-line-lost`, `cell-neighbour-line-misaligned` (+5 more) |
 | `cells matching {x} found, but: no {relation} cell` | [Empty cells and the end of a table](#empty-cells-and-the-end-of-a-table) | `cell-edge-self`, `cell-empty-copy`, `cell-empty-shifted`, `cell-empty-colspan`, `cell-empty-edge` (+1 more) |

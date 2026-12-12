@@ -112,6 +112,8 @@ What the test ignores:
 <!-- cases:verbatim-ignored -->
 | | difference | gold | output | verdict | case |
 |---|---|---|---|---|---|
+| I | a short struck run glued to a word is optional, as `present` reads it (law struck_is_optional) | `Date of birth:` … `Place of birth:`: `Ann` | `<p>Name:</p><p>Date of birth: Ann<s>x</s></p><p>Place of birth: Paris</p>` | pass | `vb-struck-glued` |
+| I | a crossed-out entry in a blank field is no value | `Date of birth:` … `Place of birth:`: nothing | `<p>Name: Ann Lee</p><p>Date of birth: <del>N/A</del></p><p>Place of birth: Paris</p>` | pass | `vb-struck-entry` |
 | I | a blank field | `Date of birth:` … `Place of birth:`: nothing | `<p>Name: Ann Lee</p><p>Date of birth: </p><p>Place of birth: Paris</p>` | pass | `vb-blank` |
 | I | a gold of only a dot is the blank region, as a page of dots is | `Date of birth:` … `Place of birth:`: `·` | `<p>Name: Ann Lee</p><p>Date of birth: </p><p>Place of birth: Paris</p>` | pass | `vb-blank-gold-dots` |
 | I | a line to write on (three or more underscores or dots, which fold removes) | `Date of birth:` … `Place of birth:`: nothing | `<p>Name: Ann Lee</p><p>Date of birth: ______</p><p>Place of birth: Paris</p>` | pass | `vb-blank-line` |
@@ -179,6 +181,7 @@ What it penalizes:
 | P | words glued together: a space is text | `Abstract` … `Introduction`: `We study parsing.` | `<p>Abstract WeStudyParsing. Introduction</p>` | fail | `vb-glued` |
 | P | a word split in two | page start … page end: `Please sign into the portal` | `Please sign in to the portal` | fail: `the page holds 'Please sign in to the portal' where the gold has 'Please sign into the portal' (max_diffs 0)` | `vb-split-word` |
 | P | a hyphen inside a word dropped (`re-sign` is not `resign`) | page start … page end: `re-sign the lease` | `resign the lease` | fail: `the page holds 'resign the lease' where the gold has 're-sign the lease' (max_diffs 0)` | `vb-hyphen-dropped` |
+| P | a word broken with a hyphen and a space on one line is text in a region (`develop- ers`), unlike the line break (documented) | page start … page end: `developers meet` | `develop- ers meet` | fail | `vb-wrap-flat-is-text` |
 | P | an underscore inside a name dropped | page start … page end: `set max_rows` | `set maxrows` | fail | `vb-underscore` |
 | P | a hyphen a line broke after, read as a space | page start … page end: `A self aware system` | `A self-<br>aware system` | fail: `the page holds 'A self- aware system' where the gold has 'A self aware system' (max_diffs 0)` | `vb-hyphen-space` |
 | P | a sign changed, within the budget | page start … page end: `Net -12.5` (md 2) | `Net +12.5` | fail: `the page holds 'Net +12.5' where the gold has 'Net -12.5' (max_diffs 2)` | `vb-sign` |
@@ -248,7 +251,7 @@ Each reason is the text a failed test records, with `{x}` for text from the page
 <!-- why:verbatim -->
 | reason | rule | cases |
 |---|---|---|
-| `{where} holds {x} where the gold has {x} (max_diffs {n})` | [How it reads](#how-it-reads) | `vb-alt-region`, `vb-filled`, `vb-filler`, `vb-dash`, `vb-mask-filled` (+30 more) |
+| `{where} holds {x} where the gold has {x} (max_diffs {n})` | [How it reads](#how-it-reads) | `vb-alt-region`, `vb-filled`, `vb-filler`, `vb-dash`, `vb-mask-filled` (+31 more) |
 | `start {x} not found whole, at a word edge` | [How it reads](#how-it-reads) | `vb-no-start` |
 | `end {x} not found whole, at a word edge` | [How it reads](#how-it-reads) | `vb-no-end` |
 | `no end {x} after start {x}` | [How it reads](#how-it-reads) | `vb-end-first` |

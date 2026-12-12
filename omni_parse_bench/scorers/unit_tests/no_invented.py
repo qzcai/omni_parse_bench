@@ -7,7 +7,7 @@ import re
 import unicodedata
 from typing import NamedTuple
 
-from omni_parse_bench.reading import views
+from omni_parse_bench.reading import fold, views
 
 Mark = tuple[bool, str]
 
@@ -42,9 +42,10 @@ class NoInventedText(NamedTuple):
 
 
 def letters(text: str) -> str:
-    """The letter stream of `text`: LaTeX commands removed, NFKC, case folded, only letters and marks kept.
-    Digits, spaces and punctuation are not in it."""
-    s = unicodedata.normalize("NFKC", _COMMAND.sub(" ", text)).casefold()
+    """The letter stream of `text`: LaTeX commands removed, the reader's Text fold (the one every text claim
+    reads: NFKC, Arabic yeh and kaf, chillus, invisible characters ...), case folded, only letters and marks
+    kept. Digits, spaces and punctuation are not in it."""
+    s = fold.fold_gap(_COMMAND.sub(" ", text)).casefold()
     return "".join(c for c in s if c.isalpha() or unicodedata.category(c)[0] == "M")
 
 

@@ -48,6 +48,24 @@ so `iPhone手机` is `iPhone`, `手`, `机`.
 
 A `<` directly before a letter that no `>` closes before the next `<` (or the end of the page) is text, not the start of a tag, so the text after it stays visible: `if x <y then`, `p <q and Total due`, `<title>x <q</title>`. A tag that is closed (`<b>`, `<a href="x>y">`) is read as before.
 
+## Who reads how
+
+Every test that reads page text reads it through the one chain (the same folds: Arabic yeh and kaf, chillu,
+variation selectors, footnote marks, wrapped words, short struck runs). The reader audit aligned the types that
+had their own reading:
+
+| Type | Reads like `present` on | Differs |
+|---|---|---|
+| `no_invented_text` | letters fold (yeh, kaf, chillu, variation selector) | none |
+| `heading_levels`, `list_markers` | heading and item text: footnote marks, flat wraps, folds | none |
+| `format` | its span text still reads by the marks fold (position-aligned with the marks) | not the chain |
+| `blank_field` | label in a table cell (footnote mark free), struck entries (element or overlay letters) | none |
+| `table_cell` | section row (footnote mark free) | a trailing `...` is text in the cell itself, free only in a relation's text |
+| `verbatim` | a short struck run is optional | a flat wrap `develop- ers` and a footnote mark in the region are text |
+
+(cases `hl-wrap-flat`, `lm-footnote-mark`, `ni-arabic-kaf`, `blank-cell-footnote-label`, `blank-struck-overlay`,
+`cell-section-footnote-mark`, `vb-struck-glued`, `vb-wrap-flat-is-text`, `cell-content-leader`; relations M526, M527)
+
 ## Quantities
 
 ### What a quantity is

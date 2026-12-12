@@ -6,8 +6,9 @@ from typing import NamedTuple
 
 from bs4 import Comment, Declaration, Doctype, NavigableString, ProcessingInstruction
 
-from omni_parse_bench import tables
-from omni_parse_bench.math import marks
+import html as _html
+
+from omni_parse_bench import chain, tables
 from omni_parse_bench.reading import reader
 
 Mark = tuple[bool, str]
@@ -34,21 +35,61 @@ def _soup(html: str):
     return tables._fresh_soup(reader.visible_html(html, hidden=True, alt=False))
 
 
+def reading(fragment: str, *, gold: bool = False) -> tuple[str, ...]:
+    """What a heading or a list item says, read as every text claim reads (the chain's reader and Text fold):
+    a word broken at a line end is joined, a footnote mark inside the text is dropped (one that opens it is
+    kept: it is a written marker, `[12] `), a short struck run is read both ways. White space is squeezed.
+    `fragment` is html, or the gold's plain text with `gold`."""
+    tokens = chain.tokens_of_gold(fragment) if gold else chain.tokens_of_output(fragment)
+    readings = [tokens]
+    if (bare := getattr(tokens, "bare", None)) is not None:
+        readings.append(bare)
+    out = []
+    for toks in readings:
+        parts: list[str] = []
+        written = False
+        for t in toks:
+            if t.cls == "Wrap":
+                continue
+            if t.cls == "Mark" and written:
+                continue
+            if t.cls in ("Space", "Break"):
+                parts.append(" ")
+                continue
+            written = written or t.cls != "Mark"
+            parts.append(t.canon)
+        out.append(" ".join("".join(parts).split()))
+    return tuple(dict.fromkeys(out))
+
+
+def squash(text: str) -> str:
+    """A reading as a heading or an item is compared: case folded, no white space."""
+    return "".join(text.casefold().split())
+
+
 def _lines(html: str) -> list[tuple[str | None, str]]:
     """The output's lines in reading order, each with the kind of list (`ol`, `ul`) when it is the first line
     of a list item, else None. A block element or `<br>` ends a line; white space is squeezed."""
-    out: list[tuple[str | None, str]] = []
+    return [(kind, text) for kind, text, _ in _lines_html(html)]
+
+
+def _lines_html(html: str) -> list[tuple[str | None, str, str]]:
+    """`_lines`, each line also with its html (the inline markup it holds), for reading it as a claim does."""
+    out: list[tuple[str | None, str, str]] = []
     cur: list[str] = []
+    cur_h: list[str] = []
     pending: list[str | None] = [None]
 
     def flush() -> None:
         s = " ".join("".join(cur).split())
+        h = "".join(cur_h) or _html.escape(s, quote=False)
         cur.clear()
+        cur_h.clear()
         if s:
-            out.append((pending[0], s))
+            out.append((pending[0], s, h))
             pending[0] = None
 
-    def walk(node) -> None:
+    def walk(node, track: bool) -> None:
         for ch in node.children:
             if isinstance(ch, NavigableString):
                 if not isinstance(ch, _SKIP):
@@ -56,6 +97,8 @@ def _lines(html: str) -> list[tuple[str | None, str]]:
                         if k:
                             flush()
                         cur.append(piece)
+                        if track:
+                            cur_h.append(_html.escape(piece, quote=False))
             elif ch.name == "br":
                 flush()
             elif ch.name not in ("script", "style"):
@@ -65,13 +108,16 @@ def _lines(html: str) -> list[tuple[str | None, str]]:
                 if ch.name == "li":
                     parent = ch.find_parent(["ol", "ul"])
                     pending[0] = parent.name if parent else "ul"
-                walk(ch)
+                inline = not block and ch.name not in ("html", "body", "head")
+                if inline and track:
+                    cur_h.append(str(ch))      # an inline element: its markup, once, whole
+                walk(ch, track and not inline)
                 if block:
                     flush()
                 if ch.name == "li":
                     pending[0] = None
 
-    walk(_soup(html))
+    walk(_soup(html), True)
     flush()
     return out
 
@@ -87,14 +133,14 @@ def list_markers(t: ListMarkers, v) -> Mark:
     text before the item's own text (within `MARKER_ROOM` characters) is a written marker (`MARKER`). An item
     in a `<ul>` or after a bullet or no marker fails. A marker's value is not read. See
     docs/scoring/list_markers.md."""
-    lines = _lines(v.html)
+    lines = _lines_html(v.html)
     at = 0
     for n, item in enumerate(t.items, 1):
-        want = marks.fold(item)
+        want = squash(reading(item, gold=True)[0])
         for k in range(at, len(lines)):
-            kind, text = lines[k]
-            hit = next((i for i in range(min(MARKER_ROOM, len(text)) + 1)
-                        if _opens(text[:i]) and marks.fold(text[i:]).startswith(want)), None)
+            kind, _, line = lines[k]
+            hit, text = next(((i, r) for r in reading(line) for i in range(min(MARKER_ROOM, len(r)) + 1)
+                              if _opens(r[:i]) and squash(r[i:]).startswith(want)), (None, ""))
             if hit is not None:
                 break
         else:

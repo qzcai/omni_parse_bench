@@ -111,6 +111,12 @@ def _chain_verbatim(t: Verbatim, v: views.Html) -> Mark:
             other = _region_check(t, rendered)
             if other[0]:
                 return other
+    if not result[0] and (bare := getattr(out, "bare", None)) is not None:
+        # a short struck run is optional (law `struck_is_optional`, as every text claim reads a page): the
+        # page without it is the other reading, add-only
+        other = _region_check(t, bare)
+        if other[0]:
+            return other
     return result
 
 

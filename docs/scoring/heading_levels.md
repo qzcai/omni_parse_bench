@@ -73,6 +73,9 @@ What the test ignores:
 <!-- cases:heading-levels-ignored -->
 | | difference | gold | output | verdict | case |
 |---|---|---|---|---|---|
+| I | a heading broken at a line end, written with a hyphen and a space | `Introduction to methods` (0), `Results` (1) | `<h1>Introduc- tion to methods</h1><h2>Results</h2>` | pass | `hl-wrap-flat` |
+| I | a footnote mark inside a heading is no text | `Related work` (0), `Results` (1) | `<h1>Related<sup>1</sup> work</h1><h2>Results</h2>` | pass | `hl-footnote-mark` |
+| I | Persian yeh and kaf are the Arabic letters | `كيف` (0), `النتائج` (1) | `<h1>کیف</h1><h2>النتائج</h2>` | pass | `hl-persian-yeh` |
 | I | a parent above its child | `Intro` (0), `Methods` (1) | `<h1>Intro</h1><h2>Methods</h2>` | pass | `hl-pass` |
 | I | every level moved down by one | `Intro` (0), `Methods` (1) | `<h2>Intro</h2><h3>Methods</h3>` | pass | `hl-shift` |
 | I | a level skipped between parent and child | `Intro` (0), `Methods` (1) | `<h1>Intro</h1><h4>Methods</h4>` | pass | `hl-gap` |

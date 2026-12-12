@@ -715,10 +715,21 @@ def _structure(t: TableCell, table: tables.Table, rc: tables.Cell) -> list[str]:
         # still names the row below it.
         first = next((c for c in table.grid[min(table.covers[rc][0])] if c is not None), None)
         groups += [table.text[first]] if first is not None and first != rc else []
-        in_run = any(_located(want, " ".join(r[i:]), thr, t.section) for r in runs for i in range(len(r)))
+        in_run = any(_located(want, _joined(r[i:]), thr, t.section) for r in runs for i in range(len(r)))
         if not in_run and not any(_located(want, g, thr, t.section) for g in groups):
             out.append(f"not in the section {t.section!r} (nearest above: {' '.join(run) or 'none'!r})")
     return out
+
+
+def _joined(cells: Sequence[str]) -> str:
+    """The texts of `cells` joined by a space, each keeping its markup (`CellText.html`): a footnote mark in
+    a section row is as free as one in a heading or a neighbour, which are read with their markup."""
+    text = " ".join(cells)
+    if not any(getattr(c, "html", "") for c in cells):
+        return text
+    joined = tables.CellText(text)
+    joined.html = " ".join(getattr(c, "html", "") or html_lib.escape(c, quote=False) for c in cells)
+    return joined
 
 
 def _stand_in(table: tables.Table, c: tables.Cell, over: str) -> tables.Cell:

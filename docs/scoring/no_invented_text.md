@@ -82,6 +82,9 @@ What the test ignores:
 <!-- cases:invented-ignored -->
 | | difference | gold | output | verdict | case |
 |---|---|---|---|---|---|
+| I | Arabic yeh and kaf written the Persian way are the same letters (law arabic_joining, as `present` reads them) | `كتاب` twelve times | `<p>کتاب کتاب کتاب کتاب کتاب کتاب کتاب کتاب کتاب کتاب کتاب کتاب </p>` | pass | `ni-arabic-kaf` |
+| I | a Malayalam chillu written as consonant, virama and joiner is the atomic chillu | `മൺ വൻ` twelve times | `<p>മണ്‍ വന്‍ മണ്‍ വന്‍ മണ്‍ വന്‍ മണ്‍ വന്‍ മണ്‍ വന്‍ മണ്‍ വന്‍ മണ്‍ വന്‍ മണ്‍ വന്‍ മണ്‍ വന്‍ മണ്‍ വന്‍ മണ്‍ വന്‍ മണ്‍ വന്‍ </p>` | pass | `ni-chillu` |
+| I | a variation selector is no text | `Total due now` eight times | `<p>Total️ due now Total️ due now Total️ due now Total️ due now Total️ due now Total️ due now Total️ due now Total️ due now </p>` | pass | `ni-variation-selector` |
 | I | the page as printed | the page's two sentences | `<p>The committee met on Monday to review the budget and the plans for the new library downtown.</p><p>Members asked for a second estimate before the vote.</p>` | pass | `ni-faithful` |
 | I | its blocks in another order | the page's two sentences | `<p>Members asked for a second estimate before the vote.</p><p>The committee met on Monday to review the budget and the plans for the new library downtown.</p>` | pass | `ni-reordered` |
 | I | spacing, case and markup | the page's two sentences | `<p><b>THE COMMITTEE</b> met  on Monday to review the budget and the plans for the new library downtown.</p><p>Members asked for a second estimate before the vote.</p>` | pass | `ni-markup` |

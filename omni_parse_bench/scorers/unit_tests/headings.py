@@ -6,7 +6,6 @@ import itertools
 import re
 from typing import NamedTuple
 
-from omni_parse_bench.math import marks
 from omni_parse_bench.scorers.unit_tests import format_structure
 
 Mark = tuple[bool, str]
@@ -26,11 +25,16 @@ def _same(a: int, b: int) -> int:
 def read(html: str) -> list[tuple[int, str]]:
     """The output's headings in reading order: the level (1 to 6) of each `<h1>` to `<h6>` and its text, white
     space squeezed. Hidden markup is dropped, as `format_structure` drops it."""
+    return [(level, text) for level, text, _ in read_html(html)]
+
+
+def read_html(html: str) -> list[tuple[int, str, str]]:
+    """`read`, each heading also with its html, for reading it as a claim does."""
     out = []
     for el in format_structure._soup(html).find_all(_H):
         text = " ".join(el.get_text(" ").split())
         if text:
-            out.append((int(el.name[1]), text))
+            out.append((int(el.name[1]), text, str(el)))
     return out
 
 
@@ -40,12 +44,14 @@ def read(html: str) -> list[tuple[int, str]]:
 _SECTION_NUMBER = re.compile(r"\s*(?:[§\u00a7]\s*)?\d{1,3}(?:\.\d{1,3})*\.?\s*")
 
 
-def _starts(text: str, want: str) -> bool:
-    """Whether `text` begins with `want` after folding, behind at most `MARKER_ROOM` characters that are no
-    text: nothing, a symbol, or a written number (`3.2 `)."""
-    return any((format_structure._opens(text[:i]) or _SECTION_NUMBER.fullmatch(text[:i]))
-               and marks.fold(text[i:]).startswith(want)
-               for i in range(min(format_structure.MARKER_ROOM, len(text)) + 1))
+def _starts(fragment: str, want: str) -> bool:
+    """Whether the html `fragment` begins with `want` once read as a text claim reads (`format_structure.
+    reading`), behind at most `MARKER_ROOM` characters that are no text: nothing, a symbol, or a written
+    number (`3.2 `). `want` is `format_structure.squash` of the gold's reading."""
+    return any((format_structure._opens(r[:i]) or _SECTION_NUMBER.fullmatch(r[:i]))
+               and format_structure.squash(r[i:]).startswith(want)
+               for r in format_structure.reading(fragment)
+               for i in range(min(format_structure.MARKER_ROOM, len(r)) + 1))
 
 
 def _fits(levels: list[int], depths: tuple[int, ...]) -> tuple[int, int] | None:
@@ -62,12 +68,12 @@ def heading_levels(t: HeadingLevels, v) -> Mark:
     h-number, equal depths have equal numbers, and the numbers themselves are never read. A text the output
     holds only outside a heading fails. When a text has several headings, some choice of them must fit.
     See docs/scoring/heading_levels.md."""
-    found = read(v.html)
-    wants = [marks.fold(h) for h in t.headings]
-    cands = [[k for k, (_, text) in enumerate(found) if _starts(text, w)] for w in wants]
+    found = read_html(v.html)
+    wants = [format_structure.squash(format_structure.reading(h, gold=True)[0]) for h in t.headings]
+    cands = [[k for k, (_, _, frag) in enumerate(found) if _starts(frag, w)] for w in wants]
     for n, c in enumerate(cands):
         if not c:
-            plain = any(_starts(text, wants[n]) for _, text in format_structure._lines(v.html))
+            plain = any(_starts(frag, wants[n]) for _, _, frag in format_structure._lines_html(v.html))
             return False, (f"[heading] {t.headings[n][:40]!r} is written but not as a heading" if plain
                            else f"[heading] {t.headings[n][:40]!r} is not a heading of the page")
     first = None

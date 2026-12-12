@@ -288,6 +288,8 @@ blank-white-space	pass
 blank-case	pass
 blank-moved-field	pass
 blank-image-alt	pass
+blank-cell-footnote-label	pass
+blank-struck-overlay	pass
 blank-glued-words	fail	[chain] 'Date of birth:' not found within 0 edits at Words
 blank-markdown	pass
 blank-table-2col	pass
@@ -683,6 +685,8 @@ ne-item-number	fail	1 non-space characters (limit 0)
 ne-text	fail	8 non-space characters (limit 0)
 ne-cell	fail	1 non-space characters (limit 0)
 ## verbatim-ignored
+vb-struck-glued	pass
+vb-struck-entry	pass
 vb-blank	pass
 vb-blank-gold-dots	pass
 vb-blank-line	pass
@@ -732,6 +736,7 @@ vb-end-first	fail	no end 'Place of birth:' after start 'Date of birth:'
 vb-glued	fail	between 'Abstract' and 'Introduction' holds 'WeStudyParsing.' where the gold has 'We study parsing.' (max_diffs 0)
 vb-split-word	fail	the page holds 'Please sign in to the portal' where the gold has 'Please sign into the portal' (max_diffs 0)
 vb-hyphen-dropped	fail	the page holds 'resign the lease' where the gold has 're-sign the lease' (max_diffs 0)
+vb-wrap-flat-is-text	fail	the page holds 'develop- ers meet' where the gold has 'developers meet' (max_diffs 0)
 vb-underscore	fail	the page holds 'set maxrows' where the gold has 'set max_rows' (max_diffs 0)
 vb-hyphen-space	fail	the page holds 'A self- aware system' where the gold has 'A self aware system' (max_diffs 0)
 vb-sign	fail	the page holds 'Net +12.5' where the gold has 'Net -12.5' (max_diffs 2)
@@ -787,6 +792,9 @@ rx-paragraph-split	fail	'the committee met on monday to review the budget and th
 rx-table-row-twice	fail	'see note one for the details of the lease terms and the fees listed in the' appears 2x, and its words more often than the page prints them (e.g. 'the' 13x, the page 9x)
 rx-short-blocks-across	fail	'one two three four five six seven eight nine ten eleven twelve thirteen fourteen' appears 2x, and its words more often than the page prints them (e.g. 'two' 2x, the page 1x)
 ## invented-ignored
+ni-arabic-kaf	pass
+ni-chillu	pass
+ni-variation-selector	pass
 ni-faithful	pass
 ni-reordered	pass
 ni-markup	pass
@@ -1039,6 +1047,8 @@ nb-table-in-cell	fail	a <table> in a cell: 'a'
 nb-br-run	fail	a <br><br> in a cell: 'a b'
 nb-many-blocks	fail	a <p> in a cell: 'a b' (and 1 more)
 ## list-markers-ignored
+lm-wrap-flat	pass
+lm-footnote-mark	pass
 lm-ol	pass
 lm-dot	pass
 lm-paren	pass
@@ -1064,6 +1074,9 @@ lm-order	fail	item 2 'beta two' is not on a line after the previous item's
 lm-prefix-word	fail	item 1 'alpha one' is not on a line after the previous item's
 lm-hidden	fail	item 1 'alpha one' is a bullet list item, not numbered
 ## heading-levels-ignored
+hl-wrap-flat	pass
+hl-footnote-mark	pass
+hl-persian-yeh	pass
 hl-pass	pass
 hl-shift	pass
 hl-gap	pass
@@ -1157,11 +1170,13 @@ cell-locator-blanks	pass
 cell-locator-blanks-added	pass
 cell-locator-raised-digit	pass
 cell-locator-leader	pass
+cell-content-leader	fail	no cell matching 'Hettinger' in any table
 cell-interior-leader	pass
 cell-section	pass
 cell-section-then-data	pass
 cell-letter-with-number	pass
 cell-section-repeated	pass
+cell-section-footnote-mark	pass
 cell-row-group-row	pass
 cell-row-group-row-above	fail	cells matching '$150' found, but: not in the row groups 'SERVICE OVER 400 AMPS'
 cell-row-group	pass

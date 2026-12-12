@@ -1,5 +1,5 @@
 # ruff: noqa: E501
-"""Mutation check: each relation of M126 to M144, M150 to M159, M160 to M167, M170 to M173, M174 to M177 and M196 to M198 and M407 to M416 and M454 to M457, M428 and M458 to M525 must FAIL when the scorer rule it pins is removed or changed.
+"""Mutation check: each relation of M126 to M144, M150 to M159, M160 to M167, M170 to M173, M174 to M177 and M196 to M198 and M407 to M416 and M454 to M457, M428 and M458 to M527 must FAIL when the scorer rule it pins is removed or changed.
 
 Not a test file (pytest does not collect it). From the repository root:
 
@@ -98,6 +98,24 @@ MUTATIONS: list[tuple[str, str, str, str]] = [
     ('M525', 'scorers/unit_tests/tests.py',
      '                for key, flag in (("marks", True), ("absent", False)):',
      '                for key, flag in (("marks", True), ("absent", True)):'),
+    ('M526', 'scorers/unit_tests/no_invented.py',
+     '    s = fold.fold_gap(_COMMAND.sub(" ", text)).casefold()',
+     '    s = unicodedata.normalize("NFKC", _COMMAND.sub(" ", text)).casefold()'),
+    ('M526', 'scorers/unit_tests/format_structure.py',
+     '            if t.cls == "Wrap":\n                continue',
+     '            if False:\n                continue'),
+    ('M526', 'scorers/unit_tests/blank_fields.py',
+     '                text = _without_marks(text)\n',
+     '                text = text\n'),
+    ('M526', 'scorers/unit_tests/table_cells.py',
+     '_located(want, _joined(r[i:]), thr, t.section)',
+     '_located(want, " ".join(r[i:]), thr, t.section)'),
+    ('M527', 'scorers/unit_tests/verbatim.py',
+     '    if not result[0] and (bare := getattr(out, "bare", None)) is not None:',
+     '    if False and (bare := getattr(out, "bare", None)) is not None:'),
+    ('M527', 'scorers/unit_tests/blank_fields.py',
+     '(bare := table_cells.without_struck(v.html)) is not None',
+     '(bare := None) is not None'),
     ('M512', 'scorers/unit_tests/text_claims.py',
      "    return len(s) == 1 and unicodedata.category(s) in (\"So\", \"Sm\")\n",
      "    return len(s) >= 1 and unicodedata.category(s[:1]) in (\"So\", \"Sm\", \"Lu\", \"Nd\")\n"),

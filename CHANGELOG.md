@@ -11,6 +11,8 @@ regrade of saved predictions. Each PR used its own set of systems, so the counts
 
 ## [Unreleased]
 
+- Reader alignment: `no_invented_text` letters, `heading_levels`/`list_markers` text, `blank_field` cell labels and struck entries, `table_cell` section rows and `verbatim` regions (short struck runs) read as `present` does (M526, M527); docs/scoring/reader.md "Who reads how".
+
 ## [1.11.3] - 2026-12-10
 
 ### Score impact
