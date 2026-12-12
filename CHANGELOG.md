@@ -11,6 +11,7 @@ regrade of saved predictions. Each PR used its own set of systems, so the counts
 
 ## [Unreleased]
 
+- Guard (`bounded_pages`): an output whose braces nest deeper than 200 is degenerate, found by one linear scan of the raw text before any reading (`$^{x^{x...}}$` 49,000 deep cost 39 CPU s and 827 MB; now under a second and a few MB; relations M479 to M481 cover it).
 - Math: a missing or unstartable math runtime (quickjs-ng absent, an install with `--no-deps`; a KaTeX bundle that cannot start) raises `equations.MathRuntimeError` at first use; it used to read every LaTeX as one that does not render, which rejected golds as wrong.
 - Chain: a raised run behaves as a letter at a word edge: a gold `x²` is no longer found in `x²y` or `x<sup>2</sup>y`, as `cat` is not found in `cats` (cases `text-raised-word-edge*`, relation M594).
 - Chain: a raised run is one atom in all its forms (`<sup>`, Unicode superscripts, caret): only the whole run is free to insert (`Cell.tail`), so a gold `x²` is no longer found in `x^23`, `x²³`, `x<sup>23</sup>` or `x^2x` (the first three passed at 031e6407, the glyph and `<sup>` ones before it too); cases `text-raised-*`, relation M593.

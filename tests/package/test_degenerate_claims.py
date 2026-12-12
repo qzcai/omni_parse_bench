@@ -36,3 +36,27 @@ def test_a_claim_with_a_numeric_citation_mark_is_never_deleted(claim):
 @pytest.mark.parametrize("text", ["[25]", "[28]"])
 def test_a_present_claim_that_is_a_numeric_citation_mark_loads_at_budget_zero_and_one(text):
     assert load(text, 0) and load(text, 1)
+
+
+def test_a_page_of_braces_nested_49000_deep_is_stopped_before_any_reading():
+    """The brace-depth scan is one linear pass over the raw text: `$^{x^{x...1}}$` 49,000 deep is degenerate in
+    well under a second and a few MB, where reading it cost 39 CPU seconds and 827 MB."""
+    import time
+    import tracemalloc
+
+    from omni_parse_bench.scorers.unit_tests import compare, degenerate
+
+    page = "<p>hello $" + "^{x" * 49000 + "1" + "}" * 49000 + "$</p>"
+    tracemalloc.start()
+    t0 = time.perf_counter()
+    got = degenerate.check(page)
+    took, (_, peak) = time.perf_counter() - t0, tracemalloc.get_traced_memory()
+    tracemalloc.stop()
+    assert got == f"braces nested deeper than {degenerate.MAX_GROUPS} groups"
+    assert took < 1 and peak < 100e6, (took, peak)
+    spec = {"id": "t", "test_type": "present", "output_type": "html", "derivation": "publisher_markup", "tags": [],
+            "args": {"content": {"text": "hello", "max_diffs": 0}}, "settings": {}}
+    from omni_parse_bench.scorers.unit_tests import tests as _tests
+    t0 = time.perf_counter()
+    [v] = compare.score({"html": page}, _tests.parse("p", {"tests": [spec]}))
+    assert v.result == "fail" and v.why.startswith("degenerate output: braces") and time.perf_counter() - t0 < 1

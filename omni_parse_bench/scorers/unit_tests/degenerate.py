@@ -2,9 +2,10 @@
 
 A page's output is DEGENERATE when its raw text is over `MAX_RAW` characters, its read text (the output
 without its tags) over `MAX_TEXT`, its elements nest deeper than `MAX_DEPTH`, or it holds more than
-`MAX_ELEMENTS` elements (table cells included), or a run of `REPEAT_WORDS` consecutive words occurs
-`MAX_PASSAGE` times or more in an output of at least `LOOP_TEXT` characters of text (a loop). The first four
-caps sit above every page of the published runs (the
+`MAX_ELEMENTS` elements (table cells included), its braces `{ }` nest deeper than `MAX_GROUPS` (math nested
+that deep is not read; reading such a page cost tens of seconds), or a run of `REPEAT_WORDS` consecutive
+words occurs `MAX_PASSAGE` times or more in an output of at least `LOOP_TEXT` characters of text (a loop).
+The first four caps sit above every page of the published runs (the
 largest has 129K characters of text, depth 43, 46,903 elements and 503K raw characters) and below what
 would make grading cost more than a page's budget. The check is one linear scan of the raw text (no
 recursion, no reading of the page), so it costs the same for any output, and it runs before any view of
@@ -22,6 +23,7 @@ MAX_RAW = 1_000_000
 MAX_TEXT = 200_000
 MAX_DEPTH = 200
 MAX_ELEMENTS = 50_000
+MAX_GROUPS = 200     # brace nesting: real math nests a dozen deep; `equations.MAX_NESTING` (64) is not read
 # A passage of REPEAT_WORDS words (the words of `no_excess_repeats`: letters, digits and marks, a Han, kana
 # character a word of its own) written MAX_PASSAGE times in an output of LOOP_TEXT characters of text or more:
 # a loop. Faithful outputs of that size write one at most 88 times; the map-label pages that write one 521 to
@@ -32,6 +34,7 @@ LOOP_TEXT = 20_000     # a loop is looked for in outputs of at least this many c
 
 _COMMENT = re.compile(r"<!--.*?(?:-->|\Z)", re.S)
 _TAG = re.compile(r"<(/?)([A-Za-z][A-Za-z0-9:-]*)(?:\s[^<>]*)?(/?)>")
+_BRACE = re.compile(r"\\.|[{}]", re.S)    # an escaped character (`\{`) is no group
 _VOID = frozenset(
     "area base br col embed hr img input link meta param source track wbr".split()
 )
@@ -64,9 +67,24 @@ def check(value: Any) -> str | None:
         return f"text over {MAX_TEXT:,} characters"
     if deepest > MAX_DEPTH:
         return f"nesting deeper than {MAX_DEPTH} elements"
+    if "{" in value and _group_depth(value) > MAX_GROUPS:
+        return f"braces nested deeper than {MAX_GROUPS} groups"
     if elements > MAX_ELEMENTS:
         return f"more than {MAX_ELEMENTS:,} elements"
     return _loop(value)
+
+
+def _group_depth(value: str) -> int:
+    """The deepest nesting of `{ }` in `value`: one linear scan, no reading of the page."""
+    depth = deepest = 0
+    for m in _BRACE.finditer(value):
+        c = m[0]
+        if c == "{":
+            depth += 1
+            if depth > deepest: deepest = depth
+        elif c == "}":
+            depth = max(0, depth - 1)
+    return deepest
 
 
 def _loop(value: str) -> str | None:

@@ -383,18 +383,20 @@ def sized(cap: str, n: int) -> str:
         return "<p>hello " + "a" * (degenerate.MAX_TEXT - 6 + n) + "</p>"
     if cap == "depth":
         return "<p>hello</p>" + "<div>" * (degenerate.MAX_DEPTH + n) + "</div>" * (degenerate.MAX_DEPTH + n)
+    if cap == "groups":
+        return "<p>hello</p><p>$" + "^{x" * (degenerate.MAX_GROUPS + n) + "1" + "}" * (degenerate.MAX_GROUPS + n) + "$</p>"
     if cap == "elements":
         return "<p>hello</p>" + "<b></b>" * (degenerate.MAX_ELEMENTS - 1 + n)
     return "<p>hello</p><!--" + "x" * (degenerate.MAX_RAW - 19 + n) + "-->"
 
 
-CAPS = st.sampled_from(["text", "depth", "elements", "raw"])
+CAPS = st.sampled_from(["text", "depth", "groups", "elements", "raw"])
 
 
-@relation(HOLDS, domain="the 4 caps (text, depth, elements, raw size), an output 1 to 3 under it with `hello` on it, a present test and an absent test", pool=None)
+@relation(HOLDS, domain="the 5 caps (text, depth, braces, elements, raw size), an output 1 to 3 under it with `hello` on it, a present test and an absent test", pool=None)
 @given(CAPS, st.integers(-3, -1))
 def test_an_output_just_under_every_cap_is_read_as_any_other(cap, under):
-    """An output at most one under a cap of the guard (200,000 characters of text, nesting of 200, 50,000 elements, 1,000,000 raw
+    """An output at most one under a cap of the guard (200,000 characters of text, nesting of 200, braces nested 200, 50,000 elements, 1,000,000 raw
     characters) is graded as before: a present test of its words passes and an absent test of other words passes. [M479]
     Why it matters for a score: the caps sit above every page a system wrote in the published runs; a page under them is read."""
     page = sized(cap, under)
@@ -402,7 +404,7 @@ def test_an_output_just_under_every_cap_is_read_as_any_other(cap, under):
     assert compare.score({"html": page}, [absent_test("b")])[0].result == "pass", cap
 
 
-@relation(HOLDS, domain="the 4 caps; an output 1 to 3 over it, a present test, an absent test", pool=None)
+@relation(HOLDS, domain="the 5 caps; an output 1 to 3 over it, a present test, an absent test", pool=None)
 @given(CAPS, st.integers(1, 3))
 def test_an_output_over_a_cap_fails_every_test_with_the_cap_named(cap, over):
     """An output over a cap fails every test of its page, an absent test included, with the reason `degenerate output: <the cap>`. [M480]
@@ -414,7 +416,7 @@ def test_an_output_over_a_cap_fails_every_test_with_the_cap_named(cap, over):
         assert v.result == "fail" and v.why.startswith("degenerate output: "), (cap, v)
 
 
-@relation(HOLDS, domain="the 4 caps; a degenerate output with the words of a present test written before, inside or after the filler", pool=None)
+@relation(HOLDS, domain="the 5 caps; a degenerate output with the words of a present test written before, inside or after the filler", pool=None)
 @given(CAPS, st.integers(1, 3), st.sampled_from(["before", "after"]))
 def test_padding_a_degenerate_output_never_passes_a_test(cap, over, where):
     """Writing the words a test asks for into a degenerate output, before or after the filler, does not make the test pass. [M481]
