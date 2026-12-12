@@ -560,6 +560,8 @@ edge, in one paragraph or one table cell`, `'Date of birth:' is followed by '01/
 |---|---|---|---|---|---|
 | B | a right-to-left page in visual order: the value sits in the cell left of the label, which is never read | `الاسم:`, stops `العنوان:` | `<table><tr><td>محمد</td><td>الاسم:</td></tr></table>` | pass | `blank-rtl-visual` |
 | B | a value in the cell left of the label is not read, on a left-to-right page too | `Name:`, stops `Address:` | `<table><tr><td>Jean</td><td>Name:</td></tr></table>` | pass | `blank-left-cell` |
+| I | a CJK label wrapped at a line end inside a table cell is read as in running text | `数学方法 :` | `<table><tr><td>数-<br>学方法 :</td><td></td></tr></table>` | pass | `blank-cjk-wrap-cell` |
+| I | the same label wrapped in a paragraph | `数学方法 :` | `<p>数-<br>学方法 :</p>` | pass | `blank-cjk-wrap-flat` |
 | B | a value moved after the next stop is not this field's | `Date of birth:`, stops `Place of birth:` | `<p>Date of birth: Place of birth: Paris 01/02/1990</p>` | pass | `blank-after-next-stop` |
 | P | a value far from the label but before the next stop | `Date of birth:`, stops `Place of birth:` | `<p>Date of birth:</p><p>Occupation: Teacher</p><p>Place of birth: Paris</p>` | fail | `blank-value-far` |
 | P | a value on the line above the label, in its block, is before it | `Date of birth:`, stops `Place of birth:` | `<p>01/02/1990<br>Date of birth:</p>` | fail | `blank-value-line-above` |

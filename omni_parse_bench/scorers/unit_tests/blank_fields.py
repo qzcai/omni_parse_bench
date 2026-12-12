@@ -57,9 +57,7 @@ def _without_marks(text: str, label: str) -> str:
     markup = getattr(text, "html", "")
     if not markup or _fold(label) in _fold(text):
         return text
-    if any(t.cls == "Mark" for t in chain.tokens_of_output(markup, in_cell=True)):
-        return format_structure.reading(markup)[0]
-    return text
+    return format_structure.reading(markup)[0]
 
 
 def blank_after(t: Present, v: views.Html) -> Mark:
@@ -142,7 +140,6 @@ def _chain_blank_flat(t: Present, html: str) -> tuple[int, list[str]]:
     it holds nothing but white space and placeholder symbols, once the printed mask (if the test has one) is
     taken out once; and what comes before the label in its block is blank, or another label or stop. Returns
     the number of copies judged and why each failed."""
-    from omni_parse_bench import chain
     from omni_parse_bench.chain import equiv
 
     out = chain.tokens_of_output(empty_page.NOTHING.sub("", html))
@@ -252,7 +249,6 @@ def _masks(printed: list, region: list, rules: frozenset[str], memo: dict) -> li
 
 
 def chain_windows(printed: list, region: list, rules: frozenset[str]) -> list:
-    from omni_parse_bench import chain
 
     return chain.windows(printed, region, chain.TEXT, 0, rules=rules)[:1]
 

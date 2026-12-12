@@ -290,6 +290,8 @@ num-fuzzy-after	pass
 ## blank-after
 blank-rtl-visual	pass
 blank-left-cell	pass
+blank-cjk-wrap-cell	pass
+blank-cjk-wrap-flat	pass
 blank-after-next-stop	pass
 blank-value-far	fail	'Date of birth:' is followed by 'Occupation:Teacher' before the next field
 blank-value-line-above	fail	'Date of birth:' has '01/02/1990' before it
