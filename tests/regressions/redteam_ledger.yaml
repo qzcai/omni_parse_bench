@@ -283,12 +283,11 @@ entries:
   pending: {branch: hunter/opb-w-unif, sha: 2b77f334}
 - id: mongolian-free-variation-selector
   found_by: comb-redteam
-  finding: "gold ᠮ + U+180B (Mongolian free variation selector) against ᠮ: expected equal by the overseer's reading; policy needs validation, so ruled open"
-  kind: open
+  finding: "gold ᠮ + U+180B (Mongolian free variation selector) is not found in ᠮ: the selector picks a visible glyph variant, so it is kept (ruling 12-12 13:46: only what is invisible is dropped)"
   test_type: present
   args: {content: {text: "ᠮ\u180b", max_diffs: 0}}
   output: "<p>ᠮ</p>"
-  expect: pass
+  expect: fail
   principle: P16
   relation: M15b
-  pending: {branch: none, sha: ruling-needed}
+  fixed_in: 2b77feec
