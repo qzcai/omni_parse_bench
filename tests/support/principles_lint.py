@@ -271,9 +271,6 @@ def skip_without_reason(sources: Mapping[str, str]) -> list[Hit]:
 # above its pin is a new violation, a count below it must be lowered here. Owners of the struck and leader
 # predicates: 1212-sonnet-strike; the `#` mark and all-caps case: 1212-sonnet-unif.
 DEBT: dict[tuple[str, str, str], int] = {
-    ('named-threshold', 'chain/cell_build/spacing.py', ''): 1,
-    ('named-threshold', 'scorers/unit_tests/headings.py', ''): 1,
-    ('named-threshold', 'scorers/unit_tests/verbatim.py', ''): 1,
     ('normalizer-home', 'scorers/unit_tests/blank_fields.py', ''): 3,
     ('normalizer-home', 'scorers/unit_tests/degenerate.py', ''): 1,
     ('normalizer-home', 'scorers/unit_tests/layout_format.py', ''): 1,
@@ -288,7 +285,6 @@ DEBT: dict[tuple[str, str, str], int] = {
     ('numeric-normalizer', 'scorers/unit_tests/tests.py', ''): 2,
     ('numeric-normalizer', 'scorers/unit_tests/unit_tests.py', ''): 1,
     ('predicate-home', 'scorers/unit_tests/format_structure.py', 'wrap'): 2,
-    ('predicate-home', 'scorers/unit_tests/headings.py', 'comb'): 1,
     ('predicate-home', 'scorers/unit_tests/lint.py', 'math-span'): 1,
     ('predicate-home', 'scorers/unit_tests/no_excess.py', 'math-span'): 1,
     ('predicate-home', 'scorers/unit_tests/no_invented.py', 'math-span'): 1,
@@ -298,7 +294,7 @@ DEBT: dict[tuple[str, str, str], int] = {
     ('predicate-home', 'scorers/unit_tests/table_cells.py', 'mark'): 1,
     ('predicate-home', 'scorers/unit_tests/table_cells.py', 'struck'): 6,
     ('predicate-home', 'scorers/unit_tests/text_claims.py', 'dash'): 1,
-    ('predicate-home', 'scorers/unit_tests/verbatim.py', 'wrap'): 5,
+    ('predicate-home', 'scorers/unit_tests/verbatim.py', 'wrap'): 4,
     ('predicate-home', 'tables/__init__.py', 'dash'): 1,
     ('predicate-home', 'tables/__init__.py', 'wrap'): 3,
 }
