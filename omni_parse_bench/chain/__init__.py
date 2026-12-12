@@ -259,25 +259,142 @@ def _windows_read_base(
     return found
 
 
+_UNSET = object()
+
+
 class _Reading(list):
     """The tokens of an output read with its dollar spans paired as math, carrying the literal reading too
     (
     M1: math pairing on an output is add-only, every `$` stays a literal character beside the paired
     reading)."""
 
-    literal: list | None = None
     in_cell: bool = False  # the page is read as a table cell's text
     spaced: list | None = None  # a gold read with its spaced decimal separators kept (`tokens_of_gold`)
-    folded: list | None = None
-    folded_blanks: list | None = None  # the same, with the blanks of each span kept (plain text as math)
-    bare: list | None = None  # the page read without its struck-through text, when it has any
-    # the page read with some of its other optional features removed (a comb as written): set of features ->
-    # tokens, at most `MAX_READINGS` readings in all (`_reading_sets`)
-    alts: dict | None = None
     galts: dict | None = None  # a gold read with its combs as written, its raised runs marks or text
     # the document text the tokens' offsets point into (the cut readings re-read it)
     text: str = ""
     cuts: list | None = None  # the cut parts of its Codes, read once (`_cut_parts`)
+    _src: tuple[str, frozenset[str], bool, bool] | None = None  # (html, rules, has_math, read_combed)
+    _literal_val: object = _UNSET
+    _folded_val: object = _UNSET
+    _folded_blanks_val: object = _UNSET
+    _bare_val: object = _UNSET
+    _alts_val: object = _UNSET
+
+    @property
+    def literal(self) -> list | None:
+        if self._literal_val is not _UNSET:
+            return self._literal_val
+        if self._src is None or not self._src[2]:
+            self._literal_val = None
+            return None
+        html, rules = self._src[0], self._src[1]
+        self._literal_val = _literal(self, _read_output(html, rules - {"math_spans"}))
+        return self._literal_val
+
+    @literal.setter
+    def literal(self, value: list | None) -> None:
+        self._literal_val = value
+
+    @property
+    def folded(self) -> list | None:
+        if self._folded_val is not _UNSET:
+            return self._folded_val
+        if self._src is None or not self._src[2]:
+            self._folded_val = None
+            return None
+        html, rules = self._src[0], self._src[1]
+        self._folded_val = _literal_fold(self, _read_output(html, (rules - {"math_spans"}) | {"math_fold"}))
+        return self._folded_val
+
+    @folded.setter
+    def folded(self, value: list | None) -> None:
+        self._folded_val = value
+
+    @property
+    def folded_blanks(self) -> list | None:
+        if self._folded_blanks_val is not _UNSET:
+            return self._folded_blanks_val
+        if self._src is None or not self._src[2]:
+            self._folded_blanks_val = None
+            return None
+        html, rules = self._src[0], self._src[1]
+        blanked = _read_output(html, (rules - {"math_spans"}) | {"math_fold", "math_blanks"})
+        self._folded_blanks_val = _literal_fold(self, blanked)
+        return self._folded_blanks_val
+
+    @folded_blanks.setter
+    def folded_blanks(self, value: list | None) -> None:
+        self._folded_blanks_val = value
+
+    @property
+    def bare(self) -> list | None:
+        if self._bare_val is not _UNSET:
+            return self._bare_val
+        if self._src is None:
+            self._bare_val = None
+            return None
+        html, rules = self._src[0], self._src[1]
+        if _STRIKE_HTML.search(html):
+            bare_read = _read_output(html, rules | {"strike_free"})
+            if bare_read.text != self.text:
+                reading = _Reading(bare_read)
+                reading.text = bare_read.text
+                self._bare_val = reading
+                return reading
+        self._bare_val = None
+        return None
+
+    @bare.setter
+    def bare(self, value: list | None) -> None:
+        self._bare_val = value
+
+    @property
+    def alts(self) -> dict | None:
+        if self._alts_val is not _UNSET:
+            return self._alts_val
+        if self._src is None:
+            self._alts_val = None
+            return None
+        html, rules, _has_math, combed = self._src
+        features = []
+        if self.bare is not None:
+            features.append("struck")
+        overlay = None
+        if _STRIKE_HTML.search(html) and any(c in html for c in "\u0335\u0336"):
+            overlay = _read_output(html, rules | {"overlay_free"})
+            if overlay.text == self.text:
+                overlay = None
+        if combed:
+            features.append("comb")
+        marks_html = html
+        if _MARKS_HTML.search(html):
+            marks_html = _SUP_BEFORE_UNIT.sub(_apart_mark, html)
+            if _shape(_read_output(marks_html, _feature_rules(rules, {"marks"}))) != _shape(self):
+                features.append("marks")
+        built: dict | None = None
+        for removed in _reading_sets(features):
+            if removed == {"struck"}:
+                continue
+            alt = _read_output(marks_html if "marks" in removed else html, _feature_rules(rules, removed))
+            reading = _Reading(alt)
+            reading.text = alt.text
+            if built is None:
+                built = {}
+            built[removed] = reading
+        if overlay is not None:
+            if built is None:
+                built = {}
+            built[frozenset({"overlay"})] = _Reading(overlay)
+            built[frozenset({"overlay"})].text = overlay.text
+        self._alts_val = built
+        _case_readings(self)
+        _mark_free_reading(self)
+        return self._alts_val
+
+    @alts.setter
+    def alts(self, value: dict | None) -> None:
+        self._alts_val = value
 
 
 def _windows_paired(
@@ -297,10 +414,20 @@ def _windows_paired(
         return found
     if not whole:
         found = _with_cuts(found, gold, out, point, k, rules)
+        if first and found:
+            return found
     found = _with_set_apart(found, gold, out, point, k, whole, rules)
+    if first and found:
+        return found
     found = _with_unstruck(found, gold, out, point, k, whole, rules)
+    if first and found:
+        return found
     found = _with_alts(found, gold, out, point, k, whole, rules)
+    if first and found:
+        return found
     found = _with_leader_blank(found, gold, out, point, k, whole, rules)
+    if first and found:
+        return found
     literal = _literal_for(out, gold)
     gold_literal = getattr(gold, "literal", None)
     if literal is None and gold_literal is None:
@@ -308,6 +435,7 @@ def _windows_paired(
     literal = out if literal is None else literal
     more = _windows_read(
         gold if gold_literal is None else gold_literal, literal, point, k, whole=whole, rules=rules,
+        first=first,
     )
     if whole:
         return found or more
@@ -350,7 +478,9 @@ def windows(
     found = _windows_paired(gold, out, point, k, whole=whole, rules=rules, first=first)
     if first and found:
         return found
-    return _with_rendered_math(found, gold, out, point, k, whole, rules_now() if rules is None else rules)
+    return _with_rendered_math(
+        found, gold, out, point, k, whole, rules_now() if rules is None else rules, first=first,
+    )
 
 
 _RAISED = frozenset("\u2070\u00b9\u00b2\u00b3\u2074\u2075\u2076\u2077\u2078\u2079\u207a\u207b")
@@ -385,6 +515,7 @@ def _rendered_windows(
 
 def _with_rendered_math(
     found: list[Window], gold: list[Token], out: list[Token], point: str, k: int, whole: bool, rules,
+    *, first: bool = False,
 ) -> list[Window]:
     """Add-only: a gold with no math is also read against the output with each math span read as it renders
     (`($ n=15 $)` is `(n=15)`, as `table_cell` reads a cell), once with the blanks TeX
@@ -396,11 +527,12 @@ def _with_rendered_math(
     starts = [t.start for t in out]
     have = {(w.first, w.last) for w in found}
     mapped = []
-    for folded in (getattr(out, "folded", None), getattr(out, "folded_blanks", None)):
+    for attr in ("folded", "folded_blanks"):
+        folded = getattr(out, attr, None)
         if folded is None:
             continue
         placed = _rendered_windows(gold, folded, starts, point, k, whole, rules)
-        if whole and placed:
+        if (whole or first) and placed:
             return found or [w for _, _, w in placed]
         for a, b, w in placed:
             if (a, b) not in have:
@@ -1619,7 +1751,7 @@ def equal(
             # both sides are read as the text view writes them: a Mark the gold writes (`x [2]`, `² Note`) is
             # the Mark its page writes
             gold, other = _marks_as_text(gold), _marks_as_text(other)
-    return bool(windows(gold, other, point, k, whole=True, rules=rules))
+    return bool(windows(gold, other, point, k, whole=True, rules=rules, first=True))
 
 
 def _marks_as_text(tokens: list[Token]) -> list[Token]:
@@ -1868,49 +2000,8 @@ def tokens_of_output(html: str, in_cell: bool = False) -> list[Token]:
     tokens = _Reading(read)
     tokens.text = read.text
     tokens.in_cell = in_cell
-    features = []
-    if _STRIKE_HTML.search(html):
-        bare_read = _read_output(html, rules | {"strike_free"})
-        if bare_read.text != read.text:
-            features.append("struck")
-    overlay = None
-    if _STRIKE_HTML.search(html) and any(c in html for c in "\u0335\u0336"):
-        # a struck run that holds letters drawn with a strike overlay: the run is read whole, and with only
-        # those letters out (`<s>Ann o̶l̶d̶ Lee</s>` is `Ann Lee`)
-        overlay = _read_output(html, rules | {"overlay_free"})
-        if overlay.text == read.text:
-            overlay = None
-    if read.combed:
-        features.append("comb")
-    marks_html = html
-    if _MARKS_HTML.search(html):
-        # a raised digit run between a number and its unit, set apart from the unit (`50<sup>1</sup> μm`) is
-        # a mark where the page is read with every raised run one (the same length, so offsets stay)
-        marks_html = _SUP_BEFORE_UNIT.sub(_apart_mark, html)
-        if _shape(_read_output(marks_html, _feature_rules(rules, {"marks"}))) != _shape(read):
-            features.append("marks")
-    for removed in _reading_sets(features):
-        alt = _read_output(marks_html if "marks" in removed else html, _feature_rules(rules, removed))
-        reading = _Reading(alt)
-        reading.text = alt.text
-        if removed == {"struck"}:
-            tokens.bare = reading
-        else:
-            if tokens.alts is None:
-                tokens.alts = {}
-            tokens.alts[removed] = reading
-    if overlay is not None:
-        if tokens.alts is None:
-            tokens.alts = {}
-        tokens.alts[frozenset({"overlay"})] = _Reading(overlay)
-        tokens.alts[frozenset({"overlay"})].text = overlay.text
-    _case_readings(tokens)
-    _mark_free_reading(tokens)
-    if "quantity_spec" in rules and "math_spans" in rules and any(t.cls == MATH for t in tokens):
-        tokens.literal = _literal(tokens, _read_output(html, rules - {"math_spans"}))
-        tokens.folded = _literal_fold(tokens, _read_output(html, (rules - {"math_spans"}) | {"math_fold"}))
-        blanked = _read_output(html, (rules - {"math_spans"}) | {"math_fold", "math_blanks"})
-        tokens.folded_blanks = _literal_fold(tokens, blanked)
+    has_math = "quantity_spec" in rules and "math_spans" in rules and any(t.cls == MATH for t in tokens)
+    tokens._src = (html, rules, has_math, read.combed)
     if page is not None:
         page[key] = tokens
     return tokens
