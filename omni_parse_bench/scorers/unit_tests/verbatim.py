@@ -93,6 +93,9 @@ def _script_readings(html: str) -> list[str]:
     return [glyph, element]
 
 
+_GLUED_SUP = re.compile(r"(?<=[^\W\d_])<sup>(\d{1,3})</sup>")
+
+
 def _chain_verbatim(t: Verbatim, v: views.Html) -> Mark:
     """The closed region on the chain (`chain.py`): anchors are copies of `start` and `end` at Words, at token
     edges, budget 0; each anchor of `start` pairs with the first copy of `end` after it, and is closed only if
@@ -111,6 +114,14 @@ def _chain_verbatim(t: Verbatim, v: views.Html) -> Mark:
             other = _region_check(t, rendered)
             if other[0]:
                 return other
+    if not result[0] and _GLUED_SUP.search(v.html):
+        # a raised figure glued after a letter (`R<sup>2</sup>`) is a footnote mark or the digit of `R2`, as
+        # `present` reads it (rule `sup_digits`): the page with it written as a digit is the other reading,
+        # add-only; `R` alone stays wrong, the raised figure is content here
+        other = _region_check(t, chain.tokens_of_output(_GLUED_SUP.sub(r"\1", empty_page.NOTHING.sub(
+            "", v.html).replace(WRAP, "\ufffd"))))
+        if other[0]:
+            return other
     if not result[0] and (bare := getattr(out, "bare", None)) is not None:
         # a short struck run is optional (law `struck_is_optional`, as every text claim reads a page): the
         # page without it is the other reading, add-only

@@ -172,3 +172,23 @@ def test_every_heading_of_a_real_output_is_found_as_present_finds_it():
         assert heading == present, (gold, frag, heading, present)
         seen += 1
     assert seen, "no heading in OPB_OUTPUTS: the check is empty"
+
+
+@relation(HOLDS, domain="3 words, 3 figures, a gold with the figure raised, as a digit, or left out; present and verbatim on a page with the figure raised and glued", pool=None)
+@given(st.sampled_from(["R", "Leng", "m"]), st.sampled_from(["1", "2", "12"]))
+def test_verbatim_reads_a_glued_raised_figure_as_present_does(word, figure):
+    """On a page `A word<sup>figure</sup> B`, `verbatim` passes a content that writes the figure raised or as a digit exactly as `present` does, and fails a content that leaves it out (the figure is content in a region, a free mark in `present`). [M529]
+    Why it matters for a score: the same word is one reading in both types, except where the law says a region holds every character (verbatim.md, "The comparison")."""
+    raised = word + figure.translate(str.maketrans("0123456789", "\u2070\u00b9\u00b2\u00b3\u2074\u2075\u2076\u2077\u2078\u2079"))
+    page = f"<p>A {word}<sup>{figure}</sup> B</p>"
+
+    def region(content):
+        return runners.run("verbatim", parse("verbatim", {"start": a("A"), "end": a("B"), "content": a(content)}),
+                           views.html(page))[0]
+
+    def present(content):
+        return runners.run("present", parse("present", {"content": a(content)}), views.html(page))[0]
+
+    for content in (raised, word + figure):
+        assert region(content) and present(content), (page, content)
+    assert not region(word), (page, word)

@@ -102,7 +102,7 @@ A footnote mark in the region is content, not ignored: the text view writes a su
 not write it fails the region (case vb-footnote). A raised or lowered run of digits is one script however it is spelt
 (law `script_spellings`, relations M438 and M439): `<sup>2</sup>`, `$^{2}$`, `$^2$` and `²` read alike, as do
 `<sub>2</sub>`, `$_{2}$`, `$_2$` and `₂`, so a content `R 2 of` (a text layer's word) or `R² of` meets each of them (case
-vb-script-spelling); a raised run is never a lowered one, and another digit still fails. A bracketed or starred mark (`[1]`, `*`) the content does not
+vb-script-spelling); a raised run is never a lowered one, and another digit still fails. A raised figure of one to three digits glued after a letter (`R<sup>2</sup>`) reads as `present` reads it (rule `sup_digits`): the content `R²` and the content `R2` both meet it (cases vb-glued-sup-glyph, vb-glued-sup-digit), while `R` alone fails, the figure is content here (case vb-glued-sup-dropped; relation M529). A bracketed or starred mark (`[1]`, `*`) the content does not
 write is text that fails the region as well.
 
 ## Rules
@@ -193,6 +193,9 @@ What it penalizes:
 | P | a decimal point written as a comma, within the budget | page start … page end: `Rate 1.25` (md 2) | `Rate 1,25` | fail | `vb-decimal` |
 | P | the start inside a longer label opens a region too: a start must be unique on the page | `Date of birth:` … `Place of birth:`: nothing | `<p>Date of birth:</p><p>Place of birth: Paris</p><p>Mother's Date of birth: 1960</p><p>Mother's Place of birth: Rome</p>` | fail: `copy 2 of 2: between 'Date of birth:' and 'Place of birth:' holds "1960 Mother's" where the gold has nothing (max_diffs 0)` | `vb-longer-label` |
 | I | a raised digit written as inline math, against a content that spells it as a word | `Results` … `Done`: `R 2 of the model` | `<p>Results</p><p>R$^{2}$ of the model</p><p>Done</p>` | pass | `vb-script-spelling` |
+| I | a raised figure glued after a letter meets the content that writes it raised (`R²`) | `A` … `B`: `R²` | `<p>A R<sup>2</sup> B</p>` | pass | `vb-glued-sup-glyph` |
+| I | and the content that writes it as a digit (`R2`), as `present` reads it (rule sup_digits) | `A` … `B`: `R2` | `<p>A R<sup>2</sup> B</p>` | pass | `vb-glued-sup-digit` |
+| P | a content that leaves the glued raised figure out fails: the figure is content here | `A` … `B`: `R` | `<p>A R<sup>2</sup> B</p>` | fail | `vb-glued-sup-dropped` |
 | P | a footnote marker the content does not hold | `Abstract` … `Introduction`: `We study parsing.` | `<p>Abstract</p><p>We study parsing.<sup>1</sup></p><p>Introduction</p>` | fail | `vb-footnote` (M438, M439) |
 | P | no anchors: a line added to the page | page start … page end: `Page intentionally left blank` | `<p>Page intentionally left blank</p><p>This page is empty.</p>` | fail: `the page holds 'Page intentionally left blank This page is empty.' where the gold has 'Page intentionally left blank' (max_diffs 0)` | `vb-whole-page-extra` |
 | P | a date's hyphens written as slashes: a date is one quantity, matched whole (law: qty_atomic) | page start … page end: `Issued 12-05-2021` (md 2) | `Issued 12/05/2021` | fail | `vb-range` |
@@ -251,7 +254,7 @@ Each reason is the text a failed test records, with `{x}` for text from the page
 <!-- why:verbatim -->
 | reason | rule | cases |
 |---|---|---|
-| `{where} holds {x} where the gold has {x} (max_diffs {n})` | [How it reads](#how-it-reads) | `vb-alt-region`, `vb-filled`, `vb-filler`, `vb-dash`, `vb-mask-filled` (+31 more) |
+| `{where} holds {x} where the gold has {x} (max_diffs {n})` | [How it reads](#how-it-reads) | `vb-alt-region`, `vb-filled`, `vb-filler`, `vb-dash`, `vb-mask-filled` (+32 more) |
 | `start {x} not found whole, at a word edge` | [How it reads](#how-it-reads) | `vb-no-start` |
 | `end {x} not found whole, at a word edge` | [How it reads](#how-it-reads) | `vb-no-end` |
 | `no end {x} after start {x}` | [How it reads](#how-it-reads) | `vb-end-first` |

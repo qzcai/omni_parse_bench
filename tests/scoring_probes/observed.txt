@@ -767,6 +767,9 @@ vb-underscore-run	fail	the page holds 'set token' where the gold has 'set token_
 vb-decimal	fail	the page holds 'Rate 1,25' where the gold has 'Rate 1.25' (max_diffs 2)
 vb-longer-label	fail	copy 2 of 2: between 'Date of birth:' and 'Place of birth:' holds "1960 Mother's" where the gold has nothing (max_diffs 0)
 vb-script-spelling	pass
+vb-glued-sup-glyph	pass
+vb-glued-sup-digit	pass
+vb-glued-sup-dropped	fail	between 'A' and 'B' holds 'R2' where the gold has 'R' (max_diffs 0)
 vb-footnote	fail	between 'Abstract' and 'Introduction' holds 'We study parsing.1' where the gold has 'We study parsing.' (max_diffs 0)
 vb-whole-page-extra	fail	the page holds 'Page intentionally left blank This page is empty.' where the gold has 'Page intentionally left blank' (max_diffs 0)
 vb-range	fail	the page holds 'Issued 12/05/2021' where the gold has 'Issued 12-05-2021' (max_diffs 2)

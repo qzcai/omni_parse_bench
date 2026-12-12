@@ -80,8 +80,8 @@
   ""
  ],
  "math_alt/all": [
-  false,
-  "between 'Eq:' and 'End:' holds 'x2' where the gold has 'x2' (max_diffs 0)"
+  true,
+  ""
  ],
  "nested/all": [
   true,
