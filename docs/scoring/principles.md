@@ -139,17 +139,24 @@ pages, and [tests/metamorphic/README.md](../../tests/metamorphic/README.md) (the
   `tests/package/test_uncertainty.py::test_the_interval_holds_the_score_and_is_deterministic`.
   Not covered: a test across two processes (hash seed).
 
-### P8. Pages are never dropped
+### P8. Pages are never dropped, and a silent output is not a wrong one
 
 - **Statement.** A page the system failed, refused or answered in the wrong shape counts with every test failed; it is
-  never left out of a mean, and a page that cannot be graded is not silently skipped.
-- **Scope.** The runner and the summary.
-- **Why.** Dropping the pages a system fails inflates its score.
-- **Source.** [README.md](README.md) "A failed page costs its tests"; case `score-failed-page`.
+  never left out of a mean, and a page that cannot be graded is not silently skipped. A missing output (no `html` or
+  `blocks`) fails every test. A silent output (supplied but holding nothing a reader sees) passes the negative tests
+  (`absent`, `no_excess_repeats`, `no_block_in_cell`, `max_tables`, `empty_cell_ratio`, `no_invented_text`,
+  `layout_absent`) on any page: nothing written is nothing wrong written.
+- **Scope.** The runner, the gate of an empty output (`schema.py`), and the summary.
+- **Why.** Dropping the pages a system fails inflates its score; failing a silent output for what it did not write
+  charges it twice.
+- **Source.** [README.md](README.md) "A failed page costs its tests" and "Empty output"; Hunter 12-12 (option A, via
+  the OPB overseer); case `score-failed-page`.
 - **Enforcement.**
   `tests/package/test_flow.py::test_every_page_failing_has_headline_0`,
   `tests/scorers/test_never_raises.py::test_every_test_type_has_a_record`,
-  `tests/metamorphic/test_outputs_and_scores.py::test_an_empty_output_fails_with_its_documented_reason_and_markup_noise_never_raises`.
+  `tests/metamorphic/test_outputs_and_scores.py::test_an_empty_output_fails_with_its_documented_reason_and_markup_noise_never_raises`,
+  `tests/package/test_schema.py::test_the_gate_of_an_empty_output_is_the_tables`,
+  `M196`, `M197`, `M198`, `M522`. The gate test of 1212-sonnet-proofs (M542 in its series) is not merged here.
 
 ## Particular rules
 
@@ -198,15 +205,20 @@ pages, and [tests/metamorphic/README.md](../../tests/metamorphic/README.md) (the
   `tests/reading/test_spec_scanner_regressions.py::test_am3_a_script_group_is_not_a_flat_digit_or_the_other_script`,
   `M438`, `M439`.
 
-### P12. All-caps gold words need exact case
+### P12. Case is exact for all-caps words, and for short claims whose gold is exact by construction
 
-- **Statement.** A gold word written in all capitals is compared with its case: it is not found in the same word in
-  another case.
-- **Scope.** `present`, `order`, `repeat`, `table_cell`, `verbatim` text claims.
-- **Why.** An all-caps word in the gold is a deliberate form (a heading, an acronym), not a casing accident.
-- **Source.** Hunter 12-12 (stated in the OPB overseer's brief; no doc line yet).
-- **Enforcement.** MISSING: owned by 1212-sonnet-unif (the all-caps exact-case change); the principle gets its tests
-  and its row when that commit lands. Related today: `exact_case` is Cased with no budget
+- **Statement.** Case is exact (i) for every all-caps word of a gold claim, in the scorer: it is not found in the same
+  word in another case; and (ii) for claims of three words or fewer, where the gold's case is exact by construction
+  (`derivation` `text_layer`, `publisher_markup`, JATS, `source_transcription`, `authored`): the gold carries
+  `exact_case`, and the gold lint refuses a short claim of another derivation that sets it, or an exact-by-construction
+  one that leaves it out.
+- **Scope.** `present`, `order`, `repeat`, `table_cell`, `verbatim` text claims; (ii) is a rule of the gold.
+- **Why.** An all-caps word is a deliberate form (a heading, an acronym), and a short string has no context to forgive
+  a case change; a case taken from an estimate would turn a spelling into a guess.
+- **Source.** Hunter 12-12 (option A, via the OPB overseer).
+- **Enforcement.** MISSING: (i) is owned by 1212-sonnet-unif (the all-caps exact-case change) and (ii) by gatefix (the
+  gold lint rule); this entry takes their tests and rule names when they land. Related today: `exact_case` is Cased
+  with no budget
   (`tests/metamorphic/test_fold_and_case.py::test_swapping_the_case_of_one_letter_fails_exact_case_and_passes_without_it`).
 
 ### P13. `verbatim` reads at `present`'s level, with case and marks kept
@@ -260,6 +272,11 @@ pages, and [tests/metamorphic/README.md](../../tests/metamorphic/README.md) (the
   and layout that is not text (invisible characters, a wrap, footnote marks, leaders). It never folds which letter,
   script, case, notation, number format or value is written: `①` is not `1`, Greek folds only as `κ` in a Latin word,
   all-caps and short strings are exact, `1,000` is not `1000`.
+  Two kinds of equivalence are named and allowed. The dash family (hyphen, en dash, em dash, figure dash, minus) stays
+  folded to `-`: one typesetting substitution across marks (Hunter 12-12, R2; its case rows are
+  `text-dash`, `text-dash-sign-fold`). And a syntax equivalence, not a notation change: a typed caret exponent is a
+  superscript (`10^2` is `10²` is `10<sup>2</sup>`), and a fraction written stacked, with a slash or as a glyph is one
+  fraction (P22).
 - **Scope.** The Id to Text fold (`reading/fold.py`) and every claim read through it.
 - **Why.** The fold forgives how a thing is drawn, never what is written (P22).
 - **Source.** Hunter 12-12 (the decisions of P11, P12, P22 and the fraction and enclosed-numeral decisions, gathered by
@@ -270,6 +287,8 @@ pages, and [tests/metamorphic/README.md](../../tests/metamorphic/README.md) (the
   `fold.FOLD` is `same-mark` or `layout`, every reader rule also may be `token`; an op with no class fails),
   `tests/package/test_principles.py::test_an_op_with_no_class_fails_the_registry`, `lint:normalizer-home`, `M1a`, `M1b`.
   Idempotence proofs (folding twice is folding once) are owned by 1212-sonnet-proofs.
+  MISSING: the typed caret exponent is not folded yet (`10^2` is not found in `10²` or `10<sup>2</sup>` today); the
+  change and its relation need an owner, to be assigned by Hunter.
 
 ## Process
 

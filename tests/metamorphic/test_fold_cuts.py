@@ -21,7 +21,7 @@ def _present(gold: str, page: str) -> bool:
 @relation(HOLDS, domain="3 Hebrew abbreviations written with a gershayim or an ASCII double quote, as gold and as page, in the 4 pairings", pool=None)
 @given(st.sampled_from(["צה{}ל", "רא{}ח", "עו{}ד"]), st.booleans(), st.booleans())
 def test_the_hebrew_gershayim_is_not_the_ascii_double_quote(form, gold_gershayim, page_gershayim):
-    """A gold written with the Hebrew gershayim `״` or the ASCII `"` is found in a page that writes the same mark, and not in a page that writes the other one. [M540]
+    """A gold written with the Hebrew gershayim `״` or the ASCII `"` is found in a page that writes the same mark, and not in a page that writes the other one. [M550]
     Why it matters for a score: the gershayim is a mark of its own (principle P16: the fold merges one mark drawn in two forms, never a different character); folding it to `"` credited a page for a mark it did not print."""
     mark = {True: "״", False: '"'}
     gold, page = form.format(mark[gold_gershayim]), form.format(mark[page_gershayim])
@@ -34,7 +34,7 @@ from omni_parse_bench.reading import normalize  # noqa: E402
 @relation(HOLDS, domain="4 prefixes, 2 raised dots, 3 digit runs: a raised dot between two digits and one leading, after a sign, a bracket, a currency sign or nothing", pool=None)
 @given(st.sampled_from(["", "(", "-", "$"]), st.sampled_from(["·", "∙"]), st.sampled_from(["5", "25", "2480"]))
 def test_a_raised_dot_is_a_decimal_point_in_the_fold_only_between_two_digits(prefix, dot, digits):
-    """The Text fold makes a raised dot `.` only between two digits (`2·3` is `2.3`); a leading one (`·5`, `(·5)`, `$·5`) stays a raised dot. [M541]
+    """The Text fold makes a raised dot `.` only between two digits (`2·3` is `2.3`); a leading one (`·5`, `(·5)`, `$·5`) stays a raised dot. [M551]
     Why it matters for a score: the fold merges one mark drawn in two forms and never makes a character a different one (principle P16); the quantity scan, not the fold, reads a leading raised decimal."""
     assert normalize.fold(f"{prefix}{dot}{digits}") == f"{prefix}{dot}{digits}".lower().replace("∙", "∙")
     assert normalize.fold(f"2{dot}{digits}") == f"2.{digits}"
@@ -43,7 +43,7 @@ def test_a_raised_dot_is_a_decimal_point_in_the_fold_only_between_two_digits(pre
 @relation(HOLDS, domain="the ideographic full stop and comma between two letters, between a letter and a space, and between two digits; their full-width compatibility forms", pool=None)
 @given(st.sampled_from(["a{}b", "x a{} b", "日{}本"]), st.sampled_from([("。", "."), ("、", ",")]))
 def test_the_ideographic_full_stop_and_comma_fold_only_between_two_digits(form, marks):
-    """`。` and `、` are folded to `.` and `,` between two digits and left alone elsewhere; the full-width `．` and `，` are the ASCII marks everywhere. [M542]
+    """`。` and `、` are folded to `.` and `,` between two digits and left alone elsewhere; the full-width `．` and `，` are the ASCII marks everywhere. [M552]
     Why it matters for a score: they are CJK marks of their own, not one mark drawn in two forms (principle P16); a gold with `a、b` is not found in `a,b`."""
     own, ascii_mark = marks
     assert normalize.fold("3" + own + "5") == "3" + ascii_mark + "5"
