@@ -96,7 +96,15 @@ def _script_readings(html: str) -> list[str]:
 
 
 _GLUED_SUP = re.compile(r"(?<=[^\W\d_])<sup>(\d{1,3})</sup>", re.I)
+_RAISED_AFTER_LETTER = re.compile(r"(?<=[^\W\d_])(?:\^(\d{1,3})(?!\d)|([\u2070\u00b9\u00b2\u00b3\u2074-\u2079]+))")
+
+
+def _as_digits(m: re.Match) -> str:
+    return m.group(1) or m.group(2).translate(_FROM_RAISED)
+
+
 _RAISED_TABLE = str.maketrans("0123456789", "\u2070\u00b9\u00b2\u00b3\u2074\u2075\u2076\u2077\u2078\u2079")
+_FROM_RAISED = {ord(b): a for a, b in zip("0123456789", "\u2070\u00b9\u00b2\u00b3\u2074\u2075\u2076\u2077\u2078\u2079", strict=True)}
 
 
 def _chain_verbatim(t: Verbatim, v: views.Html) -> Mark:
@@ -132,6 +140,14 @@ def _chain_verbatim(t: Verbatim, v: views.Html) -> Mark:
         page = empty_page.NOTHING.sub("", v.html).replace(WRAP, "\ufffd")
         glyphs = _GLUED_SUP.sub(lambda m: m.group(1).translate(_RAISED_TABLE), page)
         other = _region_check(t, chain.tokens_of_output(glyphs), at_text=True)
+        if other[0]:
+            return other
+    if not result[0] and _RAISED_AFTER_LETTER.search(v.html):
+        # a raised figure typed after a letter (`x^2`, `x²`) is the footnote mark or the digit of `x2` too, as
+        # `present` reads it (rule `sup_digits`): the page with it written as a digit is the other reading, add-only
+        page = empty_page.NOTHING.sub("", v.html).replace(WRAP, "\ufffd")
+        digits = _RAISED_AFTER_LETTER.sub(_as_digits, page)
+        other = _region_check(t, chain.tokens_of_output(digits))
         if other[0]:
             return other
     if not result[0] and (bare := getattr(out, "bare", None)) is not None:
