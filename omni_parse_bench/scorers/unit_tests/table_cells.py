@@ -12,7 +12,7 @@ from collections.abc import Callable, Sequence
 from typing import Literal, NamedTuple
 
 
-from omni_parse_bench.reading import normalize, views
+from omni_parse_bench.reading import leaders, normalize, views
 from omni_parse_bench.reading.reader import htmltree as reading
 from omni_parse_bench import tables
 from omni_parse_bench.chain import equiv
@@ -183,10 +183,14 @@ def _chain_cell_cached(want: str, got: str, k: int, markup: str = "", locator: b
         return False
     if _chain_cell_under(want, got, k, markup, policy.locator_rules(policy.RELATION)):
         return True
-    # a leader run (four dots, or `…` and a dot, with or without blanks between) ending the output's text is
-    # layout: a word edge, as the chain's leader law has it, and free in a locator
-    if (bare := _leader_gone(got)) != got:
-        if _chain_cell_cached(want, bare, k, _leader_gone(markup) if markup else markup, True, declared):
+    # a run of dots or dashes ending a locator's text, on the page's side or the gold's, is layout at any length
+    # (a row label `10...`, a heading `Hettinger ---`): a word edge, free in a locator; a content claim keeps the
+    # leader law (four or more layout, three text)
+    if (bare := _run_gone(got)) != got:
+        if _chain_cell_cached(want, bare, k, _run_gone(markup) if markup else markup, True, declared):
+            return True
+    if (bare_want := _run_gone(want)) != want:
+        if _chain_cell_cached(bare_want, got, k, markup, True, declared):
             return True
     # a third reading: the quantity rules bind a number to its letters (`10 y`, `Stage 1 Pre-Op`, `300 m g`),
     # so a blank beside them is still charged under the relaxed rules. Every blank but the one between two
@@ -240,14 +244,14 @@ def _marks_gone(text: str) -> str:
     return text if m is None or m.start() == 0 else text[:m.start()]
 
 
-_TRAILING_LEADER = re.compile(r"(?:\s*(?:\.|\u2026))+(?=\s*(?:</[^>]+>\s*)*\Z)")
+_TRAILING_RUN = re.compile(rf"(?:\s*[{re.escape(leaders.GLYPHS)}])+(?=\s*(?:</[^>]+>\s*)*\Z)")
 
 
-def _leader_gone(text: str) -> str:
-    """`text` without a run of four or more dots (`…` counts three: `normalize.LEADER_MIN_WEIGHT`, the
-    one leader length of the fold) that ends it, before any closing tags; three dots are an ellipsis, text."""
-    m = _TRAILING_LEADER.search(text)
-    if m is None or normalize.leader_weight(m[0]) < normalize.LEADER_MIN_WEIGHT:
+def _run_gone(text: str) -> str:
+    """`text` without the run of leader glyphs (dots, `…`, the middle dot, dashes: `reading/leaders.py`) that ends
+    it, before any closing tags, of any length: a locator's reading (a content claim keeps `leaders.MIN_WEIGHT`)."""
+    m = _TRAILING_RUN.search(text)
+    if m is None or m.start() == 0 and not text[m.end():].strip():
         return text
     return text[:m.start()] + text[m.end():]
 
@@ -623,11 +627,14 @@ def _in_order(want: Sequence[str], got: Sequence[str], max_diffs: int) -> bool:
     return _greedy(want, got, max_diffs, False) or _greedy(want, got, max_diffs, True)
 
 
+_SINGLE_HYPHEN = re.compile(r"(?<!-)-(?!-)")   # a hyphen that is no run of them
+
+
 def _lossy(raw: str, joined: str) -> bool:
     """Whether folding the gold `raw` to `joined` took more than its case, blanks and hyphens (footnote marks, a fraction
     glyph, a run of asterisks or dots, a capital letter's other script): then the locator reads the gold as written."""
     return (
-        "".join(raw.split()).lower().replace("-", "") != "".join(joined.split()).replace("-", "")
+        _SINGLE_HYPHEN.sub("", "".join(raw.split()).lower()) != _SINGLE_HYPHEN.sub("", "".join(joined.split()))
         or any(u != u.lower() for u in _AFTER_DIGIT.findall("".join(raw.split())))   # a unit's case (`nM`) is part of the quantity
     )
 

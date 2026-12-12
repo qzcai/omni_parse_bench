@@ -188,14 +188,14 @@ def test_a_headings_cap_counts_text_and_elements_never_attribute_bytes(gold, att
 @given(st.sampled_from(["Hettinger", "Total", "Age group"]), st.sampled_from([".", "..", "...", "\u2026", "....", "......", "\u2026."]),
        st.sampled_from(["td", "th"]))
 def test_a_cells_text_reads_a_trailing_leader_as_a_content_claim_and_as_a_heading_anchor_do(word, run, tag):
-    """On `<tag>word RUN</tag><td>5</td>`, the cell `word` (content) and the cell `5` with left heading `word` get the same verdict, and it is pass exactly when the run is a leader (four dots, or an ellipsis and a dot or more): one or two dots and three dots (or `…`) are text, in both. [M560]
-    Why it matters for a score: a cell's text must read one way whether the claim names it or locates by it (chain.md, "Underscores and leaders"; table_cell.md)."""
+    """On `<tag>word RUN</tag><td>5</td>`, the cell `word` (content) passes exactly when the run is a leader (four dots, or an ellipsis and a dot or more): one or two dots and three dots (or `…`) are text; the cell `5` with left heading `word` passes for every run, the locator freeing a run that ends it at any length (M565, Hunter's ruling A). [M560]
+    Why it matters for a score: a content claim counts what the page writes; a locator only locates, so a row label's trailing leader never fails it (chain.md, "Underscores and leaders"; table_cell.md)."""
     from omni_parse_bench.reading import normalize
 
     page = views.html(f"<table><tr><{tag}>{word}{run}</{tag}><td>5</td></tr></table>")
     content = table_cells.table_cell(table_cells.TableCell(word, {}, 0, (), None, (), {}), page)[0]
     anchor = table_cells.table_cell(table_cells.TableCell("5", {"left_heading": word}, 0, (), None, (), {}), page)[0]
-    assert content == anchor, (word, run, tag)
+    assert anchor, (word, run, tag)
     assert content == (normalize.leader_weight(run) >= 4), (word, run, tag)
 
 
@@ -296,6 +296,45 @@ def test_a_locator_is_read_with_blanks_free_and_nothing_else_free(kind, pair):
             rel = {kind: g}
         t = table_cells.TableCell("Smith", rel, 0, head, sec, groups, {})
         assert table_cells.table_cell(t, views.html(html))[0] == ok, (kind, g, p)
+
+
+def _locator_verdict(kind, g, p):
+    """The verdict of a table_cell for `Smith` whose locator `kind` says `g`, on a page whose cell for it says `p`."""
+    html = {
+        "headings": f"<table><tr><th>{p}</th></tr><tr><td>Smith</td></tr></table>",
+        "left_heading": f"<table><tr><th>{p}</th><td>Smith</td></tr></table>",
+        "right_heading": f"<table><tr><td>Smith</td><th>{p}</th></tr></table>",
+        "top_heading": f"<table><tr><th>{p}</th></tr><tr><td>Smith</td></tr></table>",
+        "left": f"<table><tr><td>{p}</td><td>Smith</td></tr></table>",
+        "right": f"<table><tr><td>Smith</td><td>{p}</td></tr></table>",
+        "up": f"<table><tr><td>{p}</td></tr><tr><td>Smith</td></tr></table>",
+        "down": f"<table><tr><td>Smith</td></tr><tr><td>{p}</td></tr></table>",
+        "section": f"<table><tr><td colspan=2>{p}</td></tr><tr><td>Smith</td><td>5</td></tr></table>",
+        "row_groups": f"<table><tr><td rowspan=2>{p}</td><td>Smith</td></tr><tr><td>x</td></tr></table>",
+    }[kind]
+    rel, head, sec, groups = {}, (), None, ()
+    if kind == "headings":
+        head = (g,)
+    elif kind == "section":
+        sec = g
+    elif kind == "row_groups":
+        groups = (g,)
+    else:
+        rel = {kind: g}
+    t = table_cells.TableCell("Smith", rel, 0, head, sec, groups, {})
+    return table_cells.table_cell(t, views.html(html))[0]
+
+
+@relation(HOLDS, domain="10 locator kinds x 7 runs of dots, dashes, an ellipsis or a middle dot (1 to 5 glyphs, spaced or not) ending the text, on the gold's side and on the page's", pool=None)
+@given(st.sampled_from(["headings", "left_heading", "right_heading", "top_heading", "left", "right", "up", "down", "section", "row_groups"]),
+       st.sampled_from(["...", "..", ".", "\u2014", "---", "\u2026", "\u00b7\u00b7 \u00b7", ". . . . ."]))
+def test_a_run_of_leader_glyphs_ending_a_locator_is_layout_at_any_length(kind, run):
+    """A run of dots, dashes, an ellipsis or middle dots that ends a relation, heading, section or row-group text is layout at any length, whether the gold writes it or the page does (`10...` row label, `Hettinger ---`); a run in the middle of the text keeps the leader law (three are text). [M565]
+    Why it matters for a score: a row label is often followed by a leader up to the value, and a locator only locates (a content claim keeps four or more = layout, three = text: M560)."""
+    assert _locator_verdict(kind, "Hettinger", "Hettinger" + run)
+    assert _locator_verdict(kind, "Hettinger" + run, "Hettinger")
+    assert _locator_verdict(kind, "Hettinger" + run, "Hettinger" + run)
+    assert not _locator_verdict(kind, "start Line ... Regulation end", "start Line Regulation end")
 
 
 @relation(HOLDS, domain="a page of tables nested 60 deep and 120 deep: the time to read its tables", pool=None)

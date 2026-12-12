@@ -49,9 +49,9 @@ def test_a_trailing_leader_run_is_free_in_a_relation_text(tail):
 
 
 @pytest.mark.parametrize("tail", [".", "..", "...", ". . .", "\u2026"])
-def test_one_to_three_dots_still_cost_an_edit(tail):
+def test_one_to_three_dots_ending_a_locator_are_free(tail):
     page = f"<table><tr><td>Hettinger{tail}</td><td>5</td></tr></table>"
-    assert not run(page, relations={"left_heading": "Hettinger"})
+    assert run(page, relations={"left_heading": "Hettinger"})
 
 
 def test_the_cell_itself_keeps_its_dots():

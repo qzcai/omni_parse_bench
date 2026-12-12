@@ -122,9 +122,9 @@ def _left_heading(gold, cell):
     return table_cells.table_cell(table_cells.TableCell("3.12", {"left_heading": gold}, 0), page)[0]
 
 
-def test_a_whole_cell_left_heading_pays_for_the_gold_three_dots():
-    """Three dots the gold writes are content; the output's own run of three dots at the end is layout."""
-    assert not _left_heading("Hettinger...", "Hettinger")
+def test_a_whole_cell_left_heading_frees_the_gold_trailing_dots():
+    """A locator frees a run of dots that ends it, of any length, on the gold's side as on the page's (M565)."""
+    assert _left_heading("Hettinger...", "Hettinger")
 
 
 @pytest.mark.parametrize("cell", ["Hettinger....", "Hettinger\u2026.", "Hettinger . . . .", "Hettinger ...."])
@@ -134,8 +134,8 @@ def test_a_run_of_four_dots_ending_the_output_left_heading_is_free(cell):
 
 
 @pytest.mark.parametrize("cell", ["Hettinger.", "Hettinger..", "Hettinger...", "Hettinger\u2026", "Hettinger . . ."])
-def test_one_to_three_dots_ending_the_output_left_heading_cost_an_edit(cell):
-    assert not _left_heading("Hettinger", cell)
+def test_one_to_three_dots_ending_the_output_left_heading_are_free_in_a_locator(cell):
+    assert _left_heading("Hettinger", cell)
 
 
 def test_a_four_dot_leader_in_a_left_heading_is_free():
