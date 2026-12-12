@@ -9,7 +9,7 @@ This test asks whether no table cell holds block markup.
 
 - **Free:** inline tags, a superscript, and one `<br>` in a cell.
 - **Costs an edit:** nothing: the test has no edit budget.
-- **Always fails:** a paragraph, a list or a table in a cell, two line breaks in a row.
+- **Always fails:** a paragraph, a list or a table in a cell, two line breaks in a row (an empty or blank inline element between the two breaks, `<span></span>` or `<b> </b>`, draws nothing and is transparent: cases nb-br-run-empty-span, nb-br-run-blank-bold; relation M566).
 <!-- /summary -->
 
 **Asks:** no table cell holds block markup. It is a test of the whole output, not of one cell (`table_cell` reads a
@@ -48,6 +48,7 @@ What the test ignores:
 | | difference | gold | output | verdict | case |
 |---|---|---|---|---|---|
 | I | inline markup and one line break in a cell | `no_block_in_cell` | `<table><tr><td>a <b>b</b><sup>1</sup><br>c <code>d</code></td></tr></table>` | pass | `nb-inline` |
+| I | two line breaks with text between them are two lines, no run | `no_block_in_cell` | `<table><tr><td>a<br><b>x</b><br>b</td></tr></table>` | pass | `nb-br-bold-br` |
 | I | block markup outside every cell | `no_block_in_cell` | `<p>x</p><div>y</div><table><tr><th>h</th></tr></table>` | pass | `nb-block-outside` |
 | I | no output at all, on a page with a `page_near_empty` test | `no_block_in_cell`, on a page with a `page_near_empty` test | `""` | pass | `nb-blank-page` |
 | I | no output at all: nothing written is nothing wrong written | `no_block_in_cell` | `""` | pass | `nb-no-output` |
@@ -70,6 +71,8 @@ What it penalizes:
 | P | a list in a cell | `no_block_in_cell` | `<table><tr><td><ul><li>a</li></ul></td></tr></table>` | fail | `nb-list-in-cell` |
 | P | a table in a cell | `no_block_in_cell` | `<table><tr><td><table><tr><td>a</td></tr></table></td></tr></table>` | fail | `nb-table-in-cell` |
 | P | two line breaks in a row in a cell | `no_block_in_cell` | `<table><tr><td>a<br> <br>b</td></tr></table>` | fail: `a <br><br> in a cell: 'a b'` | `nb-br-run` |
+| P | two line breaks with an empty inline element between them are still a run: the element draws nothing | `no_block_in_cell` | `<table><tr><td>a<br><span></span><br>b</td></tr></table>` | fail | `nb-br-run-empty-span` |
+| P | two line breaks with a blank inline element between them are still a run | `no_block_in_cell` | `<table><tr><td>a<br><b> </b><br>b</td></tr></table>` | fail | `nb-br-run-blank-bold` |
 | P | several block elements: the first is named | `no_block_in_cell` | `<table><tr><td><p>a</p><div>b</div></td></tr></table>` | fail: `a <p> in a cell: 'a b' (and 1 more)` | `nb-many-blocks` |
 <!-- /cases -->
 
@@ -92,7 +95,7 @@ Each reason is the text a failed test records, with `{x}` for text from the page
 <!-- why:no-block-in-cell -->
 | reason | rule | cases |
 |---|---|---|
-| `a {block} in a cell: {x}` | [How it reads](#how-it-reads) | `nb-p-in-cell`, `nb-list-in-cell`, `nb-table-in-cell`, `nb-br-run`, `nb-many-blocks` |
+| `a {block} in a cell: {x}` | [How it reads](#how-it-reads) | `nb-p-in-cell`, `nb-list-in-cell`, `nb-table-in-cell`, `nb-br-run`, `nb-br-run-empty-span` (+2 more) |
 <!-- /why -->
 
 ## See also

@@ -214,6 +214,8 @@ TABLES = [
         text("text-middot", "I", "middle dot as a decimal point", "2.3", "2·3"),
         text("text-leading-middot", "I", "a raised decimal point without a leading zero", "·2480550383", ".2480550383"),
         text("text-glued-dash", "I", "dashes glued to a number are a leader", "Revenue 5", "Revenue -----5"),
+        text("text-leader-gold-struck-page", "I", "a leader the gold writes between two words and a short struck run later on the page compose: the page without both is the gold", "start a .... b mid and end", "<p>start a b <s>old</s> mid and end</p>"),
+        text("text-leader-both-sides-apart", "I", "a leader in the gold at one place and a leader on the page at another are layout independently: one word text each side", "one .... two three four", "<p>one two three .... four</p>"),
         text("text-leader-exact-case-page", "I", "with `exact_case`, four dots between two words of the page are layout too (a leader is layout at every point)", "Line Regulation", "<p>Line .... Regulation</p>", exact=True),
         text("text-leader-exact-case-gold", "I", "with `exact_case`, four dots the gold writes between two words are layout: the page without them holds it", "Line .... Regulation", "<p>Line Regulation</p>", exact=True),
         text("text-leader-exact-case-three", "P", "with `exact_case`, three dots between two words are text, as at every point", "Line Regulation", "<p>Line ... Regulation</p>", exact=True),

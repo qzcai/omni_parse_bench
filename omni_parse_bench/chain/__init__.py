@@ -494,6 +494,9 @@ def _with_unstruck(
     if bare is None:
         return found
     more = _windows_read(gold, bare, point, k, whole=whole, rules=rules)
+    # the readings compose: a leader run (the gold's or the page's) is layout on the page without its struck
+    # text too
+    more = _with_leader_blank(more, gold, bare, point, k, whole, rules)
     if whole:
         return found or more
     starts = [t.start for t in out]
@@ -841,14 +844,9 @@ def _with_leader_blank(
     # a gold `x .... y` meets a page `x y` as a gold `x y` meets a page `x .... y`
     gold_bare = _leader_blanked(gold)
     if gold_bare is not None:
-        for page in (out, blank):
-            if page is not None:
-                more = _windows_read(gold_bare, page, point, k, whole=whole, rules=rules)
-                if page is out:
-                    seen = {(f.first, f.last) for f in found}
-                    found = found + [w for w in more if (w.first, w.last) not in seen]
-                elif more and whole:
-                    found = found or more
+        more = _windows_read(gold_bare, out, point, k, whole=whole, rules=rules)
+        seen = {(f.first, f.last) for f in found}
+        found = found + [w for w in more if (w.first, w.last) not in seen]
     if blank is None:
         return found
     # the gold's own dot runs (`x... a b`) meet the page's: the page's interior leader that is the gold's
@@ -862,7 +860,10 @@ def _with_leader_blank(
                 itertools.combinations(range(n_runs), min(runs, n_runs - 1)), _LEADER_KEEPS)
             if (b := _page_reading("leader_blanked", out, _leader_blanked, frozenset(keep))) is not None
         ]
-    more_all = [(b, _windows_read(gold, b, point, k, whole=whole, rules=rules)) for b in blanks]
+    # the gold with its own interior runs read as blanks meets the page with its runs read as blanks too: a
+    # leader on each side is layout on each, independently (`a .... b c d` is met by `a b c .... d`)
+    golds = [gold] if gold_bare is None else [gold, gold_bare]
+    more_all = [(b, _windows_read(g, b, point, k, whole=whole, rules=rules)) for b in blanks for g in golds]
     if whole:
         return found or next((m for _, m in more_all if m), [])
     starts = [t.start for t in out]

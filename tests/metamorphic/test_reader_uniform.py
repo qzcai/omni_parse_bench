@@ -337,6 +337,42 @@ def test_a_run_of_leader_glyphs_ending_a_locator_is_layout_at_any_length(kind, r
     assert not _locator_verdict(kind, "start Line ... Regulation end", "start Line Regulation end")
 
 
+@relation(HOLDS, domain="5 words, a leader of 4 dots or dashes in the gold at 0 to 4 positions and on the page at 0 to 4 positions, with and without a short struck word on the page", pool=None)
+@given(st.sampled_from([".", "-", "\u00b7"]), st.integers(0, 3), st.integers(0, 3), st.booleans(), st.booleans())
+def test_leaders_and_struck_text_compose_and_each_side_reads_its_own_leader(glyph, gold_at, page_at, struck, gold_has):
+    """A gold and a page that say the same five words are one verdict (pass) whatever leader runs of four dots, middle dots or dashes either side writes between two of them, wherever each writes them, and whether or not the page also writes a short struck word: the leader readings and the struck reading compose. [M567]
+    Why it matters for a score: each reading is add-only, so a reading that is right alone must stay right with another (leader on each side, a struck run on the page)."""
+    words = ["start", "Line", "Regulation", "mid", "end"]
+    run = glyph * 4
+
+    def write(at, leader):
+        out = list(words)
+        if leader:
+            out[at] = f"{out[at]} {run}"
+        return " ".join(out)
+
+    page = write(page_at, True)
+    if struck:
+        page = page.replace("Regulation", "Regulation <s>old</s>", 1)
+    assert runners.run("present", parse("present", {"content": a_(write(gold_at, gold_has))}), views.html(f"<p>{page}</p>"))[0], (write(gold_at, gold_has), page)
+
+
+@relation(HOLDS, domain="5 cells (a run of two breaks, one break, a paragraph, a list, plain text) x 4 empty or blank inline elements inserted at every position between the cell's top-level pieces", pool=None)
+@given(st.sampled_from(["a<br><br>b", "a<br>b", "a<p>b</p>", "a<ul><li>b</li></ul>", "a b"]),
+       st.sampled_from(["<span></span>", "<b> </b>", "<i></i>", "<span> </span>"]), st.integers(0, 12))
+def test_an_empty_inline_element_inserted_anywhere_never_changes_no_block_in_cell(cell, empty, at):
+    """The verdict of `no_block_in_cell` on a cell is the verdict on the cell with an empty or blank inline element (`<span></span>`, `<b> </b>`) inserted at any position outside a tag: such an element draws nothing, so it neither makes a run of two breaks nor ends one. [M566]
+    Why it matters for a score: markup the page does not draw must not change what a test says of what it draws."""
+    spots = [i for i in range(len(cell) + 1) if cell[:i].count("<") == cell[:i].count(">")]
+    i = spots[at % len(spots)]
+    params = parse("no_block_in_cell", {})
+
+    def verdict(c):
+        return runners.run("no_block_in_cell", params, views.html(f"<table><tr><td>{c}</td></tr></table>"))[0]
+
+    assert verdict(cell[:i] + empty + cell[i:]) == verdict(cell), (cell, empty, i)
+
+
 @relation(HOLDS, domain="a page of tables nested 60 deep and 120 deep: the time to read its tables", pool=None)
 @given(st.sampled_from([60]))
 def test_reading_nested_tables_costs_at_worst_the_square_of_their_depth(depth):

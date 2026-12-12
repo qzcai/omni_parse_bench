@@ -636,6 +636,7 @@ def _lossy(raw: str, joined: str) -> bool:
     return (
         _SINGLE_HYPHEN.sub("", "".join(raw.split()).lower()) != _SINGLE_HYPHEN.sub("", "".join(joined.split()))
         or any(u != u.lower() for u in _AFTER_DIGIT.findall("".join(raw.split())))   # a unit's case (`nM`) is part of the quantity
+        or any(c.isupper() and not c.isascii() for c in raw)   # a capital of another script (`Κ`) is not its small letter
     )
 
 

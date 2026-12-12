@@ -119,5 +119,18 @@ def _br_run(br) -> bool:
     for s in br.next_siblings:
         if isinstance(s, Comment) or (isinstance(s, NavigableString) and not s.strip()):
             continue
+        if _shows_nothing(s):
+            continue    # an empty or blank inline element (`<span></span>`, `<b> </b>`) is transparent
         return getattr(s, "name", None) == "br"
     return False
+
+
+_DRAWS = ["img", "svg", "canvas", "video", "hr", "input", "br", *BLOCKS]
+
+
+def _shows_nothing(el) -> bool:
+    """Whether `el` draws nothing: no text but blanks, and nothing in it that draws or breaks."""
+    name = getattr(el, "name", None)
+    if name is None or name in _DRAWS or name in ("td", "th"):
+        return False
+    return _blank(el.get_text()) and el.find(_DRAWS) is None
