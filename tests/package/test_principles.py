@@ -210,6 +210,16 @@ def test_the_predicate_home_rule_catches_the_ascii_only_line_end_hyphen_of_forma
     assert [(h.rule, h.what) for h in found] == [("predicate-home", "wrap: _LINE_END_HYPHEN")]
 
 
+def test_the_predicate_home_rule_catches_a_dash_class_and_a_math_span_regex_outside_the_reader():
+    dashes = 'import re\n_WRAP_DASHES = re.compile("[-\\u2010\\u2011]")\n'
+    span = 'import re\n_MATH_SPAN = re.compile(r"\\$\\$.+?\\$\\$|\\\\\\(.+?\\\\\\)")\n'
+    found = L.predicate_home({"scorers/unit_tests/format_structure.py": dashes})
+    assert [h.what.split(":")[1] for h in found] == [" _WRAP_DASHES"]     # a wrap or a dash class: one hit
+    assert [h.what for h in L.predicate_home({"scorers/unit_tests/no_invented.py": span})] == ["math-span: _MATH_SPAN"]
+    assert L.predicate_home({"chain/new.py": dashes.replace("_WRAP_DASHES", "_DASHES")}) == []      # the chain is a home
+    assert L.predicate_home({"reading/new.py": span}) == []
+
+
 def test_the_normalizer_rule_fails_on_a_planted_normalizer_outside_the_reader_and_the_chain():
     for src in ("def f(s):\n    return s.casefold()\n", "import unicodedata\ndef f(s):\n    return unicodedata.normalize('NFKC', s)\n",
                 "def f(s):\n    return s.translate({1: 2})\n", "def f(s):\n    return s.lower()\n"):

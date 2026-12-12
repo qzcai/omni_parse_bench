@@ -39,6 +39,8 @@ CONCEPTS: dict[str, tuple[tuple[str, ...], re.Pattern, tuple[str, ...]]] = {
     "mark": (("reading/",), re.compile(r"(?i)footnote"), ("†‡", "‡§")),
     "wrap": (("reading/",), re.compile(r"(?i)wrap|line_?end_?hyphen"), ()),
     "comb": (("reading/",), re.compile(r"(?i)comb(?!ining)"), ()),
+    "dash": (("reading/", "chain/"), re.compile(r"(?i)dash|hyphen(?!ated)"), ("\u2010\u2011", "\u2013\u2014", "\u2012", "\u2212")),
+    "math-span": (("reading/", "chain/", "math/mathspans.py"), re.compile(r"(?i)math_?span|_MATH\b|math_?delim"), ("$$", "\\(", "\\[")),
     "look-alike": (("reading/",), re.compile(r"(?i)look_?alike|aliases"), ()),
 }
 # the files the rules read: the scoring code, never the harness (providers) nor the cli
@@ -90,6 +92,10 @@ def predicate_home(sources: Mapping[str, str]) -> list[Hit]:
             if _in(path, homes):
                 continue
             for node in ast.walk(tree):
+                if not _names(node) and not isinstance(node, (ast.Assign, ast.AnnAssign)):
+                    continue
+                if any(h.line == getattr(node, "lineno", -1) and h.path == path for h in hits):
+                    continue      # one hit per definition, for the first concept it belongs to
                 if any(name_re.search(n) for n in _names(node)):
                     hits.append(Hit("predicate-home", path, node.lineno, f"{concept}: {_names(node)[0]}"))
                 elif spellings and isinstance(node, (ast.Assign, ast.AnnAssign)) and node.value is not None:
@@ -151,7 +157,7 @@ def named_threshold(sources: Mapping[str, str]) -> list[Hit]:
     the cap (`_MARK_CHARS`) assigned outside the home, or a comparison of something named for the concept with a
     bare integer outside the home."""
     hits: list[Hit] = []
-    homes = [h for (hs, _, _) in CONCEPTS.values() for h in hs]
+    homes = ["reading/"]      # the caps live in the reader
     for path, text in sources.items():
         if not _in(path, SCORING) or _in(path, homes) or (tree := _tree(path, text)) is None:
             continue
@@ -260,11 +266,6 @@ def skip_without_reason(sources: Mapping[str, str]) -> list[Hit]:
 # above its pin is a new violation, a count below it must be lowered here. Owners of the struck and leader
 # predicates: 1212-sonnet-strike; the `#` mark and all-caps case: 1212-sonnet-unif.
 DEBT: dict[tuple[str, str, str], int] = {
-    ('numeric-normalizer', 'math/equations.py', ''): 1,
-    ('numeric-normalizer', 'scorers/unit_tests/numbers.py', ''): 1,
-    ('numeric-normalizer', 'scorers/unit_tests/table_cells.py', ''): 2,
-    ('numeric-normalizer', 'scorers/unit_tests/tests.py', ''): 2,
-    ('numeric-normalizer', 'scorers/unit_tests/unit_tests.py', ''): 1,
     ('named-threshold', 'chain/cell_build/spacing.py', ''): 1,
     ('named-threshold', 'scorers/unit_tests/headings.py', ''): 1,
     ('named-threshold', 'scorers/unit_tests/verbatim.py', ''): 1,
@@ -280,24 +281,47 @@ DEBT: dict[tuple[str, str, str], int] = {
     ('normalizer-home', 'scorers/unit_tests/tests.py', ''): 2,
     ('normalizer-home', 'scorers/unit_tests/verbatim.py', ''): 4,
     ('normalizer-home', 'tables/__init__.py', ''): 1,
+    ('numeric-normalizer', 'math/equations.py', ''): 1,
+    ('numeric-normalizer', 'scorers/unit_tests/numbers.py', ''): 1,
+    ('numeric-normalizer', 'scorers/unit_tests/table_cells.py', ''): 2,
+    ('numeric-normalizer', 'scorers/unit_tests/tests.py', ''): 2,
+    ('numeric-normalizer', 'scorers/unit_tests/unit_tests.py', ''): 1,
     ('predicate-home', 'chain/__init__.py', 'leader'): 6,
     ('predicate-home', 'chain/__init__.py', 'struck'): 5,
     ('predicate-home', 'chain/cell_build/spacing.py', 'mark'): 1,
     ('predicate-home', 'chain/cell_build/spacing.py', 'wrap'): 5,
     ('predicate-home', 'chain/cell_build/words.py', 'wrap'): 1,
     ('predicate-home', 'chain/equiv.py', 'mark'): 1,
-    ('predicate-home', 'math/equations.py', 'look-alike'): 2,
+    ('predicate-home', 'math/equations.py', 'dash'): 2,
+    ('predicate-home', 'math/equations.py', 'look-alike'): 1,
+    ('predicate-home', 'math/equations.py', 'math-span'): 12,
     ('predicate-home', 'math/equations.py', 'wrap'): 2,
     ('predicate-home', 'math/marks.py', 'mark'): 1,
+    ('predicate-home', 'math/marks.py', 'math-span'): 3,
     ('predicate-home', 'math/marks.py', 'struck'): 1,
     ('predicate-home', 'math/marks.py', 'wrap'): 1,
+    ('predicate-home', 'math/mathread.py', 'math-span'): 8,
+    ('predicate-home', 'math/quantity.py', 'dash'): 1,
     ('predicate-home', 'math/quantity.py', 'wrap'): 1,
+    ('predicate-home', 'scorers/unit_tests/blank_fields.py', 'math-span'): 1,
+    ('predicate-home', 'scorers/unit_tests/figure.py', 'math-span'): 1,
+    ('predicate-home', 'scorers/unit_tests/format_structure.py', 'math-span'): 3,
     ('predicate-home', 'scorers/unit_tests/headings.py', 'comb'): 1,
+    ('predicate-home', 'scorers/unit_tests/lint.py', 'math-span'): 2,
+    ('predicate-home', 'scorers/unit_tests/no_excess.py', 'math-span'): 1,
+    ('predicate-home', 'scorers/unit_tests/no_invented.py', 'math-span'): 1,
+    ('predicate-home', 'scorers/unit_tests/numbers.py', 'dash'): 1,
+    ('predicate-home', 'scorers/unit_tests/repeat.py', 'dash'): 1,
+    ('predicate-home', 'scorers/unit_tests/repeat.py', 'math-span'): 1,
     ('predicate-home', 'scorers/unit_tests/repeat.py', 'struck'): 1,
     ('predicate-home', 'scorers/unit_tests/table_cells.py', 'leader'): 2,
     ('predicate-home', 'scorers/unit_tests/table_cells.py', 'mark'): 1,
+    ('predicate-home', 'scorers/unit_tests/table_cells.py', 'math-span'): 2,
     ('predicate-home', 'scorers/unit_tests/table_cells.py', 'struck'): 5,
+    ('predicate-home', 'scorers/unit_tests/text_claims.py', 'dash'): 1,
+    ('predicate-home', 'scorers/unit_tests/text_claims.py', 'math-span'): 2,
     ('predicate-home', 'scorers/unit_tests/verbatim.py', 'wrap'): 5,
+    ('predicate-home', 'tables/__init__.py', 'dash'): 1,
     ('predicate-home', 'tables/__init__.py', 'wrap'): 3,
 }
 

@@ -46,7 +46,8 @@ pages, and [tests/metamorphic/README.md](../../tests/metamorphic/README.md) (the
   run is a leader from four units, `…` counts three), *footnote mark* (a raised run of one to three digits or
   `* † ‡ § ¶ #`, `[n]`; home `reading/views.py` and the reader), *wrap* (a hyphen at a line end or flat,
   `reading/reader/wraps.py`), *comb* (`reading/reader/combs.py`), *look-alike* (`reading/fold.py`, the `aliases`
-  and `greek` operations).
+  and `greek` operations), *dash family* and *math span* delimiters (any class of dashes, hyphens or math delimiters is
+  defined in `reading/` or `chain/`, the math span in `math/mathspans.py`).
 - **Scope.** `omni_parse_bench/` outside the home modules.
 - **Why.** Two definitions of one concept drift, and then two types give two verdicts on one page.
 - **Source.** Hunter 12-12 (the challenge to formalize every principle); [reader.md](reader.md) "Who reads how" ("Struck
