@@ -139,7 +139,33 @@ def test_a_window_does_not_cross_a_row_or_a_cell():
 ONE_WAY = {"bullets"}     # a gold bullet is layout at a line start; a page's `-` is text, so the swap fails
 
 
-@relation(HOLDS, domain="the registries FOLD (17 ops) and RULES (26 rules)", pool=None)
+def live_markers() -> set[str]:
+    """The reading markers `_rules` accepts beside RULES, read from its source (the set literal `markers`), so a new one is seen."""
+    import ast
+    import inspect
+    from omni_parse_bench.reading.reader import records
+    for node in ast.walk(ast.parse(inspect.getsource(records._rules).lstrip())):
+        if isinstance(node, ast.Assign) and getattr(node.targets[0], "id", "") == "markers":
+            return {e.value for e in node.value.elts}
+    raise AssertionError("`_rules` has no `markers` set any more: update live_markers")
+
+
+# Reading markers (accepted by `_rules`, not in RULES): modes the chain asks the reader for, each changing how a page or a gold is read.
+# marker -> ("direct", html: the reader's tokens differ with and without it) or ("via", witness key: the rule/op witness whose run
+# through the 7 types exercises it, with why). A marker judged not a reading is listed in NOT_READING with the reason.
+MARKERS = {
+    "strike_free": ("direct", "<p>a <s>b</s> c</p>"),
+    "in_cell": ("via", "rule:separator_dash", "set by the chain when a claim reads a table cell: every witness runs through the blank_field-in-cell and table_cell types"),
+    "spaced_separators": ("via", "rule:comb_runs", "the chain reads a gold also with its separators spaced (a comb): the comb_runs witness"),
+    "slash_bounds": ("via", "rule:window_edges", "a context flag of the chain's window search (a slash is a word edge): the window_edges witness"),
+    "math_fold": ("via", "rule:math_spans", "the literal reading of a page beside the paired one (math): the math_spans and math_across_markup witnesses"),
+    "math_blanks": ("via", "rule:math_across_markup", "as math_fold, with the math spans blanked"),
+    "math_reading": ("via", "rule:math_spans", "the fold of a gold inside a math span does not start a leader: math_spans"),
+}
+NOT_READING: dict[str, str] = {}
+
+
+@relation(HOLDS, domain="the registries FOLD (17 ops), RULES (26 rules) and the reading markers (7)", pool=None)
 def test_the_generators_cover_every_fold_op_and_every_reader_rule():
     """A fold op or reader rule with no witness fails here: a new one is covered by adding its pair, never skipped. [M598]
     Why it matters for a score: the coverage of the reader's rules is a property of the registry, not of whoever remembers to write a row."""
@@ -147,6 +173,17 @@ def test_the_generators_cover_every_fold_op_and_every_reader_rule():
     missing = set(RULES) - COVERED
     assert not missing, f"rules with no witness: {sorted(missing)}"
     assert set(OPS) <= {o.name for o in FOLD} and COVERED <= set(RULES), "a witness for an op or rule that is gone"
+    markers = live_markers()
+    assert markers - set(MARKERS) - set(NOT_READING) == set(), f"markers with no witness and no reason: {sorted(markers - set(MARKERS) - set(NOT_READING))}"
+    assert set(MARKERS) | set(NOT_READING) <= markers, "a marker that is gone"
+    for name, (how, *rest) in MARKERS.items():
+        if how == "direct":
+            from omni_parse_bench.reading import reader
+            html = rest[0]
+            on, off = reader.read(html, rules=frozenset(RULES) | {name}), reader.read(html, rules=frozenset(RULES))
+            assert [(t.cls, t.text) for t in on.tokens] != [(t.cls, t.text) for t in off.tokens], name
+        else:
+            assert rest[0] in ALL, (name, rest[0])
 
 
 # ================================================================== M600: the gate-1 suite is a named part of the certificate
