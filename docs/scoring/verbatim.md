@@ -147,8 +147,6 @@ What the test ignores:
 | I | the page written twice, both copies right | `Date of birth:` … `Place of birth:`: nothing | `<p>Name: Ann Lee</p><p>Date of birth: </p><p>Place of birth: Paris</p><p>Name: Ann Lee</p><p>Date of birth: </p><p>Place of birth: Paris</p>` | pass | `vb-two-copies-clean` |
 | I | a misread letter within the budget | `Table 3` … `Mean`: `Results of the trial` (md 2) | `<p>Table 3 Results of the trail</p><p>Mean</p>` | pass | `vb-within-budget` |
 | I | no anchors: the whole page | page start … page end: `Page intentionally left blank` | `<p>Page intentionally<br>left blank</p>` | pass | `vb-whole-page` |
-| I | four dots between two words of the page are layout (the one leader predicate): the gold without them is found | page start … page end: `Line Regulation` | `<p>Line .... Regulation</p>` | pass | `vb-leader-page-4` |
-| I | four dots between two words of the gold are layout: the page without them holds the gold | page start … page end: `Line .... Regulation` | `<p>Line Regulation</p>` | pass | `vb-leader-gold-4` |
 <!-- /cases -->
 
 What it does not look at, so a wrong output passes:
@@ -177,8 +175,6 @@ What it penalizes:
 | | difference | gold | output | verdict | case |
 |---|---|---|---|---|---|
 | P | a value in a blank field | `Date of birth:` … `Place of birth:`: nothing | `<p>Name: Ann Lee</p><p>Date of birth: 12/03/1985</p><p>Place of birth: Paris</p>` | fail: `between 'Date of birth:' and 'Place of birth:' holds '12/03/1985' where the gold has nothing (max_diffs 0)` | `vb-filled` |
-| P | three dots between two words of the page are an ellipsis, text: the gold without them is not found | page start … page end: `Line Regulation` | `<p>Line ... Regulation</p>` | fail | `vb-leader-page-3` |
-| P | three dots between two words of the gold are text: the page without them does not hold it | page start … page end: `Line ... Regulation` | `<p>Line Regulation</p>` | fail | `vb-leader-gold-3` |
 | P | a filler for a blank | `Date of birth:` … `Place of birth:`: nothing | `<p>Name: Ann Lee</p><p>Date of birth: N/A</p><p>Place of birth: Paris</p>` | fail: `between 'Date of birth:' and 'Place of birth:' holds 'N/A' where the gold has nothing (max_diffs 0)` | `vb-filler` |
 | P | a dash for a blank | `Date of birth:` … `Place of birth:`: nothing | `<p>Name: Ann Lee</p><p>Date of birth: —</p><p>Place of birth: Paris</p>` | fail | `vb-dash` |
 | P | the mask filled in | `Date of birth:` … `Place of birth:`: `__/__/____` | `<p>Name: Ann Lee</p><p>Date of birth: 12/03/1985</p><p>Place of birth: Paris</p>` | fail | `vb-mask-filled` |
@@ -274,7 +270,7 @@ Each reason is the text a failed test records, with `{x}` for text from the page
 <!-- why:verbatim -->
 | reason | rule | cases |
 |---|---|---|
-| `{where} holds {x} where the gold has {x} (max_diffs {n})` | [How it reads](#how-it-reads) | `vb-alt-region`, `vb-filled`, `vb-leader-page-3`, `vb-leader-gold-3`, `vb-filler` (+33 more) |
+| `{where} holds {x} where the gold has {x} (max_diffs {n})` | [How it reads](#how-it-reads) | `vb-alt-region`, `vb-filled`, `vb-filler`, `vb-dash`, `vb-mask-filled` (+31 more) |
 | `start {x} not found whole, at a word edge` | [How it reads](#how-it-reads) | `vb-no-start` |
 | `end {x} not found whole, at a word edge` | [How it reads](#how-it-reads) | `vb-no-end` |
 | `no end {x} after start {x}` | [How it reads](#how-it-reads) | `vb-end-first` |

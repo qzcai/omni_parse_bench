@@ -139,7 +139,7 @@ Each reason is the text a failed test records, with `{x}` for text from the page
 | reason | rule | cases |
 |---|---|---|
 | `item {n} {x} is {how}, not numbered` | [How it reads](#how-it-reads) | `lm-ul`, `lm-bullet-glyph`, `lm-dash`, `lm-dash-newlines`, `lm-unmarked-newlines` (+3 more) |
-| `item {n} {x} is not on a line after the previous item's` | [How it reads](#how-it-reads) | `lm-wrap-minus`, `lm-missing`, `lm-order`, `lm-prefix-word` |
+| `item {n} {x} is not on a line after the previous item's` | [How it reads](#how-it-reads) | `lm-br-before-unmarked-item`, `lm-wrap-minus`, `lm-missing`, `lm-order`, `lm-prefix-word` |
 <!-- /why -->
 
 ## See also

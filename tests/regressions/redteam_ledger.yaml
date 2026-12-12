@@ -211,13 +211,13 @@ entries:
   fixed_in: 9b50242c
 - id: leader-three-dots-not-a-label
   found_by: math-redteam
-  finding: "Hettinger... (3 dots) is not the heading Hettinger: the cell relation fails"
+  finding: "Hettinger... (3 dots, a locator) is the heading Hettinger: in a locator a run of dots ending the text is layout at any length (ruling A); in a content claim three dots are text"
   test_type: table_cell
   args: {cell: {text: "5", max_diffs: 0}, left_heading: {text: "Hettinger", max_diffs: 0}}
   output: "<table><tr><th>Hettinger...</th><td>5</td></tr></table>"
-  expect: fail
+  expect: pass
   principle: P4
-  relation: M560
+  relation: M565
   fixed_in: 4bcac772
 - id: leader-four-dots-is-a-leader
   found_by: math-redteam
@@ -723,7 +723,7 @@ entries:
   expect: pass
   principle: P23
   relation: M594
-  pending: {branch: hunter/opb-w-pykatex, sha: a1a7fda2}
+  fixed_in: a1a7fda2
 - id: mark-glued-by-gold-bone
   found_by: pykatex
   finding: "as mark-glued-by-gold-bone-man, gold 'bOne'"
@@ -733,7 +733,7 @@ entries:
   expect: pass
   principle: P23
   relation: M594
-  pending: {branch: hunter/opb-w-pykatex, sha: a1a7fda2}
+  fixed_in: a1a7fda2
 - id: mark-glued-by-gold-aone-man
   found_by: pykatex
   finding: "as mark-glued-by-gold-bone-man, the letter a"
@@ -743,7 +743,7 @@ entries:
   expect: pass
   principle: P23
   relation: M594
-  pending: {branch: hunter/opb-w-pykatex, sha: a1a7fda2}
+  fixed_in: a1a7fda2
 - id: mark-spaced-by-gold-b-one-man
   found_by: pykatex
   finding: "gold 'b One man' vs '<sup>b</sup>One man' passes (must keep)"
@@ -793,7 +793,7 @@ entries:
   expect: pass
   principle: P16
   relation: M590
-  pending: {branch: hunter/opb-w-unif2, sha: f44ef48d}
+  fixed_in: f44ef48d
 - id: gemini-rt-4a
   found_by: gemini-redteam
   finding: "rt-4a (Gemini red team, 1212-hydrogen-redteam, run at 4ec6a372): present gold {\"content\": {\"latex\": \"\\\\frac{a}{c}=1\"}} vs page <p>$\\frac{a}{c}<del>b</del>=1$</p>; expected pass"
@@ -803,7 +803,7 @@ entries:
   expect: pass
   principle: P9
   relation: M530
-  pending: {branch: quant, sha: 6a36fd69}
+  fixed_in: 6a36fd69
 - id: gemini-rt-4b
   found_by: gemini-redteam
   finding: "rt-4b (Gemini red team, 1212-hydrogen-redteam, run at 4ec6a372): present gold {\"content\": {\"latex\": \"a+c\"}} vs page <p>$a+\\sout{b}+c$</p>; expected pass"
@@ -813,7 +813,7 @@ entries:
   expect: pass
   principle: P9
   relation: M530
-  pending: {branch: quant, sha: 6a36fd69}
+  fixed_in: 6a36fd69
 - id: gemini-rt-5a
   found_by: gemini-redteam
   finding: "rt-5a (Gemini red team, 1212-hydrogen-redteam, run at 4ec6a372): present gold {\"content\": {\"text\": \"a=c\", \"max_diffs\": 0}} vs page <p><del>a=c</del></p>; expected pass"
@@ -843,7 +843,7 @@ entries:
   expect: pass
   principle: P12
   relation: M580
-  pending: {branch: quant, sha: 0dca4875}
+  fixed_in: 0dca4875
 - id: gemini-rt-6b
   found_by: gemini-redteam
   finding: "rt-6b (Gemini red team, 1212-hydrogen-redteam, run at 4ec6a372): present gold {\"content\": {\"text\": \"775 nM\", \"max_diffs\": 0}} vs page <p>775 nm</p>; expected fail"
@@ -862,7 +862,7 @@ entries:
   output: "<p>|1|8|5|A|</p>"
   expect: pass
   principle: P23
-  relation: M571
+  relation: M601
   fixed_in: 702a575d
 - id: gemini-rt-10
   found_by: gemini-redteam
@@ -873,7 +873,7 @@ entries:
   expect: pass
   principle: P16
   relation: M591
-  pending: {branch: hunter/opb-w-pykatex, sha: pending}
+  fixed_in: pending
 - id: gemini-rt-14
   found_by: gemini-redteam
   finding: "rt-14 (Gemini red team, 1212-hydrogen-redteam, run at 4ec6a372): present gold {\"content\": {\"latex\": \"x^{-1}\"}} vs page <p>x^-1</p>; expected pass"
@@ -883,7 +883,7 @@ entries:
   expect: pass
   principle: P16
   relation: M591
-  pending: {branch: hunter/opb-w-pykatex, sha: pending}
+  fixed_in: pending
 - id: gemini-rt-15a
   found_by: gemini-redteam
   finding: "rt-15a (Gemini red team, 1212-hydrogen-redteam, run at 4ec6a372): present gold {\"content\": {\"latex\": \"\\\\frac{1}{4}\"}} vs page <p>¹/₄</p>; expected pass"
@@ -893,7 +893,7 @@ entries:
   expect: pass
   principle: P16
   relation: M590
-  pending: {branch: hunter/opb-w-pykatex, sha: pending}
+  fixed_in: pending
 - id: gemini-rt-15b
   found_by: gemini-redteam
   finding: "rt-15b (Gemini red team, 1212-hydrogen-redteam, run at 4ec6a372): present gold {\"content\": {\"latex\": \"\\\\frac{1}{4}\"}} vs page <p><sup>1</sup>/<sub>4</sub></p>; expected pass"
@@ -903,7 +903,7 @@ entries:
   expect: pass
   principle: P16
   relation: M590
-  pending: {branch: hunter/opb-w-pykatex, sha: pending}
+  fixed_in: pending
 - id: gemini-rt-16a
   found_by: gemini-redteam
   finding: "rt-16a (Gemini red team, 1212-hydrogen-redteam, run at 4ec6a372): present gold {\"content\": {\"text\": \"1,234\", \"max_diffs\": 0}} vs page <p>1、234</p>; expected pass"
@@ -933,7 +933,7 @@ entries:
   expect: pass
   principle: P16
   relation: M591
-  pending: {branch: hunter/opb-w-unif, sha: 339bed24}
+  fixed_in: 339bed24
 - id: gemini-rt-17b
   found_by: gemini-redteam
   finding: "rt-17b (Gemini red team, 1212-hydrogen-redteam, run at 4ec6a372): present gold {\"content\": {\"text\": \"1/4\", \"max_diffs\": 0}} vs page <p>a¹/₄</p>; expected pass"
@@ -943,7 +943,7 @@ entries:
   expect: pass
   principle: P16
   relation: M590
-  pending: {branch: hunter/opb-w-unif, sha: 339bed24}
+  fixed_in: 339bed24
 - id: gemini-rt-18
   found_by: gemini-redteam
   finding: "rt-18 (Gemini red team, 1212-hydrogen-redteam, run at 4ec6a372): present gold {\"content\": {\"text\": \"λόγοσ\", \"max_diffs\": 0, \"exact_case\": true}} vs page <p>λόγος</p>; expected pass"
@@ -953,7 +953,7 @@ entries:
   expect: pass
   principle: P16
   relation: M590
-  pending: {branch: hunter/opb-w-unif, sha: 339bed24}
+  fixed_in: 339bed24
 - id: gemini-rt-31a
   found_by: gemini-redteam
   finding: "rt-31a (Gemini red team, 1212-hydrogen-redteam, run at 4ec6a372): format gold {\"before\": {\"text\": \"alpha \", \"max_diffs\": 0}, \"span\": {\"text\": \"Smith and Jones\", \"max_di vs page <p>alpha <b>Smith<sup>1</sup> and Jones</b> omega</p>; expected pass"
@@ -964,7 +964,7 @@ entries:
   expect: pass
   principle: P3
   relation: M230
-  pending: {branch: release, sha: format-span-marks}
+  fixed_in: format
 - id: gemini-rt-31b
   found_by: gemini-redteam
   finding: "rt-31b (Gemini red team, 1212-hydrogen-redteam, run at 4ec6a372): format gold {\"before\": {\"text\": \"alpha \", \"max_diffs\": 0}, \"span\": {\"text\": \"Smith and Jones\", \"max_di vs page <p>alpha <b>Smith [1] and Jones</b> omega</p>; expected pass"
@@ -975,7 +975,7 @@ entries:
   expect: pass
   principle: P3
   relation: M230
-  pending: {branch: release, sha: format-span-marks}
+  fixed_in: format
 - id: gemini-rt-33a
   found_by: gemini-redteam
   finding: "rt-33a (Gemini red team, 1212-hydrogen-redteam, run at 4ec6a372): verbatim gold {\"start\": {\"text\": \"AA\", \"max_diffs\": 0}, \"content\": {\"text\": \"Line Regulation\", \"max_diff vs page <p>AA Line .... Regulation ZZ</p>; expected pass"
@@ -985,7 +985,7 @@ entries:
   expect: pass
   principle: P14
   relation: M560
-  pending: {branch: strike, sha: dbff9a3f}
+  fixed_in: dbff9a3f
 - id: gemini-rt-33b
   found_by: gemini-redteam
   finding: "rt-33b (Gemini red team, 1212-hydrogen-redteam, run at 4ec6a372): verbatim gold {\"start\": {\"text\": \"AA\", \"max_diffs\": 0}, \"content\": {\"text\": \"Line .... Regulation\", \"max vs page <p>AA Line Regulation ZZ</p>; expected pass"
@@ -995,7 +995,7 @@ entries:
   expect: pass
   principle: P14
   relation: M560
-  pending: {branch: strike, sha: dbff9a3f}
+  fixed_in: dbff9a3f
 - id: gemini-rt-34
   found_by: gemini-redteam
   finding: "rt-34 (Gemini red team, 1212-hydrogen-redteam, run at 4ec6a372): table_cell gold {\"cell\": {\"text\": \"999\", \"max_diffs\": 0}, \"left_heading\": {\"text\": \"start Line ... Regulat vs page <table><tr><th>start Line Regulation end</th><td>999</td></tr></table>; expected fail"
@@ -1006,3 +1006,58 @@ entries:
   principle: P14
   relation: M560
   fixed_in: c0aaae5e
+- id: format-span-separator-is-a-claim
+  found_by: gemini-redteam
+  finding: "Gemini #32/#37: bold 1,240 is found in <b>1240</b> (the letters search ignored the separator)"
+  test_type: format
+  args: {span: {text: "1,240", max_diffs: 0}, after: {text: " total"}}
+  settings: {marks: [bold]}
+  output: "<p><b>1240</b> total</p>"
+  expect: fail
+  principle: P12
+  relation: M801
+  fixed_in: b3c80463
+- id: format-span-sign-is-a-claim
+  found_by: gemini-redteam
+  finding: "Gemini #37: bold -5 is found in <b>5</b>"
+  test_type: format
+  args: {before: {text: "x "}, span: {text: "-5", max_diffs: 0}}
+  settings: {marks: [bold]}
+  output: "<p>x <b>5</b></p>"
+  expect: fail
+  principle: P12
+  relation: M801
+  fixed_in: b3c80463
+- id: format-span-caps-word-is-a-claim
+  found_by: gemini-redteam
+  finding: "Gemini #35: bold 'start US end' is found in <b>start us end</b>"
+  test_type: format
+  args: {span: {text: "start US end", max_diffs: 0}}
+  settings: {marks: [bold]}
+  output: "<p><b>start us end</b></p>"
+  expect: fail
+  principle: P12
+  relation: M801
+  fixed_in: b3c80463
+- id: format-span-dagger-is-a-claim
+  found_by: gemini-redteam
+  finding: "Gemini #32: bold Total† is found in <b>Total</b> revenue"
+  test_type: format
+  args: {span: {text: "Total†", max_diffs: 0}, after: {text: " revenue"}}
+  settings: {marks: [bold]}
+  output: "<p><b>Total</b> revenue</p>"
+  expect: fail
+  principle: P12
+  relation: M801
+  fixed_in: b3c80463
+- id: format-footnote-mark-inside-span
+  found_by: gemini-redteam
+  finding: "Gemini #36: bold 'Smith and Jones' fails on <b>Smith<sup>1</sup> and Jones</b> (the mark's digit counted as a letter)"
+  test_type: format
+  args: {span: {text: "Smith and Jones", max_diffs: 0}, after: {text: " said"}}
+  settings: {marks: [bold]}
+  output: "<p><b>Smith<sup>1</sup> and Jones</b> said</p>"
+  expect: pass
+  principle: P12
+  relation: M801
+  fixed_in: b3c80463

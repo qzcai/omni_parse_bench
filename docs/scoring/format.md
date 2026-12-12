@@ -166,9 +166,9 @@ former code test type is this mark; no published test used it.
 | I | a footnote symbol as a superscript | sup on `†`, context `Total† due` | `Total<sup>†</sup> due` | pass | `fm-fn-raised` |
 | I | a footnote symbol as a TeX superscript | sup on `†`, context `Total† due` | `Total${}^{\dagger}$ due` | pass | `fm-fn-tex` |
 | I | an inline footnote symbol is not raised | not sup on `†`, context `Total† due` | `Total† due <b>x</b>` | pass | `fm-fn-absent-inline` |
-| I | a typed caret exponent is a superscript, as `<sup>` is (law `caret-is-superscript`) | sup on `2`, context `x2 + 1` | `x^2 + 1` | pass | `fm-caret-sup` (M601) |
-| I | a context with edge symbols is placed where the page writes them, not at every copy of the span | not  on `distinguishing`, context `distinguishing)` | `<i>future distinguishing</i> and a d-distinguishing) one` | pass | `fm-edge-symbols` (M601) |
-| I | the span is placed after a display formula and a maths span, where the two readers hold the formulas differently | italic on `a second multisegment`, context `a second multisegment` | `<p><math display="block">\mathcal{W}(\mathcal{S}_{gen}(\mathbf{m})) \times \dots \times \mathcal{S}_{gen}(\mathbf{m}_k)</math></p><p><i>and hence for <math>\mathbf{m}' \in \mathcal{Mult}_{R, \square}</math> a second multisegment</i></p>` | pass | `fm-across-math` (M601) |
+| I | a typed caret exponent is a superscript, as `<sup>` is (law `caret-is-superscript`) | sup on `2`, context `x2 + 1` | `x^2 + 1` | pass | `fm-caret-sup` (M800) |
+| I | a context with edge symbols is placed where the page writes them, not at every copy of the span | not  on `distinguishing`, context `distinguishing)` | `<i>future distinguishing</i> and a d-distinguishing) one` | pass | `fm-edge-symbols` (M800) |
+| I | the span is placed after a display formula and a maths span, where the two readers hold the formulas differently | italic on `a second multisegment`, context `a second multisegment` | `<p><math display="block">\mathcal{W}(\mathcal{S}_{gen}(\mathbf{m})) \times \dots \times \mathcal{S}_{gen}(\mathbf{m}_k)</math></p><p><i>and hence for <math>\mathbf{m}' \in \mathcal{Mult}_{R, \square}</math> a second multisegment</i></p>` | pass | `fm-across-math` (M800) |
 | I | a superscript inside a word | sup on `2`, context `H2O` | `H<sup>2</sup>O` | pass | `fm-sup` |
 | I | a subscript inside a word | sub on `2`, context `H2O` | `H<sub>2</sub>O` | pass | `fm-sub` |
 | I | markdown bold, turned to html as the harness does | bold on `total`, context `the total due` | `the **total** due` | pass | `fm-markdown` |
@@ -218,8 +218,17 @@ former code test type is this mark; no published test used it.
 | I | a numeric font weight of 600 or more | bold on `total`, context `the total due` | `the <span style="font-weight:650">total</span> due` | pass | `fm-weight-650` |
 | I | `text-decoration: none` on a span inside `<u>` does not take the inherited underline off, as in a browser | underline on `total`, context `the total due` | `the <u><span style="text-decoration:none">total</span></u> due` | pass | `fm-underline-none` |
 | I | `vertical-align: baseline` does not take an inherited superscript off, as in a browser | sup on `2`, context `x2 + 1` | `x<sup><span style="vertical-align: baseline">2</span></sup> + 1` | pass | `fm-baseline` |
-| P | an all-caps span is found in capitals only (as `present` reads case): `us` is not `US` | bold on `US`, context `US` | `in <b>us</b>` | fail: `the context is not in the output` | `fm-caps-exact` (M601) |
-| P | a plain digit after a letter is not a superscript | sup on `2`, context `x2 + 1` | `x2 + 1` | fail: `the span lacks ['sup']` | `fm-caret-plain` (M601) |
+| P | an all-caps span is found in capitals only (as `present` reads case): `us` is not `US` | bold on `US`, context `US` | `in <b>us</b>` | fail: `the context is not in the output` | `fm-caps-exact` (M800) |
+| P | the span's sign is a claim: `-5` is not on a page that writes `5` | bold on `-5`, context `x -5` | `<p>x <b>5</b></p>` | fail: `the context is not in the output` | `fm-span-sign` (M801) |
+| P | the span's digit separator is a claim: `1,240` is not `1240` | bold on `1,240`, context `1,240 total` | `<p><b>1240</b> total</p>` | fail: `the context is not in the output` | `fm-span-separator` (M801) |
+| P | a blank between the span's digits is a claim: `10 20` is not `1020` | bold on `10 20`, context `code 10 20 ok` | `<p>code <b>1020</b> ok</p>` | fail: `the context is not in the output` | `fm-span-blank-digits` (M801) |
+| P | the case of a word of capitals inside a longer span is a claim | bold on `start US end`, context `start US end` | `<p><b>start us end</b></p>` | fail: `the context is not in the output` | `fm-span-caps-words` (M801) |
+| P | a footnote dagger of the span is a claim: `Total†` is not `Total` | bold on `Total†`, context `Total† revenue` | `<p><b>Total</b> revenue</p>` | fail: `the context is not in the output` | `fm-span-dagger` (M801) |
+| I | Arabic kaf for Persian keheh in the span is the same letter | bold on `كتب`, context `كتب` | `<p><b>کتب</b></p>` | pass | `fm-span-kaf` (M801) |
+| I | a maths span is its rendered text | bold on `$x \le 5$`, context `$x \le 5$` | `<p><b>x ≤ 5</b></p>` | pass | `fm-span-math` (M801) |
+| I | a footnote mark inside the span is optional | bold on `Smith and Jones`, context `Smith and Jones said` | `<p><b>Smith<sup>1</sup> and Jones</b> said</p>` | pass | `fm-span-fn-sup` (M801) |
+| I | a bracketed footnote mark inside the span is optional | bold on `Smith and Jones`, context `Smith and Jones said` | `<p><b>Smith [1] and Jones</b> said</p>` | pass | `fm-span-fn-bracket` (M801) |
+| P | a plain digit after a letter is not a superscript | sup on `2`, context `x2 + 1` | `x2 + 1` | fail: `the span lacks ['sup']` | `fm-caret-plain` (M800) |
 | P | an inline footnote symbol is not a superscript | sup on `†`, context `Total† due` | `Total† due` | fail: `the span lacks ['sup']` | `fm-fn-inline` |
 | P | an inline asterisk is not a superscript | sup on `*`, context `Total* due` | `Total* due` | fail: `the span lacks ['sup']` | `fm-fn-star-inline` |
 | P | a raised footnote symbol where none may be raised | not sup on `†`, context `Total† due` | `Total<sup>†</sup> due` | fail: `the span carries ['sup']` | `fm-fn-absent-raised` |
@@ -341,7 +350,7 @@ Each reason is the text a failed test records, with `{x}` for text from the page
 | `the span lacks [{x}]` | [How it reads](#how-it-reads) | `fm-mixed-lacks`, `fm-no-mark`, `fm-wrong-mark`, `fm-half`, `fm-inserted-u` (+24 more) |
 | `the span carries [{x}]` | [How it reads](#how-it-reads) | `fm-mixed-carried`, `fm-neg-inserted`, `fm-fn-absent-raised`, `fm-neg-marked`, `fm-math-bold-absent` (+6 more) |
 | `[{x}] runs onto the text around the span` | [What a mark is](#what-a-mark-is) | `fm-whole-paragraph`, `fm-neighbour`, `fm-math-bold-neighbour`, `fm-glyph-neighbour`, `fm-overlay-neighbour` (+3 more) |
-| `the context is not in the output` | [How it reads](#how-it-reads) | `fm-wrong-letter`, `fm-caps-exact`, `fm-neg-missing`, `fm-missing-context`, `fm-latex-sub-other-script` (+6 more) |
+| `the context is not in the output` | [How it reads](#how-it-reads) | `fm-wrong-letter`, `fm-caps-exact`, `fm-span-sign`, `fm-span-separator`, `fm-span-blank-digits` (+11 more) |
 | `the output has no marks at all, so it cannot show that a mark is absent` | [How it reads](#how-it-reads) | `fm-neg-no-marks`, `fm-neg-ins-none-bold`, `fm-neg-ins-none-underline`, `fm-neg-empty-element`, `fm-latex-absent-bold` (+1 more) |
 <!-- /why -->
 

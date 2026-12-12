@@ -82,9 +82,6 @@ text-caps-word-caseless	fail	[all_caps_exact] 'see ABCא data today' not found w
 text-caps-word-cased-greek	pass
 text-caps-word-single	pass
 text-caps-word-page-caps	pass
-<<<<<<< HEAD
-=======
-text-strike-css	pass
 text-ligature-capital-word	pass
 text-ligature-capital-word-reverse	pass
 text-ligature-lower-word	pass
@@ -97,7 +94,6 @@ text-final-sigma-exact-capital	fail	[chain] 'λόγος' not found within 0 edit
 text-case-fraction-after-word	pass
 text-case-fraction-after-word-glyph	pass
 text-case-fraction-plain-denominator	fail	[marks_free] '2/y' not found within 0 edits at Words
->>>>>>> 339bed24 (1.11.3: (red-team #17) a case fraction (raised numerator, slash, lowered denominator) is one whatever stands before it: the glued-to-a-word guard in case_fractions.py goes (1/4 is found in a¹/₄, as in a¼); a raised numerator over a plain denominator (x²/y, m<sup>2</sup>/s) is still an exponent; rows text-case-fraction-*, M591. (#18) a final sigma is the sigma from Cased on, an exact_case claim too, not at Text (a positional letterform, not a case): words.py folds ς to σ at Cased; chain.md final_sigma row; rows text-final-sigma-exact*, M590. Tests: M226 and M235 follow the all-caps rule (a gold word of capitals, FY2023 or ΚΟΣΜΟΣ, keeps its case))
 text-comb-underscore	fail	[chain] '123' not found within 0 edits at Words
 text-comb-underscore-gold	fail	[chain] '1_2_3' not found within 0 edits at Words
 text-comb-bar-letter	pass
@@ -214,6 +210,8 @@ text-wrap-cell-short-part	pass
 text-middot	pass
 text-leading-middot	pass
 text-glued-dash	pass
+text-leader-gold-struck-page	pass
+text-leader-both-sides-apart	pass
 text-leader-exact-case-page	pass
 text-leader-exact-case-gold	pass
 text-leader-exact-case-three	fail	[chain] 'Line Regulation' not found within 0 edits at Cased
@@ -1192,6 +1190,15 @@ fm-weight-650	pass
 fm-underline-none	pass
 fm-baseline	pass
 fm-caps-exact	fail	the context is not in the output
+fm-span-sign	fail	the context is not in the output
+fm-span-separator	fail	the context is not in the output
+fm-span-blank-digits	fail	the context is not in the output
+fm-span-caps-words	fail	the context is not in the output
+fm-span-dagger	fail	the context is not in the output
+fm-span-kaf	pass
+fm-span-math	pass
+fm-span-fn-sup	pass
+fm-span-fn-bracket	pass
 fm-caret-plain	fail	the span lacks ['sup']
 fm-fn-inline	fail	the span lacks ['sup']
 fm-fn-star-inline	fail	the span lacks ['sup']
@@ -1311,6 +1318,7 @@ ec-group-values-blank	fail	table 1: 60 of 80 cells are empty (75%), more than 10
 ec-year-rows	fail	table 1: 1500 of 2000 cells are empty (75%), more than 50%
 ## no-block-in-cell-ignored
 nb-inline	pass
+nb-br-bold-br	pass
 nb-block-outside	pass
 nb-blank-page	pass
 nb-no-output	pass
@@ -1321,6 +1329,8 @@ nb-p-in-cell	fail	a <p> in a cell: 'a b'
 nb-list-in-cell	fail	a <ul> in a cell: 'a' (and 1 more)
 nb-table-in-cell	fail	a <table> in a cell: 'a'
 nb-br-run	fail	a <br><br> in a cell: 'a b'
+nb-br-run-empty-span	fail	a <br><br> in a cell: 'a b'
+nb-br-run-blank-bold	fail	a <br><br> in a cell: 'a b'
 nb-many-blocks	fail	a <p> in a cell: 'a b' (and 1 more)
 ## list-markers-ignored
 lm-wrap-flat	pass
@@ -1476,8 +1486,8 @@ cell-locator-blanks	pass
 cell-locator-blanks-added	pass
 cell-locator-raised-digit	pass
 cell-locator-leader	pass
-cell-locator-ellipsis	fail	cells matching '5' found, but: left_heading 'hettinger' doesn't match 'hettinger' (3 edits, 0 allowed)
-cell-locator-ellipsis-th	fail	cells matching '5' found, but: left_heading 'hettinger' doesn't match 'hettinger' (3 edits, 0 allowed)
+cell-locator-ellipsis	pass
+cell-locator-ellipsis-th	pass
 cell-content-leader	fail	no cell matching 'Hettinger' in any table
 cell-content-ellipsis-th	fail	no cell matching 'Hettinger' in any table
 cell-content-leader-four	pass
@@ -1497,8 +1507,6 @@ cell-leader-page-emdash-3	fail	no cell matching 'Line Regulation' in any table
 cell-leader-gold-emdash-3	fail	no cell matching 'Line ——— Regulation' in any table
 cell-leader-page-emdash-4	pass
 cell-leader-gold-emdash-4	pass
-<<<<<<< HEAD
-=======
 cell-locator-interior-gold-3	fail	cells matching 'Smith' found, but: left_heading 'start line regulation end' doesn't match 'start line regulation end' (3 edits, 0 allowed)
 cell-locator-interior-page-3	fail	cells matching 'Smith' found, but: left_heading 'start line regulation end' doesn't match 'start line regulation end' (3 edits, 0 allowed)
 cell-locator-interior-gold-4	pass
@@ -1531,7 +1539,22 @@ cell-locator-headings-ellipsis	fail	cells matching 'Smith' found, but: not under
 cell-locator-row-group-ellipsis	fail	cells matching 'Smith' found, but: not in the row groups 'Line … Regulation'
 cell-locator-headings-unit-case	fail	cells matching 'Smith' found, but: not under the headings '775 nM conc'
 cell-locator-row-group-unit-case	fail	cells matching 'Smith' found, but: not in the row groups '775 nM conc'
->>>>>>> 704b7792 (1.11.3: locators read blanks free and nothing else, leaders at every point (Neon 45/48/54, Gemini 38/39): every locator arg (headings, left/right/top heading, 4 neighbors, section, row groups) reads the gold as written when folding it took more than case, blanks and hyphens (footnote marks, a fraction glyph, an asterisk run, three dots, an ellipsis), and a unit's case (775 nM vs 775 nm) is no longer lost in the blank-free reading (_unit_case_differs); the chain reads interior leader runs at the Cased point too (exact_case, verbatim at max_diffs 0): one reading at every point; rows: 10 locator rows x glyph, 10 pairs over headings and row groups, 3 exact_case present rows, relations M561 (present exact_case, verbatim, 10 locators) and M564 (a locator frees blanks only, 10 kinds x 7 pairs), 6 mutants; tests moved to the 4-glyph law (dash leaders 4+, exact_case leaders layout, M2g xfail removed))
+cell-locator-trail-headings-page	pass
+cell-locator-trail-headings-gold	pass
+cell-locator-trail-headings-dash	pass
+cell-locator-trail-left-heading-page	pass
+cell-locator-trail-left-heading-gold	pass
+cell-locator-trail-left-heading-dash	pass
+cell-locator-trail-left-page	pass
+cell-locator-trail-left-gold	pass
+cell-locator-trail-left-dash	pass
+cell-locator-trail-section-page	pass
+cell-locator-trail-section-gold	pass
+cell-locator-trail-section-dash	pass
+cell-locator-trail-row-group-page	pass
+cell-locator-trail-row-group-gold	pass
+cell-locator-trail-row-group-dash	pass
+cell-locator-capital-kappa	fail	cells matching 'Smith' found, but: not under the headings 'word Κabc end'
 cell-leader-page-5	pass
 cell-leader-gold-5	pass
 cell-leader-page-8	pass
@@ -1595,7 +1618,7 @@ cell-insertions	fail	no cell matching 'abcdefghij' in any table
 cell-short	fail	no cell matching 'ab' in any table
 cell-locator-letter	fail	cells matching '5' found, but: not under the headings 'P value'
 cell-locator-raised-other-digit	fail	cells matching '5' found, but: not under the headings 'Alleles (bp) 1'
-cell-locator-two-dots	fail	cells matching '5' found, but: left_heading 'hettinger..' doesn't match 'hettinger' (2 edits, 0 allowed)
+cell-locator-two-dots	pass
 cell-locator-digit-gap	fail	cells matching '5' found, but: not under the headings '10 20'
 cell-locator-digit-letter	pass
 cell-locator-digit-letter-added	pass

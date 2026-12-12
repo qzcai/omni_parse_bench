@@ -236,14 +236,14 @@ What it does not look at, so a wrong output passes:
 <!-- cases:latex-blind -->
 | | difference | gold | output | verdict | case |
 |---|---|---|---|---|---|
-| B | letters beside the match | `xy` | `$wxy$` | pass | `tex-letter-beside` |
+| P | a letter before the match makes an implicit product: `xy` is not in `wxy` | `xy` | `$wxy$` | fail | `tex-letter-beside` |
 | B | text before it in the same span | `x+1=0` | `$y: x+1=0$` | pass | `tex-prefix` |
 | B | an unknown command | `x+y` | `$x+\foo y$` | pass | `tex-unknown-macro` |
 | B | four unknown commands | `x+y` | `$x+y\fooa\foob\fooc\food$` | pass | `tex-unknown-four` |
 | B | a raised dot for a decimal point | `2.5` | `$2\cdot 5$` | pass | `tex-dot` |
 | B | adjacent absolute-value bars for a double bar | `\|a\|\|b\|` | `$\|a\\|b\|$` | pass | `tex-adjacent-bars` |
 | B | digits just after the span | `x^2` | `$x^2$.5` | pass | `tex-outside-span` |
-| B | a bare line read as LaTeX | `x^2` | `<p>x^23</p>` | pass | `tex-bare-line` |
+| P | a bare line read as LaTeX: the exponent `23` is not `2` | `x^2` | `<p>x^23</p>` | fail | `tex-bare-line` |
 | B | an equation split over two cells | `x=1` | `<table><tr><td>$x</td><td>=1$</td></tr></table>` | pass | `tex-split-cells` |
 | B | a term struck out with `\cancel` still counts | `a=b` | `$\cancel{a}=b$` | pass | `tex-cancel` |
 | B | a term struck out with `\bcancel` still counts | `a=b` | `$\bcancel{a}=b$` | pass | `tex-bcancel` |
@@ -284,8 +284,6 @@ What it penalizes:
 | P | a per mille sign continues it too | `x=1` | `$x=1‰$` | fail | `tex-permille-after` |
 | I | a gold's own raw percent has the comment as its fallback reading: `x=1% \text{.}` passes `$x=1$` | `x=1% \text{.}` | `$x=1$` | pass | `tex-percent-gold-comment` |
 | I | and its printed reading: the same gold passes `$x=1\%\text{.}$` | `x=1% \text{.}` | `$x=1\%\text{.}$` | pass | `tex-percent-gold-printed` |
-<<<<<<< HEAD
-=======
 | I | a bare full stop after a closing bracket and before a letter ends a sentence, a boundary as a comma is | `x=1` | `$(a).x=1$` | pass | `tex-stop-after-bracket` |
 | P | a multiplication dot is written \cdot: it continues the term | `x=1` | `$(a)\cdot x=1$` | fail | `tex-stop-cdot` |
 | P | a point between single letters stays a product: `a.x` is a·x | `x=1` | `$a.x=1$` | fail | `tex-stop-between-letters` |
@@ -299,7 +297,6 @@ What it penalizes:
 | I | a relation before the match is a term boundary | `x=1` | `$a=x=1$` | pass | `tex-product-chain` |
 | I | two spans are two terms, whatever the blank between them | `x=1` | `$x=1$ $y$` | pass | `tex-product-two-spans` |
 | I | a space command ends the term | `x=1` | `$x=1\quad y$` | pass | `tex-product-quad` |
->>>>>>> 166788eb (1.11.3: present.latex: a bare '.' after a closing bracket and before a letter is a full stop and a term boundary (as a comma), never a multiplication dot (overseer ruling; liteparse '(0,2).Omega_2=...' flip): \cdot stays a product, a point between single letters or digits stays a point (a.x, 1.5); 3 rows, relation M624 + mutant killed)
 | P | a raw percent in math is a printed sign when the escaped form renders, not a comment | `x=1` | `$x=1%$` | fail | `tex-percent-raw` |
 | P | a different exponent | `x^2` | `$x^3$` | fail | `tex-symbol` |
 | P | another number of primes before an exponent | `{p'}^2` | `$p''^2$` | fail | `tex-prime-count` |
@@ -374,13 +371,8 @@ Each reason is the text a failed test records, with `{x}` for text from the page
 <!-- why:latex -->
 | reason | rule | cases |
 |---|---|---|
-<<<<<<< HEAD
-| `equation not found ({n} symbols; the output's math has {n})` | [How it reads](#how-it-reads) | `tex-added-plus`, `tex-added-minus`, `tex-added-quotient`, `tex-added-product`, `tex-prefix-plus` (+44 more) |
-| `no math in the output` | [How it reads](#how-it-reads) | `tex-too-deep`, `tex-too-big`, `tex-fraction-plain-unparenthesized`, `tex-fraction-edge-left`, `tex-fraction-edge-right` (+9 more) |
-=======
-| `equation not found ({n} symbols; the output's math has {n})` | [How it reads](#how-it-reads) | `tex-exponent-caret-signed-other`, `tex-exponent-caret-signed-math`, `tex-letter-beside`, `tex-bare-line`, `tex-added-plus` (+56 more) |
+| `equation not found ({n} symbols; the output's math has {n})` | [How it reads](#how-it-reads) | `tex-exponent-caret-signed-other`, `tex-exponent-caret-signed-math`, `tex-letter-beside`, `tex-bare-line`, `tex-struck-other-term` (+57 more) |
 | `no math in the output` | [How it reads](#how-it-reads) | `tex-fraction-case-other`, `tex-too-deep`, `tex-too-big`, `tex-fraction-plain-unparenthesized`, `tex-fraction-edge-left` (+10 more) |
->>>>>>> 166788eb (1.11.3: present.latex: a bare '.' after a closing bracket and before a letter is a full stop and a term boundary (as a comma), never a multiplication dot (overseer ruling; liteparse '(0,2).Omega_2=...' flip): \cdot stays a product, a point between single letters or digits stays a point (a.x, 1.5); 3 rows, relation M624 + mutant killed)
 <!-- /why -->
 
 ## See also

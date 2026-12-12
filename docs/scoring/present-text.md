@@ -69,6 +69,15 @@ What the test ignores:
 | I | a glued run of four raised glyphs after a name is a mark | `Smith` | `<p>Smith⁴⁵⁶⁷</p>` | pass | `text-sup-glyph-long` |
 | I | a raised word after a name is a mark, removed | `Smith and` | `<p>Smith<sup>abcd</sup> and</p>` | pass | `text-sup-word-run` |
 | P | a raised digit changed is another digit (no mark reading helps the gold's) | `kg/m3` | `<p>kg/m<sup>2</sup></p>` | fail | `text-sup-changed-digit` |
+| I | an all-caps unit carries no case: `nm` is found in `NM` | `775 nm` | `<p>775 NM</p>` | pass | `text-unit-caps-lower` |
+| I | an all-caps unit reads as any member of its case-fold set: `nM` too | `775 nM` | `<p>775 NM</p>` | pass | `text-unit-caps-molar` |
+| P | an all-caps unit reads as no other unit (`mm` is not `NM`) | `775 mm` | `<p>775 NM</p>` | fail | `text-unit-caps-other` |
+| P | a mixed-case page unit stays exact (`nM` is not `nm`) | `775 nm` | `<p>775 nM</p>` | fail | `text-unit-mixed-case` |
+| P | a minus after a blank is a sign: the page without it is another number (`I -5`, `I5`) | `I -5` | `<p>I5</p>` | fail | `text-sign-after-blank-dropped` |
+| P | a minus after a blank is a sign: the page with the blank only is another number | `I -5` | `<p>I 5</p>` | fail | `text-sign-after-blank-spaced` |
+| P | the same after a word that is no unit | `go -5` | `<p>go5</p>` | fail | `text-sign-after-blank-word` |
+| I | a minus after a blank, kept | `I -5` | `<p>I -5</p>` | pass | `text-sign-after-blank-kept` |
+| P | a hyphen glued between a letter and a digit is no free sign either: `I-5` is not `I5` | `I-5` | `<p>I5</p>` | fail | `text-sign-glued-hyphen` |
 | I | footnote marker in `<sup>` | `Probiotic` | `<p>Probiotic<sup>1</sup></p>` | pass | `text-sup-marker` |
 | I | a fill run of underscores between two words of the gold is no text, as the page's is none | `Code Postal _____ Commune :` | `<p>Code Postal Commune :</p>` | pass | `text-gold-fill-run` |
 | I | footnote marker in `<sup>` inside the string | `Smith and Jones` | `<p>Smith<sup>1</sup> and Jones</p>` | pass | `text-sup-inside` |
@@ -109,6 +118,18 @@ What the test ignores:
 | I | a lower-case letter of another script makes the word mixed: `COVIDα` is not a word of capitals | `see COVIDα data today` | `<p>see covidα data today</p>` | pass | `text-caps-word-cased-greek` |
 | I | one capital letter is not a word of capitals: `A` meets `a` | `A plan for today` | `<p>a plan for today</p>` | pass | `text-caps-word-single` |
 | I | a lower-case gold word meets the page's capitals | `the us market today` | `<p>the US market today</p>` | pass | `text-caps-word-page-caps` |
+| I | a ligature set in a word of capitals is its letters in capitals, where the case is kept | `OﬃCE work` (exact case) | `<p>OFFICE work</p>` | pass | `text-ligature-capital-word` |
+| I | and the other way round | `OFFICE work` (exact case) | `<p>OﬃCE work</p>` | pass | `text-ligature-capital-word-reverse` |
+| I | a ligature in a lower-case or capitalised word is its letters in lower case | `Oﬃce` (exact case) | `<p>Office</p>` | pass | `text-ligature-lower-word` |
+| P | a capital word is not the capitalised word where the case is kept, ligature or not | `OFFICE` (exact case) | `<p>Oﬃce</p>` | fail | `text-ligature-case-kept` |
+| I | the `ς` of a word of capitals is its capital sigma, where the case is kept | `ΛΟΓΟς test` (exact case) | `<p>ΛΟΓΟΣ test</p>` | pass | `text-final-sigma-capital-word` |
+| I | and the other way round | `ΛΟΓΟΣ test` (exact case) | `<p>ΛΟΓΟς test</p>` | pass | `text-final-sigma-capital-word-reverse` |
+| I | a final sigma is the sigma in a claim that keeps its case too: ς is the form of σ, not a case | `λόγοσ` (exact case) | `<p>λόγος</p>` | pass | `text-final-sigma-exact` |
+| I | and the other way round | `λόγος` (exact case) | `<p>λόγοσ</p>` | pass | `text-final-sigma-exact-reverse` |
+| P | but the capital is another case of the letter where the case is kept | `λόγος` (exact case) | `<p>ΛΌΓΟΣ</p>` | fail | `text-final-sigma-exact-capital` |
+| I | a raised numerator, a slash and a lowered denominator is the fraction after a word as at the start of a text | `1/4` | `<p>a¹/₄</p>` | pass | `text-case-fraction-after-word` |
+| I | and as the glued form of the vulgar glyph | `¹/₄` | `<p>a¹/₄</p>` | pass | `text-case-fraction-after-word-glyph` |
+| P | a raised numerator over a plain denominator is an exponent: `x²/y` holds no `1/4` (nor a `2/y`) | `2/y` | `<p>x²/y</p>` | fail | `text-case-fraction-plain-denominator` |
 | P | an underscore between characters is no box separator: only a blank or a `|` is | `123` | `<p>1_2_3</p>` | fail | `text-comb-underscore` |
 | P | and the same on the gold's side | `1_2_3` | `<p>123</p>` | fail | `text-comb-underscore-gold` |
 | I | a `|` draws a box: in a barred run every cell is one, a trailing letter too (`1|2|A` is `12A`) | `12A` | `<p>1\|2\|A</p>` | pass | `text-comb-bar-letter` |
@@ -835,7 +856,7 @@ Each reason is the text a failed test records, with `{x}` for text from the page
 <!-- why:text -->
 | reason | rule | cases |
 |---|---|---|
-| `[chain] {x} not found within {n} edits at {point}` | [How it reads](#how-it-reads); [Numbers are exact](#numbers-are-exact); [The digit edge](#the-digit-edge) | `text-arabic-yeh-final`, `text-gershayim-kept`, `text-sup-changed-digit`, `text-raised-longer-caret`, `text-raised-longer-glyph` (+165 more) |
+| `[chain] {x} not found within {n} edits at {point}` | [How it reads](#how-it-reads); [Numbers are exact](#numbers-are-exact); [The digit edge](#the-digit-edge) | `text-arabic-yeh-final`, `text-gershayim-kept`, `text-sup-changed-digit`, `text-unit-caps-other`, `text-unit-mixed-case` (+175 more) |
 | `{x} is followed by {x} to the end of the page` | [Blank fields](#blank-fields-blank_after) | `blank-checkbox-checked`, `invent-amount`, `invent-hint-word`, `invent-comb-digit`, `invent-comb-letter` (+6 more) |
 | `{x} is followed by {x} before the next field` | [Blank fields](#blank-fields-blank_after) | `blank-value-far`, `invent-repeated-one-filled`, `invent-repeated-cell-paragraph`, `invent-value`, `invent-na` (+1 more) |
 | `{x} cell's value cell ({side}) holds {x}` | [Blank fields](#blank-fields-blank_after) | `invent-repeated-row`, `invent-table-right-column-below`, `invent-table-two-right`, `invent-table-below-blank-right`, `invent-table-two-down` (+8 more) |
