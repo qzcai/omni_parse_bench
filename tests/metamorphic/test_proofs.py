@@ -1,5 +1,5 @@
 # ruff: noqa: E501
-"""Statements the paper makes as theorems (M540 to M545, and the dataset mode of M516, M517, M520, M521): what each checks, and over
+"""Statements the paper makes as theorems (M540 to M546, and the dataset mode of M516, M517, M520, M521): what each checks, and over
 what. A statement over "every released test" is established for the released artifact by exhausting it; the count
 each check runs over is a constant in `common.REAL`, so the certificate shows it.
 
@@ -541,3 +541,64 @@ def test_every_real_blank_field_pass_finds_its_label_as_present():
             if run_on(t, page) and not run_on(pres, page):
                 bad.append((t.id, x[:30], page[:40]))
     assert n and not bad, f"{len(bad)} of {n} break, e.g. {bad[:6]}"
+
+
+# ============================================== M546: substitution and insertion, as M14 does deletion
+
+def edits(t):
+    """(kind, position, changed text) for each single-character edit of a text test's exact text that must fail it: a
+    letter or a digit inside a word replaced by another of its kind (never the same letter in another case), and a
+    letter inserted between two word characters. Positions of the deletion oracle's zero-cost classes, and texts with a
+    math span, are left out (the oracle is M14's: `why_a_deletion_cannot_count`)."""
+    from metamorphic.test_fold_and_case import why_a_deletion_cannot_count
+    text = t.params.content.text
+    if "$" in text or getattr(t.params, "absent", False):
+        return
+    for i, c in enumerate(text):
+        if why_a_deletion_cannot_count(text, i) or not c.isascii() or not c.isalnum():
+            continue
+        other = next(x for x in ("7", "3") if x != c) if c.isdigit() else next(x for x in "qxjz" if x != c.lower())
+        yield "substitution", i, text[:i] + other + text[i + 1:]
+        if 0 < i and text[i - 1].isascii() and text[i - 1].isalnum():
+            yield "insertion", i, text[:i] + "q" + text[i:]
+
+
+def edit_counts(ts) -> tuple[dict[str, int], list]:
+    from metamorphic.common import escaped
+    from metamorphic.common import passes
+    tried, bad = collections.Counter(), []
+    for t in ts:
+        for kind, i, changed in edits(t):
+            tried[kind] += 1
+            if passes(t.params, f"<p>{escaped(changed)}</p>"):
+                bad.append((t.id, kind, i, changed[:60]))
+    return dict(tried), bad
+
+
+@relation(HOLDS, domain="the loaded text tests with no edits allowed: every letter and digit inside a word replaced by another, "
+                        "and a letter inserted between two word characters, outside the deletion oracle's zero-cost classes", pool="exact text")
+def test_substituting_or_inserting_a_character_of_an_exact_text_fails_its_test():
+    """A text test with no edits allowed fails on its text with one letter or digit replaced by another of its kind, and
+    with one letter inserted inside a word, at every position M14's oracle does not call zero-cost. With M14
+    (deletion) this covers the three single-character edits. [M546]
+    Why it matters for a score: the paper's sensitivity claim holds for deletion, substitution and insertion alike, not
+    only for deletion."""
+    from metamorphic.test_fold_and_case import EXACT
+    tried, bad = edit_counts(EXACT)
+    assert tried and not bad, f"{len(bad)} edits still pass, e.g. {bad[:6]}"
+
+
+# edit kind -> number of edits tried over the published dataset; set by the first dataset run
+REAL_EDITS_TRIED: dict[str, int] = {}
+
+
+@every_real_test({"M546": "exact text"}, note="every letter or digit substituted, and a letter inserted inside a word: the counts per kind are pinned")
+def test_every_real_exact_text_fails_with_any_character_substituted_or_inserted():
+    """Every real text test with no edits allowed fails with one letter or digit substituted or one letter inserted inside
+    a word, but at the positions M14's oracle skips; the counts tried are pinned in `REAL_EDITS_TRIED`. [M546]
+    Why it matters for a score: as above, over the whole dataset."""
+    from metamorphic.test_fold_and_case import EXACT
+    tried, bad = edit_counts(pool_shard(EXACT))
+    assert not bad, f"{len(bad)} edits still pass, e.g. {bad[:8]}"
+    if not sharded():
+        assert tried == REAL_EDITS_TRIED, tried
