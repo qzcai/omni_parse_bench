@@ -62,6 +62,14 @@ def reading(fragment: str, *, gold: bool = False) -> tuple[str, ...]:
     return tuple(dict.fromkeys(out))
 
 
+_RAISED_MATH = re.compile(r"^(?:\\\(|\$+)\s*[\^_]")
+
+
+def _raised_math(t) -> bool:
+    """A math token that only raises or lowers (`$_2$`, `\\( ^{14} \\)`): a footnote mark written in TeX."""
+    return t.cls == "Math" and bool(_RAISED_MATH.match(t.text))
+
+
 def opens_with(fragment: str, gold_text: str, ok) -> str | None:
     """The text before the gold's match, when the html `fragment` (a heading or a line) begins with
     `gold_text` as `present` finds it: the same chain, rules and Words point on both sides (a footnote mark,
@@ -74,8 +82,10 @@ def opens_with(fragment: str, gold_text: str, ok) -> str | None:
     for toks in (out, chain.unstruck(out)):
         for w in chain.windows(gold, toks, chain.WORDS, 0, rules=rules) if toks else ():
             # a footnote mark before the match is no text, as inside it: read with it and without it
-            for prefix in ("".join(t.text for t in toks[:w.first]),
-                           "".join(t.text for t in toks[:w.first] if t.cls != "Mark")):
+            # (a raised math span is the footnote mark a page writes in TeX)
+            before = toks[:w.first]
+            for prefix in ("".join(t.text for t in before),
+                           "".join(t.text for t in before if t.cls != "Mark" and not _raised_math(t))):
                 if len(prefix.strip()) <= MARKER_ROOM and ok(prefix):
                     return prefix
     return None

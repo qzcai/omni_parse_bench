@@ -160,10 +160,15 @@ def test_every_heading_of_a_real_output_is_found_as_present_finds_it():
     seen = 0
     for frag in _real_output_headings(root):
         element = BeautifulSoup(frag, "html.parser").find()
-        gold = " ".join(element.get_text("").split())
+        # a heading read from its first characters of text (`headings.MAX_FRAGMENT`) comes as escaped text
+        inner = element.decode_contents() if element is not None and _headings._H.fullmatch(element.name) else frag
+        gold = " ".join(BeautifulSoup(inner, "html.parser").get_text("").split())
         if not gold:
             continue
-        heading, present = _heading_vs_present(gold, element.decode_contents())
+        try:
+            heading, present = _heading_vs_present(gold, inner)
+        except ValueError:      # a gold that folds to nothing (`---`): `present` refuses to load it
+            continue
         assert heading == present, (gold, frag, heading, present)
         seen += 1
     assert seen, "no heading in OPB_OUTPUTS: the check is empty"
