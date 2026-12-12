@@ -366,3 +366,10 @@ def test_the_monotonicity_relations_hold_and_are_in_the_certificate():
 def test_no_test_is_skipped_or_expected_to_fail_without_a_reason():
     hits = L.skip_without_reason(L.read_tree(TESTS_DIR, "**/*.py"))
     assert not hits, [tuple(h) for h in hits]
+
+
+def test_the_normalizer_rule_catches_a_local_label_fold_like_blank_fields():
+    src = ("import re\n\n\ndef fold(text):\n    return \" \".join(re.sub(r'[\\W_]+', ' ', text.casefold()).split())\n")
+    found = L.normalizer_home({"scorers/unit_tests/blank_fields.py": src})
+    assert sorted(h.what for h in found) == ["casefold", "def fold"]
+    assert L.normalizer_home({"reading/x.py": src}) == [] == L.normalizer_home({"chain/x.py": src})

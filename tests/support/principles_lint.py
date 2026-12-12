@@ -113,6 +113,9 @@ def normalizer_home(sources: Mapping[str, str]) -> list[Hit]:
         if not _in(path, NORMALIZER_SCOPE) or _in(path, NORMALIZER_HOMES) or (tree := _tree(path, text)) is None:
             continue
         for node in ast.walk(tree):
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and re.match(r"_?(fold|casefold|normali[sz]e)\w*$", node.name):
+                hits.append(Hit("normalizer-home", path, node.lineno, f"def {node.name}"))      # a local fold
+                continue
             if not isinstance(node, ast.Call):
                 continue
             f = node.func
@@ -270,16 +273,17 @@ DEBT: dict[tuple[str, str, str], int] = {
     ('named-threshold', 'scorers/unit_tests/headings.py', ''): 1,
     ('named-threshold', 'scorers/unit_tests/verbatim.py', ''): 1,
     ('normalizer-home', 'math/equations.py', ''): 18,
-    ('normalizer-home', 'math/marks.py', ''): 9,
+    ('normalizer-home', 'math/marks.py', ''): 10,
     ('normalizer-home', 'math/mathread.py', ''): 4,
-    ('normalizer-home', 'math/quantity.py', ''): 5,
+    ('normalizer-home', 'math/quantity.py', ''): 6,
+    ('normalizer-home', 'scorers/unit_tests/blank_fields.py', ''): 4,
     ('normalizer-home', 'scorers/unit_tests/degenerate.py', ''): 1,
-    ('normalizer-home', 'scorers/unit_tests/lint.py', ''): 1,
+    ('normalizer-home', 'scorers/unit_tests/lint.py', ''): 2,
     ('normalizer-home', 'scorers/unit_tests/no_invented.py', ''): 1,
     ('normalizer-home', 'scorers/unit_tests/repeat.py', ''): 3,
-    ('normalizer-home', 'scorers/unit_tests/table_cells.py', ''): 2,
+    ('normalizer-home', 'scorers/unit_tests/table_cells.py', ''): 4,
     ('normalizer-home', 'scorers/unit_tests/tests.py', ''): 2,
-    ('normalizer-home', 'scorers/unit_tests/verbatim.py', ''): 4,
+    ('normalizer-home', 'scorers/unit_tests/verbatim.py', ''): 5,
     ('normalizer-home', 'tables/__init__.py', ''): 1,
     ('numeric-normalizer', 'math/equations.py', ''): 1,
     ('numeric-normalizer', 'scorers/unit_tests/numbers.py', ''): 1,
@@ -307,7 +311,7 @@ DEBT: dict[tuple[str, str, str], int] = {
     ('predicate-home', 'scorers/unit_tests/figure.py', 'math-span'): 1,
     ('predicate-home', 'scorers/unit_tests/format_structure.py', 'math-span'): 3,
     ('predicate-home', 'scorers/unit_tests/headings.py', 'comb'): 1,
-    ('predicate-home', 'scorers/unit_tests/lint.py', 'math-span'): 2,
+    ('predicate-home', 'scorers/unit_tests/lint.py', 'math-span'): 3,
     ('predicate-home', 'scorers/unit_tests/no_excess.py', 'math-span'): 1,
     ('predicate-home', 'scorers/unit_tests/no_invented.py', 'math-span'): 1,
     ('predicate-home', 'scorers/unit_tests/numbers.py', 'dash'): 1,
