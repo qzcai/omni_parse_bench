@@ -299,7 +299,7 @@ def leader_items(run: str) -> int:
 
 
 def _is_leader(text: str, run: re.Match) -> bool:
-    """Whether the run is a leader in `text`: long enough, and at a line end or before a number."""
+    """Whether the run is a leader in `text`: four items or more, wherever it sits (the sign of a number aside)."""
     if run[0].strip()[:1] in ("_", "="):
         return run[0].count(run[0].strip()[0]) >= 3
     items = re.sub(r"[^.\u00b7\u3002\uff61\u2026]", "", run[0])
@@ -307,8 +307,7 @@ def _is_leader(text: str, run: re.Match) -> bool:
     dashes = leader_items(run[0]) - dots
     if dots + dashes < 4:   # dots and dashes make one mixed run: four items is a leader (M561), three are text
         return False
-    rest = text[run.end():].lstrip(" \t\u00a0")
-    return rest == "" or rest[0] == "\n" or re.match(r"[-\u2212+]?\d", rest) is not None
+    return True     # at a line end, before a number, or between two words: four items are layout everywhere (M561)
 
 
 def _runs(text: str):

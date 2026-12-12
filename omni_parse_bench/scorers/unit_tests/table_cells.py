@@ -664,12 +664,17 @@ _SINGLE_HYPHEN = re.compile(r"(?<!-)-(?!-)")   # a hyphen that is no run of them
 
 
 def _lossy(raw: str, joined: str) -> bool:
-    """Whether folding the gold `raw` to `joined` took more than its case, blanks and hyphens (footnote marks, a fraction
-    glyph, a run of asterisks or dots, a capital letter's other script): then the locator reads the gold as written."""
+    """Whether folding the gold `raw` to `joined` took more than its case, blanks and hyphens (footnote marks, a
+    fraction glyph, a run of asterisks or dots, a capital letter's other script): then the locator reads the gold
+    as written."""
+    gone = str.maketrans("", "", "_=")      # a fill line (`___`, `===`) folds away on both sides: no loss
     return (
-        _SINGLE_HYPHEN.sub("", "".join(raw.split()).lower()) != _SINGLE_HYPHEN.sub("", "".join(joined.split()))
-        or any(u != u.lower() for u in _AFTER_DIGIT.findall("".join(raw.split())))   # a unit's case (`nM`) is part of the quantity
-        or any(c.isupper() and not c.isascii() for c in raw)   # a capital of another script (`Κ`) is not its small letter
+        _SINGLE_HYPHEN.sub("", "".join(raw.split()).lower().translate(gone))
+        != _SINGLE_HYPHEN.sub("", "".join(joined.split()).translate(gone))
+        # a unit's case (`nM`) is part of the quantity
+        or any(u != u.lower() for u in _AFTER_DIGIT.findall("".join(raw.split())))
+        # a capital of another script (`Κ`) is not its small letter
+        or any(c.isupper() and not c.isascii() for c in raw)
     )
 
 
