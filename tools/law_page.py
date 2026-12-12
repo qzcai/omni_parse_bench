@@ -63,12 +63,66 @@ PRINCIPLE_OF: dict[str, list[str]] = {
 TOKENISH = {"cell_windows": "P1", "row_windows": "P1", "tokens": "P1", "window_edges": "P1", "stray_lt": "P1"}
 
 
+# Audit findings: (title, severity, reading-of-the-contradiction, repro (gold, page), verdict that the ruling REQUIRES).
+# The repro is run live: while the reader still gives the contradicting verdict the finding is pending, otherwise implemented.
+AUDIT: list[tuple[str, str, str, tuple[str, str], bool]] = [
+    ("Struck run of three words is optional (either reading, no constant)", "high", "relations M265, M313, M349 still pin the two-word, 20-character cliff", ("a b", "a <s>x y z</s> b"), True),
+    ("A raised run of any length is optional", "high", "M312 and M322 pin 3 characters / one word of 12", ("Smith and", "Smith<sup>abcd</sup> and"), True),
+    ("A Persian ZWNJ that separates morphemes is text", "high", "M127, M430, M330 drop joiners everywhere", ("می\u200cروم", "میروم"), False),
+    ("12。34 is the decimal 12.34 (R3, between digits)", "high", "reader.md says yes, a test outside the certificate says no", ("12.34", "12。34"), True),
+    ("、 between words is not a comma (R3)", "high", "folds between words today", ("a,b", "a、b"), False),
+    ("Gershayim is not a straight quote (R4)", "med", "still folds", ('"', "״"), False),
+    ("Three ideographic full stops are text, not a space (leader ruling)", "med", "M2g tests the legacy fold, whose promise says one space", ("Name 5", "Name。。。5"), False),
+]
+ALIASES = {"leaders": ["leader"], "invisible": ["zero-width", "joiner"], "greek": ["kappa", "κ"], "primes": ["prime"], "typography": ["dash", "quote"],
+           "bullets": ["bullet"], "whitespace": ["white space"], "chillu": ["chillu"], "arabic_joining": ["yeh"], "sup_exponent": ["<sup>"],
+           "caret_exponent": ["caret"], "comb_runs": ["comb"], "mark_space": ["footnote"], "wrap_flat": ["line-end", "wrap"]}
+
+
+# Today's rulings (12-12): (name, regex that must appear in the register, the fold docs or the ledger). A ruling no text mentions fails the build.
+RULINGS = [("R2 dash family stays folded", r"dash"), ("R3 ideographic stop and comma fold only between digits", r"ideographic|。"),
+           ("R4 gershayim cut, wave dash and asterisk operator kept", r"gershayim"), ("R5 caret = sup = superscript", r"caret"),
+           ("joiners dropped only where inert", r"ZWNJ|joiner"), ("Turkish İ pairs only with i̇, ı only with I", r"İ|Turkish|dotless"),
+           ("Mongolian free variation selectors kept", r"Mongolian|variation selector"), ("math gets no edit budget", r"no edit budget|math.{0,40}budget|budget.{0,40}math"),
+           ("leaders: four or more dots layout, three dots text", r"four or more dots|4\+ dots|4\+"), ("①≠1", r"①|circled"),
+           ("κ→k only inside a mostly Latin word", r"κ|kappa"), ("case exact for all-caps words and short claims", r"all-caps|exact_case")]
+# Per principle: a pattern for relations that would make a MISSING/PENDING claim stale (a relation the register does not list).
+CONCEPT = {"P10": r"either reading|struck.{0,40}(optional|either)", "P12": r"all.caps|exact_case", "P15": r"short claim|min\(stored|budget rule",
+           "P16": r"caret|circled|①|κ|kappa", "P22": r"circled|①|kappa|κ|½", "P23": r"comb|footnote mark.{0,40}(either|optional)"}
+
+
 def sh(*a: str) -> str:
     return subprocess.run(a, capture_output=True, text=True, cwd=ROOT).stdout.strip()
 
 
 def esc(s: object) -> str:
     return html.escape(str(s), quote=True)
+
+
+def ledger_verdict(e: dict) -> bool | None:
+    """The verdict of one ledger entry on the tip (None when the entry needs a size or a cost run: not evaluated here)."""
+    if e.get("kind") == "open" or "cost" in e or "{N}" in str(e) or "{repN" in str(e) or "{closeN" in str(e):
+        return None
+    from omni_parse_bench.reading import views
+    from omni_parse_bench.scorers.unit_tests import runners, tests as _tests
+
+    def expand(x):
+        if isinstance(x, dict):
+            return {k: expand(v) for k, v in x.items()}
+        if isinstance(x, list):
+            return [expand(v) for v in x]
+        if not isinstance(x, str):
+            return x
+        x = x.replace("{pad}", "x" * 2200)
+        x = re.sub(r"\{rep(\d+):(.*?)\}", lambda m: m[2] * int(m[1]), x, flags=re.S)
+        x = re.sub(r"\{close:(\d+)\}", lambda m: "}" * int(m[1]), x)
+        return re.sub(r"\{nest:(\d+)\}", lambda m: "<table><tr><td>" * int(m[1]) + "x" + "</table></td></tr>" * int(m[1]), x)
+    try:
+        t = _tests.parse("p", {"tests": [{"id": "a", "test_type": e["test_type"], "output_type": "html", "derivation": "authored", "tags": [],
+                                          "args": expand(e["args"]), "settings": e.get("settings") or {}}]})[0]
+        return bool(runners.run(t.test_type, t.params, views.html(expand(e["output"])))[0])
+    except Exception:
+        return None
 
 
 def md_inline(s: str) -> str:
@@ -106,7 +160,7 @@ def certificate() -> dict[str, dict]:
         mode = "dataset" if re.search(r"all [\d,]{5,}|every (real|released|loaded)|OPB_DATASET", ev, re.I) else (
             "sampled" if re.search(r"at most \d+ examples", ev) else "fixed")
         both = bool(re.search(r"both directions|in both|and the reverse|either side|each way|both orders|symmetr", promise + ev, re.I))
-        rows[label] = dict(promise=promise, status=status, ev=ev, mode=mode, direction="both" if both else "one", txt=promise + " " + ev)
+        rows[label] = dict(tests=" ".join(re.findall(r"`(test_\w+)`", rest)), promise=promise, status=status, ev=ev, mode=mode, direction="both" if both else "one", txt=promise + " " + ev + " " + " ".join(re.findall(r"`(test_\w+)`", rest)))
     return rows
 
 
@@ -201,12 +255,8 @@ def problems(principles_source: str | None = None) -> list[str]:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default="law.html")
-    ap.add_argument("--check", action="store_true", help="print the problems and exit 1 if there is one; write nothing")
+    ap.add_argument("--lenient", action="store_true", help="write the page and exit 0 even when the completeness check fails")
     a = ap.parse_args()
-    if a.check:
-        found = problems()
-        print("\n".join(found) or "law page: 0 problems")
-        raise SystemExit(1 if found else 0)
     tip = sh("git", "rev-parse", "--short", "HEAD") or "unknown"
     P, cert, led = principles(), certificate(), ledger()
     ops, rules = fold_and_rules()
@@ -263,6 +313,25 @@ def main() -> None:
             out.append(f'<div class="led">{st} {md_inline(e["finding"])}<div class="foot">{foot}</div></div>')
         return "".join(out)
 
+    issues: list[str] = []
+    for p in P:
+        if p["status"] == "pending" and p["n"] in CONCEPT:
+            rx = re.compile(CONCEPT[p["n"]], re.I)
+            extra = [m for m, c in cert.items() if rx.search(c["txt"]) and m not in p["ms"]]
+            if extra:
+                issues.append(f'{p["n"]} says MISSING/PENDING, but candidate relations (matched by wording; check them) exist at this tip and are not listed in it: {", ".join(extra[:8])}')
+    for e in led:
+        if "pending" in e:
+            v = ledger_verdict(e)
+            if v is not None and v == (e.get("expect") == "pass"):
+                issues.append(f'ledger entry "{e["id"]}" is pending but its repro already gives the ruled verdict')
+    law_text = " ".join(p["f"]["Statement"] + p["f"]["Source"] + p["f"]["Why"] for p in P) + " ".join(o.get("doc", "") for o in ops) + " ".join(str(e.get("finding", "")) for e in led)
+    for name, rx in RULINGS:
+        if not re.search(rx, law_text, re.I):
+            issues.append(f"ruling with no principle, op or ledger text: {name}")
+    for p in P:
+        if not p["f"]["Source"].strip():
+            issues.append(f'{p["n"]} has no Source (ruling quote and date)')
     sections = []
     nav = []
     for p in P:
@@ -275,7 +344,7 @@ def main() -> None:
         sections.append(
             f'<details class="p" id="{p["n"]}"><summary><b>{p["n"]}</b> {esc(p["title"])} {chip(p["status"])}</summary>'
             f'<div class="body"><p class="stmt">{md_inline(p["f"]["Statement"])}</p>'
-            f'<p class="ruling"><b>Ruling / source.</b> {md_inline(p["f"]["Source"])}</p>'
+            + (f'<p class="ruling"><b>Ruling / source.</b> {md_inline(p["f"]["Source"])}</p>' if p["f"]["Source"].strip() else '<p class="ruling bad"><b>Ruling / source.</b> none recorded in the register</p>') +
             f'<p class="small"><b>Scope.</b> {md_inline(p["f"]["Scope"])} <b>Why.</b> {md_inline(p["f"]["Why"])}</p>'
             + (f'<h4>Implemented by</h4>{items}' if items else '')
             + (f'<h4>Proved by</h4>{rel_chips(rel)}' if rel else '')
@@ -285,11 +354,26 @@ def main() -> None:
         nav.append(f'<a href="#{p["n"]}">{p["n"]} {esc(p["title"][:34])}</a>')
 
     # ops and rules view
+    def rels_of(name: str) -> list[str]:
+        pats = [re.escape(name)] + [re.escape(x) for x in ALIASES.get(name, [])]
+        rx = re.compile("|".join(pats), re.I)
+        hit = [m for m, c in cert.items() if rx.search(c["txt"])]
+        return hit[:12]
+
     def itemlist(L, kind):
         return "".join(f'<details class="item" id="{kind}-{i["name"]}" data-s="{esc(i["name"])}"><summary><b>{esc(i["name"])}</b> {chip(i["cls"].lower(), i["cls"])} '
-                       f'<span class="small">{", ".join(prin_of[i["name"]])}</span></summary><div class="body"><p class="law">{esc(i.get("doc") or i.get("what") or "")}</p>{example(i["name"])}</div></details>' for i in L)
+                       f'<span class="small">{", ".join(prin_of[i["name"]])}</span></summary><div class="body"><p class="law">{esc(i.get("doc") or i.get("what") or "")}</p>{example(i["name"])}' + (lambda hs: (f'<h4>Relations that name it ({len(hs)}{"+" if len(hs) == 12 else ""})</h4>' + rel_chips(hs)) if hs else '<p class="small">No relation names it.</p>')(rels_of(i["name"])) + '</div></details>' for i in L)
     # test types
     tt = "".join(f'<tr><td>{esc(t["row"])}</td><td>{esc(t["reads"])}</td><td>{esc(t["point"])}</td><td>{esc(t["quant"])}</td><td>{esc(t["gate"])}</td></tr>' for t in test_types())
+    from omni_parse_bench.scorers.unit_tests import schema as _schema
+    offc = "".join(f'<tr><td>{esc(k)}</td><td>{chip("by-design")} {esc(v)}</td></tr>' for k, v in _schema.OFF_CHAIN.items())
+    aud = []
+    for title, sev, why, (g, pg), want in AUDIT:
+        got = run_example(g, pg)
+        ok = got == want
+        aud.append(f'<div class="led">{chip("implemented" if ok else "pending")} <b>{esc(title)}</b> <span class="small">({esc(sev)})</span><div class="small">{esc(why)}. '
+                   f'Repro: gold <code>{esc(g)}</code>, page <code>{esc(pg)}</code>, the reader says {chip("pass" if got else "fail")}, the ruling needs {chip("pass" if want else "fail")}.</div></div>')
+    audit_html = "".join(aud)
     # open items
     miss = [p for p in P if p["status"] == "pending"]
     pend = [e for e in led if "pending" in e]
@@ -304,7 +388,7 @@ def main() -> None:
     cs = "".join(f'<tr data-s="{esc(c["name"])}"><td><code>{esc(c["name"])}</code></td><td>{esc(c["value"])}</td><td>{esc(c["why"])}</td><td class="foot">{esc(c["where"])}</td></tr>' for c in constants())
     # change log: the register's sources dated 12-12
     log = "".join(f'<li><b>{p["n"]}</b> {md_inline(p["f"]["Source"])}</li>' for p in P if re.search(r"12-1\d", p["f"]["Source"]))
-    nav2 = ('<a href="#types">By test type</a><a href="#ops">Fold ops</a><a href="#rules">Reader rules</a>'
+    nav2 = ('<a href="#audit">Audit findings</a><a href="#offchain">By-design exceptions</a><a href="#types">By test type</a><a href="#ops">Fold ops</a><a href="#rules">Reader rules</a>'
             '<a href="#consts">Named constants</a><a href="#open">Open items</a><a href="#log">Change log</a>')
     css = """body{font:15px/1.5 system-ui,sans-serif;margin:0;display:flex;color:#1d1d1f}nav{position:sticky;top:0;align-self:flex-start;height:100vh;overflow:auto;width:270px;padding:12px;border-right:1px solid #ddd;background:#fafafa;font-size:13px}
 nav a{display:block;color:#333;text-decoration:none;padding:2px 4px}nav a:hover{background:#eee}main{flex:1;max-width:980px;padding:16px 28px}h1{margin:.2em 0}h2{margin-top:1.6em;border-bottom:1px solid #ddd}h4{margin:1em 0 .3em}
@@ -313,11 +397,22 @@ details{margin:.3em 0}details.p>summary{font-size:16px;cursor:pointer;padding:4p
 .foot{font-size:11px;color:#888}.small{font-size:13px;color:#555}.ex{margin:.2em 0 .4em 0;font-size:13px}.led{margin:.3em 0}.item{margin:.4em 0}.bad{color:#b00020}.ruling{background:#fffbe6;padding:4px 8px;border-radius:4px}
 table{border-collapse:collapse;font-size:13px}td,th{border:1px solid #ddd;padding:3px 8px}#q{width:92%;padding:5px;margin-bottom:8px}.hide{display:none!important}"""
     js = """const q=document.getElementById('q');q.addEventListener('input',()=>{const v=q.value.toLowerCase();document.querySelectorAll('main details, main tr, main .item').forEach(e=>{e.classList.toggle('hide',v&&!e.textContent.toLowerCase().includes(v))});if(v)document.querySelectorAll('main details').forEach(d=>{if(!d.classList.contains('hide'))d.open=true})});"""
+    npend_p = sum(1 for p in P if p["status"] == "pending")
+    npend_l = sum(1 for e in led if "pending" in e)
+    npend_a = sum(1 for x in AUDIT if run_example(x[3][0], x[3][1]) != x[4])
+    branches = sorted({str(e["pending"].get("branch")) for e in led if "pending" in e and isinstance(e["pending"], dict)})
+    quant_out = [e["id"] for e in led if isinstance(e.get("pending"), dict) and "quant" in str(e["pending"].get("branch", ""))]
+    quant = f' Quant: {"OUT (" + str(len(quant_out)) + " pending ledger row(s) on its branch)" if quant_out else "in (no pending ledger row names its branch)"}.'
+    banner = (f'<p class="small"><b>Tip {esc(tip)}.</b>{quant} Pending: {npend_p} principle(s) with enforcement not merged, {npend_l} ledger finding(s)'
+              f'{" (branches: " + esc(", ".join(branches)) + ")" if branches else ""}, {npend_a} audit finding(s) still failing their repro, {sum(n for _, n in debt())} pinned lint-debt hits.</p>'
+              + (f'<div class="ruling bad"><b>Completeness check: {len(issues)} issue(s).</b><ul>' + "".join(f"<li>{esc(i)}</li>" for i in issues) + "</ul></div>" if issues else '<p class="small">Completeness check: passed.</p>'))
     page = f"""<!doctype html><html lang="en"><meta charset="utf-8"><title>The OPB reading and scoring law</title><style>{css}</style>
 <nav><input id="q" placeholder="search the law" autocomplete="off"><div class="small">Principles</div>{''.join(nav)}<div class="small" style="margin-top:8px">Views</div>{nav2}</nav>
 <main><h1>The OPB reading and scoring law</h1><p class="small">Generated from source at tip <code>{esc(tip)}</code> by <code>tools/law_page.py</code>. Status:
 {chip("implemented")} in the code and enforced &middot; {chip("pending")} ruled, not merged or not enforced &middot; {chip("by-design")} a reader exception with a stated reason &middot; {chip("trade-off")} a ruled open edge.</p>
-<h2>Principles</h2>{''.join(sections)}
+{banner}<h2>Principles</h2>{''.join(sections)}
+<h2 id="audit">Audit findings (relations against the rulings)</h2><p class="small">Each repro runs against this tip. {sum(1 for a in AUDIT if run_example(a[3][0], a[3][1]) == a[4])} of {len(AUDIT)} now agree with the ruling.</p>{audit_html}
+<h2 id="offchain">Types that do not read on the chain (by design)</h2><table><tr><th>type</th><th>reason</th></tr>{offc}</table>
 <h2 id="types">By test type</h2><p class="small">The claim contract, one row per type (from the schema table).</p><table><tr><th>type</th><th>reads</th><th>point</th><th>quantifier</th><th>gate on an empty output</th></tr>{tt}</table>
 <h2 id="ops">Fold operations</h2>{itemlist(ops,'op')}
 <h2 id="rules">Reader rules</h2>{itemlist(rules,'rule')}
@@ -326,8 +421,13 @@ table{border-collapse:collapse;font-size:13px}td,th{border:1px solid #ddd;paddin
 <h2 id="log">Change log: the rulings of the register</h2><ul>{log}</ul>
 <p class="foot">tip {esc(tip)} &middot; {len(P)} principles &middot; {len(ops)} fold ops &middot; {len(rules)} reader rules &middot; {len(cert)} relations &middot; {len(led)} ledger entries</p></main><script>{js}</script></html>"""
     Path(a.out).write_text(page, encoding="utf-8")
+    for i in issues:
+        print("COMPLETENESS:", i, file=sys.stderr)
     for w in warn:
         print("warning:", w, file=sys.stderr)
+    if issues and not a.lenient:
+        print(f"wrote {a.out} but the completeness check failed ({len(issues)} issues)", file=sys.stderr)
+        sys.exit(2)
     print(f"wrote {a.out}: {len(P)} principles, {len(ops)} ops, {len(rules)} rules, {len(cert)} relations, {len(led)} ledger entries")
 
 
