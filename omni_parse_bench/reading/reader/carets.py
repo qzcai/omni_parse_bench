@@ -64,8 +64,14 @@ def raise_carets(segments: list, is_math) -> list:
     if "^" not in line: return segments
     # Note: a caret inside a math span (`$..$`, `\\(..\\)`, `\\[..\\]`) is the span's own, read as math
     inside = bytearray(len(line))
-    for a, b in [(x.start, x.end) for x in mathspans.find(line)] + _bracketed(line):
+    found = [(x.start, x.end) for x in mathspans.find(line)]
+    for a, b in found + _bracketed(line):
         inside[a:b] = b"\1" * (b - a)
+    # Note: a `$` that opens math (a letter, a command or a bracket right after it) and never closes, as in a
+    # claim cut inside a span (`$ax^2 + bx`), runs to the end of the line, as the page's own span does
+    if "$" in line and (last := line.rfind("$")) >= 0 and not inside[last] and line[last - 1:last] != "\\" and (
+            line[last + 1:last + 2].isalpha() or line[last + 1:last + 2] in ("\\", "(", "[", "{")):
+        inside[last:] = b"\1" * (len(line) - last)
     # the text a caret exponent is read in: the characters of a raised, lowered, code or math segment are not
     # part of it (they stay as they are), whatever stands beside them
     scan, pos = [], 0

@@ -1335,3 +1335,15 @@ def test_prose_and_a_wide_space_are_term_boundaries_and_a_thin_space_is_not(gold
     assert found(f"(4){wide} {gold}, {wide} w=3")    # in a longer span: no piece of its own
     assert not found(f"(4){thin}{gold}"), thin
     assert _latex_found("a=b(c)·x", views.html("<p>$a=b(c)\\,.\\,x$</p>"))[0]
+
+
+@relation(HOLDS, domain="4 typed carets x 3 cut points of a `$` span", pool=None)
+@given(st.sampled_from(["ax^2", "x^{n}", "y^2z", "e^{-x}"]), st.integers(min_value=0, max_value=2))
+def test_a_claim_cut_inside_a_dollar_span_reads_its_caret_as_the_pages_span_does(body, cut):
+    """A text claim quoted from a page up to a point inside a `$..$` span (its `$` opened, never closed) is found
+    on the page that has the whole span: the caret after the open `$` is the span's own, not a raised run. [M627]
+    Why it matters for a score: gold text cut mid-span is a quote of the page (dickson_p017 ordD0, 4 runs)."""
+    head = f"${body} + b"
+    quote = ["what is $" + body, "what is " + head, "what is " + head + " + c"][cut]
+    page = "<p>what is " + head + " + c = 0$ shall</p>"
+    assert text_claims.found(text_claims.Text(quote, 0, (), False), views.html(page))[0], quote

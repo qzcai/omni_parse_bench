@@ -194,6 +194,8 @@ text-raised-whole-caret	pass
 text-raised-label-glued	pass
 text-raised-label-glued-mid	pass
 text-raised-label-glued-spaced	pass
+text-caret-open-dollar	pass
+text-caret-open-dollar-price	fail	[chain] 'costs $5 and x^2' not found within 0 edits at Words
 text-caret-across-markup	pass
 text-caret-across-markup-base	pass
 text-caret-across-markup-caret	pass

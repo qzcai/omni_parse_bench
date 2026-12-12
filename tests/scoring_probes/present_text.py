@@ -198,6 +198,8 @@ TABLES = [
         text("text-raised-label-glued", "I", "a footnote letter the gold copies glued to its word (`bOne`) is found in `<sup>b</sup>One`: the blank the page reads beside a raised run is layout, never a character of the run", "bOne man", "<p><sup>b</sup>One man</p>"),
         text("text-raised-label-glued-mid", "I", "the same after a sentence, as a verbatim gold writes it", "women. bOne man", "<p>women. <sup>b</sup>One man</p>"),
         text("text-raised-label-glued-spaced", "I", "and the gold that writes the blank", "b One man", "<p><sup>b</sup>One man</p>"),
+        text("text-caret-open-dollar", "I", "a claim cut inside a `$` span reads its caret as the page's span does (`$ax^2 + bx`)", "the condition $ax^2 + bx", "<p>the condition $ax^2 + bx + c = 0$ holds</p>"),
+        text("text-caret-open-dollar-price", "P", "a `$` before a digit is a price, not math: the caret after it is raised", "costs $5 and x^2", "<p>costs $5 and x^3</p>"),
         text("text-caret-across-markup", "I", "a caret exponent is read across inline markup, as the words of a line are: `x^<b>2</b>` is `x^2`", "x^2", "<p>x^<b>2</b></p>"),
         text("text-caret-across-markup-base", "I", "a base in markup", "x^2", "<p><b>x</b>^2</p>"),
         text("text-caret-across-markup-caret", "I", "a caret in markup", "x^2", "<p>x<b>^</b>2</p>"),
