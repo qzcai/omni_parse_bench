@@ -241,6 +241,9 @@ What the test ignores:
 | I | middle dot as a decimal point | `2.3` | `2·3` | pass | `text-middot` |
 | I | a raised decimal point without a leading zero | `·2480550383` | `.2480550383` | pass | `text-leading-middot` |
 | I | dashes glued to a number are a leader | `Revenue 5` | `Revenue -----5` | pass | `text-glued-dash` |
+| I | with `exact_case`, four dots between two words of the page are layout too (a leader is layout at every point) | `Line Regulation` (exact case) | `<p>Line .... Regulation</p>` | pass | `text-leader-exact-case-page` |
+| I | with `exact_case`, four dots the gold writes between two words are layout: the page without them holds it | `Line .... Regulation` (exact case) | `<p>Line Regulation</p>` | pass | `text-leader-exact-case-gold` |
+| P | with `exact_case`, three dots between two words are text, as at every point | `Line Regulation` (exact case) | `<p>Line ... Regulation</p>` | fail | `text-leader-exact-case-three` |
 | I | with `exact_case`, the case as printed | `iPhone` (exact case) | `I bought an iPhone` | pass | `text-exact-case-kept` (M15a) |
 | I | with `exact_case`, every other difference still folds | `Total Due` (exact case) | `<p><b>Total</b>  Due</p>` | pass | `text-exact-case-folds` (M15a) |
 | I | with `exact_case`, a word broken at a line end in its case | `Developers` (exact case) | `Develop- ers` | pass | `text-exact-case-line-hyphen` (M15a) |
@@ -848,6 +851,7 @@ Each reason is the text a failed test records, with `{x}` for text from the page
 |---|---|---|
 <<<<<<< HEAD
 <<<<<<< HEAD
+<<<<<<< HEAD
 | `[chain] {x} not found within {n} edits at {point}` | [How it reads](#how-it-reads); [Numbers are exact](#numbers-are-exact); [The digit edge](#the-digit-edge) | `text-arabic-yeh-final`, `text-gershayim-kept`, `text-sup-changed-digit`, `text-raised-longer-caret`, `text-raised-longer-glyph` (+165 more) |
 =======
 | `[chain] {x} not found within {n} edits at {point}` | [How it reads](#how-it-reads); [Numbers are exact](#numbers-are-exact); [The digit edge](#the-digit-edge) | `text-arabic-yeh-final`, `text-unit-exponent-other`, `text-unit-chain-other`, `text-chillu-other`, `text-cdot-text-group-other` (+144 more) |
@@ -855,6 +859,9 @@ Each reason is the text a failed test records, with `{x}` for text from the page
 =======
 | `[chain] {x} not found within {n} edits at {point}` | [How it reads](#how-it-reads); [Numbers are exact](#numbers-are-exact); [The digit edge](#the-digit-edge) | `text-arabic-yeh-final`, `text-unit-exponent-other`, `text-unit-chain-other`, `text-chillu-other`, `text-cdot-text-group-other` (+145 more) |
 >>>>>>> 586b5d12 (1.11.3: (red-team #40/#41/#57/#58) a verbatim anchor is located on the page's own tokens: an anchor that ends in a quantity and its unit, a footnote mark, a leader or a comb of barred boxes (add 1/2 cup, Smith [1], Line Regulation ...., |A|B|C|D|) matches an identical page as a start and as an end anchor (verbatim._with_written_tail; the page-variant origin map reads a box bar as a blank); a word of capitals takes its final ς as Σ and a Latin ligature as capitals where the case is kept (ΛΟΓΟς = ΛΟΓΟΣ, OﬃCE = OFFICE; normalize._capital_ligatures, words._capital_word); rows vb-anchor-*, text-ligature-*, text-final-sigma-capital-word*; relations M605, M606 (mutants killed))
+=======
+| `[chain] {x} not found within {n} edits at {point}` | [How it reads](#how-it-reads); [Numbers are exact](#numbers-are-exact); [The digit edge](#the-digit-edge) | `text-arabic-yeh-final`, `text-gershayim-kept`, `text-sup-changed-digit`, `text-raised-longer-caret`, `text-raised-longer-glyph` (+166 more) |
+>>>>>>> 704b7792 (1.11.3: locators read blanks free and nothing else, leaders at every point (Neon 45/48/54, Gemini 38/39): every locator arg (headings, left/right/top heading, 4 neighbors, section, row groups) reads the gold as written when folding it took more than case, blanks and hyphens (footnote marks, a fraction glyph, an asterisk run, three dots, an ellipsis), and a unit's case (775 nM vs 775 nm) is no longer lost in the blank-free reading (_unit_case_differs); the chain reads interior leader runs at the Cased point too (exact_case, verbatim at max_diffs 0): one reading at every point; rows: 10 locator rows x glyph, 10 pairs over headings and row groups, 3 exact_case present rows, relations M561 (present exact_case, verbatim, 10 locators) and M564 (a locator frees blanks only, 10 kinds x 7 pairs), 6 mutants; tests moved to the 4-glyph law (dash leaders 4+, exact_case leaders layout, M2g xfail removed))
 | `{x} is followed by {x} to the end of the page` | [Blank fields](#blank-fields-blank_after) | `blank-checkbox-checked`, `invent-amount`, `invent-hint-word`, `invent-comb-digit`, `invent-comb-letter` (+6 more) |
 | `{x} is followed by {x} before the next field` | [Blank fields](#blank-fields-blank_after) | `blank-value-far`, `invent-repeated-one-filled`, `invent-repeated-cell-paragraph`, `invent-value`, `invent-na` (+1 more) |
 | `{x} cell's value cell ({side}) holds {x}` | [Blank fields](#blank-fields-blank_after) | `invent-repeated-row`, `invent-table-right-column-below`, `invent-table-two-right`, `invent-table-below-blank-right`, `invent-table-two-down` (+8 more) |

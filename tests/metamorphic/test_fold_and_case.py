@@ -7,7 +7,6 @@ import re
 import string
 import unicodedata
 
-import pytest
 from hypothesis import HealthCheck, assume, example, given, settings
 from hypothesis import strategies as st
 from support.answers import TESTS
@@ -232,10 +231,10 @@ FIGURE = st.text("0123456789", min_size=1, max_size=4)
 
 
 @relation(HOLDS)
-@example(a="Name", b="5", run="―――", spaced=True)
-@given(st.text(string.ascii_letters, min_size=2, max_size=6), FIGURE, st.text(LEADER_DASHES, min_size=3, max_size=6), st.booleans())
+@example(a="Name", b="5", run="――――", spaced=True)
+@given(st.text(string.ascii_letters, min_size=2, max_size=6), FIGURE, st.text(LEADER_DASHES, min_size=4, max_size=6), st.booleans())
 def test_fold_reads_a_leader_of_any_dash_as_a_space(a, b, run, spaced):
-    """The reader reads a run of 3 to 6 characters of the dash family (`-`, `‐`, `‑`, `‒`, `–`, `—`, `―`, mixed or not) between a word and a figure, spaced or glued to the word, as one space: the gold `a b` is found. [M2f]
+    """The reader reads a run of 4 to 6 characters of the dash family (`-`, `‐`, `‑`, `‒`, `–`, `—`, `―`, mixed or not) between a word and a figure, spaced or glued to the word, as one space: the gold `a b` is found. [M2f]
     Why it matters for a score: a table of contents or a form may draw its leaders with any dash.
     (Re-pointed to the reader (the chain at Text) from the legacy `normalize.fold`: there the run was a leader between two words too; the reader keeps a dash run between two words as text (a separator), and the minus sign `−` is never a leader.)"""
     # Given a word and a figure with a run of dashes between them
@@ -244,10 +243,9 @@ def test_fold_reads_a_leader_of_any_dash_as_a_space(a, b, run, spaced):
     assert at(f"{a} {b}", para(text), "text"), text
 
 
-@pytest.mark.xfail(strict=True, reason="OPEN: four ideographic full stops between two words are not read as a leader (four dots are); the leader-glyph generalisation (middle dots, dashes, underscores, stops) is owned by 1212-sonnet-strike")
 @relation(HOLDS)
 @example(a="Name", b="5", run="。。。。")
-@given(WORD, WORD, st.text("。｡", min_size=4, max_size=6))
+@given(st.text(ALPHABET, min_size=2, max_size=6), st.text(ALPHABET, min_size=2, max_size=6), st.text("。｡", min_size=4, max_size=6))
 def test_fold_reads_a_leader_of_ideographic_full_stops_as_a_space(a, b, run):
     """The reader reads a run of 4 to 6 ideographic full stops (`。`, `｡`) between two words as one space, as it reads a run of four dots or more (the leader decision: three stops are text, as three dots are, but a stop is its own mark outside digits (R3), so they are not the three dots). [M2g]
     Why it matters for a score: as for M2f, for leaders on a Chinese or Japanese page; a run of three is a pause the gold may hold, so it is no leader.
@@ -690,7 +688,8 @@ def test_exact_case_still_folds_quotes_dashes_glyphs_and_wrapped_lines():
              ("iPhone Pro", "<p>\uff49\uff30hone Pro</p>"),
              ("Smith and Jones", "<p>Smith<sup>1</sup> and Jones</p>"),
              ("Smith and Jones", "<p>Smith[1] and Jones</p>"), ("Headquarters", "<p>Head-\nquarters</p>"),
-             ("Headquarters", "<p>Head- quarters</p>")]
+             ("Headquarters", "<p>Head- quarters</p>"),
+             ("Total due", "<p>Total ........ due</p>")]     # four or more dots between two words are layout at every point
     for text, page in cases:
         # Then the test passes
         assert passes(exact(text), page, exact=True), (text, page)
@@ -700,9 +699,9 @@ def test_exact_case_still_folds_quotes_dashes_glyphs_and_wrapped_lines():
                        ("Headquarters", "<p>head-\nquarters</p>"),
                        ("Head quarters", "<p>head-\nquarters</p>"),
                        ("Pre-post Test", "<p>Pre\u2013post test</p>"),
-                       # a leader before a word is content, not layout (mid-line before a word, as in
-                       # 'Hevesy Istvan . . . . . Julius'), so its dots are text the gold does not have
-                       ("Total due", "<p>Total ........ due</p>")]:
+                       # three dots before a word are text, the gold does not have them (four are layout, at every
+                       # point: M561)
+                       ("Total due", "<p>Total ... due</p>")]:
         assert not passes(exact(text), page, exact=True), (text, page)
 
 

@@ -52,8 +52,9 @@ def test_a_mid_text_run_of_four_dots_is_the_gold_blank_but_three_are_content(poi
     assert least("a bc", "a .... b c", point, top=0) is None
 
 
-def test_a_mid_text_leader_run_is_content_under_exact_case():
-    assert least("a b c", "a .... b c", "Cased", top=0) is None
+def test_a_leader_run_reads_at_every_point_the_cased_one_too():
+    """Four dots between two words are layout at the case-keeping point as at the others (M561); three are text."""
+    assert least("a b c", "a .... b c", "Cased", top=0) == 0
     assert least("a b c", "a ... b c", "Cased", top=0) is None
 
 

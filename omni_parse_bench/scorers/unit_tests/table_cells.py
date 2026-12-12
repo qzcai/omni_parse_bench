@@ -252,6 +252,9 @@ def _leader_gone(text: str) -> str:
     return text[:m.start()] + text[m.end():]
 
 
+_AFTER_DIGIT = re.compile(r"\d([^\W\d_]+)")
+
+
 _BLANKS = re.compile(r"(?<![0-9]) +| +(?![0-9])")
 _TAGS = re.compile(r"(<[^>]*>)")
 
@@ -620,13 +623,12 @@ def _in_order(want: Sequence[str], got: Sequence[str], max_diffs: int) -> bool:
     return _greedy(want, got, max_diffs, False) or _greedy(want, got, max_diffs, True)
 
 
-def _has_caps_word(raw: str) -> bool:
-    """Whether a gold text as written holds a word of capitals, whose case the fold of `joined` would lose."""
-    from omni_parse_bench.math import quantity
-
-    # (or a unit written after a number: `nM` is not `nm`, a case the fold would lose too)
-    return any(is_allcaps(w) for w in _CAPS_WORDS.findall(raw)) or any(
-        m[1] in quantity.UNITS for m in _NUMBER_UNIT.finditer(raw)
+def _lossy(raw: str, joined: str) -> bool:
+    """Whether folding the gold `raw` to `joined` took more than its case, blanks and hyphens (footnote marks, a fraction
+    glyph, a run of asterisks or dots, a capital letter's other script): then the locator reads the gold as written."""
+    return (
+        "".join(raw.split()).lower().replace("-", "") != "".join(joined.split()).replace("-", "")
+        or any(u != u.lower() for u in _AFTER_DIGIT.findall("".join(raw.split())))   # a unit's case (`nM`) is part of the quantity
     )
 
 
@@ -640,7 +642,7 @@ def _greedy(want: Sequence[str], got: Sequence[str], max_diffs: int, wrapped: bo
                 joined = normalize.fold_cached(raw)
                 joins[i, n] = (raw, joined, _cell_threshold(joined, max_diffs))
             raw, joined, thr = joins[i, n]
-            if _one_of(joined, g, thr, raw if wrapped or _has_caps_word(raw) else "", locator=True):
+            if _one_of(joined, g, thr, raw if wrapped or _lossy(raw, joined) else "", locator=True):
                 i += n
                 break
     return i == len(want)
@@ -690,7 +692,7 @@ def _under(t: TableCell, table: tables.Table, cells: list[tables.Cell]) -> bool:
                     joined = normalize.fold_cached(raw)
                     g.joins[i, n] = (raw, joined, _cell_threshold(joined, t.max_diffs))
                 raw, joined, thr = g.joins[i, n]
-                if _one_of(joined, text, thr, raw if wrapped or _has_caps_word(raw) else "", locator=True):
+                if _one_of(joined, text, thr, raw if wrapped or _lossy(raw, joined) else "", locator=True):
                     i += n
                     break
             g.held.append(i)

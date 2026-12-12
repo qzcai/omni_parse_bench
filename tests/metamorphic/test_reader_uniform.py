@@ -214,7 +214,7 @@ def test_a_cells_text_reads_a_trailing_leader_as_a_content_claim_and_as_a_headin
     assert content == (normalize.leader_weight(run) >= 4), (word, run, tag)
 
 
-@relation(HOLDS, domain="5 run lengths (2, 3, 4, 5, 8) of 5 leader glyphs (dot, middle dot, hyphen, en dash, em dash) between two words, in the gold and in the page, for `present` and `table_cell`", pool=None)
+@relation(HOLDS, domain="5 run lengths (2, 3, 4, 5, 8) of 5 leader glyphs (dot, middle dot, hyphen, en dash, em dash) between two words, in the gold and in the page, for `present` (and with exact_case), `verbatim`, `table_cell` content and the 10 locators (headings, left/right/top heading, 4 neighbors, section, row groups)", pool=None)
 @given(st.sampled_from([2, 3, 4, 5, 8]), st.sampled_from(["Line|Regulation", "Total|due"]), st.sampled_from([".", "\u00b7", "-", "\u2013", "\u2014"]))
 def test_an_interior_leader_run_reads_alike_in_the_gold_and_in_the_page(n, words, glyph):
     """A run of one leader glyph (dot, middle dot, hyphen, en dash, em dash) between two words is layout from four glyphs on and text below, on the gold's side exactly as on the page's: gold `a b` against page `a RUN b`, and gold `a RUN b` against page `a b`, get one verdict (pass for 4 or more dots, fail for 2 and 3), in `present` and in a table cell, and a gold and a page that both write the run pass. [M561]
@@ -230,10 +230,87 @@ def test_an_interior_leader_run_reads_alike_in_the_gold_and_in_the_page(n, words
         t = table_cells.TableCell(gold, {}, 0, (), None, (), {})
         return table_cells.table_cell(t, views.html(f"<table><tr><td>{page}</td></tr></table>"))[0]
 
-    for check in (present, cell):
+    def present_exact(gold, page):
+        from omni_parse_bench.scorers.unit_tests import text_claims
+
+        return text_claims.found(text_claims.Text(gold, 0, (), True), views.html(f"<p>{page}</p>"))[0]
+
+    def verbatim(gold, page):
+        t = parse("verbatim", {"start": a_("ZZSTART"), "content": a_(gold), "end": a_("ZZEND")})
+        return runners.run("verbatim", t, views.html(f"<p>ZZSTART {page} ZZEND</p>"))[0]
+
+    def locator_of(kind):
+        def locator(gold, page):
+            g, p = f"start {gold} end", f"start {page} end"
+            rel, head, sec, groups = {}, (), None, ()
+            html = {
+                "headings": f"<table><tr><th>{p}</th></tr><tr><td>Smith</td></tr></table>",
+                "left_heading": f"<table><tr><th>{p}</th><td>Smith</td></tr></table>",
+                "right_heading": f"<table><tr><td>Smith</td><th>{p}</th></tr></table>",
+                "top_heading": f"<table><tr><th>{p}</th></tr><tr><td>Smith</td></tr></table>",
+                "left": f"<table><tr><td>{p}</td><td>Smith</td></tr></table>",
+                "right": f"<table><tr><td>Smith</td><td>{p}</td></tr></table>",
+                "up": f"<table><tr><td>{p}</td></tr><tr><td>Smith</td></tr></table>",
+                "down": f"<table><tr><td>Smith</td></tr><tr><td>{p}</td></tr></table>",
+                "section": f"<table><tr><td colspan=2>{p}</td></tr><tr><td>Smith</td><td>5</td></tr></table>",
+                "row_groups": f"<table><tr><td rowspan=2>{p}</td><td>Smith</td></tr><tr><td>x</td></tr></table>",
+            }[kind]
+            if kind == "headings":
+                head = (g,)
+            elif kind == "section":
+                sec = g
+            elif kind == "row_groups":
+                groups = (g,)
+            else:
+                rel = {kind: g}
+            t = table_cells.TableCell("Smith", rel, 0, head, sec, groups, {})
+            return table_cells.table_cell(t, views.html(html))[0]
+
+        locator.__name__ = f"locator {kind}"
+        return locator
+
+    locators = [locator_of(k) for k in ("headings", "left_heading", "right_heading", "top_heading", "left", "right", "up", "down", "section", "row_groups")]
+
+    for check in (present, present_exact, verbatim, cell, *locators):
         assert check(f"{a} {b}", f"{a} {run} {b}") == want, (check.__name__, n, "page")
         assert check(f"{a} {run} {b}", f"{a} {b}") == want, (check.__name__, n, "gold")
         assert check(f"{a} {run} {b}", f"{a} {run} {b}"), (check.__name__, n, "both")
+
+
+@relation(HOLDS, domain="10 locator kinds (headings, left/right/top heading, 4 neighbors, section, row groups) x 7 pairs of texts that differ by more than blanks (footnote marks, a fraction glyph, an asterisk run, three dots, an ellipsis, a unit's case)", pool=None)
+@given(st.sampled_from(["headings", "left_heading", "right_heading", "top_heading", "left", "right", "up", "down", "section", "row_groups"]),
+       st.sampled_from([("[1][2][3][4]", "1234"), ("\u00bc/2024", "1/4/2024"), ("Line **** Regulation", "Line Regulation"),
+                        ("Line \u00b7\u00b7\u00b7 Regulation", "Line Regulation"), ("Line \u2026 Regulation", "Line Regulation"),
+                        ("775 nM conc", "775 nm conc"), ("Line ... Regulation", "Line Regulation")]))
+def test_a_locator_is_read_with_blanks_free_and_nothing_else_free(kind, pair):
+    """A relation, heading, section or row-group text that differs from the page's by more than blanks (a footnote mark run, a fraction glyph for its digits, a run of asterisks, three dots or an ellipsis, a unit's letter case) is not met by it, whichever locator carries it; with the difference gone the locator is met. [M564]
+    Why it matters for a score: a locator's leniency is `blanks free` and no more (one reader for all of them), so no locator drops text a content claim would count."""
+    gold, page = pair
+    for g, p, ok in ((gold, page, False), (gold, gold, True), (page, page, True)):
+        g, p = f"start {g} end", f"start {p} end"
+        html = {
+            "headings": f"<table><tr><th>{p}</th></tr><tr><td>Smith</td></tr></table>",
+            "left_heading": f"<table><tr><th>{p}</th><td>Smith</td></tr></table>",
+            "right_heading": f"<table><tr><td>Smith</td><th>{p}</th></tr></table>",
+            "top_heading": f"<table><tr><th>{p}</th></tr><tr><td>Smith</td></tr></table>",
+            "left": f"<table><tr><td>{p}</td><td>Smith</td></tr></table>",
+            "right": f"<table><tr><td>Smith</td><td>{p}</td></tr></table>",
+            "up": f"<table><tr><td>{p}</td></tr><tr><td>Smith</td></tr></table>",
+            "down": f"<table><tr><td>Smith</td></tr><tr><td>{p}</td></tr></table>",
+            "section": f"<table><tr><td colspan=2>{p}</td></tr><tr><td>Smith</td><td>5</td></tr></table>",
+            "row_groups": f"<table><tr><td rowspan=2>{p}</td><td>Smith</td></tr><tr><td>x</td></tr></table>",
+        }[kind]
+        rel, head, sec, groups = {}, (), None, ()
+        if kind == "headings":
+            head = (g,)
+        elif kind == "section":
+            sec = g
+        elif kind == "row_groups":
+            groups = (g,)
+        else:
+            rel = {kind: g}
+        t = table_cells.TableCell("Smith", rel, 0, head, sec, groups, {})
+        assert table_cells.table_cell(t, views.html(html))[0] == ok, (kind, g, p)
 
 
 @relation(HOLDS, domain="a page of tables nested 60 deep and 120 deep: the time to read its tables", pool=None)

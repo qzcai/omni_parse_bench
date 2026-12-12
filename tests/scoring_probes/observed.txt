@@ -214,6 +214,9 @@ text-wrap-cell-short-part	pass
 text-middot	pass
 text-leading-middot	pass
 text-glued-dash	pass
+text-leader-exact-case-page	pass
+text-leader-exact-case-gold	pass
+text-leader-exact-case-three	fail	[chain] 'Line Regulation' not found within 0 edits at Cased
 text-exact-case-kept	pass
 text-exact-case-folds	pass
 text-exact-case-line-hyphen	pass
@@ -1488,6 +1491,41 @@ cell-leader-page-emdash-3	fail	no cell matching 'Line Regulation' in any table
 cell-leader-gold-emdash-3	fail	no cell matching 'Line ——— Regulation' in any table
 cell-leader-page-emdash-4	pass
 cell-leader-gold-emdash-4	pass
+<<<<<<< HEAD
+=======
+cell-locator-interior-gold-3	fail	cells matching 'Smith' found, but: left_heading 'start line regulation end' doesn't match 'start line regulation end' (3 edits, 0 allowed)
+cell-locator-interior-page-3	fail	cells matching 'Smith' found, but: left_heading 'start line regulation end' doesn't match 'start line regulation end' (3 edits, 0 allowed)
+cell-locator-interior-gold-4	pass
+cell-locator-interior-page-4	pass
+cell-locator-headings-3	fail	cells matching 'Smith' found, but: not under the headings 'start Line --- Regulation end'
+cell-locator-headings-4	pass
+cell-locator-top-heading-3	fail	cells matching 'Smith' found, but: top_heading 'start line regulation end' doesn't match 'start line regulation end' (3 edits, 0 allowed)
+cell-locator-top-heading-4	pass
+cell-locator-right-heading-3	fail	cells matching 'Smith' found, but: right_heading 'start line regulation end' doesn't match 'start line regulation end' (3 edits, 0 allowed)
+cell-locator-right-heading-4	pass
+cell-locator-left-3	fail	cells matching 'Smith' found, but: left 'start line regulation end' doesn't match 'start line regulation end' (3 edits, 0 allowed)
+cell-locator-left-4	pass
+cell-locator-right-3	fail	cells matching 'Smith' found, but: right 'start line regulation end' doesn't match 'start line regulation end' (3 edits, 0 allowed)
+cell-locator-right-4	pass
+cell-locator-up-3	fail	cells matching 'Smith' found, but: up 'start line regulation end' doesn't match 'start line regulation end' (3 edits, 0 allowed)
+cell-locator-up-4	pass
+cell-locator-down-3	fail	cells matching 'Smith' found, but: down 'start line regulation end' doesn't match 'start line regulation end' (3 edits, 0 allowed)
+cell-locator-down-4	pass
+cell-locator-section-3	fail	cells matching 'Smith' found, but: not in the section 'start Line ... Regulation end' (nearest above: 'start Line Regulation end')
+cell-locator-section-4	pass
+cell-locator-row-group-3	fail	cells matching 'Smith' found, but: not in the row groups 'start Line ... Regulation end'
+cell-locator-row-group-4	pass
+cell-locator-headings-footnote-marks	fail	cells matching 'Smith' found, but: not under the headings '[1][2][3][4]'
+cell-locator-row-group-footnote-marks	fail	cells matching 'Smith' found, but: not in the row groups '[1][2][3][4]'
+cell-locator-headings-fraction	fail	cells matching 'Smith' found, but: not under the headings '¼/2024'
+cell-locator-row-group-fraction	fail	cells matching 'Smith' found, but: not in the row groups '¼/2024'
+cell-locator-headings-asterisks	fail	cells matching 'Smith' found, but: not under the headings 'Line **** Regulation'
+cell-locator-row-group-asterisks	fail	cells matching 'Smith' found, but: not in the row groups 'Line **** Regulation'
+cell-locator-headings-ellipsis	fail	cells matching 'Smith' found, but: not under the headings 'Line … Regulation'
+cell-locator-row-group-ellipsis	fail	cells matching 'Smith' found, but: not in the row groups 'Line … Regulation'
+cell-locator-headings-unit-case	fail	cells matching 'Smith' found, but: not under the headings '775 nM conc'
+cell-locator-row-group-unit-case	fail	cells matching 'Smith' found, but: not in the row groups '775 nM conc'
+>>>>>>> 704b7792 (1.11.3: locators read blanks free and nothing else, leaders at every point (Neon 45/48/54, Gemini 38/39): every locator arg (headings, left/right/top heading, 4 neighbors, section, row groups) reads the gold as written when folding it took more than case, blanks and hyphens (footnote marks, a fraction glyph, an asterisk run, three dots, an ellipsis), and a unit's case (775 nM vs 775 nm) is no longer lost in the blank-free reading (_unit_case_differs); the chain reads interior leader runs at the Cased point too (exact_case, verbatim at max_diffs 0): one reading at every point; rows: 10 locator rows x glyph, 10 pairs over headings and row groups, 3 exact_case present rows, relations M561 (present exact_case, verbatim, 10 locators) and M564 (a locator frees blanks only, 10 kinds x 7 pairs), 6 mutants; tests moved to the 4-glyph law (dash leaders 4+, exact_case leaders layout, M2g xfail removed))
 cell-leader-page-5	pass
 cell-leader-gold-5	pass
 cell-leader-page-8	pass
