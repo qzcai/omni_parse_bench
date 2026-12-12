@@ -7,7 +7,7 @@ Not a test file (pytest does not collect it). At freeze, from the repository roo
     PYTHONPATH=.:tests uv run python tests/metamorphic/freeze.py DATASET_DIR --revision SHA   # show what would change
     PYTHONPATH=.:tests uv run python tests/metamorphic/freeze.py DATASET_DIR --revision SHA --write
 
-`SHA` is the dataset's revision (its git commit on the Hub); the manifest's sha256 is read from DATASET_DIR. It sets
+`SHA` is the dataset's revision (its git commit on the Hub; `--keep-revision` repins all but DATASET_REVISION, to be set at publish); the manifest's sha256 is read from DATASET_DIR. It sets
 OPB_DATASET itself. Afterwards run tests/metamorphic, tests/package and the full suite with OPB_DATASET set: they must pass.
 """
 from __future__ import annotations
@@ -64,9 +64,10 @@ def pool_sizes() -> dict[str, int]:
             "order digit": len(ORDER_DIGIT), "table_cell digit": len(CELL_DIGIT)}
 
 
-def rewrite(source: str, real: dict[str, int], pools: dict[str, int], sha256: str, revision: str) -> str:
+def rewrite(source: str, real: dict[str, int], pools: dict[str, int], sha256: str, revision: str | None) -> str:
     """common.py with the constants of the dataset: `REAL` and `POOLS` counts, `MANIFEST_SHA256`, `DATASET_REVISION`."""
-    source = re.sub(r'(DATASET_REVISION = ")[0-9a-f]+(")', rf"\g<1>{revision}\2", source, count=1)
+    if revision:    # (None: --keep-revision, the revision is set at publish)
+        source = re.sub(r'(DATASET_REVISION = ")[0-9a-f]+(")', rf"\g<1>{revision}\2", source, count=1)
     source = re.sub(r'(MANIFEST_SHA256 = ")[0-9a-f]+(")', rf"\g<1>{sha256}\2", source, count=1)
     NONE = " (none in the published dataset yet)"
     for key, n in real.items():
@@ -136,15 +137,17 @@ def rewrite_deletions(source: str, tried: int, skipped: dict[str, int]) -> str:
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("dataset", type=Path)
-    ap.add_argument("--revision", required=True, help="the dataset's git revision (40 hex characters)")
+    ap.add_argument("--revision", help="the dataset's git revision (40 hex characters)")
+    ap.add_argument("--keep-revision", action="store_true", help="repin everything but DATASET_REVISION (set at publish)")
     ap.add_argument("--write", action="store_true")
     a = ap.parse_args()
-    assert re.fullmatch(r"[0-9a-f]{40}", a.revision), "--revision is the full 40-character commit"
+    assert a.keep_revision or (a.revision and re.fullmatch(r"[0-9a-f]{40}", a.revision)), (
+        "--revision is the full 40-character commit (or --keep-revision)")
     os.environ["OPB_DATASET"] = str(a.dataset.resolve())
     sys.path[:0] = [str(ROOT), str(ROOT / "tests")]
     from metamorphic.common import manifest_sha256
     real, pools, sha = real_sizes(), pool_sizes(), manifest_sha256(a.dataset)
-    new = rewrite(COMMON.read_text(), real, pools, sha, a.revision)
+    new = rewrite(COMMON.read_text(), real, pools, sha, None if a.keep_revision else a.revision)
     print(f"manifest sha256 {sha}\nREAL  {real}\nPOOLS {pools}")
     if not a.write:
         print("changed:", new != COMMON.read_text(), "(use --write)")
