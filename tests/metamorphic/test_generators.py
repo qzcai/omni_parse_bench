@@ -1,5 +1,5 @@
 # ruff: noqa: E501
-"""Generated relations over the registries of the reader (M547 to M550): one witness per fold operation (`reading.fold.FOLD`) and
+"""Generated relations over the registries of the reader (M547 to M549 and M596): one witness per fold operation (`reading.fold.FOLD`) and
 per reader rule (`reading.reader.records.RULES`), each run through every text-reading test type, so a new operation or rule is
 either covered or the lint (M549) fails.
 
@@ -125,7 +125,7 @@ def test_a_witness_written_as_text_reads_the_same_with_gold_and_page_swapped(key
 
 @relation(HOLDS, domain="the structure rules: a window does not cross a row or a cell", pool=None)
 def test_a_window_does_not_cross_a_row_or_a_cell():
-    """`present` does not find the gold `a b` across two table rows, or from text into a cell (`row_windows`, `cell_windows`). [M550]
+    """`present` does not find the gold `a b` across two table rows, or from text into a cell (`row_windows`, `cell_windows`). [M596]
     Why it matters for a score: the structure rules are witnessed in the generator as the spelling rules are."""
     for name, (gold, page, found) in STRUCTURE.items():
         assert present(gold, page) is found, name
