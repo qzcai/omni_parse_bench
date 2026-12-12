@@ -57,6 +57,18 @@ What the test ignores:
 | I | combining short stroke overlay (U+0335) | `the total due` | `the total due` with U+0335 after each letter of `total` | pass | `text-overlay-short-strike` |
 | I | combining low line (U+0332) | `the total due` | `the total due` with U+0332 after each letter of `total` | pass | `text-overlay-underline` |
 | I | footnote marker in brackets | `Smith` | `Smith[1]` | pass | `text-footnote` |
+| I | a raised digit after a unit reads as a flat digit (`kg/m2`) | `kg/m2` | `<p>kg/m<sup>2</sup></p>` | pass | `text-sup-unit-digit` |
+| I | a raised digit reads as a flat digit | `R2` | `<p>R<sup>2</sup></p>` | pass | `text-sup-letter-r2` |
+| I | a one-letter host alone: the raised run is a mark | `R` | `<p>R<sup>2</sup></p>` | pass | `text-sup-host-alone` |
+| I | a raised letter reads as a letter | `xn` | `<p>x<sup>n</sup></p>` | pass | `text-sup-letter-n` |
+| I | a two-digit mark after a name | `Smith` | `<p>Smith<sup>12</sup></p>` | pass | `text-sup-name-two-digits` |
+| I | a three-digit mark (the old cap) | `Smith` | `<p>Smith<sup>123</sup></p>` | pass | `text-sup-three-digits` |
+| I | a four-digit mark (past the old cap) | `Smith` | `<p>Smith<sup>1234</sup></p>` | pass | `text-sup-four-digits` |
+| I | a four-digit run read as text | `Smith1234` | `<p>Smith<sup>1234</sup></p>` | pass | `text-sup-four-digits-text` |
+| I | a bracketed number of five digits is a mark | `Smith` | `<p>Smith [12345]</p>` | pass | `text-sup-bracket-long` |
+| I | a glued run of four raised glyphs after a name is a mark | `Smith` | `<p>Smith⁴⁵⁶⁷</p>` | pass | `text-sup-glyph-long` |
+| I | a raised word after a name is a mark, removed | `Smith and` | `<p>Smith<sup>abcd</sup> and</p>` | pass | `text-sup-word-run` |
+| P | a raised digit changed is another digit (no mark reading helps the gold's) | `kg/m3` | `<p>kg/m<sup>2</sup></p>` | fail | `text-sup-changed-digit` |
 | I | footnote marker in `<sup>` | `Probiotic` | `<p>Probiotic<sup>1</sup></p>` | pass | `text-sup-marker` |
 | I | a fill run of underscores between two words of the gold is no text, as the page's is none | `Code Postal _____ Commune :` | `<p>Code Postal Commune :</p>` | pass | `text-gold-fill-run` |
 | I | footnote marker in `<sup>` inside the string | `Smith and Jones` | `<p>Smith<sup>1</sup> and Jones</p>` | pass | `text-sup-inside` |
@@ -72,9 +84,9 @@ What the test ignores:
 | P | a raised run is a letter at a word edge: `x²` is not in `x²y`, as `cat` is not in `cats` | `x²` | `<p>x²y</p>` | fail | `text-raised-word-edge` |
 | P | the same for a `<sup>` run | `x²` | `<p>x<sup>2</sup>y</p>` | fail | `text-raised-word-edge-sup` |
 | P | and a caret exponent | `x^2` | `<p>x^2y</p>` | fail | `text-raised-word-edge-caret` |
-| P | a caret with a space after it is a literal caret, not an exponent | `a ^ b` | `<p>a b</p>` | fail | `text-caret-spaced` |
-| P | a caret with no base is a literal caret | `^2` | `<p>2</p>` | fail | `text-caret-alone` |
-| P | another typed exponent is another exponent | `x^4` | `<p>x<sup>5</sup></p>` | fail | `text-caret-other` |
+| P | a caret with a space after it is a literal caret, not an exponent | `a ^ b` | `<p>a b</p>` | fail | `text-caret-spaced` (M591) |
+| P | a caret with no base is a literal caret | `^2` | `<p>2</p>` | fail | `text-caret-alone` (M591) |
+| P | another typed exponent is another exponent | `x^4` | `<p>x<sup>5</sup></p>` | fail | `text-caret-other` (M591) |
 | P | another exponent digit is another exponent | `g L−2` | `<p>g L<sup>−1</sup></p>` | fail | `text-unit-exponent-other` (M317) |
 | I | a chain of unit exponents, each written raised, is the gold chain written plain (law: unit exponent chain) | `kon (M−1s−1)` | `<p>kon (M<sup>−1</sup>s<sup>−1</sup>)</p>` | pass | `text-unit-chain-raised` (M328, M334) |
 | I | the same chain as TeX with blanks inside the math | `kon (M−1s−1)` | `$k_{on}$ (M $^{-1}$ s $^{-1}$ )` | pass | `text-unit-chain-tex-spaced` |
@@ -97,11 +109,20 @@ What the test ignores:
 | I | a lower-case letter of another script makes the word mixed: `COVIDα` is not a word of capitals | `see COVIDα data today` | `<p>see covidα data today</p>` | pass | `text-caps-word-cased-greek` |
 | I | one capital letter is not a word of capitals: `A` meets `a` | `A plan for today` | `<p>a plan for today</p>` | pass | `text-caps-word-single` |
 | I | a lower-case gold word meets the page's capitals | `the us market today` | `<p>the US market today</p>` | pass | `text-caps-word-page-caps` |
-| I | a comb with inline markup on one box is the same comb (reader rule 4) | `123` | `<p>1 <b>2</b> 3</p>` | pass | `text-comb-inline-markup` |
+| P | an underscore between characters is no box separator: only a blank or a `|` is | `123` | `<p>1_2_3</p>` | fail | `text-comb-underscore` |
+| P | and the same on the gold's side | `1_2_3` | `<p>123</p>` | fail | `text-comb-underscore-gold` |
+| I | a `|` draws a box: in a barred run every cell is one, a trailing letter too (`1|2|A` is `12A`) | `12A` | `<p>1\|2\|A</p>` | pass | `text-comb-bar-letter` |
+| I | outer bars go with a barred run, the letter cell too (`|1|8|5|A|` is `185A`) | `185A` | `<p>\|1\|8\|5\|A\|</p>` | pass | `text-comb-bar-outer-letter` |
+| I | and the same on the gold's side | `1\|2\|A` | `<p>12A</p>` | pass | `text-comb-bar-letter-gold` |
+| I | two letters after the digits of a barred run | `12AS` | `<p>1\|2\|A\|S</p>` | pass | `text-comb-bar-letters` |
+| I | a comb of capitals is read joined (the page is read as written too, so a word spelled with blanks still passes: the accepted either-reading trade-off) | `JMA` | `<p>J M A</p>` | pass | `text-comb-capitals` |
+| I | inline markup on one box of capitals changes nothing | `JMA` | `<p>J <b>M</b> A</p>` | pass | `text-comb-capitals-markup` |
+| I | inline markup on a box of a barred run changes nothing | `12A` | `<p>1\|<b>2</b>\|A</p>` | pass | `text-comb-bar-markup-letter` |
+| I | a comb with inline markup on one box is the same comb (reader rule 4) | `123` | `<p>1 <b>2</b> 3</p>` | pass | `text-comb-inline-markup` (M581) |
 | P | a raised box is not inline markup: it has a meaning of its own, and joins no comb | `123` | `<p>1 <sup>2</sup> 3</p>` | fail | `text-comb-raised-box` |
-| I | a kappa in a Latin word is the `k` (the one Greek letter read as Latin) | `the NFkB pathway is on` | `<p>the NFκB pathway is on</p>` | pass | `text-greek-kappa` |
-| P | another Greek letter stays Greek in a Latin word: `ρ` is not `p` | `the pi value is on` | `<p>the ρi value is on</p>` | fail | `text-greek-rho` |
-| P | a Greek capital Nu is not `N` | `the TIN value is on` | `<p>the TIΝ value is on</p>` | fail | `text-greek-nu-capital` |
+| I | a kappa in a Latin word is the `k` (the one Greek letter read as Latin) | `the NFkB pathway is on` | `<p>the NFκB pathway is on</p>` | pass | `text-greek-kappa` (M583) |
+| P | another Greek letter stays Greek in a Latin word: `ρ` is not `p` | `the pi value is on` | `<p>the ρi value is on</p>` | fail | `text-greek-rho` (M583) |
+| P | a Greek capital Nu is not `N` | `the TIN value is on` | `<p>the TIΝ value is on</p>` | fail | `text-greek-nu-capital` (M583) |
 | I | the Turkish capital `İ` is the letter whose lower case is `i` and a dot above | `the İstanbul trip` | `<p>the i̇stanbul trip</p>` | pass | `text-turkish-dotted-capital` |
 | P | `İ` is not `I`, and not a plain `i` | `the İstanbul trip` | `<p>the Istanbul trip</p>` | fail | `text-turkish-dotted-plain-i` |
 | P | a plain `I` is not `İ` | `the Istanbul trip is long` | `<p>the İstanbul trip is long</p>` | fail | `text-turkish-dotted-plain-i-reverse` |
@@ -155,12 +176,12 @@ What the test ignores:
 | I | a typed caret exponent the gold writes as text is the raised run, so math holds it | `x^2` | `$x^2$` | pass | `text-caret` |
 | I | a longer raised run is one atom in each form: the caret form of x²³ | `x^23` | `<p>x²³</p>` | pass | `text-raised-whole-caret` |
 | I | and the `<sup>` form | `x^23` | `<p>x<sup>23</sup></p>` | pass | `text-raised-whole-sup` |
-| I | a typed caret exponent is the raised run, as a Unicode superscript is (law caret-is-superscript) | `10^2` | `<p>10²</p>` | pass | `text-caret-glyph` |
-| I | a typed caret exponent is the raised run, as `<sup>` is | `x^4` | `<p>x<sup>4</sup></p>` | pass | `text-caret-sup` |
-| I | the same, with the caret on the output's side | `x⁴` | `<p>x^4</p>` | pass | `text-caret-sup-gold` |
-| I | a caret exponent glued to a unit reads as the raised digit does (either reading: a footnote mark or the glued digit) | `kg/m^2` | `<p>kg/m2</p>` | pass | `text-caret-unit` |
-| I | a signed caret exponent | `m^-1` | `<p>m⁻¹</p>` | pass | `text-caret-sign` |
-| I | a braced caret exponent is read without its braces | `x^{n}` | `<p>x<sup>n</sup></p>` | pass | `text-caret-braced` |
+| I | a typed caret exponent is the raised run, as a Unicode superscript is (law caret-is-superscript) | `10^2` | `<p>10²</p>` | pass | `text-caret-glyph` (M591) |
+| I | a typed caret exponent is the raised run, as `<sup>` is | `x^4` | `<p>x<sup>4</sup></p>` | pass | `text-caret-sup` (M591) |
+| I | the same, with the caret on the output's side | `x⁴` | `<p>x^4</p>` | pass | `text-caret-sup-gold` (M591) |
+| I | a caret exponent glued to a unit reads as the raised digit does (either reading: a footnote mark or the glued digit) | `kg/m^2` | `<p>kg/m2</p>` | pass | `text-caret-unit` (M591) |
+| I | a signed caret exponent | `m^-1` | `<p>m⁻¹</p>` | pass | `text-caret-sign` (M591) |
+| I | a braced caret exponent is read without its braces | `x^{n}` | `<p>x<sup>n</sup></p>` | pass | `text-caret-braced` (M591) |
 | I | a raised digit glued after a letter is a footnote mark or the gold's glued digit (rule sup_digits) | `m²` | `<p>m<sup>2</sup></p>` | pass | `text-sup-digit-glued` |
 | I | the gold may spell the raised digit as a plain digit | `Leng1` | `<p>Leng<sup>1</sup></p>` | pass | `text-sup-digit-plain` |
 | I | a final sigma is the sigma (rule final_sigma) | `λόγοσ` | `<p>λόγος</p>` | pass | `text-final-sigma` |
@@ -175,6 +196,22 @@ What the test ignores:
 | I | four dots between two words are layout: the gold without them is found | `Line Regulation` | `<p>Line .... Regulation</p>` | pass | `text-leader-four-dots-interior` |
 | I | four dots the gold writes between two words are layout on the gold's side too: the page without them holds it | `Line .... Regulation` | `<p>Line Regulation</p>` | pass | `text-leader-gold-four-dots-interior` |
 | P | three dots the gold writes between two words are text: the page without them does not hold it | `Line ... Regulation` | `<p>Line Regulation</p>` | fail | `text-leader-gold-three-dots-interior` |
+| P | 3 middot glyphs between two words of the page are text (one leader predicate for every leader glyph): the gold without them is not found | `Line Regulation` | `<p>Line ··· Regulation</p>` | fail | `text-leader-page-middot-3` |
+| P | 3 middot glyphs between two words of the gold are text: the page without them does not hold the gold | `Line ··· Regulation` | `<p>Line Regulation</p>` | fail | `text-leader-gold-middot-3` |
+| I | 4 middot glyphs between two words of the page are layout (one leader predicate for every leader glyph): the gold without them is found | `Line Regulation` | `<p>Line ···· Regulation</p>` | pass | `text-leader-page-middot-4` |
+| I | 4 middot glyphs between two words of the gold are layout: the page without them holds the gold | `Line ···· Regulation` | `<p>Line Regulation</p>` | pass | `text-leader-gold-middot-4` |
+| P | 3 hyphen glyphs between two words of the page are text (one leader predicate for every leader glyph): the gold without them is not found | `Line Regulation` | `<p>Line --- Regulation</p>` | fail | `text-leader-page-hyphen-3` |
+| P | 3 hyphen glyphs between two words of the gold are text: the page without them does not hold the gold | `Line --- Regulation` | `<p>Line Regulation</p>` | fail | `text-leader-gold-hyphen-3` |
+| I | 4 hyphen glyphs between two words of the page are layout (one leader predicate for every leader glyph): the gold without them is found | `Line Regulation` | `<p>Line ---- Regulation</p>` | pass | `text-leader-page-hyphen-4` |
+| I | 4 hyphen glyphs between two words of the gold are layout: the page without them holds the gold | `Line ---- Regulation` | `<p>Line Regulation</p>` | pass | `text-leader-gold-hyphen-4` |
+| P | 3 endash glyphs between two words of the page are text (one leader predicate for every leader glyph): the gold without them is not found | `Line Regulation` | `<p>Line ––– Regulation</p>` | fail | `text-leader-page-endash-3` |
+| P | 3 endash glyphs between two words of the gold are text: the page without them does not hold the gold | `Line ––– Regulation` | `<p>Line Regulation</p>` | fail | `text-leader-gold-endash-3` |
+| I | 4 endash glyphs between two words of the page are layout (one leader predicate for every leader glyph): the gold without them is found | `Line Regulation` | `<p>Line –––– Regulation</p>` | pass | `text-leader-page-endash-4` |
+| I | 4 endash glyphs between two words of the gold are layout: the page without them holds the gold | `Line –––– Regulation` | `<p>Line Regulation</p>` | pass | `text-leader-gold-endash-4` |
+| P | 3 emdash glyphs between two words of the page are text (one leader predicate for every leader glyph): the gold without them is not found | `Line Regulation` | `<p>Line ——— Regulation</p>` | fail | `text-leader-page-emdash-3` |
+| P | 3 emdash glyphs between two words of the gold are text: the page without them does not hold the gold | `Line ——— Regulation` | `<p>Line Regulation</p>` | fail | `text-leader-gold-emdash-3` |
+| I | 4 emdash glyphs between two words of the page are layout (one leader predicate for every leader glyph): the gold without them is found | `Line Regulation` | `<p>Line ———— Regulation</p>` | pass | `text-leader-page-emdash-4` |
+| I | 4 emdash glyphs between two words of the gold are layout: the page without them holds the gold | `Line ———— Regulation` | `<p>Line Regulation</p>` | pass | `text-leader-gold-emdash-4` |
 | I | eight dots the gold writes between two words are layout on the gold's side too | `Line ........ Regulation` | `<p>Line Regulation</p>` | pass | `text-leader-gold-eight-dots-interior` |
 | I | eight dots between two words are layout on the page's side | `Line Regulation` | `<p>Line ........ Regulation</p>` | pass | `text-leader-eight-dots-interior` |
 | I | the closing dollar of a math span is no currency sign before digits | `FL160` | `<p>$FL$160</p>` | pass | `text-math-closing-dollar` |
@@ -222,7 +259,7 @@ What it does not look at, so a wrong output passes:
 |---|---|---|---|---|---|
 | I | a gold range written tight is found spaced on both sides (law N2) | `12.20-13.20` | `12.20 - 13.20` | pass | `text-range-spaced` |
 | B | with `exact_case`, text styled to look uppercase counts as the case it is written in | `nasa` (exact case) | `<p><span style='text-transform:uppercase'>nasa</span></p>` | pass | `text-exact-case-css-lower` |
-| I | a short struck run written as an inline `line-through` style is struck as `<del>` is (one predicate: tags, overlay, style) | `Smith and Jones` | `<p>Smith <span style="text-decoration:line-through">wrong</span> and Jones</p>` | pass | `text-strike-css` |
+| I | a short struck run written as an inline `line-through` style is struck as `<del>` is (one predicate: tags, overlay, style) | `Smith and Jones` | `<p>Smith <span style="text-decoration:line-through">wrong</span> and Jones</p>` | pass | `text-strike-css` (M535) |
 | I | a struck run is optional, whatever its length: the page read without it holds the gold | `Smith and Jones` | `<p>Smith <del>wrong</del> and Jones</p>` | pass | `text-strike-short` |
 | B | struck-through text still counts | `Total Due` | `<p><s>Total Due</s></p>` | pass | `text-strike` |
 | B | the string repeated in a loop | `Total Due` | `Total Due Total Due Total Due` | pass | `text-loop` |
@@ -290,8 +327,8 @@ What it penalizes:
 | I | a struck word of 20 characters is optional (the old cliff, 20 characters) | `Smith and Jones` | `<p>Smith <del>abcdefghijklmnopqrst</del> and Jones</p>` | pass | `text-strike-20-chars` |
 | I | a struck word of 21 characters is optional (the old cliff, 21 characters) | `Smith and Jones` | `<p>Smith <del>abcdefghijklmnopqrstu</del> and Jones</p>` | pass | `text-strike-21-chars` |
 | P | a word that is not struck is still compared: a long struck run does not excuse another word | `Smith and Jones` | `<p>Smith <del>wrong text that is long here</del> and Jonas</p>` | fail | `text-strike-long-other` |
-| P | a raised run of more than 3 characters is page text, not a free mark (law: affiliation marks) | `Smith and Jones` | `<p>Smith <sup>wrong text</sup> and Jones</p>` | fail | `text-sup-long-run` (M323) |
-| P | a raised word of 4 to 12 characters not after a struck run is page text | `this little entry` | `<p>this little <sup>tiny</sup> entry</p>` | fail | `text-sup-not-after-strike` |
+| I | a raised run of any length is read as a mark (removed) and as text: a positive claim passes on either | `Smith and Jones` | `<p>Smith <sup>wrong text</sup> and Jones</p>` | pass | `text-sup-long-run` (M323) |
+| I | a raised word of 4 to 12 characters is read as a mark (removed) and as text | `this little entry` | `<p>this little <sup>tiny</sup> entry</p>` | pass | `text-sup-not-after-strike` |
 | P | a superscript after a digit is an exponent, not a marker | `10 cells` | `<p>10<sup>5</sup> cells</p>` | fail | `text-sup-exponent` |
 | P | a sign after leaders | `Revenue 4.8` | `Revenue ....... -4.8` | fail | `text-sign-after-leaders` |
 | P | with `exact_case`, a changed letter case | `iPhone` (exact case) | `I bought an iphone` | fail | `text-exact-case` (M15a) |
@@ -308,8 +345,8 @@ What it penalizes:
 | P | a line-end hyphen wrap joins its word: the first half is not found alone (law: word_edges) | `compose peace` | `to compose peace- makers` | fail | `text-hyphen-wrap-joined` |
 | P | the word before a dropped hyphen is not an edge (law: word_edges) | `Surgeon was` | `ArtSurgeon was` | fail | `text-hyphen-dropped` |
 | P | an enclosed numeral is not another one | `② Further Growth` | `3 Further Growth` | fail | `text-enclosed-other-number` |
-| P | an enclosed numeral is not its digit | `① Further Growth` | `1 Further Growth` | fail | `text-enclosed-not-digit` |
-| P | nor a two-digit enclosed numeral its number | `11 items` | `⑪ items` | fail | `text-enclosed-not-number` |
+| P | an enclosed numeral is not its digit | `① Further Growth` | `1 Further Growth` | fail | `text-enclosed-not-digit` (M584) |
+| P | nor a two-digit enclosed numeral its number | `11 items` | `⑪ items` | fail | `text-enclosed-not-number` (M584) |
 | P | the bare digit for a parenthesized numeral costs its brackets | `see 1` | `<p>see ⑴</p>` | fail | `text-enclosed-parenthesized-bare` |
 | P | a longer word holds the string: a word is matched whole (law: word_edges) | `Total` | `Totally` | fail | `text-longer-word` |
 | P | a letter glued to a number makes one word (law: glue_edges) | `4.8` | `a4.8` | fail | `text-letter-beside` |
@@ -655,7 +692,7 @@ edge, in one paragraph or one table cell`, `'Date of birth:' is followed by '01/
 | I | a footnote mark inside a label in a table cell is no text, as in a paragraph | `Nom du père :` | `<table><tr><td>Nom du père<sup>1</sup> :</td><td></td></tr></table>` | pass | `blank-cell-footnote-label` |
 | I | a label that ends in its own `*` is found with it, behind a placeholder in the cell | `Meghatalmazott aláírása*` | `<table><tr><td>.....<br/>Meghatalmazott aláírása*</td></tr></table>` | pass | `blank-cell-label-with-star` |
 | I | a short struck run drawn with overlay letters is a crossed-out entry, as `<del>` is | `Name :` | `<p>Name : d̶o̶n̶e̶</p>` | pass | `blank-struck-overlay` |
-| I | a short entry struck by an inline `line-through` style is a crossed-out entry, as `<del>` is | `Name :` | `<p>Name : <span style="text-decoration-line: line-through">done</span></p>` | pass | `blank-struck-css` |
+| I | a short entry struck by an inline `line-through` style is a crossed-out entry, as `<del>` is | `Name :` | `<p>Name : <span style="text-decoration-line: line-through">done</span></p>` | pass | `blank-struck-css` (M535) |
 | I | a crossed-out entry of any length is no value: the field read without it is blank (the old cliff, 3 words) | `Name :` | `<p>Name : <s>one two three four</s></p>` | pass | `blank-struck-long` |
 | P | a text layer that glues words: each space lost between letters costs an edit (law: space_charged_words) | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<p>Dateofbirth:____Placeofbirth:Paris</p>` | fail | `blank-glued-words` |
 | I | markdown, as the harness converts it | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `Name: Ann\n\nDate of birth: \n\nPlace of birth: Paris` | pass | `blank-markdown` |
@@ -787,7 +824,7 @@ Each reason is the text a failed test records, with `{x}` for text from the page
 <!-- why:text -->
 | reason | rule | cases |
 |---|---|---|
-| `[chain] {x} not found within {n} edits at {point}` | [How it reads](#how-it-reads); [Numbers are exact](#numbers-are-exact); [The digit edge](#the-digit-edge) | `text-arabic-yeh-final`, `text-gershayim-kept`, `text-raised-longer-caret`, `text-raised-longer-glyph`, `text-raised-longer-sup` (+156 more) |
+| `[chain] {x} not found within {n} edits at {point}` | [How it reads](#how-it-reads); [Numbers are exact](#numbers-are-exact); [The digit edge](#the-digit-edge) | `text-arabic-yeh-final`, `text-gershayim-kept`, `text-sup-changed-digit`, `text-raised-longer-caret`, `text-raised-longer-glyph` (+165 more) |
 | `{x} is followed by {x} to the end of the page` | [Blank fields](#blank-fields-blank_after) | `blank-checkbox-checked`, `invent-amount`, `invent-hint-word`, `invent-comb-digit`, `invent-comb-letter` (+6 more) |
 | `{x} is followed by {x} before the next field` | [Blank fields](#blank-fields-blank_after) | `blank-value-far`, `invent-repeated-one-filled`, `invent-repeated-cell-paragraph`, `invent-value`, `invent-na` (+1 more) |
 | `{x} cell's value cell ({side}) holds {x}` | [Blank fields](#blank-fields-blank_after) | `invent-repeated-row`, `invent-table-right-column-below`, `invent-table-two-right`, `invent-table-below-blank-right`, `invent-table-two-down` (+8 more) |

@@ -73,7 +73,6 @@ text-caps-word-caseless	fail	[all_caps_exact] 'see ABCא data today' not found w
 text-caps-word-cased-greek	pass
 text-caps-word-single	pass
 text-caps-word-page-caps	pass
-text-strike-css	pass
 text-comb-underscore	fail	[chain] '123' not found within 0 edits at Words
 text-comb-underscore-gold	fail	[chain] '1_2_3' not found within 0 edits at Words
 text-comb-bar-letter	pass

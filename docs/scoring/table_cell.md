@@ -163,6 +163,18 @@ What the test ignores:
 | P | 3 dots between two words of the gold are text (an ellipsis): the page without them does not hold the gold | `Line ... Regulation` | `<table><tr><td>Line Regulation</td></tr></table>` | fail | `cell-leader-gold-3` |
 | I | 4 dots between two words of the page's cell are layout: the gold without them is found | `Line Regulation` | `<table><tr><td>Line .... Regulation</td></tr></table>` | pass | `cell-leader-page-4` |
 | I | 4 dots between two words of the gold are layout: the page without them holds the gold | `Line .... Regulation` | `<table><tr><td>Line Regulation</td></tr></table>` | pass | `cell-leader-gold-4` |
+| P | 3 middot glyphs between two words of the page's cell are text: the gold without them is not found | `Line Regulation` | `<table><tr><td>Line ··· Regulation</td></tr></table>` | fail | `cell-leader-page-middot-3` |
+| P | 3 middot glyphs between two words of the gold are text: the page without them does not hold the gold | `Line ··· Regulation` | `<table><tr><td>Line Regulation</td></tr></table>` | fail | `cell-leader-gold-middot-3` |
+| I | 4 middot glyphs between two words of the page's cell are layout: the gold without them is found | `Line Regulation` | `<table><tr><td>Line ···· Regulation</td></tr></table>` | pass | `cell-leader-page-middot-4` |
+| I | 4 middot glyphs between two words of the gold are layout: the page without them holds the gold | `Line ···· Regulation` | `<table><tr><td>Line Regulation</td></tr></table>` | pass | `cell-leader-gold-middot-4` |
+| P | 3 hyphen glyphs between two words of the page's cell are text: the gold without them is not found | `Line Regulation` | `<table><tr><td>Line --- Regulation</td></tr></table>` | fail | `cell-leader-page-hyphen-3` |
+| P | 3 hyphen glyphs between two words of the gold are text: the page without them does not hold the gold | `Line --- Regulation` | `<table><tr><td>Line Regulation</td></tr></table>` | fail | `cell-leader-gold-hyphen-3` |
+| I | 4 hyphen glyphs between two words of the page's cell are layout: the gold without them is found | `Line Regulation` | `<table><tr><td>Line ---- Regulation</td></tr></table>` | pass | `cell-leader-page-hyphen-4` |
+| I | 4 hyphen glyphs between two words of the gold are layout: the page without them holds the gold | `Line ---- Regulation` | `<table><tr><td>Line Regulation</td></tr></table>` | pass | `cell-leader-gold-hyphen-4` |
+| P | 3 emdash glyphs between two words of the page's cell are text: the gold without them is not found | `Line Regulation` | `<table><tr><td>Line ——— Regulation</td></tr></table>` | fail | `cell-leader-page-emdash-3` |
+| P | 3 emdash glyphs between two words of the gold are text: the page without them does not hold the gold | `Line ——— Regulation` | `<table><tr><td>Line Regulation</td></tr></table>` | fail | `cell-leader-gold-emdash-3` |
+| I | 4 emdash glyphs between two words of the page's cell are layout: the gold without them is found | `Line Regulation` | `<table><tr><td>Line ———— Regulation</td></tr></table>` | pass | `cell-leader-page-emdash-4` |
+| I | 4 emdash glyphs between two words of the gold are layout: the page without them holds the gold | `Line ———— Regulation` | `<table><tr><td>Line Regulation</td></tr></table>` | pass | `cell-leader-gold-emdash-4` |
 | I | 5 dots between two words of the page's cell are layout: the gold without them is found | `Line Regulation` | `<table><tr><td>Line ..... Regulation</td></tr></table>` | pass | `cell-leader-page-5` |
 | I | 5 dots between two words of the gold are layout: the page without them holds the gold | `Line ..... Regulation` | `<table><tr><td>Line Regulation</td></tr></table>` | pass | `cell-leader-gold-5` |
 | I | 8 dots between two words of the page's cell are layout: the gold without them is found | `Line Regulation` | `<table><tr><td>Line ........ Regulation</td></tr></table>` | pass | `cell-leader-page-8` |
@@ -367,7 +379,7 @@ Each reason is the text a failed test records, with `{x}` for text from the page
 | reason | rule | cases |
 |---|---|---|
 | `no tables found` | [How it reads](#how-it-reads) | `cell-no-table` |
-| `no cell matching {x} in any table` | [How it reads](#how-it-reads) | `cell-caps-exact`, `cell-content-leader`, `cell-content-ellipsis-th`, `cell-leader-page-3`, `cell-leader-gold-3` (+19 more) |
+| `no cell matching {x} in any table` | [How it reads](#how-it-reads) | `cell-caps-exact`, `cell-content-leader`, `cell-content-ellipsis-th`, `cell-leader-page-3`, `cell-leader-gold-3` (+25 more) |
 | `cells matching {x} found, but: not under the headings {x}` | [How it reads](#how-it-reads) | `cell-span-lines-other-column`, `cell-span-lines-too-many`, `cell-headings-swapped`, `cell-locator-letter`, `cell-locator-raised-other-digit` (+1 more) |
 | `cells matching {x} found, but: {relation} {x} doesn't match {x} ({n})` | [How it reads](#how-it-reads) | `cell-right-heading-wrong`, `cell-rtl-page-order`, `cell-heading-other-row`, `cell-neighbour-line-lost`, `cell-neighbour-line-misaligned` (+5 more) |
 | `cells matching {x} found, but: no {relation} cell` | [Empty cells and the end of a table](#empty-cells-and-the-end-of-a-table) | `cell-edge-self`, `cell-empty-copy`, `cell-empty-shifted`, `cell-empty-colspan`, `cell-empty-edge` (+1 more) |

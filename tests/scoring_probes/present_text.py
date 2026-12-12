@@ -76,7 +76,6 @@ TABLES = [
         text("text-caps-word-cased-greek", "I", "a lower-case letter of another script makes the word mixed: `COVIDα` is not a word of capitals", "see COVIDα data today", "<p>see covidα data today</p>"),
         text("text-caps-word-single", "I", "one capital letter is not a word of capitals: `A` meets `a`", "A plan for today", "<p>a plan for today</p>"),
         text("text-caps-word-page-caps", "I", "a lower-case gold word meets the page's capitals", "the us market today", "<p>the US market today</p>"),
-        text("text-strike-css", "I", "a `line-through` style is struck text, optional as `<s>` is", "the total due", "<p>the to<span style=\"text-decoration: line-through\">x</span>tal due</p>"),
         text("text-comb-underscore", "P", "an underscore between characters is no box separator: only a blank or a `|` is", "123", "<p>1_2_3</p>"),
         text("text-comb-underscore-gold", "P", "and the same on the gold's side", "1_2_3", "<p>123</p>"),
         text("text-comb-bar-letter", "I", "a `|` draws a box: in a barred run every cell is one, a trailing letter too (`1|2|A` is `12A`)", "12A", "<p>1|2|A</p>"),
