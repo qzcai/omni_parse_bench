@@ -607,3 +607,14 @@ entries:
   principle: P16
   relation: M442
   fixed_in: 2b77feec
+- id: fullstop-between-digits
+  found_by: comb-redteam
+  finding: 'gold 12。34 is found in 12.34 (R3: 。 folds between digits, as a decimal point)'
+  test_type: present
+  args:
+    content: {text: 12。34, max_diffs: 0}
+  output: <p>12.34</p>
+  expect: pass
+  principle: P16
+  relation: M15b
+  pending: {branch: hunter/opb-w-unif, sha: final-fold-pending}
