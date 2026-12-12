@@ -1,10 +1,18 @@
-"""The scorer never raises on any page text: every text-reading test type, on arbitrary code points (astral,
-combining, folds that make several characters like `¼`, lone surrogates). A scorer error is a failed test for
-a faithful page (compare.score), so it must not happen."""
+"""The scorer never raises, and never takes long (CPU time), on any page: every test type of
+`runners.TYPES`, each with
+a valid gold record, on arbitrary code points (astral, combining, folds that make several characters like `¼`,
+lone surrogates) and on odd pages (nesting 5000 deep, unclosed tags, a huge table). A scorer error is a failed
+test for a faithful page (compare.score), so it must not happen; and a page that takes minutes is a stall of a
+grading run."""
 from __future__ import annotations
 
 import html as html_lib
+import json
+import re
+import time
+from pathlib import Path
 
+import pytest
 from hypothesis import HealthCheck, example, given, settings
 from hypothesis import strategies as st
 
@@ -12,27 +20,46 @@ from omni_parse_bench.reading import views
 from omni_parse_bench.scorers.unit_tests import runners
 from omni_parse_bench.scorers.unit_tests import tests as _tests
 
-
-def _params(kind, args, settings_=None):
-    t = {"id": "a", "test_type": kind, "output_type": "html", "derivation": "authored", "tags": [],
-         "args": args, "settings": settings_ or {}}
-    return _tests.parse("p", {"tests": [t]})[0].params
+DOCS = Path(__file__).resolve().parents[2] / "docs" / "scoring"
+# per page and test, in CPU time (a loaded machine is no stall)
+CPU_SECONDS = 60.0
 
 
-def _text(s):
-    return {"text": s, "max_diffs": 0}
+def _t(s, k=0):
+    return {"text": s, "max_diffs": k}
 
 
-TESTS = [
-    ("present", _params("present", {"content": _text("Total 5 kg")})),
-    ("present", _params("present", {"content": _text("Nom :")}, {"blank_after": True})),
-    ("order", _params("order", {"before": _text("a"), "after": _text("b")})),
-    ("verbatim", _params("verbatim", {"start": _text("A"), "end": _text("B"), "content": _text("x")})),
-    ("no_invented_text", _params("no_invented_text", {"content": {"text": "hello world " * 8}, "extra": []})),
-    ("table_cell", _params("table_cell", {"cell": _text("5")})),
-    ("heading_levels", _params("heading_levels", {"headings": [_text("Intro"), _text("Methods")]},
-                               {"depths": [0, 1]})),
-]
+# a valid gold record for each type: the doc's own example where it has one, else written here
+HAND = {
+    "present": ("html", {"content": _t("Total 5 kg")}, {}),
+    "absent": ("html", {"content": _t("a long specific reading of the page that is absent")}, {}),
+    "blank_field": ("html", {"label": _t("Name :")}, {}),
+    "order": ("html", {"before": _t("a"), "after": _t("b")}, {}),
+    "repeat": ("html", {"content": _t("Total due")}, {"expected_count": 2}),
+    "page_near_empty": ("html", {}, {"max_chars": 50}),
+    "table_cell": ("html", {"cell": _t("5"), "headings": [_t("Year")]}, {}),
+    "layout_kind": ("blocks", {"content": {**_t("Intro"), "place": [[0.1, 0.1, 0.5, 0.2]]}},
+                    {"kind": "heading"}),
+    "format": ("html", {"before": _t("a"), "span": _t("bold"), "after": _t("b"),
+                        "marks": {"value": {"bold": True}}}, {}),
+}
+
+
+def _record(kind: str) -> dict:
+    if kind in HAND:
+        out, args, st_ = HAND[kind]
+        return {"id": "a", "test_type": kind, "output_type": out, "derivation": "authored", "tags": [],
+                "args": args, "settings": st_}
+    s = (DOCS / f"{kind}.md").read_text(encoding="utf-8")
+    rec = json.loads(re.search(r"## Gold example\s+```json\n(.*?)```", s, re.S).group(1))
+    return {"id": "a", **rec}
+
+
+def _params(kind: str):
+    return _tests.parse("p", {"tests": [_record(kind)]})[0]
+
+
+TESTS = [(kind, _params(kind)) for kind in runners.TYPES]
 SPECIAL = "℡№™㎏℃ﬃßẞﷻ⁄½¼¾ǆ0123456789.,+-−$€°′″¹²³́̈‍̸\U0001f600 "
 CHARS = st.one_of(
     st.characters(blacklist_categories=(), max_codepoint=0x1FFFF),
@@ -41,16 +68,78 @@ CHARS = st.one_of(
 )
 SHAPES = [
     "<p>{}</p>", "<table><tr><td>{}</td><td>{}</td></tr></table>", "<h1>{}</h1><h2>{}</h2>", "<p>A {} B</p>",
-    "<p>{}</p><p>{}</p>",
+    "<p>{}</p><p>{}</p>", "<ol><li>{}</li><li>{}</li></ol>",
+    "<figure><img alt='{}'><figcaption>{}</figcaption></figure>",
+    "<table><tr><th colspan=2>{}</th></tr><tr><td>{}</td><td></td></tr></table>",
 ]
 
 
-@settings(max_examples=150, deadline=None, suppress_health_check=list(HealthCheck))
+def run_all(page_html: str | None = None, blocks: list | None = None) -> None:
+    for kind, test in TESTS:
+        out = test.output_type
+        if out == "html" and page_html is not None:
+            view = views.html(page_html)
+        elif out == "blocks" and blocks is not None:
+            view = views.blocks(blocks)
+        else:
+            continue
+        start = time.process_time()
+        runners.run(kind, test.params, view)
+        took = time.process_time() - start
+        assert took < CPU_SECONDS, f"{kind} took {took:.1f} s on a page of {len(page_html or '')} characters"
+
+
+def test_every_test_type_has_a_record():
+    assert [k for k, _ in TESTS] == list(runners.TYPES)
+
+
+@settings(max_examples=120, deadline=None, suppress_health_check=list(HealthCheck))
 @given(st.text(CHARS, max_size=30), st.text(CHARS, max_size=30), st.sampled_from(SHAPES))
 @example("\x19Í\x8d¼", "2×", "<table><tr><td>{}</td><td>{}</td></tr></table>")
 @example("¼", "5", "<p>{}</p><p>{}</p>")
 def test_no_test_type_raises_on_any_text(x, y, shape):
     both = html_lib.escape(x), html_lib.escape(y)
-    page = shape.replace("{}", "{0}", 1).replace("{}", "{1}", 1).format(*both)
-    for kind, params in TESTS:
-        runners.run(kind, params, views.html(page))
+    run_all(shape.replace("{}", "{0}", 1).replace("{}", "{1}", 1).format(*both))
+
+
+@settings(max_examples=60, deadline=None, suppress_health_check=list(HealthCheck))
+@given(st.lists(st.tuples(st.sampled_from(["text", "heading", "table", "figure", "list", "caption"]),
+                          st.lists(st.floats(0, 1), min_size=4, max_size=4),
+                          st.one_of(st.none(), st.text(CHARS, max_size=20))),
+                max_size=6))
+def test_no_blocks_test_raises_on_any_blocks(raw):
+    try:
+        blocks = [{"label": lab, "bbox": box, **({} if txt is None else {"text": txt})}
+                  for lab, box, txt in raw]
+        views.blocks(blocks)
+    except views.MalformedOutput:
+        return
+    run_all(blocks=blocks)
+
+
+def _nested():
+    inner = "<h1>Intro</h1><p>Total 5 kg</p><table><tr><td>5</td></tr></table>"
+    return "<div>" * 5000 + inner + "</div>" * 5000
+
+
+def _huge_table():
+    row = "<tr>" + "<td>Total due</td>" * 40 + "</tr>"
+    return "<table><tr>" + "<td>5</td>" * 40 + "</tr>" + row * 250 + "</table>"
+
+
+ODD = {
+    "nested 5000": _nested,
+    "unclosed tags": lambda: "<b><i><p>Total <td>5<tr><li>Intro<h1>" * 400,
+    "huge table": _huge_table,
+    "long text": lambda: "<p>" + "Total due 5 kg, " * 20000 + "</p>",
+    "many tables": lambda: "<table><tr><td>a</td></tr></table>" * 3000,
+    "stray angle": lambda: "<p>" + "a < b <c " * 3000 + "</p>",
+    "empty": lambda: "",
+}
+
+
+@pytest.mark.parametrize("name", sorted(ODD))
+def test_no_test_type_raises_or_stalls_on_an_odd_page(name, monkeypatch):
+    # a grade run does not explain its failures (text_claims._blame)
+    monkeypatch.delenv("OPB_EXPLAIN", raising=False)
+    run_all(ODD[name]())

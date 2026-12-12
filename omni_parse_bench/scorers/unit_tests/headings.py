@@ -2,6 +2,7 @@
 (docs/scoring/heading_levels.md)."""
 from __future__ import annotations
 
+import html as _html
 import itertools
 import re
 from typing import NamedTuple
@@ -28,13 +29,23 @@ def read(html: str) -> list[tuple[int, str]]:
     return [(level, text) for level, text, _ in read_html(html)]
 
 
+# A heading element whose markup is longer than this holds more than a heading (unclosed tags nest the rest of
+# the page in it): it is read from its first `MAX_TEXT` characters of text, so that n nested ones do not cost
+# n times the page.
+MAX_FRAGMENT = 2000
+MAX_TEXT = 300
+
+
 def read_html(html: str) -> list[tuple[int, str, str]]:
     """`read`, each heading also with its html, for reading it as a claim does."""
     out = []
     for el in format_structure._soup(html).find_all(_H):
         text = " ".join(el.get_text(" ").split())
         if text:
-            out.append((int(el.name[1]), text, str(el)))
+            frag = str(el)
+            if len(frag) > MAX_FRAGMENT:     # a "heading" that holds a page: read its first lines of text
+                frag = _html.escape(text[:MAX_TEXT], quote=False)
+            out.append((int(el.name[1]), text, frag))
     return out
 
 

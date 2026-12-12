@@ -103,35 +103,40 @@ def _lines_html(html: str) -> list[tuple[str | None, str, str]]:
             out.append((pending[0], s, h))
             pending[0] = None
 
-    def walk(node, track: bool) -> None:
-        for ch in node.children:
-            if isinstance(ch, NavigableString):
-                if not isinstance(ch, _SKIP):
-                    for k, piece in enumerate(_ITEM_BREAK.split(str(ch))):
-                        if k:
-                            flush()
-                        cur.append(piece)
-                        if track:
-                            cur_h.append(_html.escape(piece, quote=False))
-            elif ch.name == "br":
-                flush()
-            elif ch.name not in ("script", "style"):
-                block = ch.name in LINE_BREAKING
-                if block:
-                    flush()
-                if ch.name == "li":
-                    parent = ch.find_parent(["ol", "ul"])
-                    pending[0] = parent.name if parent else "ul"
-                inline = not block and ch.name not in ("html", "body", "head")
-                if inline and track:
-                    cur_h.append(str(ch))      # an inline element: its markup, once, whole
-                walk(ch, track and not inline)
-                if block:
-                    flush()
-                if ch.name == "li":
-                    pending[0] = None
+    # iterative, not recursive: a page nested past the recursion limit is read like any other
+    def children(node, track: bool) -> list:
+        return [(ch, track, False) for ch in reversed(list(node.children))]
 
-    walk(_soup(html), True)
+    stack = children(_soup(html), True)
+    while stack:
+        ch, track, leaving = stack.pop()
+        if leaving:
+            if ch.name in LINE_BREAKING:
+                flush()
+            if ch.name == "li":
+                pending[0] = None
+        elif isinstance(ch, NavigableString):
+            if not isinstance(ch, _SKIP):
+                for k, piece in enumerate(_ITEM_BREAK.split(str(ch))):
+                    if k:
+                        flush()
+                    cur.append(piece)
+                    if track:
+                        cur_h.append(_html.escape(piece, quote=False))
+        elif ch.name == "br":
+            flush()
+        elif ch.name not in ("script", "style"):
+            block = ch.name in LINE_BREAKING
+            if block:
+                flush()
+            if ch.name == "li":
+                parent = ch.find_parent(["ol", "ul"])
+                pending[0] = parent.name if parent else "ul"
+            inline = not block and ch.name not in ("html", "body", "head")
+            if inline and track:
+                cur_h.append(str(ch))      # an inline element: its markup, once, whole
+            stack.append((ch, track, True))
+            stack.extend(children(ch, track and not inline))
     flush()
     return out
 

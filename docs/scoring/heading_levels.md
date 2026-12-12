@@ -53,7 +53,7 @@ moving every level up or down by the same amount keeps the verdict (case hl-shif
 
 **An element that is not a heading fails.** A text the output holds only as a paragraph, bold text or a heading by
 role only (`<div role="heading">`) is not a heading (cases hl-plain, hl-bold, hl-markdown-plain, hl-aria): the
-output did not mark it. A heading the page hides is not read (case hl-hidden).
+output did not mark it. A heading the page hides is not read (case hl-hidden). A heading element whose markup is longer than 2,000 characters holds more than a heading (unclosed tags nest the rest of the page in it): only its first 300 characters of text are read.
 
 **A text found twice.** A text written as the heading more than once may be any of its copies: the test passes when
 some choice of one copy for each gold heading satisfies the law (case hl-copy). The choices are tried in one fixed
