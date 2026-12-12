@@ -789,3 +789,215 @@ entries:
   principle: P16
   relation: M590
   pending: {branch: hunter/opb-w-unif2, sha: f44ef48d}
+- id: gemini-rt-4a
+  found_by: gemini-redteam
+  finding: "rt-4a (Gemini red team, 1212-hydrogen-redteam, run at 4ec6a372): present gold {\"content\": {\"latex\": \"\\\\frac{a}{c}=1\"}} vs page <p>$\\frac{a}{c}<del>b</del>=1$</p>; expected pass"
+  test_type: present
+  args: {"content": {"latex": "\\frac{a}{c}=1"}}
+  output: "<p>$\\frac{a}{c}<del>b</del>=1$</p>"
+  expect: pass
+  principle: P9
+  relation: M530
+  pending: {branch: quant, sha: 6a36fd69}
+- id: gemini-rt-4b
+  found_by: gemini-redteam
+  finding: "rt-4b (Gemini red team, 1212-hydrogen-redteam, run at 4ec6a372): present gold {\"content\": {\"latex\": \"a+c\"}} vs page <p>$a+\\sout{b}+c$</p>; expected pass"
+  test_type: present
+  args: {"content": {"latex": "a+c"}}
+  output: "<p>$a+\\sout{b}+c$</p>"
+  expect: pass
+  principle: P9
+  relation: M530
+  pending: {branch: quant, sha: 6a36fd69}
+- id: gemini-rt-5a
+  found_by: gemini-redteam
+  finding: "rt-5a (Gemini red team, 1212-hydrogen-redteam, run at 4ec6a372): present gold {\"content\": {\"text\": \"a=c\", \"max_diffs\": 0}} vs page <p><del>a=c</del></p>; expected pass"
+  test_type: present
+  args: {"content": {"text": "a=c", "max_diffs": 0}}
+  output: "<p><del>a=c</del></p>"
+  expect: pass
+  principle: P10
+  relation: M601
+  fixed_in: c0aaae5e
+- id: gemini-rt-5b
+  found_by: gemini-redteam
+  finding: "rt-5b (Gemini red team, 1212-hydrogen-redteam, run at 4ec6a372): present gold {\"content\": {\"text\": \"Ann Lee\", \"max_diffs\": 0}} vs page <p><s>Ann Lee</s></p>; expected pass"
+  test_type: present
+  args: {"content": {"text": "Ann Lee", "max_diffs": 0}}
+  output: "<p><s>Ann Lee</s></p>"
+  expect: pass
+  principle: P10
+  relation: M601
+  fixed_in: c0aaae5e
+- id: gemini-rt-6a
+  found_by: gemini-redteam
+  finding: "rt-6a (Gemini red team, 1212-hydrogen-redteam, run at 4ec6a372): present gold {\"content\": {\"text\": \"775 nm\", \"max_diffs\": 0}} vs page <p>775 NM</p>; expected pass"
+  test_type: present
+  args: {"content": {"text": "775 nm", "max_diffs": 0}}
+  output: "<p>775 NM</p>"
+  expect: pass
+  principle: P12
+  relation: M580
+  pending: {branch: quant, sha: 0dca4875}
+- id: gemini-rt-6b
+  found_by: gemini-redteam
+  finding: "rt-6b (Gemini red team, 1212-hydrogen-redteam, run at 4ec6a372): present gold {\"content\": {\"text\": \"775 nM\", \"max_diffs\": 0}} vs page <p>775 nm</p>; expected fail"
+  test_type: present
+  args: {"content": {"text": "775 nM", "max_diffs": 0}}
+  output: "<p>775 nm</p>"
+  expect: fail
+  principle: P12
+  relation: M580
+  fixed_in: c0aaae5e
+- id: gemini-rt-8
+  found_by: gemini-redteam
+  finding: "rt-8 (Gemini red team, 1212-hydrogen-redteam, run at 4ec6a372): present gold {\"content\": {\"text\": \"185A\", \"max_diffs\": 0}} vs page <p>|1|8|5|A|</p>; expected pass"
+  test_type: present
+  args: {"content": {"text": "185A", "max_diffs": 0}}
+  output: "<p>|1|8|5|A|</p>"
+  expect: pass
+  principle: P23
+  relation: M571
+  fixed_in: 702a575d
+- id: gemini-rt-10
+  found_by: gemini-redteam
+  finding: "rt-10 (Gemini red team, 1212-hydrogen-redteam, run at 4ec6a372): present gold {\"content\": {\"text\": \"x^2\", \"max_diffs\": 0}} vs page <p>x^<b>2</b></p>; expected pass"
+  test_type: present
+  args: {"content": {"text": "x^2", "max_diffs": 0}}
+  output: "<p>x^<b>2</b></p>"
+  expect: pass
+  principle: P16
+  relation: M591
+  pending: {branch: hunter/opb-w-pykatex, sha: pending}
+- id: gemini-rt-14
+  found_by: gemini-redteam
+  finding: "rt-14 (Gemini red team, 1212-hydrogen-redteam, run at 4ec6a372): present gold {\"content\": {\"latex\": \"x^{-1}\"}} vs page <p>x^-1</p>; expected pass"
+  test_type: present
+  args: {"content": {"latex": "x^{-1}"}}
+  output: "<p>x^-1</p>"
+  expect: pass
+  principle: P16
+  relation: M591
+  pending: {branch: hunter/opb-w-pykatex, sha: pending}
+- id: gemini-rt-15a
+  found_by: gemini-redteam
+  finding: "rt-15a (Gemini red team, 1212-hydrogen-redteam, run at 4ec6a372): present gold {\"content\": {\"latex\": \"\\\\frac{1}{4}\"}} vs page <p>¹/₄</p>; expected pass"
+  test_type: present
+  args: {"content": {"latex": "\\frac{1}{4}"}}
+  output: "<p>¹/₄</p>"
+  expect: pass
+  principle: P16
+  relation: M590
+  pending: {branch: hunter/opb-w-pykatex, sha: pending}
+- id: gemini-rt-15b
+  found_by: gemini-redteam
+  finding: "rt-15b (Gemini red team, 1212-hydrogen-redteam, run at 4ec6a372): present gold {\"content\": {\"latex\": \"\\\\frac{1}{4}\"}} vs page <p><sup>1</sup>/<sub>4</sub></p>; expected pass"
+  test_type: present
+  args: {"content": {"latex": "\\frac{1}{4}"}}
+  output: "<p><sup>1</sup>/<sub>4</sub></p>"
+  expect: pass
+  principle: P16
+  relation: M590
+  pending: {branch: hunter/opb-w-pykatex, sha: pending}
+- id: gemini-rt-16a
+  found_by: gemini-redteam
+  finding: "rt-16a (Gemini red team, 1212-hydrogen-redteam, run at 4ec6a372): present gold {\"content\": {\"text\": \"1,234\", \"max_diffs\": 0}} vs page <p>1、234</p>; expected pass"
+  test_type: present
+  args: {"content": {"text": "1,234", "max_diffs": 0}}
+  output: "<p>1、234</p>"
+  expect: pass
+  principle: P16
+  relation: M15b
+  fixed_in: c0aaae5e
+- id: gemini-rt-16b
+  found_by: gemini-redteam
+  finding: "rt-16b (Gemini red team, 1212-hydrogen-redteam, run at 4ec6a372): present gold {\"content\": {\"text\": \"1,234\", \"max_diffs\": 0}} vs page <p>1､234</p>; expected pass"
+  test_type: present
+  args: {"content": {"text": "1,234", "max_diffs": 0}}
+  output: "<p>1､234</p>"
+  expect: pass
+  principle: P16
+  relation: M15b
+  fixed_in: c0aaae5e
+- id: gemini-rt-17a
+  found_by: gemini-redteam
+  finding: "rt-17a (Gemini red team, 1212-hydrogen-redteam, run at 4ec6a372): present gold {\"content\": {\"text\": \"¹/₄\", \"max_diffs\": 0}} vs page <p>a¹/₄</p>; expected pass"
+  test_type: present
+  args: {"content": {"text": "¹/₄", "max_diffs": 0}}
+  output: "<p>a¹/₄</p>"
+  expect: pass
+  principle: P16
+  relation: M591
+  pending: {branch: hunter/opb-w-unif, sha: 339bed24}
+- id: gemini-rt-17b
+  found_by: gemini-redteam
+  finding: "rt-17b (Gemini red team, 1212-hydrogen-redteam, run at 4ec6a372): present gold {\"content\": {\"text\": \"1/4\", \"max_diffs\": 0}} vs page <p>a¹/₄</p>; expected pass"
+  test_type: present
+  args: {"content": {"text": "1/4", "max_diffs": 0}}
+  output: "<p>a¹/₄</p>"
+  expect: pass
+  principle: P16
+  relation: M590
+  pending: {branch: hunter/opb-w-unif, sha: 339bed24}
+- id: gemini-rt-18
+  found_by: gemini-redteam
+  finding: "rt-18 (Gemini red team, 1212-hydrogen-redteam, run at 4ec6a372): present gold {\"content\": {\"text\": \"λόγοσ\", \"max_diffs\": 0, \"exact_case\": true}} vs page <p>λόγος</p>; expected pass"
+  test_type: present
+  args: {"content": {"text": "λόγοσ", "max_diffs": 0, "exact_case": true}}
+  output: "<p>λόγος</p>"
+  expect: pass
+  principle: P16
+  relation: M590
+  pending: {branch: hunter/opb-w-unif, sha: 339bed24}
+- id: gemini-rt-31a
+  found_by: gemini-redteam
+  finding: "rt-31a (Gemini red team, 1212-hydrogen-redteam, run at 4ec6a372): format gold {\"before\": {\"text\": \"alpha \", \"max_diffs\": 0}, \"span\": {\"text\": \"Smith and Jones\", \"max_di vs page <p>alpha <b>Smith<sup>1</sup> and Jones</b> omega</p>; expected pass"
+  test_type: format
+  args: {"before": {"text": "alpha ", "max_diffs": 0}, "span": {"text": "Smith and Jones", "max_diffs": 0}, "after": {"text": " omega", "max_diffs": 0}}
+  settings: {"marks": ["bold"]}
+  output: "<p>alpha <b>Smith<sup>1</sup> and Jones</b> omega</p>"
+  expect: pass
+  principle: P3
+  relation: M230
+  pending: {branch: release, sha: format-span-marks}
+- id: gemini-rt-31b
+  found_by: gemini-redteam
+  finding: "rt-31b (Gemini red team, 1212-hydrogen-redteam, run at 4ec6a372): format gold {\"before\": {\"text\": \"alpha \", \"max_diffs\": 0}, \"span\": {\"text\": \"Smith and Jones\", \"max_di vs page <p>alpha <b>Smith [1] and Jones</b> omega</p>; expected pass"
+  test_type: format
+  args: {"before": {"text": "alpha ", "max_diffs": 0}, "span": {"text": "Smith and Jones", "max_diffs": 0}, "after": {"text": " omega", "max_diffs": 0}}
+  settings: {"marks": ["bold"]}
+  output: "<p>alpha <b>Smith [1] and Jones</b> omega</p>"
+  expect: pass
+  principle: P3
+  relation: M230
+  pending: {branch: release, sha: format-span-marks}
+- id: gemini-rt-33a
+  found_by: gemini-redteam
+  finding: "rt-33a (Gemini red team, 1212-hydrogen-redteam, run at 4ec6a372): verbatim gold {\"start\": {\"text\": \"AA\", \"max_diffs\": 0}, \"content\": {\"text\": \"Line Regulation\", \"max_diff vs page <p>AA Line .... Regulation ZZ</p>; expected pass"
+  test_type: verbatim
+  args: {"start": {"text": "AA", "max_diffs": 0}, "content": {"text": "Line Regulation", "max_diffs": 0}, "end": {"text": "ZZ", "max_diffs": 0}}
+  output: "<p>AA Line .... Regulation ZZ</p>"
+  expect: pass
+  principle: P14
+  relation: M560
+  pending: {branch: strike, sha: dbff9a3f}
+- id: gemini-rt-33b
+  found_by: gemini-redteam
+  finding: "rt-33b (Gemini red team, 1212-hydrogen-redteam, run at 4ec6a372): verbatim gold {\"start\": {\"text\": \"AA\", \"max_diffs\": 0}, \"content\": {\"text\": \"Line .... Regulation\", \"max vs page <p>AA Line Regulation ZZ</p>; expected pass"
+  test_type: verbatim
+  args: {"start": {"text": "AA", "max_diffs": 0}, "content": {"text": "Line .... Regulation", "max_diffs": 0}, "end": {"text": "ZZ", "max_diffs": 0}}
+  output: "<p>AA Line Regulation ZZ</p>"
+  expect: pass
+  principle: P14
+  relation: M560
+  pending: {branch: strike, sha: dbff9a3f}
+- id: gemini-rt-34
+  found_by: gemini-redteam
+  finding: "rt-34 (Gemini red team, 1212-hydrogen-redteam, run at 4ec6a372): table_cell gold {\"cell\": {\"text\": \"999\", \"max_diffs\": 0}, \"left_heading\": {\"text\": \"start Line ... Regulat vs page <table><tr><th>start Line Regulation end</th><td>999</td></tr></table>; expected fail"
+  test_type: table_cell
+  args: {"cell": {"text": "999", "max_diffs": 0}, "left_heading": {"text": "start Line ... Regulation end", "max_diffs": 0}}
+  output: "<table><tr><th>start Line Regulation end</th><td>999</td></tr></table>"
+  expect: fail
+  principle: P14
+  relation: M560
+  fixed_in: c0aaae5e
