@@ -189,6 +189,8 @@ class Cell(NamedTuple):
     # (a word of capitals, `US`): it meets the same letter in another case at one edit (rule
     # `all_caps_exact`)
     caps: str = ""
+    # the gold's letter was a capital `I` (folded to `i`): the dotless `ı` meets it, and no other `i`
+    capital_i: bool = False
 
 
 class CellContext(NamedTuple):

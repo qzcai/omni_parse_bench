@@ -251,6 +251,7 @@ def symbol_cells(
                 group,
                 lone=lone,
                 caps=written if written != c and not gold else (written if gold and allcaps else ""),
+                capital_i=gold and written == "I",
             )
         )
 
@@ -459,7 +460,7 @@ def is_allcaps(text: str) -> bool:
 
 def lower(c: str) -> str:
     if c == "İ":
-        return "i"
+        return "i\u0307"  # the Unicode lower case of the Turkish capital: `i` and a dot above, never a plain `i`
     low = c.lower()
     return low if len(low) == len(c) else c
 

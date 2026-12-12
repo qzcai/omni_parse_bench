@@ -53,6 +53,12 @@ text-comb-raised-box	fail	[chain] '123' not found within 0 edits at Words
 text-greek-kappa	pass
 text-greek-rho	fail	[chain] 'the pi value is on' not found within 0 edits at Words
 text-greek-nu-capital	fail	[chain] 'the TIN value is on' not found within 0 edits at Words
+text-turkish-dotted-capital	pass
+text-turkish-dotted-plain-i	fail	[chain] 'the İstanbul trip' not found within 0 edits at Words
+text-turkish-dotted-plain-i-reverse	fail	[chain] 'the Istanbul trip is long' not found within 0 edits at Words
+text-turkish-dotless-capital	pass
+text-turkish-dotless-plain-i	fail	[chain] 'the ıstanbul trip' not found within 0 edits at Words
+text-turkish-latin-case	pass
 text-glued-footnote-between	fail	[chain] '5 3' not found within 0 edits at Words
 text-number-apostrophe	pass
 text-number-space-grouping	fail	[chain] "CHF 1'250.00" not found within 0 edits at Words

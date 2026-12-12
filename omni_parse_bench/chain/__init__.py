@@ -8,7 +8,7 @@ both) and which edits are free:
             output free
     Cased   footnote marks deleted; a space of the gold free; a space between two Hangul syllables or two
             phrase-spaced clusters free on both sides; a line or block break free
-    Words   case of words folded (`lower()`, with `İ` as `i` first), a gold word of capitals kept; a quantity
+    Words   case of words folded (`lower()`: `İ` is `i` and a dot above, not `i`; `ı` pairs only with `I`), a gold word of capitals kept; a quantity
             keeps its case
 
 `windows` is the one search: the output's windows, at token edges, within `k` edits of the gold under the OSA

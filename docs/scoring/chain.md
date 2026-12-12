@@ -17,7 +17,7 @@ The gold and the output are read at the same scoring point, and the point fixes 
 | Id | every character the reader holds | nothing |
 | Text | typography folded (the reader's fold); footnote marks kept | a wrapped hyphen of the output |
 | Cased | footnote marks deleted | a space of the gold; a space between two Hangul syllables or two phrase-spaced clusters (both sides); a line break; a block break, except between two letters or digits |
-| Words | case of words folded, `İ` as `i` first, except a gold word of capitals (`all_caps_exact`); a quantity keeps its case | the same as Cased |
+| Words | case of words folded (`İ` is the lower case `i̇`, `i` and a dot above, and is no `I`; `ı` is the lower case of `I` only: `İSTANBUL` is not `ISTANBUL`, `Istanbul` is `istanbul`), except a gold word of capitals (`all_caps_exact`); a quantity keeps its case | the same as Cased |
 
 The tokens are folded to Text when the output is read, so the points differ only in the edits they make free. A
 footnote mark is free at every point unless `marks_free` is off for the test; no test calls Id.

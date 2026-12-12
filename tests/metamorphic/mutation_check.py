@@ -1,5 +1,5 @@
 # ruff: noqa: E501
-"""Mutation check: each relation of M126 to M144, M150 to M159, M160 to M167, M170 to M173, M174 to M177 and M196 to M198 and M407 to M416 and M454 to M457, M428 and M458 to M539, M536, M537, M560, M561, M590 and M580 to M584 must FAIL when the scorer rule it pins is removed or changed.
+"""Mutation check: each relation of M126 to M144, M150 to M159, M160 to M167, M170 to M173, M174 to M177 and M196 to M198 and M407 to M416 and M454 to M457, M428 and M458 to M539, M536, M537, M560, M561, M590 and M580 to M585 must FAIL when the scorer rule it pins is removed or changed.
 
 Not a test file (pytest does not collect it). From the repository root:
 
@@ -131,6 +131,9 @@ MUTATIONS: list[tuple[str, str, str, str]] = [
     ('M584', 'reading/normalize.py',
      '_NUMERALS: dict[int, str] = {}',
      '_NUMERALS: dict[int, str] = {0x2460: "1"}'),
+    ('M585', 'chain/cell_build/words.py',
+     '        return "i\\u0307"  # the Unicode lower case',
+     '        return "i"  # the Unicode lower case'),
     ('M580', 'chain/cost.py',
      '        g.caps and g.kind == o.kind == "c" and g.sym == o.sym\n        and g.caps.isupper() != (o.caps or o.sym).isupper()\n',
      '        False and g.kind == o.kind\n'),
