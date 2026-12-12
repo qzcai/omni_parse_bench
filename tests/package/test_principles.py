@@ -98,7 +98,7 @@ RULE_CLASS = {
     "cell_windows": TOKEN, "row_windows": TOKEN, "tokens": TOKEN, "sup_exponent": TOKEN, "separator_dash": TOKEN,
     "window_edges": TOKEN, "leading_dot": TOKEN, "math_spans": TOKEN, "math_across_markup": TOKEN, "quantity_spec": TOKEN,
     "qty_spaced_suffix": TOKEN, "qty_suffix_across_sup": TOKEN, "space_charged": TOKEN, "unit_after_number": TOKEN,
-    "unit_exponent_dash": TOKEN,
+    "unit_exponent_dash": TOKEN, "caret_exponent": TOKEN,
 }
 
 
