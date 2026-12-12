@@ -1,5 +1,5 @@
 # ruff: noqa: E501
-"""Mutation check: each relation of M126 to M144, M150 to M159, M160 to M167, M170 to M173, M174 to M177 and M196 to M198 and M407 to M416 and M454 to M457, M428 and M458 to M539, M537, M590 and M536 must FAIL when the scorer rule it pins is removed or changed.
+"""Mutation check: each relation of M126 to M144, M150 to M159, M160 to M167, M170 to M173, M174 to M177 and M196 to M198 and M407 to M416 and M454 to M457, M428 and M458 to M539, M537, M590, M536 and M560 must FAIL when the scorer rule it pins is removed or changed.
 
 Not a test file (pytest does not collect it). From the repository root:
 
@@ -164,6 +164,9 @@ MUTATIONS: list[tuple[str, str, str, str]] = [
     ('M536', 'scorers/unit_tests/headings.py',
      '            frag = _truncated(el) if _over_cap(el, text) else str(el)',
      '            frag = _html.escape(text[:MAX_TEXT], quote=False) if len(str(el)) > MAX_FRAGMENT else str(el)'),
+    ('M560', 'scorers/unit_tests/table_cells.py',
+     '    if m is None or normalize.leader_weight(m[0]) < normalize.LEADER_MIN_WEIGHT:',
+     '    if m is None or normalize.leader_weight(m[0]) < 3:'),
     ('M512', 'scorers/unit_tests/text_claims.py',
      "    return len(s) == 1 and unicodedata.category(s) in (\"So\", \"Sm\")\n",
      "    return len(s) >= 1 and unicodedata.category(s[:1]) in (\"So\", \"Sm\", \"Lu\", \"Nd\")\n"),

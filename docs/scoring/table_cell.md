@@ -43,9 +43,12 @@ A footnote mark that ends a relation text is free there as in `present` (law `fo
 A raised digit the page sets after a relation text is the gold's plain digit there, glued to its word or after a blank
 (`Alleles (bp) 1` over `Alleles (bp)<sup>1</sup>`, `Bi et al. 16` over `Bi et al.<sup>16</sup>`; case
 cell-locator-raised-digit); another digit fails (case cell-locator-raised-other-digit), and a gold without the mark is
-free of it. A run of three or more dots, or `…`, with or without blanks between, ending the page's text is layout, as
-a leader run is a word edge in `present`: `Hettinger` over `Hettinger...` (case cell-locator-leader); one or two dots
-cost an edit (case cell-locator-two-dots).
+free of it. A run of four or more dots (`…` counts three), with or without blanks between, ending the page's text is layout, as
+a leader run is a word edge in `present`: `Hettinger` over `Hettinger....` (case cell-locator-leader), in the cell
+itself and in a relation's text alike (cases cell-content-leader-four, cell-locator-ellipsis); three dots are an
+ellipsis, text, so they cost edits (cases cell-content-leader, cell-locator-ellipsis, cell-locator-ellipsis-th); one or
+two dots cost an edit (case cell-locator-two-dots). Relation M560: a cell's text reads the same as a content claim and
+as a heading anchor.
 A run of three or more dots, or `…`, between two words of a cell or of a relation text is the blank the gold writes there, as in `present` (case cell-interior-leader).
 Letters, digits, signs, units and marks keep their costs within `max_diffs`, and `{"empty": true}` and
 `{"end": true}` are unchanged (cases cell-locator-blanks, cell-locator-letter, cell-locator-digit-gap,
@@ -149,8 +152,12 @@ What the test ignores:
 | I | blanks of a relation text dropped: a heading, section, row group or neighbor only locates the cell | `5`, headings `Sample size b` | `<table><tr><td>Sample sizeb</td></tr><tr><td>5</td></tr></table>` | pass | `cell-locator-blanks` (M472, M473) |
 | I | blanks of a relation text added | `5`, up `Sample sizeb` | `<table><tr><td>Sample size b</td></tr><tr><td>5</td></tr></table>` | pass | `cell-locator-blanks-added` |
 | I | a raised digit glued to a heading word is the gold's digit there | `5`, headings `Alleles (bp) 1` | `<table><tr><th>Alleles (bp)<sup>1</sup></th></tr><tr><td>5</td></tr></table>` | pass | `cell-locator-raised-digit` |
-| I | a leader run of three dots ending a relation text is layout | `5`, left_heading `Hettinger` | `<table><tr><td>Hettinger...</td><td>5</td></tr></table>` | pass | `cell-locator-leader` (M472, M473) |
-| P | a trailing run of three dots in the cell itself is text: only a relation's text frees it (chain.md, table_cell.md) | `Hettinger` | `<table><tr><td>Hettinger...</td><td>5</td></tr></table>` | fail | `cell-content-leader` |
+| I | a leader run of four dots ending a relation text is layout | `5`, left_heading `Hettinger` | `<table><tr><td>Hettinger....</td><td>5</td></tr></table>` | pass | `cell-locator-leader` (M472, M473) |
+| P | three dots ending a relation text are an ellipsis, text: the one leader length is four (chain.md, table_cell.md) | `5`, left_heading `Hettinger` | `<table><tr><td>Hettinger...</td><td>5</td></tr></table>` | fail | `cell-locator-ellipsis` |
+| P | the same on a heading cell: three dots are text in a relation | `5`, left_heading `Hettinger` | `<table><tr><th>Hettinger...</th><td>5</td></tr></table>` | fail | `cell-locator-ellipsis-th` |
+| P | a trailing run of three dots in the cell itself is text, as in a relation's text (chain.md, table_cell.md) | `Hettinger` | `<table><tr><td>Hettinger...</td><td>5</td></tr></table>` | fail | `cell-content-leader` |
+| P | the same on a heading cell: three dots in the cell itself are text | `Hettinger` | `<table><tr><th>Hettinger...</th><td>5</td></tr></table>` | fail | `cell-content-ellipsis-th` |
+| I | a trailing run of four dots in the cell itself is layout, as in a relation's text | `Hettinger` | `<table><tr><td>Hettinger....</td><td>5</td></tr></table>` | pass | `cell-content-leader-four` |
 | I | a leader run between two words of a cell is the gold's blank | `Line Regulation` | `<table><tr><td>Line ..... Regulation</td></tr></table>` | pass | `cell-interior-leader` (M472, M473) |
 | I | the section row above | `6`, section `Cohort 1` | C | pass | `cell-section` |
 | I | a data row that repeats a value does not hide the section above it | `6`, section `Cohort 1` | C[`<td colspan=2>Cohort 1</td>` → `<td colspan=2>Cohort 1</td></tr><tr><td>Yes</td><td>Yes</td>`] | pass | `cell-section-then-data` |
@@ -351,11 +358,11 @@ Each reason is the text a failed test records, with `{x}` for text from the page
 | reason | rule | cases |
 |---|---|---|
 | `no tables found` | [How it reads](#how-it-reads) | `cell-no-table` |
-| `no cell matching {x} in any table` | [How it reads](#how-it-reads) | `cell-content-leader`, `cell-changed`, `cell-format`, `cell-extra-text`, `cell-extra-decimal` (+15 more) |
+| `no cell matching {x} in any table` | [How it reads](#how-it-reads) | `cell-content-leader`, `cell-content-ellipsis-th`, `cell-changed`, `cell-format`, `cell-extra-text` (+16 more) |
 | `cells matching {x} found, but: not under the headings {x}` | [How it reads](#how-it-reads) | `cell-span-lines-other-column`, `cell-span-lines-too-many`, `cell-headings-swapped`, `cell-locator-letter`, `cell-locator-raised-other-digit` (+1 more) |
 | `cells matching {x} found, but: {relation} {x} doesn't match {x} ({n})` | [How it reads](#how-it-reads) | `cell-right-heading-wrong`, `cell-rtl-page-order`, `cell-heading-other-row`, `cell-neighbour-line-lost`, `cell-neighbour-line-misaligned` (+5 more) |
 | `cells matching {x} found, but: no {relation} cell` | [Empty cells and the end of a table](#empty-cells-and-the-end-of-a-table) | `cell-edge-self`, `cell-empty-copy`, `cell-empty-shifted`, `cell-empty-colspan`, `cell-empty-edge` (+1 more) |
-| `cells matching {x} found, but: {relation} {x} has other numbers than {x}` | [How it reads](#how-it-reads) | `cell-digit-neighbor` |
+| `cells matching {x} found, but: {relation} {x} has other numbers than {x}` | [How it reads](#how-it-reads) | `cell-locator-ellipsis`, `cell-locator-ellipsis-th`, `cell-digit-neighbor` |
 | `cells matching {x} found, but: not in the section {x} (nearest above: {x})` | [How it reads](#how-it-reads) | `cell-section-wrong`, `cell-section-data-row` |
 | `cells matching {x} found, but: not in the row groups {x}` | [How it reads](#how-it-reads) | `cell-row-group-row-above`, `cell-row-group-wrong` |
 | `cells matching {x} found, but: {relation} {x} isn't empty` | [Empty cells and the end of a table](#empty-cells-and-the-end-of-a-table) | `cell-empty-copy`, `cell-empty-invented`, `cell-empty-image`, `cell-empty-left-copy`, `cell-empty-twice` |

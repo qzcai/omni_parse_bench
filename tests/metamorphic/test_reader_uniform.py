@@ -8,6 +8,7 @@ from hypothesis import strategies as st
 from metamorphic.common import HOLDS, escaped, every_real_test, more_evidence, of, relation
 from omni_parse_bench.reading import views
 from omni_parse_bench.scorers.unit_tests import headings as _headings
+from omni_parse_bench.scorers.unit_tests import table_cells
 from omni_parse_bench.scorers.unit_tests.text_claims import _latex_found
 from omni_parse_bench.scorers.unit_tests import runners
 from omni_parse_bench.scorers.unit_tests import tests as _tests
@@ -190,6 +191,21 @@ def test_a_headings_cap_counts_text_and_elements_never_attribute_bytes(gold, att
     heading = runners.run("heading_levels", _headings.HeadingLevels((gold,), (0,)), views.html(page))[0]
     assert heading, (attr, extra, mark)
     assert not runners.run("heading_levels", _headings.HeadingLevels(("Other words",), (0,)), views.html(page))[0]
+
+
+@relation(HOLDS, domain="3 words, 6 trailing runs (1 to 3 dots, an ellipsis, 4 and 6 dots, and an ellipsis with a dot), a cell and a heading cell: the word as a cell's content and as a relation's text", pool=None)
+@given(st.sampled_from(["Hettinger", "Total", "Age group"]), st.sampled_from([".", "..", "...", "\u2026", "....", "......", "\u2026."]),
+       st.sampled_from(["td", "th"]))
+def test_a_cells_text_reads_a_trailing_leader_as_a_content_claim_and_as_a_heading_anchor_do(word, run, tag):
+    """On `<tag>word RUN</tag><td>5</td>`, the cell `word` (content) and the cell `5` with left heading `word` get the same verdict, and it is pass exactly when the run is a leader (four dots, or an ellipsis and a dot or more): one or two dots and three dots (or `…`) are text, in both. [M560]
+    Why it matters for a score: a cell's text must read one way whether the claim names it or locates by it (chain.md, "Underscores and leaders"; table_cell.md)."""
+    from omni_parse_bench.reading import normalize
+
+    page = views.html(f"<table><tr><{tag}>{word}{run}</{tag}><td>5</td></tr></table>")
+    content = table_cells.table_cell(table_cells.TableCell(word, {}, 0, (), None, (), {}), page)[0]
+    anchor = table_cells.table_cell(table_cells.TableCell("5", {"left_heading": word}, 0, (), None, (), {}), page)[0]
+    assert content == anchor, (word, run, tag)
+    assert content == (normalize.leader_weight(run) >= 4), (word, run, tag)
 
 
 @relation(HOLDS, domain="3 words, 3 figures, a gold with the figure raised, as a digit, or left out; present and verbatim on a page with the figure raised and glued", pool=None)
