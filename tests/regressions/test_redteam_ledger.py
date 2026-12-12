@@ -151,3 +151,11 @@ def test_every_relation_alias_names_a_relation_that_exists_and_no_retired_one_is
     import metamorphic.test_either_reading  # noqa: F401  (registers M601)
     assert not [t for t in set(ALIASES.values()) if t not in RELATIONS], "alias target missing"
     assert not [old for old in ALIASES if old in RELATIONS], "a retired relation is still registered"
+
+
+def test_every_generalised_relation_and_its_generator_exist():
+    """A relation whose rows are instances of a generated one (audit pass 4) is named in `generalised_by`: both ids are in the registry."""
+    from metamorphic.common import RELATIONS
+    import metamorphic.test_identity_container  # noqa: F401  (registers M605, M606)
+    pairs = yaml.safe_load((Path(__file__).with_name("redteam_ledger.yaml")).read_text())["generalised_by"]
+    assert not [m for m in list(pairs) + list(pairs.values()) if m not in RELATIONS], "a generalised or generating relation is not registered"

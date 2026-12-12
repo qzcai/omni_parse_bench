@@ -10,6 +10,11 @@
 # relation_aliases: ids of relations that were collapsed into a generated one (audit pass 3, G7): an entry may still name the old id.
 # The target must exist in the registry (a lint below).
 relation_aliases: {M313: M601, M502: M601, M503: M601, M527: M601, M570: M601, M571: M601, M572: M601}
+# generalised_by: relations whose rows stay as cases but are now instances of a generated one (audit pass 4): the own-answer rows of
+# each type are instances of the identity law M605 (M541 stays the dataset instance); the container-axis rows are instances of M606.
+# Both ids must be in the registry (a lint below).
+generalised_by: {M205: M605, M212: M605, M444: M605, M195: M605, M62: M605, M3: M605,
+                 M309: M606, M311: M606, M316: M606, M319: M606, M320: M606, M325: M606, M116: M606, M124: M606}
 entries:
 - id: latex-added-term
   found_by: math-redteam

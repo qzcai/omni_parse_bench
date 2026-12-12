@@ -1,9 +1,9 @@
 # ruff: noqa: E501
-"""M603 and M604: two laws the neon sweep (wave 1, 12-12) found broken, as generated relations.
+"""M605 and M606: two laws the neon sweep (wave 1, 12-12) found broken, as generated relations.
 
-    M603  IDENTITY: a page that prints exactly the gold passes, in every test type that reads text (31 harnesses of the sweep), for each of the
+    M605  IDENTITY: a page that prints exactly the gold passes, in every test type that reads text (31 harnesses of the sweep), for each of the
           261 strings of the sweep corpus (cases, Turkish, sigma, joiners, leaders, combs, marks, carets, fractions, ...).
-    M604  CONTAINER: a claim's verdict does not depend on the element that holds the text (`<p>`, `<td>`, `<li>`, `<h2>`, `<figcaption>`),
+    M606  CONTAINER: a claim's verdict does not depend on the element that holds the text (`<p>`, `<td>`, `<li>`, `<h2>`, `<figcaption>`),
           for present, present with exact_case, order, repeat and verbatim, over the sweep's pairs.
 
 The current failures are listed in KNOWN with their reason; each is a strict xfail (it fails the moment it is fixed, so the entry is removed).
@@ -52,7 +52,7 @@ KNOWN_CONTAINER: set[tuple[str, str, str]] = {
 @pytest.mark.parametrize("family, s", STRINGS, ids=[f"{f}:{i}" for i, (f, _) in enumerate(STRINGS)])
 @relation(HOLDS, domain=f"{len(STRINGS)} strings of the neon sweep corpus x 31 test types (present, exact_case, absent, order, repeat, table_cell and its locators, verbatim, format, heading_levels, list_markers, blank_field, figure, no_invented_text)", pool=None)
 def test_a_page_that_prints_exactly_the_gold_passes_every_text_type(family, s):
-    """A page whose text is exactly the gold string passes the gold test, in every test type that reads text, for every string of the sweep corpus: the identity law (the reader never fails a page that prints what the gold says). [M603]
+    """A page whose text is exactly the gold string passes the gold test, in every test type that reads text, for every string of the sweep corpus: the identity law (the reader never fails a page that prints what the gold says). [M605]
     Why it matters for a score: a page that is the answer must score as the answer; a scorer that fails identical text fails every faithful system on that string."""
     res = evaluate_all_types(s, s)
     failing = {k: v[1][:100] for k, v in res.items() if v[0] is False and (s, k) not in KNOWN}
@@ -65,11 +65,16 @@ CONTAINERS = {
     "li": "<ul><li>{}</li></ul>",
     "h2": "<h2>{}</h2>",
     "figcaption": "<figure><figcaption>{}</figcaption></figure>",
+    # nested containers: a table in a cell, a list in a cell, a list in a list, a table in a list item
+    "td>table": "<table><tr><td><table><tr><td>{}</td></tr></table></td></tr></table>",
+    "td>li": "<table><tr><td><ul><li>{}</li></ul></td></tr></table>",
+    "li>li": "<ul><li><ul><li>{}</li></ul></li></ul>",
+    "li>table": "<ul><li><table><tr><td>{}</td></tr></table></li></ul>",
 }
 @more_evidence()
 @pytest.mark.parametrize("s, kind", sorted(KNOWN), ids=[f"{k[:20]}|{t}" for k, t in sorted(KNOWN)])
 def test_a_known_identity_failure_still_fails(s, kind):
-    """Each KNOWN identity failure is a strict expected failure: when the fix lands this test fails and the entry is removed (the identity relation then holds for it). [M603]
+    """Each KNOWN identity failure is a strict expected failure: when the fix lands this test fails and the entry is removed (the identity relation then holds for it). [M605]
     Why it matters for a score: an open identity failure is listed with its reason, never silent."""
     got = evaluate_all_types(s, s)[kind][0]
     assert got is False, f"{s!r} now passes {kind}: remove it from KNOWN"
@@ -129,8 +134,9 @@ def families(gold: str, out: str) -> dict[str, dict[str, bool | None]]:
 @pytest.mark.parametrize("gold, page", PAIRS, ids=[f"pair{i}" for i in range(len(PAIRS))])
 @relation(HOLDS, domain=f"{len(PAIRS)} (gold, page) pairs of the neon corpus (both directions) x the claims present, present exact_case, order, repeat, verbatim, blank_field, table_cell (the cell and every locator), list_markers, heading_levels and format x the elements that hold the text (p, td, th, li, h2, figcaption, ol/written)", pool=None)
 def test_a_claims_verdict_does_not_depend_on_the_element_that_holds_the_text(gold, page):
-    """For the same gold and page text, `present`, `present` with exact_case, `order`, `repeat`, `verbatim`, a `blank_field` label, a `table_cell` (cell and each locator), `list_markers`, `heading_levels` and `format` give the same verdict whether the text sits in a paragraph, a table cell (td or th), a list item, a heading or a figure caption, or an ordered list item against a written number: the container law. [M606]
-    Why it matters for a score: where the model puts the text is a layout choice, not a reading of it."""
+    """For the same gold and page text, `present`, `present` with exact_case, `order`, `repeat`, `verbatim`, a `blank_field` label, a `table_cell` (cell and each locator), `list_markers`, `heading_levels` and `format` give the same verdict whether the text sits in a paragraph, a table cell (td or th), a list item, a heading or a figure caption, or an ordered list item against a written number, or in a table or list nested in a cell or a list item: the container law. [M606]
+    Why it matters for a score: where the model puts the text is a layout choice, not a reading of it.
+    Scope: the law is about the container of ONE run of text. A block boundary inside a word is a break by design (`ab` is not found in `<ul><li>a</li></ul>b`: a list item and the text after it are two blocks, so a word never spans them); the pairs here never split a word across containers."""
     split = {}
     for fam, per in families(gold, page).items():
         seen = {v for v in per.values() if v is not None}
@@ -146,3 +152,12 @@ def test_a_known_container_split_still_splits(gold, page, fam):
     Why it matters for a score: an open split between containers is listed with its owner, never silent."""
     per = families(gold, page)[fam]
     assert len({v for v in per.values() if v is not None}) > 1, f"{gold!r} {page!r} {fam}: no longer splits: remove it from KNOWN_CONTAINER"
+
+
+@more_evidence()
+def test_a_word_is_not_found_across_a_block_boundary():
+    """The scope of the container law (M606), pinned: `ab` is not found in `<ul><li>a</li></ul>b` or in `<p>a</p><p>b</p>`, because a list item, a paragraph and a cell are blocks and a word never spans two of them; the same text inside one block is found. [M606]
+    Why it matters for a score: a block break is a real break in the text, so it is outside the container law by design."""
+    page = lambda html: _run("present", {"content": _arg("ab")}, html)[0]
+    assert not page("<ul><li>a</li></ul>b") and not page("<p>a</p><p>b</p>") and not page("<table><tr><td>a</td><td>b</td></tr></table>")
+    assert page("<p>ab</p>") and page("<ul><li>ab</li></ul>")
