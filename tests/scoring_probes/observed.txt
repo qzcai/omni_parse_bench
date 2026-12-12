@@ -55,6 +55,12 @@ text-strike-run-with-overlay	pass
 text-strike-run-with-overlay-whole	pass
 text-mark-after-zwj-chillu	pass
 text-mark-after-combining-end	pass
+text-width-solidus-fraction	pass
+text-width-solidus-gold	pass
+text-width-dollar	pass
+text-width-cent	pass
+text-width-won	pass
+text-width-percent	pass
 text-unit-caps-lower	pass
 text-unit-caps-molar	pass
 text-unit-caps-other	fail	[chain] '775 mm' not found within 0 edits at Words

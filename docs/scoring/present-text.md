@@ -91,6 +91,12 @@ What the test ignores:
 | I | and the run read whole, overlay letters as plain ones | `Ann old Lee` | `<p><s>Ann o̶l̶d̶ Lee</s></p>` | pass | `text-strike-run-with-overlay-whole` |
 | I | a dagger glued after a word that ends in a joiner (a Malayalam chillu written with U+200D) is a mark | `aന്‍ b` | `<p>aന്‍† b</p>` | pass | `text-mark-after-zwj-chillu` |
 | I | a dagger glued after a word that ends in a combining mark | `café b` | `<p>café† b</p>` | pass | `text-mark-after-combining-end` |
+| I | a full-width solidus in a fraction is the solidus | `add 1/2 cup` | `<p>add 1／2 cup</p>` | pass | `text-width-solidus-fraction` |
+| I | the same, the gold written full-width | `add 1／2 cup` | `<p>add 1/2 cup</p>` | pass | `text-width-solidus-gold` |
+| I | a full-width dollar sign is the dollar sign | `$5` | `<p>＄5</p>` | pass | `text-width-dollar` |
+| I | a full-width cent sign is the cent sign | `¢5` | `<p>￠5</p>` | pass | `text-width-cent` |
+| I | a full-width won sign is the won sign | `₩5` | `<p>￦5</p>` | pass | `text-width-won` |
+| I | a full-width percent sign is the percent sign | `5%` | `<p>5％</p>` | pass | `text-width-percent` |
 | I | an all-caps unit carries no case: `nm` is found in `NM` | `775 nm` | `<p>775 NM</p>` | pass | `text-unit-caps-lower` |
 | I | an all-caps unit reads as any member of its case-fold set: `nM` too | `775 nM` | `<p>775 NM</p>` | pass | `text-unit-caps-molar` |
 | P | an all-caps unit reads as no other unit (`mm` is not `NM`) | `775 mm` | `<p>775 NM</p>` | fail | `text-unit-caps-other` |

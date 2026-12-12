@@ -1234,3 +1234,22 @@ def test_a_struck_run_with_nested_elements_is_removed_whole_and_its_cell_stays(t
     page = f"<p>{tag.format('Ann o\u0336l\u0336d\u0336 Lee')}</p>"
     ok = lambda g: runners.present(TC.Present(TC.Text(g, 0)), views.html(page))[0]
     assert ok("Ann Lee") and ok("Ann old Lee") and not ok("Ann new Lee")
+
+
+@relation(HOLDS, domain="every width variant of U+FF01 to U+FF5E and U+FFE0 to U+FFEE that is a currency sign, a percent sign or a solidus, in a quantity, a fraction and a percentage, written full-width in the gold, the page or both")
+@given(st.sampled_from([c for c in map(chr, [*range(0xFF01, 0xFF5F), *range(0xFFE0, 0xFFEF)])
+                        if len(__import__("unicodedata").normalize("NFKC", c)) == 1
+                        and __import__("unicodedata").normalize("NFKC", c) in "$%/¢£¥₩"]),
+       st.sampled_from(["gold", "page", "both"]))
+def test_a_width_variant_is_its_narrow_form_in_a_quantity_and_a_fraction(wide, where):
+    """A currency sign, a percent sign or a solidus written full-width is the narrow sign, in the gold or on the page.
+    The fold runs before the quantity and fraction scan reads, so no sign is left out for want of a list. [M591]
+    Why it matters for a score: width is a typeface, not a spelling."""
+    import unicodedata
+
+    from omni_parse_bench.scorers.unit_tests import text_claims as TC
+
+    narrow = unicodedata.normalize("NFKC", wide)
+    shape = "add 1{}2 cup" if narrow == "/" else ("5{}" if narrow == "%" else "{}5")
+    g_sign, p_sign = {"gold": (wide, narrow), "page": (narrow, wide), "both": (wide, wide)}[where]
+    assert runners.present(TC.Present(TC.Text(shape.format(g_sign), 0)), views.html(f"<p>{shape.format(p_sign)}</p>"))[0]

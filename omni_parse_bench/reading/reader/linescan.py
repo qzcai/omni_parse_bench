@@ -82,6 +82,14 @@ _FULLWIDTH_STOP = re.compile(r"(?<=\d)[。｡](?=\d)")
 _FULLWIDTH_BETWEEN_DIGITS = re.compile(r"(?<=\d)(?:[。｡](?=\d)|[，､、](?=\d{3}(?!\d)))")
 
 
+_WIDTH_FOLD = {
+    c: k for c in [*range(0xFF01, 0xFF5F), *range(0xFFE0, 0xFFEF)]
+    if len(k := unicodedata.normalize("NFKC", chr(c))) == 1 and k != chr(c)
+    and not chr(c).isalnum()          # (digits and letters keep their spelling: `qty_canon` and the text fold)
+    and chr(c) not in "\uff0c\uff0e\uff1a\uff1b\uff01\uff1f"     # (CJK punctuation: `fullwidth_marks`)
+}
+
+
 GLUED_MARKS = frozenset("†‡*§¶")
 
 
@@ -116,6 +124,10 @@ class _LineScan:
         self.u0 = u
         if "dash_signs" in rules:
             u = u.translate(_DASH_FOLD)  # one character for one: the stretches of `u` stay where they are
+        if "quantity_spec" in rules:
+            # a width variant is its ASCII or narrow form before any scan reads it (one character for one:
+            # `＄５`, `1／2`, `￥500`): the order of the folds, not a list of the symbols a scan knows
+            u = u.translate(_WIDTH_FOLD)
         if "fullwidth_marks" in rules:
             if "quantity_spec" in rules:
                 u = _FULLWIDTH_STOP.sub(".", _FULLWIDTH_COMMA.sub(",", u))  # one character for one
