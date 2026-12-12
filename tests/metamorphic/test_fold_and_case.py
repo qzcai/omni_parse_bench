@@ -503,6 +503,8 @@ def test_a_letter_that_upper_case_changes_into_others_is_not_folded_back():
     changed into others', `STRASSE straße` -> `strasse straße`): fold lowercases and does not casefold, so 'STRASSE' and
     'straße' fold apart, as do the polytonic 'ΑΙ' and 'ᾳ' ('IŞIK' and 'ışık' are one: the dotless ı is the lower case of I). [M15b]
     Why it matters for a score: a page in capitals fails a gold whose word has ß, dotless ı or ᾳ; full case folding
+    'straße' fold apart, as do the polytonic 'ΑΙ' and 'ᾳ' (the Turkish dotless `ı` is the exception, ruled: it is found as `I`, M585). [M15b]
+    Why it matters for a score: a page in capitals fails a gold whose word has ß or ᾳ; full case folding
     would move no fail to a pass (measured), so the rule stays."""
     # Given the words; When the gold is lower case and the page its upper case; Then fold differs and the test fails
     assert fold("STRASSE") == "strasse" and fold("straße") == "straße"
