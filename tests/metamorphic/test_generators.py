@@ -55,7 +55,7 @@ RULE_WITNESSES = {
     "window_edges": ("cat", "cats", False),
     "comb_runs": ("185 now", "1 8 5 now", True),
     "quantity_spec": ("1,000 kg", "1000 kg", False),
-    "fullwidth_marks": ("12。34 kg", "12.34 kg", False),      # open: ruled to pass (final fold R3); a ledger entry holds it
+    "fullwidth_marks": ("12。34 kg", "12.34 kg", True),      # R3: an ideographic full stop between two digits is the decimal point
     "caret_exponent": ("10² m", "10^2 m", True),
     "qty_suffix_across_sup": ("M-1s-1 rate", "M<sup>-1</sup>s<sup>-1</sup> rate", True),
     "visibility": ("x here", "x <span hidden>y</span>here", True),

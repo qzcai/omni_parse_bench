@@ -617,7 +617,7 @@ entries:
   expect: pass
   principle: P16
   relation: M15b
-  pending: {branch: hunter/opb-w-unif, sha: final-fold-pending}
+  fixed_in: c46f7d80
 # Cost entries: `cost: {seconds, mb, sizes, ratio}`: linear cost (doubling the size takes at most `ratio` = 2.8x the time) and a worst
 # case at the caps of at most 20 s and 0.44 GB; a child past `seconds` is killed, so a strict xfail costs at most `seconds` per size.
 - id: cost-caret-math-99000

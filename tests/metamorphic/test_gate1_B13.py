@@ -5,7 +5,7 @@ ideographic full stop and comma fold only between two digits (R3): `a、b` is no
 words already folds (`a，b` = `a, b`)."""
 import pytest
 
-from metamorphic.gate1 import at, order, para, present
+from metamorphic.gate1 import at, cell, number, order, para, present
 
 pytestmark = pytest.mark.row("B13")
 
@@ -43,3 +43,18 @@ def test_gate1_B13_R3_an_ideographic_mark_between_two_digits_is_the_ascii_mark(g
 @pytest.mark.parametrize("point", ["text", "cased", "words"])
 def test_gate1_B13_R3_an_ideographic_mark_outside_two_digits_is_its_own_mark(gold, out, point):
     assert not at(gold, para(out), point)
+
+
+R3_ROWS = [("12.34", "12。34"), ("12。34", "12.34"), ("1,000", "1、000"), ("1、000", "1,000")]
+
+
+@pytest.mark.parametrize("gold, out", R3_ROWS)
+def test_gate1_B13_R3_present_number_order_and_table_cell_agree_between_digits(gold, out):
+    assert present(gold, para(out)) and number(gold, para(out)) and cell(gold, out)
+    assert order("alpha", gold, f"<p>alpha</p>{para(out)}")
+
+
+@pytest.mark.parametrize("gold, out", [("a.b", "a。b"), ("a。b", "a.b"), ("a,b", "a、b"), ("a、b", "a,b")])
+def test_gate1_B13_R3_present_number_order_and_table_cell_agree_outside_digits(gold, out):
+    assert not present(gold, para(out)) and not number(gold, para(out)) and not cell(gold, out)
+    assert not order("alpha", gold, f"<p>alpha</p>{para(out)}")

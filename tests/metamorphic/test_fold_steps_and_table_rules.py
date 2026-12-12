@@ -164,10 +164,9 @@ def test_full_width_punctuation_reads_as_its_ascii_mark():
     for wide, ascii_ in FULL_WIDTH.items():
         other = "?" if ascii_ != "?" else "!"
         for a, b in [("abc", "def"), ("12", "34"), ("x", "y")]:
-            # Given a mark in its two forms between two words; Then each reads as the other
-            # (except `。` and `、` between digits: they are separators and never a decimal point or a thousands
-            # comma, so `12.34` and `12。34` are different numbers)
-            holds = not (wide in "。、" and a[-1].isdigit() and b[0].isdigit())
+            # Given a mark in its two forms between two words; Then each reads as the other, except `。` and `、`:
+            # they fold only between two digits (R3, `12。34` = `12.34`), and are their own marks between words
+            holds = wide not in "。、" or (a[-1].isdigit() and b[0].isdigit())
             assert reads(f"{a}{ascii_}{b}", f"{a}{wide}{b}") == holds, (wide, a, b)
             assert reads(f"{a}{wide}{b}", f"{a}{ascii_}{b}") == holds, (wide, a, b)
             # But another mark does not
