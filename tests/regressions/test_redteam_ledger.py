@@ -5,6 +5,7 @@ An entry with `fixed_in` must pass now. An entry with `pending` is a strict xfai
 fix lands the test XPASSes, which strict turns into an error, and the entry must then move to `fixed_in`."""
 from __future__ import annotations
 
+import os
 import re
 import sys
 from pathlib import Path
@@ -33,7 +34,10 @@ def expand(x):
     if not isinstance(x, str):
         return x
     x = x.replace("{pad}", "x" * 2200)
+    x = x.replace("{N}", os.environ.get("LEDGER_N", "1"))
     x = re.sub(r"\{rep(\d+):(.*?)\}", lambda m: m[2] * int(m[1]), x, flags=re.S)
+    x = re.sub(r"\{repN:(.*?)\}", lambda m: m[1] * int(os.environ.get("LEDGER_N", "1")), x, flags=re.S)
+    x = re.sub(r"\{closeN\}", lambda m: "}" * int(os.environ.get("LEDGER_N", "1")), x)
     x = re.sub(r"\{close:(\d+)\}", lambda m: "}" * int(m[1]), x)
     return re.sub(r"\{nest:(\d+)\}", lambda m: "<table><tr><td>" * int(m[1]) + "x" + "</td></tr></table>" * int(m[1]), x)
 
@@ -45,40 +49,53 @@ def verdict(e) -> bool:
 
 
 CHILD = """
-import sys, json
+import os, sys, time
 sys.path.insert(0, {tests!r}); sys.path.insert(0, {root!r})
 from regressions.test_redteam_ledger import LEDGER, verdict
 e = next(x for x in LEDGER if x["id"] == {id!r})
 sys.stdout.write("ready\\n"); sys.stdout.flush()
+t = time.monotonic()
 v = verdict(e)
-sys.stdout.write("done\\n"); sys.stdout.flush()
+sys.stdout.write("done %f\\n" % (time.monotonic() - t)); sys.stdout.flush()
 """
 
 
-def completes_within(e) -> bool:
-    """A cost entry: the verdict arrives within `cost.seconds` of the child's start of work (imports excluded) and the child's
-    peak memory stays under `cost.mb`; a child still running past that is killed (the entry then fails its bound)."""
+def run_cost_child(e, n, seconds):
+    """(seconds taken or None if killed at the bound, peak MB) of one run of the entry at size n ({N} in its strings)."""
+    import os
     import resource
+    import select
     import subprocess
-    import time
     root = Path(__file__).parents[2]
     code = CHILD.format(tests=str(root / "tests"), root=str(root), id=e["id"])
     child = subprocess.Popen([sys.executable, "-c", code], stdout=subprocess.PIPE, text=True,
-                             env={**__import__("os").environ, "PYTHONPATH": str(root)})
+                             env={**os.environ, "PYTHONPATH": str(root), "LEDGER_N": str(n)})
     try:
         assert child.stdout.readline().strip() == "ready"
-        t = time.monotonic()
-        import select
-        ready, _, _ = select.select([child.stdout], [], [], e["cost"]["seconds"])
-        ok = bool(ready) and child.stdout.readline().strip() == "done"
-        if ok:
-            child.wait(timeout=10)
-            peak = resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss / (1 << 20 if sys.platform == "darwin" else 1 << 10)
-            ok = peak <= e["cost"]["mb"]
-        return ok and time.monotonic() - t <= e["cost"]["seconds"] + 0.5
+        ready, _, _ = select.select([child.stdout], [], [], seconds)
+        if not ready:
+            return None, 0.0
+        took = float(child.stdout.readline().split()[1])
+        child.wait(timeout=10)
+        peak = resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss / (1 << 20 if sys.platform == "darwin" else 1 << 10)
+        return took, peak
     finally:
         child.kill()
         child.wait()
+
+
+def completes_within(e) -> bool:
+    """A cost entry `cost: {seconds, mb, sizes, ratio}`: at each size ({N} in the entry) the verdict arrives within `seconds`
+    (the worst case at the caps) and below `mb` of peak memory; and the larger size takes at most `ratio` times the smaller
+    (linear: doubling the size at most 2.8x the time), unless the smaller takes under 0.3 s. A child past `seconds` is killed."""
+    c = e["cost"]
+    times = []
+    for n in c.get("sizes", [0]):
+        took, peak = run_cost_child(e, n, c["seconds"])
+        if took is None or peak > c["mb"]:
+            return False
+        times.append(took)
+    return len(times) < 2 or times[0] < 0.3 or times[-1] <= c["ratio"] * times[0]
 
 
 def case(e):

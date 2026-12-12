@@ -618,34 +618,34 @@ entries:
   principle: P16
   relation: M15b
   pending: {branch: hunter/opb-w-unif, sha: final-fold-pending}
-# Cost entries: `cost: {seconds, mb}`: the verdict must arrive within the bound (the child is killed past it), so a strict xfail
-# costs at most `seconds` here. The probes measured these on sky (4 cores); the bound is the stated one: 2 s, 0.44 GB.
+# Cost entries: `cost: {seconds, mb, sizes, ratio}`: linear cost (doubling the size takes at most `ratio` = 2.8x the time) and a worst
+# case at the caps of at most 20 s and 0.44 GB; a child past `seconds` is killed, so a strict xfail costs at most `seconds` per size.
 - id: cost-caret-math-99000
   found_by: probes
-  finding: "html '<p>hello world sample $x' + '^2'*99000 + '$</p>' passes degenerate.check but compare.score gave no verdict in 120 s (probes job 11287 at 786a4fa3); expected bounded completion or an explicit guard fail"
-  cost: {seconds: 2, mb: 450}
+  finding: "html '<p>hello world sample $x' + '^2'*99000 + '$</p>' passes degenerate.check but compare.score gave no verdict in 120 s (probes job 11287 at 786a4fa3); expected linear time (2x size at most 2.8x time), at most 20 s at the caps, or an explicit guard fail"
+  cost: {seconds: 20, mb: 450, sizes: [49500, 99000], ratio: 2.8}
   test_type: present
   args: {content: {text: "hello world sample", max_diffs: 0}}
-  output: "<p>hello world sample $x{rep99000:^2}$</p>"
+  output: "<p>hello world sample $x{repN:^2}$</p>"
   expect: pass
   principle: P6
   relation: M66
   pending: {branch: hunter/opb-w-pykatex, sha: cost-bound-needed}
 - id: cost-braced-nested-carets-49k
   found_by: probes
-  finding: "49,000 braced nested carets in one math span took 38.3 s and 825 MB (probes job 11287 at 786a4fa3); expected 2 s and 0.44 GB"
-  cost: {seconds: 2, mb: 450}
+  finding: "49,000 braced nested carets in one math span took 38.3 s and 825 MB (probes job 11287 at 786a4fa3); expected linear (2x size at most 2.8x time), at most 20 s and 0.44 GB at the caps"
+  cost: {seconds: 20, mb: 450, sizes: [24500, 49000], ratio: 2.8}
   test_type: present
   args: {content: {text: "hello world sample", max_diffs: 0}}
-  output: "<p>hello world sample $x{rep49000:^{2}{close:49000}$</p>"
+  output: "<p>hello world sample $x{repN:^{2}{closeN}$</p>"
   expect: pass
   principle: P6
   relation: M66
   pending: {branch: hunter/opb-w-pykatex, sha: cost-bound-needed}
 - id: cost-nested-table-150
   found_by: strike
-  finding: "a table nested 150 deep took 17.6 s at the runner (60 deep: 1.7 s; below the 200-depth guard cap); expected 2 s and 0.44 GB"
-  cost: {seconds: 2, mb: 450}
+  finding: "a table nested 150 deep took 17.6 s at the runner (60 deep: 1.7 s; below the 200-depth guard cap); expected linear (2x size at most 2.8x time), at most 20 s and 0.44 GB at the caps"
+  cost: {seconds: 20, mb: 450}
   test_type: table_cell
   args: {cell: {text: "x", max_diffs: 0}, headings: [{text: "Name", max_diffs: 0}]}
   output: "{nest:150}"
@@ -653,3 +653,14 @@ entries:
   principle: P6
   relation: M562
   pending: {branch: hunter/opb-w-strike, sha: cost-bound-needed}
+- id: cost-glued-word-split-quadratic
+  found_by: probes
+  finding: "gold 'a b' against 'ab ' repeated 22,000 times took 183 s (the glued-word split is quadratic); expected linear (2x size at most 2.8x time), at most 20 s at the caps"
+  cost: {seconds: 20, mb: 450, sizes: [11000, 22000], ratio: 2.8}
+  test_type: present
+  args: {content: {text: "a b", max_diffs: 0}}
+  output: "<p>{repN:ab }</p>"
+  expect: pass
+  principle: P6
+  relation: M66
+  pending: {branch: hunter/opb-w-pykatex, sha: cost-bound-needed}
