@@ -42,6 +42,8 @@ BROKEN = {
     "unclosed-list": [T("a", "present", text("see notes (7, 8"))],
     "digit-sub": [T("a", "present", text("H2<sub>2</sub>O is 1<sub>2</sub> water"))],
     "duplicate": [T("a", "present", text("Acme corporation")), T("b", "present", text("Acme corporation"))],
+    "layout-source": [T("a", "layout_kind", {"content": {"text": "x", "max_diffs": 0, "place": [[0, 0, 1, 1]]}},
+                        {"kind": "heading"}, output="blocks", derivation="source_transcription")],
     "duplicate-layout": [
         T("a", "layout_kind", {"content": {"text": "x", "max_diffs": 0, "place": [[0, 0, 1, 1]]}}, {"kind": "heading"}, output="blocks"),
         T("b", "layout_kind", {"content": {"text": "y", "max_diffs": 0, "place": [[0, 0, 1, 0.99]]}}, {"kind": "heading"}, output="blocks")],
@@ -168,3 +170,13 @@ def test_a_layout_kind_duplicate_is_found_by_any_pair_of_boxes_and_names_the_lat
           {"kind": "text"}, output="blocks")
     got = hits(tmp_path, [a, _kind("b", "text", [0.5, 0.5, 1, 0.95])])
     assert [(h.rule, h.test_id) for h in got] == [("duplicate-layout", "b")]
+
+
+def test_a_source_box_suite_may_hold_source_transcription_layout_kind(tmp_path, monkeypatch):
+    t = T("a", "layout_kind", {"content": {"text": "x", "max_diffs": 0, "place": [[0, 0, 1, 1]]}},
+          {"kind": "heading"}, output="blocks", derivation="source_transcription")
+    monkeypatch.setattr(lint, "SOURCE_BOX_SUITES", frozenset({"synth_exact"}))
+    assert hits(tmp_path, [t]) == []
+    assert {h.rule for h in hits(tmp_path, [t], "olmo_arxiv_math")} == {"layout-source"}
+    other = dict(t, derivation="authored")
+    assert hits(tmp_path, [other], "olmo_arxiv_math") == []

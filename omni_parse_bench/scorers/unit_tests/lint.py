@@ -140,6 +140,19 @@ _OPEN_LIST = re.compile(r"\(\s*\d+(?:\s*,\s*\d+)+\s*$")
 _DIGIT_SUB = re.compile(r"\d<su[bp]>\d")
 
 
+# Suites whose source transcription carries boxes. Empty: a suite is added only when the gold build confirms its
+# source provides them (a layout_kind box taken from a transcription that has none is an estimate).
+SOURCE_BOX_SUITES: frozenset[str] = frozenset()
+
+
+def r_layout_source(t: _tests.Test, suite: str) -> list[Hit]:
+    """`layout-source`: a layout_kind test with derivation `source_transcription` is only in a suite whose source
+    provides boxes (`SOURCE_BOX_SUITES`)."""
+    if t.test_type == "layout_kind" and t.derivation == "source_transcription" and suite not in SOURCE_BOX_SUITES:
+        return [Hit("layout-source", t.id, f"source_transcription layout_kind in {suite}, whose source has no boxes")]
+    return []
+
+
 def r_unclosed_list(t: _tests.Test, suite: str) -> list[Hit]:
     """`unclosed-list`: a text claim does not end in a parenthesis opened on a list of numbers and not closed
     (`(7, 8`); a math claim (a backslash) is not read."""
@@ -190,7 +203,7 @@ _FORM_SUITES = frozenset({"forms_filled", "forms_documentcloud", "realdoc_pdfs",
 
 Rule = Callable[[_tests.Test, str], list[Hit]]
 PER_TEST: tuple[Rule, ...] = (r_ignorable, r_forbidden, r_repeat_zero, r_no_excess_source, r_heading_count,
-                              r_order_containment, r_latex_exact, r_unclosed_list, r_digit_sub)
+                              r_order_containment, r_latex_exact, r_unclosed_list, r_digit_sub, r_layout_source)
 # The gate of a release also refuses the older form the loader still reads (`unit_tests.check` does not, so a
 # fixture or a user's gold in it still loads).
 STRICT: tuple[Rule, ...] = (*PER_TEST, r_legacy_form)
