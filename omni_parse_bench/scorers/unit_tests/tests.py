@@ -727,18 +727,24 @@ def _kind(where: str, role: str, a: Any) -> str:
 _ASCII_ALNUM = re.compile(r"[A-Za-z0-9]")
 _LINE_SPLIT = re.compile("[\n\u2029]")
 _LETTER_OR_DIGIT_CATS = frozenset(("Lu", "Ll", "Lt", "Lo", "Nd"))
+# Default_Ignorable_Code_Point chars in Lo (Hangul fillers) excluded defensively from the fast path
+_DEFAULT_IGNORABLE_LO = frozenset("\u115f\u1160\u3164\uffa0")
 
 
 def _has_nonzero_cost(text: str) -> bool:
     """Fast sufficient check that `len(normalize.fold(text)) >= 1` and `chain.claim_cost(text)` is
     None or >= 1 (never 0). A line without `$` or `\\` (no math span or TeX command) that holds any
-    letter or decimal digit (Unicode Lu/Ll/Lt/Lo/Nd) always yields at least one non-free or exact cell."""
+    non-Default_Ignorable letter or decimal digit (Unicode Lu/Ll/Lt/Lo/Nd) always yields at least one
+    non-free or exact cell."""
     for line in _LINE_SPLIT.split(text):
         if "$" in line or "\\" in line:
             continue
         if _ASCII_ALNUM.search(line):
             return True
-        if any(unicodedata.category(ch) in _LETTER_OR_DIGIT_CATS for ch in line):
+        if any(
+            ch not in _DEFAULT_IGNORABLE_LO and unicodedata.category(ch) in _LETTER_OR_DIGIT_CATS
+            for ch in line
+        ):
             return True
     return False
 

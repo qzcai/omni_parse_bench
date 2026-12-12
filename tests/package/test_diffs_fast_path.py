@@ -6,6 +6,7 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
+import regex
 from hypothesis import given, settings, strategies as st
 
 from omni_parse_bench import chain, data
@@ -44,6 +45,24 @@ def test_has_nonzero_cost_implies_nonempty_fold_and_nonzero_claim_cost(text: str
         assert len(normalize.fold(text)) >= 1, f"empty fold for {text!r}"
         cost = chain.claim_cost(text)
         assert cost is None or cost >= 1, f"zero claim_cost for {text!r}"
+
+
+def test_exhaustive_unicode_codepoints_for_has_nonzero_cost() -> None:
+    """Exhaustively check every Unicode code point (0..0x10FFFF): any single char accepted by
+    `_has_nonzero_cost` is not Default_Ignorable_Code_Point, has non-empty `normalize.fold`, and has
+    nonzero (or None) `chain.claim_cost`."""
+    di = regex.compile(r"\p{Default_Ignorable_Code_Point}")
+    checked = 0
+    for cp in range(0x110000):
+        ch = chr(cp)
+        if not _tests._has_nonzero_cost(ch):
+            continue
+        checked += 1
+        assert not di.match(ch), f"Default_Ignorable U+{cp:04X} accepted by _has_nonzero_cost"
+        assert len(normalize.fold(ch)) >= 1, f"empty fold for U+{cp:04X}"
+        cost = chain.claim_cost(ch)
+        assert cost is None or cost >= 1, f"zero claim_cost for U+{cp:04X}"
+    assert checked > 130_000
 
 
 def test_has_nonzero_cost_matches_slow_path_on_fixtures() -> None:
