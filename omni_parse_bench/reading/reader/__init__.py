@@ -84,6 +84,7 @@ def read(h: str, *, rules: Iterable[str] | None = None, output: bool = True) -> 
         if (
             "<" not in body_text and "&" not in body_text
             and "\r" not in body_text and "\x00" not in body_text
+            and "![" not in body_text
         ):
             b = _Builder(rules, output)
             b.begin("text", None)
