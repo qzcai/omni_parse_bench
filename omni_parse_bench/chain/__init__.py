@@ -660,7 +660,8 @@ def _leader_blanked(tokens: list[Token], keep: frozenset[int] = frozenset(),
         # a run beginning at a blank that follows a break, or ending before one, is no interior run; one that
         # a number follows has its own law (`Total........40`, `Revenue ...5`)
         weight = sum(_leader_weight(t) for t in tokens[run_start:j])
-        if interior and weight >= _LEADER_MIN and not _NUMBER_AHEAD.match("".join(t.text for t in tokens[j:j + 3])):
+        ahead = "".join(t.text for t in tokens[j:j + 3])
+        if interior and weight >= _LEADER_MIN and not _NUMBER_AHEAD.match(ahead):
             seen += 1
             if seen - 1 in keep:
                 out.extend(tokens[i:j])
@@ -717,7 +718,8 @@ def _with_leader_blank(
             if page is not None:
                 more = _windows_read(gold_bare, page, point, k, whole=whole, rules=rules)
                 if page is out:
-                    found = found + [w for w in more if (w.first, w.last) not in {(f.first, f.last) for f in found}]
+                    seen = {(f.first, f.last) for f in found}
+                    found = found + [w for w in more if (w.first, w.last) not in seen]
                 elif more and whole:
                     found = found or more
     if blank is None:

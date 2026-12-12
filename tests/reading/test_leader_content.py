@@ -1,3 +1,4 @@
+# ruff: noqa: E501
 """Under space_charged: a leader (4+ dots, '…' counts 3) is layout at the end of a line or cell, or between
 text and a following number on that line; between two words a run of 4+ dots ('…' counts 3) is the blank the gold
 writes there on both sides (M306, M561), and a shorter run is content; a run of asterisks glued to a word is content ('***' vs

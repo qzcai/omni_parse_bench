@@ -159,6 +159,14 @@ What the test ignores:
 | P | a trailing run of three dots in the cell itself is text, as in a relation's text (chain.md, table_cell.md) | `Hettinger` | `<table><tr><td>Hettinger...</td><td>5</td></tr></table>` | fail | `cell-content-leader` |
 | P | the same on a heading cell: three dots in the cell itself are text | `Hettinger` | `<table><tr><th>Hettinger...</th><td>5</td></tr></table>` | fail | `cell-content-ellipsis-th` |
 | I | a trailing run of four dots in the cell itself is layout, as in a relation's text | `Hettinger` | `<table><tr><td>Hettinger....</td><td>5</td></tr></table>` | pass | `cell-content-leader-four` |
+| P | 3 dots between two words of the page's cell are text (an ellipsis): the gold without them is not found | `Line Regulation` | `<table><tr><td>Line ... Regulation</td></tr></table>` | fail | `cell-leader-page-3` |
+| P | 3 dots between two words of the gold are text (an ellipsis): the page without them does not hold the gold | `Line ... Regulation` | `<table><tr><td>Line Regulation</td></tr></table>` | fail | `cell-leader-gold-3` |
+| I | 4 dots between two words of the page's cell are layout: the gold without them is found | `Line Regulation` | `<table><tr><td>Line .... Regulation</td></tr></table>` | pass | `cell-leader-page-4` |
+| I | 4 dots between two words of the gold are layout: the page without them holds the gold | `Line .... Regulation` | `<table><tr><td>Line Regulation</td></tr></table>` | pass | `cell-leader-gold-4` |
+| I | 5 dots between two words of the page's cell are layout: the gold without them is found | `Line Regulation` | `<table><tr><td>Line ..... Regulation</td></tr></table>` | pass | `cell-leader-page-5` |
+| I | 5 dots between two words of the gold are layout: the page without them holds the gold | `Line ..... Regulation` | `<table><tr><td>Line Regulation</td></tr></table>` | pass | `cell-leader-gold-5` |
+| I | 8 dots between two words of the page's cell are layout: the gold without them is found | `Line Regulation` | `<table><tr><td>Line ........ Regulation</td></tr></table>` | pass | `cell-leader-page-8` |
+| I | 8 dots between two words of the gold are layout: the page without them holds the gold | `Line ........ Regulation` | `<table><tr><td>Line Regulation</td></tr></table>` | pass | `cell-leader-gold-8` |
 | I | a leader run between two words of a cell is the gold's blank | `Line Regulation` | `<table><tr><td>Line ..... Regulation</td></tr></table>` | pass | `cell-interior-leader` (M472, M473) |
 | I | the section row above | `6`, section `Cohort 1` | C | pass | `cell-section` |
 | I | a data row that repeats a value does not hide the section above it | `6`, section `Cohort 1` | C[`<td colspan=2>Cohort 1</td>` → `<td colspan=2>Cohort 1</td></tr><tr><td>Yes</td><td>Yes</td>`] | pass | `cell-section-then-data` |
@@ -359,7 +367,7 @@ Each reason is the text a failed test records, with `{x}` for text from the page
 | reason | rule | cases |
 |---|---|---|
 | `no tables found` | [How it reads](#how-it-reads) | `cell-no-table` |
-| `no cell matching {x} in any table` | [How it reads](#how-it-reads) | `cell-caps-exact`, `cell-content-leader`, `cell-content-ellipsis-th`, `cell-changed`, `cell-format` (+17 more) |
+| `no cell matching {x} in any table` | [How it reads](#how-it-reads) | `cell-caps-exact`, `cell-content-leader`, `cell-content-ellipsis-th`, `cell-leader-page-3`, `cell-leader-gold-3` (+19 more) |
 | `cells matching {x} found, but: not under the headings {x}` | [How it reads](#how-it-reads) | `cell-span-lines-other-column`, `cell-span-lines-too-many`, `cell-headings-swapped`, `cell-locator-letter`, `cell-locator-raised-other-digit` (+1 more) |
 | `cells matching {x} found, but: {relation} {x} doesn't match {x} ({n})` | [How it reads](#how-it-reads) | `cell-right-heading-wrong`, `cell-rtl-page-order`, `cell-heading-other-row`, `cell-neighbour-line-lost`, `cell-neighbour-line-misaligned` (+5 more) |
 | `cells matching {x} found, but: no {relation} cell` | [Empty cells and the end of a table](#empty-cells-and-the-end-of-a-table) | `cell-edge-self`, `cell-empty-copy`, `cell-empty-shifted`, `cell-empty-colspan`, `cell-empty-edge` (+1 more) |

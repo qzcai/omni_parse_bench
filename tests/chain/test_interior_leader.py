@@ -1,3 +1,4 @@
+# ruff: noqa: E501
 """A leader run between two words (four or more dots, `…` counting three, with or without blanks) is the
 blank the gold writes there, for every claim alike, on the gold's side as on the page's. One to three dots (three
 dots and a lone `…` are an ellipsis), a gold with no blank and a gold with another character are not met by it."""

@@ -133,7 +133,14 @@ What the test ignores:
 | I | a cell boundary between a sign and its number is the gold's blank (rule sign_join) | `- 5` | `<table><tr><td>-</td><td>5</td></tr></table>` | pass | `text-sign-cell-break` |
 | I | a paragraph break between a currency sign and its number is the gold's blank | `$ 422,091` | `<p>$</p><p>422,091</p>` | pass | `text-currency-block-break` |
 | I | a leader run between two words is the gold's blank (M306) | `Excellent Line Regulation Typ. 0.02%/V` | `<p>Excellent Line Regulation ..... Typ. 0.02%/V</p>` | pass | `text-leader-between-words` |
-| I | a gold that writes a dot run meets the page's, and the page's other interior run is its blank | `x... a b` | `<p>x... a ... b</p>` | pass | `text-leader-gold-dots` |
+| I | a gold that writes a leader run (four dots) meets the page's, and the page's other interior run is its blank | `x.... a b` | `<p>x.... a .... b</p>` | pass | `text-leader-gold-dots` |
+| P | a gold that writes three dots meets the page's, but a page's other three dots are text, not the gold's blank (three dots are an ellipsis) | `x... a b` | `<p>x... a ... b</p>` | fail | `text-leader-gold-ellipsis` |
+| P | three dots between two words are text: the page does not hold the gold without them | `Line Regulation` | `<p>Line ... Regulation</p>` | fail | `text-leader-three-dots-interior` |
+| I | four dots between two words are layout: the gold without them is found | `Line Regulation` | `<p>Line .... Regulation</p>` | pass | `text-leader-four-dots-interior` |
+| I | four dots the gold writes between two words are layout on the gold's side too: the page without them holds it | `Line .... Regulation` | `<p>Line Regulation</p>` | pass | `text-leader-gold-four-dots-interior` |
+| P | three dots the gold writes between two words are text: the page without them does not hold it | `Line ... Regulation` | `<p>Line Regulation</p>` | fail | `text-leader-gold-three-dots-interior` |
+| I | eight dots the gold writes between two words are layout on the gold's side too | `Line ........ Regulation` | `<p>Line Regulation</p>` | pass | `text-leader-gold-eight-dots-interior` |
+| I | eight dots between two words are layout on the page's side | `Line Regulation` | `<p>Line ........ Regulation</p>` | pass | `text-leader-eight-dots-interior` |
 | I | the closing dollar of a math span is no currency sign before digits | `FL160` | `<p>$FL$160</p>` | pass | `text-math-closing-dollar` |
 | I | a hyphen at a line end of a table cell joins its word, a short second part too | `Meet` | `<table><tr><td>Me-\net</td></tr></table>` | pass | `text-wrap-cell-short-part` |
 | I | middle dot as a decimal point | `2.3` | `2·3` | pass | `text-middot` |
@@ -732,7 +739,7 @@ Each reason is the text a failed test records, with `{x}` for text from the page
 <!-- why:text -->
 | reason | rule | cases |
 |---|---|---|
-| `[chain] {x} not found within {n} edits at {point}` | [How it reads](#how-it-reads); [Numbers are exact](#numbers-are-exact); [The digit edge](#the-digit-edge) | `text-arabic-yeh-final`, `text-unit-exponent-other`, `text-unit-chain-other`, `text-chillu-other`, `text-cdot-text-group-other` (+139 more) |
+| `[chain] {x} not found within {n} edits at {point}` | [How it reads](#how-it-reads); [Numbers are exact](#numbers-are-exact); [The digit edge](#the-digit-edge) | `text-arabic-yeh-final`, `text-unit-exponent-other`, `text-unit-chain-other`, `text-chillu-other`, `text-cdot-text-group-other` (+142 more) |
 | `{x} is followed by {x} to the end of the page` | [Blank fields](#blank-fields-blank_after) | `blank-checkbox-checked`, `invent-amount`, `invent-hint-word`, `invent-comb-digit`, `invent-comb-letter` (+6 more) |
 | `{x} is followed by {x} before the next field` | [Blank fields](#blank-fields-blank_after) | `blank-value-far`, `invent-repeated-one-filled`, `invent-repeated-cell-paragraph`, `invent-value`, `invent-na` (+1 more) |
 | `{x} cell's value cell ({side}) holds {x}` | [Blank fields](#blank-fields-blank_after) | `invent-repeated-row`, `invent-table-right-column-below`, `invent-table-two-right`, `invent-table-below-blank-right`, `invent-table-two-down` (+8 more) |
