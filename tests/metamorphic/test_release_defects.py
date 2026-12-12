@@ -717,41 +717,26 @@ def blank(label: str, page: str) -> bool:
     return passes(text_claims.Present(text_claims.Text(label, 0), blank_after=True), page)
 
 
-@relation(HOLDS, domain="3 field labels, a struck entry of 1 or 2 words of at most 20 characters in 3 spellings after the label, in a paragraph, a table cell and a list item", pool=None)
-@given(FIELDS, TAGS, st.sampled_from(["N/A", "01/02/1990", "none given", "x"]))
+@relation(HOLDS, domain="3 field labels, a struck entry of 1 to 6 words, from 1 to 40 characters (the old cliffs at 2/3 words and 20/21 characters among them), in 3 spellings after the label, in a paragraph, a table cell and a list item", pool=None)
+@given(FIELDS, TAGS, st.sampled_from(["N/A", "01/02/1990", "none given", "x", "one two three", "a b c d e f", "abcdefghijklmnopqrst", "abcdefghijklmnopqrstu", "a very long crossed out entry here"]))
 def test_a_short_struck_entry_leaves_a_blank_field_blank(label, tag, entry):
-    """A blank-field test passes a page whose field holds only a struck entry of at most two words and 20 characters (a crossed-out value is no value), as it passes the field
+    """A blank-field test passes a page whose field holds only a struck entry, of any length (a crossed-out value is no value on the reading without it), as it passes the field
     left empty. [M502]
-    Why it matters for a score: the law of struck text is one: a short struck run is read as not written, in a blank field as in any other text."""
+    Why it matters for a score: the law of struck text is one: a struck run is read both as written and as not written, whatever its length, and a positive claim passes on either."""
     struck = tag.format(entry)
     for page in (f"<p>{label} {struck}</p>", f"<table><tr><td>{label}</td><td>{struck}</td></tr></table>", f"<ul><li>{label} {struck}</li></ul>"):
         assert blank(label, page), page
     assert blank(label, f"<p>{label}</p>")
 
 
-@relation(HOLDS, domain="the fields of M502 with a struck entry of 3 or more words or over 20 characters, a short struck entry beside a value, and the value alone", pool=None)
-@given(FIELDS, TAGS)
-def test_a_long_struck_entry_or_a_value_still_fills_a_blank_field(label, tag):
-    """A blank-field test fails a page whose field holds a struck run of three words or more or over 20 characters, a short struck run followed by an unstruck value, or an unstruck value.
+@relation(HOLDS, domain="the fields of M502 with a struck entry beside a value, and the value alone", pool=None)
+@given(FIELDS, TAGS, st.sampled_from(["zz", "one two three four", "a very long crossed out entry here"]))
+def test_a_value_beside_a_struck_entry_still_fills_a_blank_field(label, tag, entry):
+    """A blank-field test fails a page whose field holds a struck run of any length followed by an unstruck value, or an unstruck value alone.
     [M503]
-    Why it matters for a score: only a short crossed-out word is optional; longer struck text, and any value beside it, is written."""
-    for entry in ("one two three four", "a very long crossed out entry here"):
-        assert not blank(label, f"<p>{label} {tag.format(entry)}</p>"), entry
-    assert not blank(label, f"<p>{label} {tag.format('zz')} 01/02/1990</p>")
+    Why it matters for a score: struck text is optional, never the value written beside it."""
+    assert not blank(label, f"<p>{label} {tag.format(entry)} 01/02/1990</p>")
     assert not blank(label, f"<p>{label} 01/02/1990</p>")
-
-
-@relation(HOLDS, domain="2 struck runs that touch (no blank, or blanks only), each of 1 to 11 characters, in 3 spellings after a blank field's label", pool=None)
-@given(FIELDS, TAGS, st.integers(1, 11), st.integers(1, 11), st.sampled_from(["", " "]))
-def test_struck_runs_that_touch_are_one_run(label, tag, left, right, gap):
-    """Two struck elements with nothing but blanks between them are one run, read joined: a blank field holding both passes where the joined run is at most two words and 20
-    characters, and fails where it is longer. [M504]
-    Why it matters for a score: the reader joins touching struck elements before it measures the run, so the cap is the same for `present` and for a blank field."""
-    a, b = "x" * left, "y" * right
-    page = f"<p>{label} {tag.format(a)}{gap}{tag.format(b)}</p>"
-    words = len(f"{a}{gap}{b}".split())
-    short = words <= 2 and left + right + len(gap) <= 20
-    assert blank(label, page) is short, page
 
 
 # ------------------------------------------------------------------------------ M505 to M506: a possessive after a comb; an empty script on a radicand

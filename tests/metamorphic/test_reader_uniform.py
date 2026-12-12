@@ -76,8 +76,8 @@ def test_a_text_reading_type_reads_a_page_as_present_does(fold):
 
 @relation(HOLDS, domain="a struck entry written 3 ways (`<s>`, `<del>`, strike-overlay letters) beside a blank field's label and in a verbatim region", pool=None)
 @given(st.sampled_from(["<s>done</s>", "<del>done</del>", "d̶o̶n̶e̶"]))
-def test_a_short_struck_run_is_no_value_for_a_blank_field_and_no_text_for_a_verbatim_region(struck):
-    """A struck run of at most two words and 20 characters, written as an element or as overlay letters, is read as no text by `present`, a `blank_field` and `verbatim`, and a longer one stays text for each. [M527]
+def test_a_struck_run_is_no_value_for_a_blank_field_and_no_text_for_a_verbatim_region(struck):
+    """A struck run of any length, written as an element or as overlay letters, is read as no text (as well as text) by `present`, a `blank_field` and `verbatim`. [M527]
     Why it matters for a score: a crossed-out entry is no value, whatever the page's way of crossing it out (law `struck_is_optional`, reader.md)."""
     def blank(page):
         return runners.run("present", parse("present", {"content": a("Name :")}, {"blank_after": True}), views.html(page))[0]
@@ -88,7 +88,7 @@ def test_a_short_struck_run_is_no_value_for_a_blank_field_and_no_text_for_a_verb
     assert blank(f"<p>Name : {struck}</p>")
     assert region(f"<p>ZZSTART Smith{struck} ZZEND</p>")      # glued to the word
     long = "<s>a crossed out entry that is long</s>"
-    assert not blank(f"<p>Name : {long}</p>") and not region(f"<p>ZZSTART Smith{long} ZZEND</p>")
+    assert blank(f"<p>Name : {long}</p>") and region(f"<p>ZZSTART Smith{long} ZZEND</p>")
 
 
 def _heading_vs_present(text: str, page_text: str) -> tuple[bool, bool]:
@@ -752,3 +752,29 @@ def test_repeat_counts_a_number_across_the_dash_and_space_forms(number, dash, sp
     from omni_parse_bench.scorers.unit_tests import repeat as repeat_mod
     page = number.replace("-", dash).replace(" ", space)
     assert repeat_mod._number_copies(number, views.html(f"<p>{page}</p>")) == repeat_mod._number_copies(number, views.html(f"<p>{number}</p>")) == 1, (number, page)
+# ------------------------------------------------------------------------------ M570: a struck run has no length limit
+
+def _struck_page(tag: str, entry: str) -> str:
+    return f"<p>Smith {tag.format(entry)} and Jones</p>"
+
+
+@relation(HOLDS, domain="3 spellings of a struck run (`<s>`, `<del>`, `<strike>`), 1 to 45 characters in 1 to 8 words (the old cliffs at 2/3 words and 20/21 characters among them), read by present, order, verbatim and format (a struck run inside, before and after the span)", pool=None)
+@given(st.sampled_from(["<s>{}</s>", "<del>{}</del>", "<strike>{}</strike>"]), st.integers(1, 45), st.integers(1, 8))
+def test_adding_or_removing_one_struck_character_never_flips_a_positive_claim(tag, length, words):
+    """A positive claim (present, order, verbatim, format) that the page holds read without a struck run still holds on the page with that run, whatever the run's length, and with one struck character more or fewer. [M570]
+    Why it matters for a score: a length limit on optional struck text is a cliff (a run of 20 characters read, one of 21 not); both readings are always read and a positive claim passes on either."""
+    entry = " ".join(("x" * max(length // words, 1)) for _ in range(words))[:length].strip() or "x"
+    for e in (entry, entry + "x", entry[:-1] or "x"):
+        page = _struck_page(tag, e)
+        assert runners.run("present", parse("present", {"content": a("Smith and Jones")}), views.html(page))[0], page
+        assert runners.run("order", parse("order", {"before": a("Smith"), "after": a("Jones")}), views.html(page))[0], page
+        assert runners.run("verbatim", parse("verbatim", {"start": a("ZZSTART"), "content": a("Smith and Jones"), "end": a("ZZEND")}),
+                           views.html(f"<p>ZZSTART {page[3:-4]} ZZEND</p>"))[0], page
+        # format locates its context on either reading, a struck run inside the span, before it or after it
+        for shown in (f"<b>Sm{tag.format(e)}ith</b> and Jones", f"{tag.format(e)}<b>Smith</b> and Jones", f"<b>Smith</b>{tag.format(e)} and Jones"):
+            bold = runners.run("format", parse("format", {"span": a("Smith"), "after": a("and Jones"), "marks": {"value": {"bold": True}}}),
+                               views.html(f"<p>{shown}</p>"))
+            assert bold[0], (shown, bold)
+        # a value beside the struck run is still compared
+        other = page.replace("Jones", "Jonas")
+        assert not runners.run("present", parse("present", {"content": a("Smith and Jones")}), views.html(other))[0], other

@@ -219,18 +219,9 @@ _STRIKE_OVERLAY = re.compile("[\u0335\u0336]")
 _STRUCK = re.compile("([^\u0332\u0335\u0336][\u0332]*[\u0335\u0336][\u0332\u0335\u0336]*)")
 
 
-# Note: a struck run is dropped from the page read without its struck text (`strike_free`) only when it is at
-# most two words and 20 characters; a longer struck run stays text. A run is the struck
-# elements that touch (only blanks between them) or the struck letters that touch.
-STRUCK_MAX_WORDS = 2
-STRUCK_MAX_CHARS = 20
-
-
-@functools.lru_cache(maxsize=4096)
-def struck_run_dropped(text: str) -> bool:
-    """Whether a struck run of this text is dropped from the page read without its struck text."""
-    s = " ".join(text.split())
-    return len(s.split()) <= STRUCK_MAX_WORDS and len(s) <= STRUCK_MAX_CHARS
+# Note: the page read without its struck text (`strike_free`) drops every struck run, however long: a text
+# claim reads the page with its struck text and without it (`chain.unstruck`), and a positive claim passes on
+# either. A run is the struck elements that touch (only blanks between them) or the struck letters that touch.
 
 
 _STRUCK_TAGS = frozenset(t for t, m in _MARKUP.items() if m == "s")
@@ -245,38 +236,6 @@ def is_struck(el) -> bool:
         return True
     style = el.attrib.get("style") if isinstance(el.tag, str) else None
     return bool(style and STRUCK_STYLE.search(style))
-
-
-def _struck_run_text(el, parent: dict, memo: dict | None = None) -> str:
-    """The text of the run of struck elements that `el` belongs to: the elements next to it, with only blanks
-    between them, joined with those blanks. With `memo` (one per read) a run is joined once, however many
-    elements it holds."""
-    key = id(parent[el]) if el in parent else id(el)
-    entry = None if memo is None else memo.get(key)
-    if entry is None:
-        sibs = list(parent[el]) if el in parent else [el]
-        start, pos = [], {}
-        for k, x in enumerate(sibs):
-            pos[id(x)] = k
-            joined = k > 0 and is_struck(sibs[k - 1]) and not (sibs[k - 1].tail or "").strip()
-            start.append(start[k - 1] if joined else k)
-        entry = (sibs, pos, start, {})
-        if memo is not None:
-            memo[key] = entry
-    sibs, pos, start, runs = entry
-    i = start[pos[id(el)]]
-    if i in runs:
-        return runs[i]
-    parts = [""]
-    while True:
-        parts.append("".join(sibs[i].itertext()))
-        gap = sibs[i].tail or ""
-        if i + 1 < len(sibs) and is_struck(sibs[i + 1]) and not gap.strip():
-            parts.append(gap)
-            i += 1
-        else:
-            runs[start[pos[id(el)]]] = text = "".join(parts)
-            return text
 
 
 def _enumerator(n: int, kind: str) -> str:
@@ -310,25 +269,10 @@ def _traverse(
     cell_now: list = [None]
     pre = 0
     strike_free = "strike_free" in rules
-    parent = {c: p for p in root.iter() for c in p} if strike_free else {}
-    struck_memo: dict = {}
-    kept: set[int] = set()  # the struck elements that stay text (a run longer than the cap)
-    kept_depth = 0
     for event, x in _walk(root, hidden):
         if event == "text":
             # a letter drawn with a strike overlay is struck text (optional in a text claim: `chain.unstruck`)
             pieces = _STRUCK.split(x) if not x.isascii() and _STRIKE_OVERLAY.search(x) else [x]
-            kept_piece = [False] * len(pieces)
-            if strike_free:
-                n = 1
-                while n < len(pieces):  # the struck letters that touch are one run
-                    j = n
-                    while j + 2 < len(pieces) and pieces[j + 1] == "":
-                        j += 2
-                    run = "".join(_OVERLAY.sub("", pieces[k]) for k in range(n, j + 1, 2))
-                    for k in range(n, j + 1, 2):
-                        kept_piece[k] = not struck_run_dropped(run)
-                    n = j + 2
             for n, piece in enumerate(pieces):
                 s = _OVERLAY.sub("", piece) if not piece.isascii() else piece
                 if "alt_text_out" not in rules:
@@ -336,7 +280,7 @@ def _traverse(
                 elif "![" in s:
                     s = _MD_IMAGE.sub(" ", s)
                 struck = bool(n % 2)
-                if strike_free and ((struck and not kept_piece[n]) or ("s" in markup[-1] and not kept_depth)):
+                if strike_free and (struck or "s" in markup[-1]):
                     continue  # the page read without its struck-through text (`chain.unstruck`)
                 mark = markup[-1] | {"s"} if struck else markup[-1]
                 b.text(s, mark | {CODE_TEXT} if pre else mark, pre=bool(pre))
@@ -344,7 +288,7 @@ def _traverse(
         el = x
         tag = el.tag
         if (
-            event == "start" and strike_free and "s" in markup[-1] and not kept_depth
+            event == "start" and strike_free and "s" in markup[-1]
             and tag in ("img", "input", "math", "checked", "unchecked")
         ):
             # a box, image or formula inside a dropped struck run draws nothing; its end event still pops
@@ -352,11 +296,6 @@ def _traverse(
             continue
         if event == "start":
             m = "s" if is_struck(el) else _MARKUP.get(tag)
-            if strike_free and m == "s" and "s" not in markup[-1] and not struck_run_dropped(
-                _struck_run_text(el, parent, struck_memo)
-            ):
-                kept.add(id(el))
-                kept_depth += 1
             markup.append(markup[-1] | {m} if m else markup[-1])
             if tag == "table":
                 tables += 1
@@ -430,9 +369,6 @@ def _traverse(
                 b.text(f" {box} ", markup[-1])
             continue
         # end
-        if id(el) in kept:
-            kept.discard(id(el))
-            kept_depth -= 1
         markup.pop()
         if tag in ("td", "th"):
             if cell_stack:

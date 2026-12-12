@@ -70,7 +70,7 @@ renders: `present.latex`), `reverse-direction` (it asks what the page holds that
 (`heading_levels`, `list_markers` and `format` locate their text on the chain). `format` places a span that starts or ends inside a word (`l'<i>Histoire`) by its letters and reads the marks on exactly the span's letters (cases `fm-subword-elision`, `fm-subword-spill`). Nothing is pending. A test (`tests/package/test_schema.py`) fails when a row is off the chain without a reason.
 
 Every test that reads page text reads it through the one chain (the same folds: Arabic yeh and kaf, chillu,
-variation selectors, footnote marks, wrapped words, short struck runs). The reader audit aligned the types that
+variation selectors, footnote marks, wrapped words, struck runs). The reader audit aligned the types that
 had their own reading:
 
 | Type | Reads like `present` on | Differs |
@@ -80,13 +80,17 @@ had their own reading:
 | `format` | its span text still reads by the marks fold (position-aligned with the marks) | not the chain |
 | `blank_field` | label in a table cell (footnote mark free), struck entries (element or overlay letters) | none |
 | `table_cell` | section row (footnote mark free) | a trailing `...` is text in the cell itself, free only in a relation's text |
-| `verbatim` | a short struck run is optional | a flat wrap `develop- ers` and a footnote mark in the region are text |
+| `verbatim` | a struck run is optional | a flat wrap `develop- ers` and a footnote mark in the region are text |
 
 `format` reads differently: it finds its span by the marks fold (`math/marks.py`), which is aligned by position
 with the per-character marks of the page, so it is not the chain's reading; the difference is recorded, not
 removed. Struck text is read by one rule, everywhere: a struck run (`<s>`, `<strike>`, `<del>`, letters with a
-strike overlay `U+0335`/`U+0336`, a `line-through` style) of at most two words and 20 characters is optional
-(law `struck_is_optional`), a longer one is text; the page as written is read as well.
+strike overlay `U+0335`/`U+0336`, a `line-through` style) of any length is optional (law `struck_is_optional`): the
+page is read as written and without it, and a positive claim (present, order, verbatim, repeat, table_cell, list,
+heading) passes if either reading satisfies it. An `absent` claim is the negation of `present` (relation M314), so
+it fails where any reading, struck text as printed included, finds the text; `no_excess_repeats` and `page_near_empty` read
+the page as it is printed. There is no length limit and no cliff: adding or
+removing one struck character never turns a pass into a fail if the other reading still holds (relation M570).
 
 (cases `hl-wrap-flat`, `lm-footnote-mark`, `ni-arabic-kaf`, `blank-cell-footnote-label`, `blank-struck-overlay`,
 `cell-section-footnote-mark`, `vb-struck-glued`, `vb-wrap-flat-is-text`, `cell-content-leader`; relations M526, M527)

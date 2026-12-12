@@ -140,38 +140,49 @@ def _places(p: Format, html: str, flat: marks.Marked) -> list[tuple[int, int, in
         return None
     pos = [k for k, c in enumerate(flat.text) if c.isalnum()]
     out = chain.tokens_of_output(html)
-    # the chain's letters and digits, each with the token it is in
-    shown = [marks.fold(t.canon if t.cls == "Math" else t.text) for t in out]    # math as the text it renders
-    cs = [c for x in shown for c in x if c.isalnum()]
-    owner = [i for i, x in enumerate(shown) for c in x if c.isalnum()]
-    first_of: dict[int, int] = {}
-    for n, i in enumerate(owner):
-        first_of.setdefault(i, n)
-    ms = [flat.text[k] for k in pos]
-    low = [c.lower() for c in cs]    # the marks reader reads in lower case
-    to_m = None if low == ms else _align(low, ms)
-
-    def at(n: int) -> int | None:
-        return n if to_m is None else to_m.get(n)
-
+    # the page as printed, and without its struck text (a struck run is optional, whatever its length): the
+    # context is placed on each, the struck letters left out of the second
+    readings = [(out, pos)]
+    if (bare := chain.unstruck(out)) is not None:
+        readings.append((bare, [k for k in pos if "strike" not in flat.marks[k]]))
     found: dict[tuple[int, int], tuple[int, int, int, int]] = {}
-    for sep in ("", " "):
-        context = sep.join(x for x in (p.before, p.span, p.after) if x)
-        with chain.slash_bounds(context):
-            gold = chain.tokens_of_gold(context)
-        for w in chain.windows(gold, out, chain.WORDS, 0, rules=text_claims.claim_rules(context)):
-            start = first_of.get(w.first, len(cs))
-            end = bisect.bisect_right(owner, w.last)
-            if end - start != lb + ls + la:
-                continue
-            mapped = [at(n) for n in (start, start + lb, start + lb + ls - 1, end - 1)]
-            if None in mapped:
-                continue
-            found[start, end] = (pos[mapped[0]], pos[mapped[1]] if lb else pos[mapped[0]],
-                                 pos[mapped[2]] + 1, pos[mapped[3]] + 1)
+    for toks, pp in readings:
+        # the chain's letters and digits, each with the token it is in
+        # math as the text it renders
+        shown = [marks.fold(t.canon if t.cls == "Math" else t.text) for t in toks]
+        cs = [c for x in shown for c in x if c.isalnum()]
+        owner = [i for i, x in enumerate(shown) for c in x if c.isalnum()]
+        first_of: dict[int, int] = {}
+        for n, i in enumerate(owner):
+            first_of.setdefault(i, n)
+        ms = [flat.text[k] for k in pp]
+        low = [c.lower() for c in cs]    # the marks reader reads in lower case
+        to_m = None if low == ms else _align(low, ms)
+
+        def at(n: int, to_m=to_m) -> int | None:
+            return n if to_m is None else to_m.get(n)
+
+        for sep in ("", " "):
+            context = sep.join(x for x in (p.before, p.span, p.after) if x)
+            with chain.slash_bounds(context):
+                gold = chain.tokens_of_gold(context)
+            for w in chain.windows(gold, toks, chain.WORDS, 0, rules=text_claims.claim_rules(context)):
+                start = first_of.get(w.first, len(cs))
+                end = bisect.bisect_right(owner, w.last)
+                if end - start != lb + ls + la:
+                    continue
+                mapped = [at(n) for n in (start, start + lb, start + lb + ls - 1, end - 1)]
+                if None in mapped:
+                    continue
+                place = (pp[mapped[0]], pp[mapped[1]] if lb else pp[mapped[0]],
+                         pp[mapped[2]] + 1, pp[mapped[3]] + 1)
+                found[place[0], place[3]] = place
     if not found:    # no word-level window: the context by its letters (a span edge may fall inside a word)
         want = "".join(_letters(x or "") for x in (p.before, p.span, p.after))
-        found = _by_letters(pos, "".join(ms), (lb, ls, la), want)
+        for _, pp in readings:
+            found = _by_letters(pp, "".join(flat.text[k] for k in pp), (lb, ls, la), want)
+            if found:
+                break
     return sorted(found.values())
 
 

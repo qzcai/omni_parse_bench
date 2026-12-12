@@ -39,7 +39,6 @@ from . import search as chain_search
 from ..math import mark_lattice, quantity
 from ..reading import normalize, reader
 from ..reading.reader import qtyscan
-from ..reading.reader.htmltree import struck_run_dropped
 from .cell_build.roles import merge_role, role_change
 from ..reading.reader.case_fractions import case_fractions
 from .cell_build.raised import math_degree_with_unit, wholly_raised_as_baseline
@@ -414,10 +413,8 @@ def _struck(t: Token) -> bool:
 
 
 def _dropped_struck(tokens: list[Token]) -> set[int]:
-    """The indices of the struck tokens that the page read without its struck text drops: the runs of
-    struck tokens (blanks between two struck tokens belong to the run) of at most two words and 20
-    characters; a longer run stays text."""
-    text = getattr(tokens, "text", "")
+    """The indices of the struck tokens that the page read without its struck text drops: every struck token
+    (a struck blank at the edge of a run is no part of the run and stays), however long the run."""
     dropped: set[int] = set()
     i, n = 0, len(tokens)
     while i < n:
@@ -431,12 +428,7 @@ def _dropped_struck(tokens: list[Token]) -> set[int]:
             elif not (tokens[j].cls in (SPACE, BREAK) or _struck(tokens[j])):
                 break
             j += 1
-        if text:
-            run = text[tokens[i].start:tokens[last].end]
-        else:
-            run = " ".join(t.text for t in tokens[i:last + 1])
-        if struck_run_dropped(run):
-            dropped.update(k for k in range(i, last + 1) if _struck(tokens[k]))
+        dropped.update(k for k in range(i, last + 1) if _struck(tokens[k]))
         i = last + 1
     return dropped
 

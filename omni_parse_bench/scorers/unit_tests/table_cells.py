@@ -43,42 +43,13 @@ _STRUCK_LETTER = re.compile("[^\u0332\u0335\u0336][\u0332]*[\u0335\u0336][\u0332
 _STRUCK_LETTER_RUN = re.compile(f"(?:{_STRUCK_LETTER.pattern})+")
 
 
-def _runs(spans: list[re.Match], html: str) -> list[list[re.Match]]:
-    """The matches that touch (only blanks between them) as runs."""
-    runs: list[list[re.Match]] = []
-    for m in spans:
-        if runs and not html[runs[-1][-1].end():m.start()].strip() and m.start() >= runs[-1][-1].end():
-            runs[-1].append(m)
-        else:
-            runs.append([m])
-    return runs
-
-
-def _without_runs(html: str, pattern: re.Pattern, text_of) -> str:
-    """`html` without the runs of matches of `pattern` that are at most two words and 20 characters (a longer
-    struck run stays text)."""
-    out, pos = [], 0
-    for run in _runs(list(pattern.finditer(html)), html):
-        gaps = [html[a.end():b.start()] for a, b in zip(run, run[1:], strict=False)] + [""]
-        if reading.struck_run_dropped("".join(text_of(m) + gap for m, gap in zip(run, gaps, strict=True))):
-            for m in run:
-                out.append(html[pos:m.start()])
-                pos = m.end()
-    out.append(html[pos:])
-    return "".join(out)
-
-
 def without_struck(html: str) -> str | None:
     """The page without its struck-through text (`<s>`, `<strike>`, `<del>`, letters drawn with a strike
-    overlay) as far as it is dropped: a struck run of at most two words and 20 characters, so that a longer
-    one stays text; None when nothing is dropped."""
-    bare = _without_runs(
-        html, _STRUCK_ELEMENT, lambda m: html_lib.unescape(re.sub(r"<[^>]*>", "", m[0])),
-    )
-    bare = _without_runs(
-        bare, _STRUCK_STYLED, lambda m: html_lib.unescape(re.sub(r"<[^>]*>", "", m[0])),
-    )
-    bare = _without_runs(bare, _STRUCK_LETTER_RUN, lambda m: re.sub("[\u0332\u0335\u0336]", "", m[0]))
+    overlay), a struck run of any length (struck text is optional: the page is read as it is and without it);
+    None when there is none."""
+    bare = _STRUCK_ELEMENT.sub("", html)
+    bare = _STRUCK_STYLED.sub("", bare)
+    bare = _STRUCK_LETTER_RUN.sub("", bare)
     return None if bare == html else bare
 
 

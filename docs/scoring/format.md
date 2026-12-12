@@ -147,6 +147,9 @@ former code test type is this mark; no published test used it.
 | I | `<em>` is italic | italic on `total`, context `the total due` | `the <em>total</em> due` | pass | `fm-italic` |
 | I | `<u>` is underlined | underline on `total`, context `the total due` | `the <u>total</u> due` | pass | `fm-underline` |
 | I | `<del>` is struck through | strike on `total`, context `the total due` | `the <del>total</del> due` | pass | `fm-strike` |
+| I | a struck letter inside the span is optional: the context is found on the page read without it (a struck run of any length) | bold on `total`, context `the total due` | `the <b>to<del>wrong text that is long here</del>tal</b> due` | pass | `fm-struck-inside` |
+| I | a struck run just before the span is optional text, as `present` reads it | bold on `total`, context `the total due` | `the <del>x</del><b>total</b> due` | pass | `fm-struck-before` |
+| I | a struck run just after the span is optional text, as `present` reads it | bold on `total`, context `the total due` | `the <b>total</b><del>x</del> due` | pass | `fm-struck-after` |
 | I | a footnote symbol as a superscript | sup on `†`, context `Total† due` | `Total<sup>†</sup> due` | pass | `fm-fn-raised` |
 | I | a footnote symbol as a TeX superscript | sup on `†`, context `Total† due` | `Total${}^{\dagger}$ due` | pass | `fm-fn-tex` |
 | I | an inline footnote symbol is not raised | not sup on `†`, context `Total† due` | `Total† due <b>x</b>` | pass | `fm-fn-absent-inline` |

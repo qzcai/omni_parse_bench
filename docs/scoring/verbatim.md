@@ -7,7 +7,7 @@ This test asks whether the text between two anchors is exactly what the page pri
 
 **Fails:** the same test, output `Date of birth: 12/03/1985`: a value in a blank field (case `vb-filled`).
 
-- **Free:** an empty element or a line break in a blank field, a word broken at a line end by a line break (`develop-<br>ers`, and a flat `develop- ers` as `present` reads it, case `vb-wrap-flat-is-text`; a footnote mark in the region is text), a short struck run, text before the start anchor (case `vb-before-start`).
+- **Free:** an empty element or a line break in a blank field, a word broken at a line end by a line break (`develop-<br>ers`, and a flat `develop- ers` as `present` reads it, case `vb-wrap-flat-is-text`; a footnote mark in the region is text), a struck run of any length, text before the start anchor (case `vb-before-start`).
 - **Costs an edit:** a misread letter in the content, up to the content's `max_diffs` (case `vb-within-budget`); the anchors have no budget.
 - **Always fails:** text added or left out between the anchors, a changed number even within the budget (case `vb-number-in-budget`), and a filler, a dash or `N/A` for a blank.
 <!-- /summary -->
