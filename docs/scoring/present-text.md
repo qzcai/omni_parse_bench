@@ -50,6 +50,7 @@ What the test ignores:
 | I | full-width digits | `12` | `１２` | pass | `text-fullwidth` |
 | I | Arabic yeh in the middle of a word, drawn as the Persian one | `بسيار` | `بسیار` | pass | `text-arabic-yeh-initial` (M442, M443) |
 | P | Arabic yeh at the end of a word, which has dots the Persian one lacks | `زيادي` | `زیادی` | fail | `text-arabic-yeh-final` |
+| P | the Hebrew gershayim is a mark of its own, not the ASCII double quote (principle: the fold never changes which character is written) | `צה"ל` | `צה"ל` against `צה״ל` (U+05F4) | fail | `text-gershayim-kept` (M550) |
 | I | zero-width space | `ab` | `a` U+200B `b` | pass | `text-zero-width` |
 | I | a soft hyphen inside a letter-digit code | `10AUG23` | `10A` U+00AD `UG23` | pass | `text-invisible-in-code` |
 | I | combining strike overlay on each letter (U+0336) | `the total due` | `the total due` with U+0336 after each letter of `total` | pass | `text-overlay-strike` |
@@ -107,6 +108,14 @@ What the test ignores:
 | I | the dotless `ı` is the lower case of `I` | `the ıstanbul trip` | `<p>the Istanbul trip</p>` | pass | `text-turkish-dotless-capital` |
 | P | and of no other letter: `ı` is not `i` | `the ıstanbul trip` | `<p>the istanbul trip</p>` | fail | `text-turkish-dotless-plain-i` |
 | I | `I` and `i` keep their case-free reading | `the Istanbul trip` | `<p>the istanbul trip</p>` | pass | `text-turkish-latin-case` |
+| P | a ZWNJ between two Persian letters that join is drawn (a half space): `می‌خواهم` is not `میخواهم` | `می‌خواهم` | `<p>میخواهم</p>` | fail | `text-joiner-persian` |
+| I | and meets the same ZWNJ | `می‌خواهم` | `<p>می‌خواهم</p>` | pass | `text-joiner-persian-same` |
+| I | a ZWNJ after a letter that joins nothing after it (alef) is inert | `ا‌ب` | `<p>اب</p>` | pass | `text-joiner-after-alef` |
+| P | a ZWNJ after a virama before a consonant is drawn: `ಕ್‌ಷ` is not `ಕ್ಷ` | `ಕ್‌ಷ` | `<p>ಕ್ಷ</p>` | fail | `text-joiner-kannada` |
+| I | a joiner between Latin letters is inert | `a‌b` | `<p>ab</p>` | pass | `text-joiner-latin` |
+| I | a joiner at the edge of a word is inert | `text` | `<p>text‍</p>` | pass | `text-joiner-edge` |
+| I | the atomic Malayalam chillu is the consonant, virama and ZWJ | `ൻ` | `<p>ന്‍</p>` | pass | `text-joiner-chillu` |
+| P | a ZWJ between two emoji is drawn (a sequence) | `👨‍👩` | `<p>👨👩</p>` | fail | `text-joiner-emoji` |
 | P | an asterisk between operands is text | `5 3` | `5*3` | fail | `text-glued-footnote-between` |
 | I | inside a number `’` and `'` are one grouping separator | `CHF 1'250.00` | `CHF 1’250.00` | pass | `text-number-apostrophe` |
 | P | a space grouping is another spelling | `CHF 1'250.00` | `CHF 1 250.00` | fail | `text-number-space-grouping` |
@@ -765,7 +774,7 @@ Each reason is the text a failed test records, with `{x}` for text from the page
 <!-- why:text -->
 | reason | rule | cases |
 |---|---|---|
-| `[chain] {x} not found within {n} edits at {point}` | [How it reads](#how-it-reads); [Numbers are exact](#numbers-are-exact); [The digit edge](#the-digit-edge) | `text-arabic-yeh-final`, `text-raised-longer-caret`, `text-raised-longer-glyph`, `text-raised-longer-sup`, `text-raised-letter-caret` (+156 more) |
+| `[chain] {x} not found within {n} edits at {point}` | [How it reads](#how-it-reads); [Numbers are exact](#numbers-are-exact); [The digit edge](#the-digit-edge) | `text-arabic-yeh-final`, `text-gershayim-kept`, `text-raised-longer-caret`, `text-raised-longer-glyph`, `text-raised-longer-sup` (+160 more) |
 | `{x} is followed by {x} to the end of the page` | [Blank fields](#blank-fields-blank_after) | `blank-checkbox-checked`, `invent-amount`, `invent-hint-word`, `invent-comb-digit`, `invent-comb-letter` (+6 more) |
 | `{x} is followed by {x} before the next field` | [Blank fields](#blank-fields-blank_after) | `blank-value-far`, `invent-repeated-one-filled`, `invent-repeated-cell-paragraph`, `invent-value`, `invent-na` (+1 more) |
 | `{x} cell's value cell ({side}) holds {x}` | [Blank fields](#blank-fields-blank_after) | `invent-repeated-row`, `invent-table-right-column-below`, `invent-table-two-right`, `invent-table-below-blank-right`, `invent-table-two-down` (+8 more) |

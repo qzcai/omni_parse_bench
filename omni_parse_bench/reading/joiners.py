@@ -1,3 +1,4 @@
+# ruff: noqa: E501
 """The joiners ZWNJ (U+200C) and ZWJ (U+200D): dropped where they are invisible, kept where they draw something.
 
 One predicate for every reader (`drop_inert`, used by the Id -> Text fold and by `normalize.fold`). A joiner

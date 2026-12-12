@@ -53,7 +53,7 @@ _LEGACY_CHILLU = re.compile("([" + "".join(_CHILLU) + "])\u0d4d\u200d")
 # and alone (two dots below, an inner mark); the alef maksura (U+0649) and the Persian yeh draw the same
 # dotless glyph at the end and alone. Each pair is one letter exactly there, written as the Arabic code
 # point (so a text in Arabic code points is left as it is); every other pair stays two letters. The
-# position follows the Arabic joining rules from the neighbouring letters of the word (a mark is transparent, a
+# position follows the Arabic joining rules from the neighbouring letters of the word (a mark is transparent, a  # noqa: E501
 # ZWNJ breaks the join, a ZWJ joins).
 _RIGHT_JOINING = (
     {0x0622, 0x0623, 0x0624, 0x0625, 0x0627, 0x0629, 0x062F, 0x0630, 0x0631, 0x0632, 0x0648, 0x0671, 0x0672,

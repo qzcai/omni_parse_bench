@@ -4,7 +4,6 @@ judged by the cells the table reader (`tables.parse`) gives."""
 from __future__ import annotations
 
 import bisect
-import functools
 import html as _html
 import itertools
 import dataclasses
@@ -46,8 +45,9 @@ def _fold(s: str) -> str:
 
 
 def _locate(s: str) -> str:
-    """`normalize.fold(s)` with the dotless `ı` read as `i`: the text a label is LOCATED in. `found` has judged
-    case on the chain first (the dotless `ı` is the lower case of `I`), and a string cannot tell it from `i`."""
+    """`normalize.fold(s)` with the dotless `ı` read as `i`: the text a label is LOCATED in. `found` has
+    judged case on the chain first (the dotless `ı` is the lower case of `I`), and a string cannot tell it
+    from `i`."""
     return normalize.fold(s).replace("ı", "i")
 
 

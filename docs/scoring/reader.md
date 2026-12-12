@@ -21,7 +21,7 @@ Fold operations of the Id to Text step (`reading/fold.py`, `FOLD`, run once in t
 `nfkc`, `greek` (a kappa in a Latin word is `k`: `NFκB` is `NFkB`; every other Greek letter stays Greek, `ρ` is not `p`), `wingdings` (check boxes), `chillu`, `arabic_joining`
 (Arabic and Persian yeh and kaf), `invisible` (invisible, private-use and bidi characters, variation
 selectors), `boxes`, `bullets` (only at a line start), `leaders` (runs of dots, dashes, underscores),
-`typography` (dash, quote, space and arrow families; the Hebrew gershayim `״` is its own mark and stays, case `text-gershayim-kept`, relation M540), `ellipsis_cjk` (`…` as `...`; the full-width compatibility marks as ASCII; the ideographic full stop `。` and comma `、` become `.` and `,` only between two digits, cases `fold-cjk`, `fold-cjk-ideographic`, relation M542), `middot` (a raised dot between two digits is a point; a leading one is read as a decimal by the quantity scan below, not by the fold, case `fold-middot-leading`, relation M541), `aliases` (look-alike
+`typography` (dash, quote, space and arrow families; the Hebrew gershayim `״` is its own mark and stays, case `text-gershayim-kept`, relation M550), `ellipsis_cjk` (`…` as `...`; the full-width compatibility marks as ASCII; the ideographic full stop `。` and comma `、` become `.` and `,` only between two digits, cases `fold-cjk`, `fold-cjk-ideographic`, relation M542), `middot` (a raised dot between two digits is a point; a leading one is read as a decimal by the quantity scan below, not by the fold, case `fold-middot-leading`, relation M541), `aliases` (look-alike
 symbols), `whitespace` and `nfkc_again`. Every text claim reads all of them; a test that reads page text
 without them is a defect (see "Who reads how").
 
