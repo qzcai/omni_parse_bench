@@ -650,10 +650,14 @@ def _primes(s: str) -> str:
     return _SPACING_ACCENT.sub(lambda m: _COMBINING[m[1]], _ACUTE_APOSTROPHE.sub("'", s))
 
 
+# U+2044 FRACTION SLASH is the `/` of a fraction: the one definition the text fold and the math reader share
+FRACTION_SLASH = str.maketrans({"\u2044": "/"})
+
+
 def typography(s: str, *, preserve_dashes: bool = False) -> str:
     """`s` with its character forms unified (compatibility forms, invisibles, dashes, quotes,
     spaces, arrows) and nothing else: markup such as `**` and case are left alone."""
-    s = _INVISIBLE.sub("", nfkc(_primes(s))).replace("⁄", "/")
+    s = _INVISIBLE.sub("", nfkc(_primes(s))).translate(FRACTION_SLASH)
     if not preserve_dashes:
         s = _DASH.sub("-", s)
     s = s.translate(_POST_NFKC)

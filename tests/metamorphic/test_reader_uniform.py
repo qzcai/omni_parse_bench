@@ -458,17 +458,17 @@ GLYPHS = {"½": (1, 2), "⅓": (1, 3), "⅔": (2, 3), "¼": (1, 4), "¾": (3, 4)
           "⅑": (1, 9), "⅒": (1, 10), "↉": (0, 3)}
 
 
-@relation(HOLDS, domain=f"{len(GLYPHS)} digit fractions x 3 fraction commands x 3 contexts, in 3 forms on either side", pool=None)
+@relation(HOLDS, domain=f"{len(GLYPHS)} digit fractions x 3 fraction commands x 3 contexts, in 4 forms on either side", pool=None)
 @given(st.sampled_from(sorted(GLYPHS)), st.sampled_from(["\\frac", "\\tfrac", "\\dfrac"]),
        st.sampled_from(["{}", "x={}y", "a+{}"]))
 def test_a_digit_fraction_is_one_fraction_stacked_slashed_or_as_a_glyph(glyph, command, context):
-    """Writing a digit fraction as `\\frac{n}{d}` (or `\\tfrac`, `\\dfrac`), as `n/d` or as its Unicode glyph never
-    flips `present.latex`: in a context, each form as the gold is found in each form as the output (in `$..$`),
+    """Writing a digit fraction as `\\frac{n}{d}` (or `\\tfrac`, `\\dfrac`), as `n/d`, as its
+    Unicode glyph or with U+2044 never flips `present.latex`: in a context, each form as the gold is found in each form as the output (in `$..$`),
     a typeset gold is also found in the slash form or the glyph written as plain text outside `$`, and another
     fraction is not found. [M590]
     Why it matters for a score: 1/2, \\frac{1}{2} and \u00bd are one fraction to a reader (law `vulgar-fraction-glyph`)."""
     n, d = GLYPHS[glyph]
-    forms = [f"{command}{{{n}}}{{{d}}}", f"{n}/{d}", glyph]
+    forms = [f"{command}{{{n}}}{{{d}}}", f"{n}/{d}", glyph, f"{n}\u2044{d}"]
     other = next(g for g in sorted(GLYPHS) if GLYPHS[g] != (n, d))
 
     def found(gold, tex):
@@ -587,3 +587,20 @@ def test_a_superscript_written_as_a_caret_a_sup_or_a_unicode_glyph_never_flips_a
         for page in pages:
             assert found(gold, page), (gold, page)
         assert not found(gold, other), (gold, other)
+
+
+@relation(HOLDS, domain="3 equations x 3 postfix signs x 3 ways to write the sign, gold with and without the sign", pool=None)
+@given(st.sampled_from(["x=1", "a=b", r"x=\frac12"]), st.sampled_from(["\\%", "‰", "\\permil"]),
+       st.sampled_from(["{}{}", "{} {}", "{}\\,{}"]))
+def test_a_percent_or_per_mille_sign_after_the_equation_continues_it(gold, sign, way):
+    """A `\\%`, `‰` or `\\permil` right after the matched equation in a span, with or without a space, is
+    part of the expression, so `present.latex` fails it (it changes the value); the sign outside the span
+    leaves the equation found, and a test that itself ends in the sign is found where the sign is. [M592]
+    Why it matters for a score: `x=1` is not `x=1%`; the match is a whole expression (P9, value, P22)."""
+    def found(g, tex):
+        return _latex_found(g, views.html(f"<p>{tex}</p>"))[0]
+
+    assert found(gold, f"${gold}$")
+    assert not found(gold, "$" + way.format(gold, sign) + "$"), (gold, sign, way)
+    assert found(gold, f"${gold}$" + sign.lstrip("\\")) and found(gold, f"${gold}$ " + sign.lstrip("\\"))
+    assert found(gold + sign, "$" + way.format(gold, sign) + "$"), (gold, sign, way)

@@ -95,7 +95,7 @@ bars compare as a double bar, so `||x||` and `\lVert x\rVert` match. This also f
 - Top-level `\\` in display math marks a row, as in an aligned or gathered environment. Empty superscripts
   and subscripts are dropped. If the row-aware match fails, the matcher also tries the earlier reading that
   ignored top-level row breaks; similarly, it can retry the earlier reading of a TeX percent comment.
-- **A vulgar-fraction glyph is the fraction it stands for** (law `vulgar-fraction-glyph`): ½ ⅓ ⅔ ¼ ¾ ⅕ ⅖ ⅗ ⅘ ⅙ ⅚ ⅐ ⅛ ⅜ ⅝ ⅞ ⅑ ⅒ ↉ read as `1/2`, ..., `0/3`, so `\frac{1}{2}`, `\tfrac12` and `\dfrac{1}{2}` are found in `½`, in `$½$`, in `$x=½y$` (cases tex-fraction-glyph, tex-fraction-glyph-in), and on a line of its own outside `$` (case tex-fraction-glyph-bare); another fraction's glyph is not found (case tex-fraction-glyph-other). A glyph reads as the slash form below, so it also finds `1/2`. A fraction written as plain text outside `$` is its slash form too: `<p>1/2</p>` and `<p>(a+b)/c</p>` hold `\frac{1}{2}` and `\frac{a+b}{c}` (cases tex-fraction-plain, tex-fraction-plain-parenthesized), and `a+b/c` does not (case tex-fraction-plain-unparenthesized); the plain-text reading applies to the output's text as it does to other symbols, so a fraction inside a sentence is found.
+- **A vulgar-fraction glyph is the fraction it stands for** (law `vulgar-fraction-glyph`): ½ ⅓ ⅔ ¼ ¾ ⅕ ⅖ ⅗ ⅘ ⅙ ⅚ ⅐ ⅛ ⅜ ⅝ ⅞ ⅑ ⅒ ↉ read as `1/2`, ..., `0/3`, so `\frac{1}{2}`, `\tfrac12` and `\dfrac{1}{2}` are found in `½`, in `$½$`, in `$x=½y$` (cases tex-fraction-glyph, tex-fraction-glyph-in), and on a line of its own outside `$` (case tex-fraction-glyph-bare); another fraction's glyph is not found (case tex-fraction-glyph-other). U+2044 (FRACTION SLASH) is the `/` of a fraction, as the text fold reads it (one definition, `normalize.FRACTION_SLASH`), so `1⁄2` and `$1⁄2$` hold `\frac12` too (cases tex-fraction-slash-char, tex-fraction-slash-char-math). A fraction is a whole expression: `11/2`, `1/23`, `1/2/2020` and `21/2` do not hold `\frac12` (cases tex-fraction-edge-*). A glyph reads as the slash form below, so it also finds `1/2`. A fraction written as plain text outside `$` is its slash form too: `<p>1/2</p>` and `<p>(a+b)/c</p>` hold `\frac{1}{2}` and `\frac{a+b}{c}` (cases tex-fraction-plain, tex-fraction-plain-parenthesized), and `a+b/c` does not (case tex-fraction-plain-unparenthesized); the plain-text reading applies to the output's text as it does to other symbols, so a fraction inside a sentence is found.
 - A stacked fraction equals its slash form: `\frac{X}{Y}` is `X/Y` when X and Y are each one
   atom (a symbol, a number, or a group written in its own parentheses) and `(X)/(Y)` otherwise, each non-atom part
   in parentheses: `\frac{a}{b}` is `a/b`, `\frac{a+b}{c}` is `(a+b)/c` and not `a+b/c`. Either may be the gold
@@ -105,6 +105,7 @@ bars compare as a double bar, so `||x||` and `\lVert x\rVert` match. This also f
   `\sum_{i=1}^{n} x_{i}` (ᵢ₌₁ is `_{i=1}`, ⁿ is `^n`), in the output and in the gold alike (cases
   tex-unicode-root, tex-unicode-sum). Like any bare line, it must have no prose word.
 - The plain-text fallback uses the same arrow, triangle and subset glyph aliases as math.
+- **A percent or per mille sign after the match continues it**: it changes the value, so the edge rule that fails `a=b` in `a=b+c` fails `x=1` in `$x=1\%$`, `$x=1‰$`, `$x=1\permil$` and `x=\frac12` in `x=1/2%` (cases tex-percent-after, tex-percent-after-frac, tex-percent-after-plain, tex-permille-after). A test that itself ends in the sign is not asked for another (case tex-percent-gold), and a sign outside the span is outside the expression. `\permil` and `\textperthousand` are read as ‰. Plain-text `present`'s number rule is separate.
 - **Math nested more than 64 groups deep is not read.** KaTeX reads nested groups (`{`, `\left`, `\begin`) by
   recursion, and a span that nests thousands of them (or loops thousands of `\dots`) overran the stack of the
   embedded engine and killed the whole scoring process. A span nested deeper than `equations.MAX_NESTING` (64)
@@ -213,6 +214,9 @@ What the test ignores:
 | I | a glyph on a line of its own, outside `$` | `\dfrac{1}{2}` | `<p>½</p>` | pass | `tex-fraction-glyph-bare` |
 | I | a fraction written as plain text, in its slash form | `\frac{1}{2}` | `<p>1/2</p>` | pass | `tex-fraction-plain` |
 | I | a plain-text fraction with parentheses on its sum | `\frac{a+b}{c}` | `<p>(a+b)/c</p>` | pass | `tex-fraction-plain-parenthesized` |
+| I | U+2044 is the `/` of a fraction, as the text fold reads it | `\frac12` | `<p>1⁄2</p>` | pass | `tex-fraction-slash-char` |
+| I | U+2044 inside math | `\frac12` | `<p>$1⁄2$</p>` | pass | `tex-fraction-slash-char-math` |
+| I | a test that ends in a percent sign is not asked for another edge | `x=1\%` | `$x=1\%$` | pass | `tex-percent-gold` |
 | I | a stacked fraction for a slash form | `(a+b)/c` | `$\frac{a+b}{c}$` | pass | `tex-fraction-stacked` |
 | I | a root sign in plain text | `\sqrt{x}` | `<p>√x</p>` | pass | `tex-unicode-root` |
 | I | a summation sign with Unicode scripts in plain text | `\sum_{i=1}^n x_i` | `<p>∑ᵢ₌₁ⁿ xᵢ</p>` | pass | `tex-unicode-sum` |
@@ -258,6 +262,14 @@ What it penalizes:
 | P | a span of five million characters is cut off by the time or memory limit and not read | `x` | `$x+x+…$`, 5 million characters | fail | `tex-too-big` |
 | P | another fraction's glyph | `\frac{1}{2}` | `$⅓$` | fail | `tex-fraction-glyph-other` |
 | P | a plain-text slash without the parentheses is another fraction | `\frac{a+b}{c}` | `<p>a+b/c</p>` | fail | `tex-fraction-plain-unparenthesized` |
+| P | a fraction is a whole expression: `11/2` does not hold `\frac12` | `\frac12` | `<p>11/2</p>` | fail | `tex-fraction-edge-left` |
+| P | a fraction is a whole expression: `1/23` does not hold `\frac12` | `\frac12` | `<p>1/23</p>` | fail | `tex-fraction-edge-right` |
+| P | a fraction is a whole expression: `1/2/2020` does not hold `\frac12` | `\frac12` | `<p>1/2/2020</p>` | fail | `tex-fraction-edge-date` |
+| P | a fraction is a whole expression: `21/2` does not hold `\frac12` | `\frac12` | `<p>21/2</p>` | fail | `tex-fraction-edge-tens` |
+| P | a percent sign after the equation continues it: it changes the value | `x=1` | `$x=1\%$` | fail | `tex-percent-after` |
+| P | the same, for a fraction written stacked | `x=\frac12` | `$x=\frac12\%$` | fail | `tex-percent-after-frac` |
+| P | the same, written as plain text | `x=\frac12` | `<p>x=1/2%</p>` | fail | `tex-percent-after-plain` |
+| P | a per mille sign continues it too | `x=1` | `$x=1‰$` | fail | `tex-permille-after` |
 | P | a different exponent | `x^2` | `$x^3$` | fail | `tex-symbol` |
 | P | another number of primes before an exponent | `{p'}^2` | `$p''^2$` | fail | `tex-prime-count` |
 | P | a nested exponent for a joined one | `{p^a}^b` | `$p^{ab}$` | fail | `tex-nested-exponent` |
@@ -331,8 +343,8 @@ Each reason is the text a failed test records, with `{x}` for text from the page
 <!-- why:latex -->
 | reason | rule | cases |
 |---|---|---|
-| `equation not found ({n} symbols; the output's math has {n})` | [How it reads](#how-it-reads) | `tex-added-plus`, `tex-added-minus`, `tex-added-quotient`, `tex-added-product`, `tex-prefix-plus` (+40 more) |
-| `no math in the output` | [How it reads](#how-it-reads) | `tex-too-deep`, `tex-too-big`, `tex-fraction-plain-unparenthesized`, `tex-unicode-fence-parens`, `tex-unknown-five` (+4 more) |
+| `equation not found ({n} symbols; the output's math has {n})` | [How it reads](#how-it-reads) | `tex-added-plus`, `tex-added-minus`, `tex-added-quotient`, `tex-added-product`, `tex-prefix-plus` (+43 more) |
+| `no math in the output` | [How it reads](#how-it-reads) | `tex-too-deep`, `tex-too-big`, `tex-fraction-plain-unparenthesized`, `tex-fraction-edge-left`, `tex-fraction-edge-right` (+9 more) |
 <!-- /why -->
 
 ## See also

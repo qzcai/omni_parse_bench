@@ -591,6 +591,9 @@ tex-fraction-glyph-in	pass
 tex-fraction-glyph-bare	pass
 tex-fraction-plain	pass
 tex-fraction-plain-parenthesized	pass
+tex-fraction-slash-char	pass
+tex-fraction-slash-char-math	pass
+tex-percent-gold	pass
 tex-fraction-stacked	pass
 tex-unicode-root	pass
 tex-unicode-sum	pass
@@ -624,6 +627,14 @@ tex-too-deep	fail	no math in the output
 tex-too-big	fail	no math in the output
 tex-fraction-glyph-other	fail	equation not found (3 symbols; the output's math has 3)
 tex-fraction-plain-unparenthesized	fail	no math in the output
+tex-fraction-edge-left	fail	no math in the output
+tex-fraction-edge-right	fail	no math in the output
+tex-fraction-edge-date	fail	no math in the output
+tex-fraction-edge-tens	fail	no math in the output
+tex-percent-after	fail	equation not found (3 symbols; the output's math has 4)
+tex-percent-after-frac	fail	equation not found (5 symbols; the output's math has 6)
+tex-percent-after-plain	fail	no math in the output
+tex-permille-after	fail	equation not found (3 symbols; the output's math has 4)
 tex-symbol	fail	equation not found (4 symbols; the output's math has 4)
 tex-prime-count	fail	equation not found (7 symbols; the output's math has 8)
 tex-nested-exponent	fail	equation not found (7 symbols; the output's math has 5)

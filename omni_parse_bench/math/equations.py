@@ -90,6 +90,8 @@ _SIGNS = frozenset("-+±∓")
 # What stands between symbols and leaves the expressions on either side whole.
 # the arithmetic operators: one after a whole expression, with an operand, makes the expression longer
 _BINARY = frozenset("+-±∓·×÷*/∘")
+# a postfix sign that changes the value of the expression before it (law: whole expressions, value)
+_POSTFIX = frozenset("%‰")
 _OPS = frozenset("=<>≤≥≠≈∼≃≅≡∝≪≫∈∉∋⊂⊆⊃⊇→←↔⇒⇐⇔↦+-±∓·×÷*/∘∪∩∧∨⊕⊗,;:") | {":=", "=:", _ROW}
 
 
@@ -102,6 +104,7 @@ class _KaTeX:
         macros = {ch: "\\TextOrMath{" + letter + "}{\\mathbb{" + letter + "}}"
                   for ch, letter in _LETTERLIKE.items()}
         macros.update({"\\mbox": "\\text", "\\mathds": "\\mathbb"})
+        macros.update({"\\permil": "\u2030", "\\textperthousand": "\u2030"})  # a per mille sign, not unknown
         self.macros = {"\\coloneq": "\\coloneqq", "\\Coloneq": "\\Coloneqq",
                        "\u00b7": "\\TextOrMath{$\\cdotp$}{\\cdotp}", **macros}
 
@@ -553,7 +556,8 @@ def _leaf(tag: str, text: str, e: ET.Element) -> list[str]:
     if tag == "mo" and e.get("fence") == "true": text = {"<": "⟨", ">": "⟩"}.get(text, text)
     text = "".join(ch for ch in text if ch not in _INVISIBLE and not ch.isspace()).translate(_ALIASES)
     text = text.translate(_MATH_ALIASES)
-    text = _VULGAR.sub(lambda m: unicodedata.normalize("NFKD", m[0]).replace("\u2044", "/"), text)
+    text = _VULGAR.sub(lambda m: unicodedata.normalize("NFKD", m[0]), text)
+    text = text.translate(normalize.FRACTION_SLASH)
     text = text.replace("″", "''").replace("‴", "'''").replace("∬", "∫∫").replace("∭", "∫∫∫")
     # Note: a point is a raised dot, whether it is a decimal point, multiplies or ends a sentence.
     text = text.replace(".", "·")
@@ -889,6 +893,7 @@ def _search(want: tuple[str, ...], hay: list[str], words: bool = False, exact: b
     # Note: a point between digits joins them (2.5, and 2\cdot 5 as a product), so no number ends at one.
     points = "".join(c for t, c in code.items() if t in ("·", "."))
     binary = "".join(c for t, c in code.items() if t in _BINARY)
+    percents = "".join(c for t, c in code.items() if t in _POSTFIX)
     blank = f"{enc(_SPACE)}*"    # a space inside a span; the border of a span is the border of an expression
     stops = "".join(c for t, c in code.items()
                     if t in _OPS or t in (")", "]", "}", "|", "‖", _HARD, _SOFT, _SPACE, _DISPLAY_END, _ROW)
@@ -902,7 +907,11 @@ def _search(want: tuple[str, ...], hay: list[str], words: bool = False, exact: b
             f"(?![{points}][{digits}])" if _last_digit(want) and digits and points else "",
             f"(?![{scripts}])" if want[-1] not in _OPS and scripts else "",
             # an arithmetic operator and an operand after it continue the last term (`a=b` is not in `a=b+c`)
-            f"(?!{blank}[{binary}]{blank}[^{stops}])" if binary and _operand(want[-1]) else ""]
+            f"(?!{blank}[{binary}]{blank}[^{stops}])" if binary and _operand(want[-1]) else "",
+            # a postfix percent or per mille sign continues it too, as it changes the value (`x=1` is not in
+            # `x=1%`); a test that ends in one is not asked
+            f"(?!{blank}[{percents}])" if percents and want[-1] not in _POSTFIX and _operand(want[-1]) else ""
+            ]
     if exact: return re.fullmatch(enc(_HARD) + skip + body + skip + enc(_HARD), text) is not None
     pattern = re.compile("".join(edges) + body + "".join(ends))
     sign_first = want[0] in _BINARY
@@ -967,6 +976,7 @@ def in_text(test_tex: str, html: str) -> bool:
     want = symbols(_untag(test_tex), True)
     if not want: return False
     html = html.translate(_WIDTH)    # full-width forms read as the ASCII they widen (law `cjk_word_edge`)
+    html = html.translate(normalize.FRACTION_SLASH)    # and U+2044 as the `/` of a fraction
     s = _blocks(html)
     out, parts, end = [], {}, 0
     for tex, display, start, stop in _spans(html):
