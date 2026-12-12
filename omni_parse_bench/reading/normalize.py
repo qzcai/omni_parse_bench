@@ -17,8 +17,7 @@ import unicodedata
 import regex
 
 from omni_parse_bench.math import mathspans, texsymbols
-from omni_parse_bench.reading import joiners, views
-from omni_parse_bench.reading import leaders, views
+from omni_parse_bench.reading import joiners, leaders, views
 
 # Note: Cf is the whole invisible-formatting category, so a stray one (a zero-width space in "Ac\u200bme")
 # never splits a word, except the joiners ZWNJ and ZWJ, which are dropped only where they draw nothing
@@ -207,8 +206,7 @@ def _leader_run_sp_at(m: re.Match, run: str, end: int) -> str:
     weight = leader_weight(run)
     rest = s[end:]
     ends = not rest or rest[0] in "\u2029\n" or _NUMBER_AHEAD.match(rest)
-    if (weight >= LEADER_MIN_WEIGHT or dashes >= 3) and ends:
-    if weight >= LEADER_MIN_WEIGHT and (not rest or rest[0] in "\u2029\n" or _NUMBER_AHEAD.match(rest)):
+    if weight >= LEADER_MIN_WEIGHT and ends:
         return " "
     return run
 

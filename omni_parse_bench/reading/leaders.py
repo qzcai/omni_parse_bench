@@ -1,3 +1,4 @@
+# ruff: noqa: E501
 """The one leader predicate (laws `leader_after_period`, `leaders_are_layout`): a leader is a run of one kind of
 leader glyph (dots, the middle dot, the dash family; blanks may sit inside it) between two words, at the end of a
 line or cell, or before a number. A run weighs the sum of its glyphs' weights, `…` three and every other glyph

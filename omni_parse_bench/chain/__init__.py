@@ -37,11 +37,8 @@ from collections.abc import Iterable
 from . import equiv
 from . import search as chain_search
 from ..math import mark_lattice, quantity
-from ..reading import normalize, reader
-from ..reading.reader import combs, qtyscan
 from ..reading import leaders, normalize, reader
-from ..reading.reader import qtyscan
-from ..reading.reader.htmltree import struck_run_dropped
+from ..reading.reader import combs, qtyscan
 from .cell_build.roles import merge_role, role_change
 from ..reading.reader.case_fractions import case_fractions
 from .cell_build.raised import math_degree_with_unit, wholly_raised_as_baseline
