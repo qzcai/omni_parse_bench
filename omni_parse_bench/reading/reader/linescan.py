@@ -72,8 +72,8 @@ _JOINERS = frozenset("\u200c\u200d")  # ZWNJ and ZWJ: part of the word they sit 
 _FULLWIDTH_MARKS = {"。": ".", "｡": ".", "，": ",", "､": ",", "、": ","}
 
 
-# R3: U+FF0C, and U+3001 between two digits, fold to `,`; U+3002 between two digits to `.`
-_FULLWIDTH_COMMA = re.compile(r"(?<=\d)[，、](?=\d)")
+# R3: U+FF0C folds to `,`; U+3001 and U+FF64 before exactly three digits to `,`; U+3002 to `.`
+_FULLWIDTH_COMMA = re.compile(r"(?<=\d)，(?=\d)|(?<=\d)[、､](?=\d{3}(?!\d))")
 _FULLWIDTH_STOP = re.compile(r"(?<=\d)[。｡](?=\d)")
 
 

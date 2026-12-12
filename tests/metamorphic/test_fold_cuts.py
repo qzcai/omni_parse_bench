@@ -43,10 +43,12 @@ def test_a_raised_dot_is_a_decimal_point_in_the_fold_only_between_two_digits(pre
 @relation(HOLDS, domain="the ideographic full stop and comma between two letters, between a letter and a space, and between two digits; their full-width compatibility forms", pool=None)
 @given(st.sampled_from(["a{}b", "x a{} b", "日{}本"]), st.sampled_from([("。", "."), ("、", ",")]))
 def test_the_ideographic_full_stop_and_comma_fold_only_between_two_digits(form, marks):
-    """`。` and `、` are folded to `.` and `,` between two digits and left alone elsewhere; the full-width `．` and `，` are the ASCII marks everywhere. [M552]
+    """`。` is folded to `.` between two digits, and `、` to `,` between two digits when exactly three follow (a thousands separator); both are left alone elsewhere (`3、5` stays); the full-width `．` and `，` are the ASCII marks everywhere. [M552]
     Why it matters for a score: they are CJK marks of their own, not one mark drawn in two forms (principle P16); a gold with `a、b` is not found in `a,b`."""
     own, ascii_mark = marks
-    assert normalize.fold("3" + own + "5") == "3" + ascii_mark + "5"
+    tail = "5" if own == "。" else "500"
+    assert normalize.fold("3" + own + tail) == "3" + ascii_mark + tail
+    assert own == "。" or normalize.fold("3、5") == "3、5" and normalize.fold("3、5000") == "3、5000"
     assert normalize.fold(form.format(own)) == form.format(own).lower()
     assert not _present(form.format(own), form.format(ascii_mark)) and not _present(form.format(ascii_mark), form.format(own))
     full = {".": "．", ",": "，"}[ascii_mark]

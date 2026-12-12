@@ -142,7 +142,7 @@ TABLES = [
         folds("fold-typography", "dash, quote, space and arrow families", "a–b a−b it’s «hi» a b ⇒", "a-b a-b it's \"hi\" a b →", show="`a–b a−b it’s «hi» a`(nbsp)`b ⇒`"),
         folds("fold-tex-quote", "then two single quotes of any mix are a double quote, as TeX writes one", "``Yes'' '’No’'", "\"yes\" \"no\""),
         folds("fold-cjk", "full-width compatibility punctuation becomes ASCII", "日本語．３％", "日本語.3%"),
-        folds("fold-cjk-ideographic", "the ideographic full stop and comma are marks of their own: they become `.` and `,` only between two digits", "日本語。 3。5 3、5", "日本語。 3.5 3,5"),
+        folds("fold-cjk-ideographic", "the ideographic full stop and comma are marks of their own: the stop becomes `.` between two digits, the comma `,` between two digits when exactly three follow", "日本語。 3。5 3、500 3、5", "日本語。 3.5 3,500 3、5"),
         folds("fold-middot", "a middle dot between digits is a decimal point; `⋅` is not", "2·3 2⋅3", "2.3 2⋅3"),
         folds("fold-middot-leading", "a raised dot that is not between two digits stays a raised dot (the quantity scan reads a leading one as a decimal)", "(·5) £·5 p<·05 (a)·1 A·1", "(·5) £·5 p<·05 (a)·1 a·1"),
         folds("fold-case", "case is folded, but no letter is changed into others", "STRASSE straße Α", "strasse straße α"),

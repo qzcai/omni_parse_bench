@@ -3,6 +3,7 @@ loader checks, and the repeat-number runner reads the same pattern (`NUMBER`).""
 from __future__ import annotations
 
 import re
+import unicodedata
 from typing import NamedTuple
 
 
@@ -14,8 +15,15 @@ class Digits(NamedTuple):
 
 NUMBER = re.compile(
     r"^(?P<open>\()?(?P<sign>[-−–])?(?P<cur>[$€£¥])?"
-    r"(?P<body>\d{1,3}(?:[,.\u202f ]\d{3})*(?:[.,]\d+)?|\d+(?:[.,]\d+)?)"
-    r"(?P<pct>%)?(?P<close>\))?[.,;:]?$", re.ASCII)      # ASCII digits only: int("٣") is 3 (P11)
+    r"(?P<body>\d{1,3}(?:[,.\u202f\u00a0 ]\d{3})*(?:[.,]\d+)?|\d+(?:[.,]\d+)?)"
+    r"(?P<pct>%)?(?P<close>\))?[.,;:]?$")
+
+
+def _script(digit: str) -> str:
+    """The digit script of `digit` (`ARABIC-INDIC`, `EXTENDED ARABIC-INDIC`, `FULLWIDTH`, ...), or "" for ASCII.
+    A number is read as spelled, never by value: `int("٣")` is 3, a digit-script equivalence P11 refuses."""
+    name = unicodedata.name(digit, "")
+    return name.split(" DIGIT")[0] if " DIGIT" in name else ""
 
 
 def number(text: str) -> Digits | None:
@@ -28,7 +36,8 @@ def number(text: str) -> Digits | None:
     """
     m = NUMBER.match(text.strip())
     if not m: return None
-    core = m["body"].replace(" ", "").replace("\u202f", "")
+    if len({_script(c) for c in m["body"] if c.isdigit()}) > 1: return None      # one digit script, as spelled
+    core = re.sub("[ \u202f\u00a0]", "", m["body"])
     seps = [i for i, ch in enumerate(core) if ch in ".,"]
     if len(seps) == 1:
         i = seps[0]

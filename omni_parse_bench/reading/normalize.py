@@ -269,19 +269,19 @@ _SUPERSCRIPT_DIGITS = re.compile("(?<=\\d)([⁰¹²³⁴⁵⁶⁷⁸⁹]+)")
 _VULGAR_FRACTION = re.compile("(?<=\\d)([\u00bc-\u00be\u2150-\u215e\u2189])")
 # Note: the full-width forms (，．：；！？（）％＝) are compatibility glyphs of their ASCII marks, as NFKC
 # says; the
-# ideographic full stop 。 and comma 、 are CJK marks of their own and fold to `.` and `,` only between two
-# digits, where they are a decimal point or a separator (principle P16: one mark drawn in two forms).
+# the CJK full stop 。 and comma 、 are marks of their own: 。 folds to `.` between two digits, 、 or ､ to `,`
+# between two digits when exactly three follow; elsewhere each is its own mark (principle P16).
 _CJK_PUNCT = str.maketrans({
     "，": ",", "．": ".", "：": ":", "；": ";", "！": "!", "？": "?", "（": "(", "）": ")",
     "％": "%", "＝": "=",
 })
-_CJK_DIGIT_PUNCT = re.compile(r"(?<=\d)([。、])(?=\d)")
+_CJK_DIGIT_PUNCT = re.compile(r"(?<=\d)(?:(。)(?=\d)|[、､](?=\d{3}(?!\d)))")
 
 
 def cjk_punct(s: str) -> str:
     """`…` as `...`, the full-width compatibility marks as ASCII, and 。 、 as `.` `,` between two digits."""
     s = s.replace("…", "...").translate(_CJK_PUNCT)
-    return _CJK_DIGIT_PUNCT.sub(lambda m: "." if m[1] == "。" else ",", s)
+    return _CJK_DIGIT_PUNCT.sub(lambda m: "." if m[1] else ",", s)
 # \[..\] and \(..\) are the same math as $$..$$ and $..$, written the other LaTeX way.
 _BRACKET_MATH = re.compile(r"\\\[([^\u2029]+?)\\\]")    # not across a block
 _PAREN_MATH = re.compile(r"\\\(([^\u2029]+?)\\\)")

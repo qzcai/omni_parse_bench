@@ -280,7 +280,6 @@ DEBT: dict[tuple[str, str, str], int] = {
     ('normalizer-home', 'scorers/unit_tests/tests.py', ''): 2,
     ('normalizer-home', 'scorers/unit_tests/verbatim.py', ''): 7,
     ('normalizer-home', 'tables/__init__.py', ''): 1,
-    ('numeric-normalizer', 'scorers/unit_tests/numbers.py', ''): 1,
     ('numeric-normalizer', 'scorers/unit_tests/table_cells.py', ''): 2,
     ('numeric-normalizer', 'scorers/unit_tests/tests.py', ''): 2,
     ('numeric-normalizer', 'scorers/unit_tests/unit_tests.py', ''): 1,

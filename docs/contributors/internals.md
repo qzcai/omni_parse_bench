@@ -125,7 +125,7 @@ The chain applies a narrower leader law than this plain-string fold ([chain.md](
 | dash, quote, space and arrow families | `a–b a−b it’s «hi» a`(nbsp)`b ⇒` | `a-b a-b it's "hi" a b →` | `fold-typography` |
 | then two single quotes of any mix are a double quote, as TeX writes one | `` ``Yes'' '’No’' `` | `"yes" "no"` | `fold-tex-quote` |
 | full-width compatibility punctuation becomes ASCII | `日本語．３％` | `日本語.3%` | `fold-cjk` (M552) |
-| the ideographic full stop and comma are marks of their own: they become `.` and `,` only between two digits | `日本語。 3。5 3、5` | `日本語。 3.5 3,5` | `fold-cjk-ideographic` (M552) |
+| the ideographic full stop and comma are marks of their own: the stop becomes `.` between two digits, the comma `,` between two digits when exactly three follow | `日本語。 3。5 3、500 3、5` | `日本語。 3.5 3,500 3、5` | `fold-cjk-ideographic` (M552) |
 | a middle dot between digits is a decimal point; `⋅` is not | `2·3 2⋅3` | `2.3 2⋅3` | `fold-middot` (M551) |
 | a raised dot that is not between two digits stays a raised dot (the quantity scan reads a leading one as a decimal) | `(·5) £·5 p<·05 (a)·1 A·1` | `(·5) £·5 p<·05 (a)·1 a·1` | `fold-middot-leading` (M551) |
 | case is folded, but no letter is changed into others | `STRASSE straße Α` | `strasse straße α` | `fold-case` |
