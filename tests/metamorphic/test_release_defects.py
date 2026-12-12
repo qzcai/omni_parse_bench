@@ -984,8 +984,8 @@ _FORMAT_PAGES = [
     ("caret-not-absent", "x", "2", "+ 1", (), ("sup",), "<p>x^2 + 1</p>", False),
     ("plain-not-sup", "x", "2", "+ 1", ("sup",), (), "<p>x2 + 1</p>", False),
     ("caps-exact", None, "US", None, ("bold",), (), "<p>in <b>US</b></p>", True),
-    ("caps-case-differs", None, "US", None, ("bold",), (), "<p>in <b>us</b></p>", False),
-    ("caps-in-context", "in US ", "total", None, ("bold",), (), "<p>in us <b>total</b></p>", False),
+    ("caps-case-folds", None, "US", None, ("bold",), (), "<p>in <b>us</b></p>", True),
+    ("caps-in-context", "in US ", "total", None, ("bold",), (), "<p>in us <b>total</b></p>", True),
     ("edge-symbols", "-", "distinguishing", ")", (), ("italic",),
      "<p><i>future distinguishing</i> and a d-distinguishing) one</p>", True),
     ("edge-symbols-other", "-", "distinguishing", ")", (), ("italic",),
@@ -995,11 +995,11 @@ _FORMAT_PAGES = [
 ]
 
 
-@relation(HOLDS, domain="12 pages: a typed caret exponent, a raised tag and a raised glyph as `sup` (and a plain digit not), an all-caps span in its case and not, a context with edge symbols placed where it is written, a span after 6 maths spans")
+@relation(HOLDS, domain="12 pages: a typed caret exponent, a raised tag and a raised glyph as `sup` (and a plain digit not), an all-caps span in capitals or not, a context with edge symbols placed where it is written, a span after 6 maths spans")
 @given(st.sampled_from(_FORMAT_PAGES))
 def test_format_reads_a_caret_a_case_edge_symbols_and_a_math_stretch_as_present_does(row):
-    """`format` reads a typed caret exponent as a raised run (as `<sup>` and a Unicode superscript are), finds an all-caps span in capitals only, places a context with edge symbols (`-distinguishing)`) where the page writes them, and keeps its place after a stretch the two readers hold differently (maths). [M800]
-    Why it matters for a score: the one reading of the page (reader.md, law `caret-is-superscript`; present's all-caps exactness, one place for a context); a format test that places its span elsewhere than present does passes or fails the wrong text."""
+    """`format` reads a typed caret exponent as a raised run (as `<sup>` and a Unicode superscript are), finds an all-caps span in another case (case folds at Words), places a context with edge symbols (`-distinguishing)`) where the page writes them, and keeps its place after a stretch the two readers hold differently (maths). [M800]
+    Why it matters for a score: the one reading of the page (reader.md, law `caret-is-superscript`; present's case fold, one place for a context); a format test that places its span elsewhere than present does passes or fails the wrong text."""
     from omni_parse_bench.scorers.unit_tests import layout_format
 
     name, before, span, after, on, off, page, expected = row
@@ -1016,7 +1016,7 @@ _SPAN_CLAIMS = [
     ("separator-kept", None, "1,240", " total", "<p><b>1,240</b> total</p>", True),
     ("currency", "cost ", "$677", None, "<p>cost <b>677</b></p>", False),
     ("blank-between-digits", "code ", "10 20", " ok", "<p>code <b>1020</b> ok</p>", False),
-    ("caps-inside", "start ", "start US end", None, "<p>start <b>start us end</b></p>", False),
+    ("caps-inside", "start ", "start US end", None, "<p>start <b>start us end</b></p>", True),
     ("caps-inside-kept", "start ", "start US end", None, "<p>start <b>start US end</b></p>", True),
     ("footnote-dagger", None, "Total†", " revenue", "<p><b>Total</b> revenue</p>", False),
     ("kaf", None, "كتب", None, "<p><b>کتب</b></p>", True),
@@ -1029,10 +1029,10 @@ _SPAN_CLAIMS = [
 ]
 
 
-@relation(HOLDS, domain="16 spans (a sign, a separator, a currency sign, a blank between digits, a capital word, a footnote dagger, kaf and keheh, a maths span, an edge inside a word, a footnote mark or a struck run inside or after the span) x the page that keeps or changes them", pool=None)
+@relation(HOLDS, domain="16 spans (a sign, a separator, a currency sign, a blank between digits, a footnote dagger, kaf and keheh, a maths span, an edge inside a word, a footnote mark or a struck run inside or after the span) x the page that keeps or changes them", pool=None)
 @given(st.sampled_from(_SPAN_CLAIMS))
 def test_format_passes_only_a_span_whose_text_is_found_with_word_edges_relaxed(row):
-    """`format` passes a span only when the span's own text is found on the page as `present` reads a text with its word edges relaxed and nothing else: a sign, a digit separator, a currency sign, a blank between digits, a capital word's case and a footnote dagger of the span must be on the page as written (a mark inside the span, a struck run, `ک` for `ك` need not); the context before and after only locates it. [M801]
+    """`format` passes a span only when the span's own text is found on the page as `present` reads a text with its word edges relaxed and nothing else: a sign, a digit separator, a currency sign, a blank between digits and a footnote dagger of the span must be on the page as written (a mark inside the span, a struck run, `ک` for `ك` need not); the context before and after only locates it. [M801]
     Why it matters for a score: a format test is a claim about its span's text; a page that writes `1240` for `1,240` or `us` for `US` must not carry the mark for the span."""
     from omni_parse_bench import chain
     from omni_parse_bench.scorers.unit_tests import layout_format, text_claims

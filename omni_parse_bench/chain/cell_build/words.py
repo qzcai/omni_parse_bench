@@ -69,8 +69,6 @@ def symbol_cells(
     edges = "word_edges" in rules
     glue = "glue_edges" in rules and word
     wrap_edge = "wrap_edge" in rules and edges
-    # an all-capitals word of the gold (two cased letters or more) is read with its case, also at Words
-    allcaps = gold and word and r >= RANK[WORDS] and "all_caps_exact" in rules and is_allcaps(t.text)
     kind = "m" if t.cls == MARK else "c"  # a mark equals only a mark, never a letter or a quantity
     if inside is not None and t.cls == SYM and body == "," and (inside[i] or in_math_bracket(inside, i, t)):
         kind = "l"  # a list comma: it does not split the digits around it (`(1, 2)`)
@@ -252,7 +250,7 @@ def symbol_cells(
                 bullet or (free_marks and kind == "m") or edge_mark,
                 group,
                 lone=lone,
-                caps=written if written != c and not gold else (written if gold and allcaps else ""),
+                caps=written if written != c and not gold else "",
                 capital_i=gold and written == "I",
             )
         )
@@ -450,14 +448,6 @@ def _gold_word_bundles(
 
 
 _CLUSTER = regex.compile(r"\X")
-
-
-def is_allcaps(text: str) -> bool:
-    """Whether a word is written in capitals only: two cased letters or more, every cased letter upper case
-    (`US`, `COVID19`, `ΚΟΣΜΟΣ`, `ABCא`: a caseless letter is ignored); `Us`, `us`, `COVIDα` and caseless
-    scripts are not."""
-    cased = [ch for ch in text if ch.isupper() or ch.islower()]  # a caseless letter (Hebrew, Han) is ignored
-    return len(cased) >= 2 and all(ch.isupper() for ch in cased)
 
 
 def _capital_word(text: str) -> bool:

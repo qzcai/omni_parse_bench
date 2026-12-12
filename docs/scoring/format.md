@@ -39,7 +39,7 @@ The span's own text is a claim, whatever the context finds. The context before a
 span (blanks free, as a table locator is); the span itself is read as `present` reads a text with its word edges
 relaxed and nothing else (regime `format span edges inside a word`: a span may start or end inside a word of the
 page, `con<b>cat</b>enate`). A sign, a digit separator (`1,240` is not `1240`), a currency sign, a blank between
-digits (`10 20` is not `1020`), the case of a word of capitals (`US` is not `us`) and a footnote dagger of the span
+digits (`10 20` is not `1020`) and a footnote dagger of the span
 must be on the page as written; a footnote mark inside the span (`Smith<sup>1</sup> and Jones`, `Smith [1] and
 Jones`), a struck run and a letter the reader folds (Arabic kaf for Persian keheh) need not (relation M801, cases
 fm-span-sign, fm-span-separator, fm-span-blank-digits, fm-span-caps-words, fm-span-dagger, fm-span-kaf,

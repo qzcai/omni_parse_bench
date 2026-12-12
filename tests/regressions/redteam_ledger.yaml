@@ -108,9 +108,9 @@ entries:
   fixed_in: 5ec8e77c
 - id: mixed-script-caps
   found_by: math-redteam
-  finding: "gold ABCא is not found in abcא (a caseless letter does not make the word all-caps-free)"
+  finding: "with exact_case, gold ABCא is not found in abcא (a caseless letter does not make the word all-caps-free); without it the word folds"
   test_type: present
-  args: {content: {text: "ABCא", max_diffs: 0}}
+  args: {content: {text: "ABCא", max_diffs: 0, exact_case: true}}
   output: "<p>abcא</p>"
   expect: fail
   principle: P16
@@ -705,12 +705,12 @@ entries:
   fixed_in: 27386a55
 - id: format-allcaps-span-is-exact
   found_by: gemini-redteam
-  finding: "bold US is found in <b>us</b> (the letters search ignored an all-caps word's case)"
+  finding: "bold US is found in <b>us</b>: a word of capitals folds at Words as any word does (exact case is the gold's exact_case, which format does not read)"
   test_type: format
   args: {before: {text: "in"}, span: {text: "US", max_diffs: 0}}
   settings: {marks: [bold]}
   output: "<p>in <b>us</b></p>"
-  expect: fail
+  expect: pass
   principle: P12
   relation: M800
   fixed_in: 27386a55

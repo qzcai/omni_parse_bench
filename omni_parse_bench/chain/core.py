@@ -41,7 +41,6 @@ CHAIN_RULES = (
     "wrap_flat",
     "digit_runs",
     "final_sigma",
-    "all_caps_exact",
     "gold_glued_units",
     "marks_free",
     "mark_space",
@@ -184,10 +183,8 @@ class Cell(NamedTuple):
     # first cell, bit 2 on its last (`$677`, `12 kg`, `12%`). Only a bare number gold reads it
     # (`number_in_qty`, `_open_number_edges`); a signed number carries none
     num_edge: int = 0
-    # a Word's letter as written, kept where the Words point folded its case: on the output's cell only when the  # noqa: E501
-    # fold changed it (an empty `caps` is the letter as `sym` has it), on the gold's whenever its case is exact  # noqa: E501
-    # (a word of capitals, `US`): it meets the same letter in another case at one edit (rule
-    # `all_caps_exact`)
+    # an output Word's letter as written, kept where the Words point folded its case (an empty `caps` is the
+    # letter as `sym` has it): the dotless `ı` meets the capital `I` it was
     caps: str = ""
     # the gold's letter was a capital `I` (folded to `i`): the dotless `ı` meets it, and no other `i`
     capital_i: bool = False

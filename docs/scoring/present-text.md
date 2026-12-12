@@ -140,11 +140,14 @@ What the test ignores:
 | I | a raised `#` is a footnote mark, free like a raised `*` | `Smith and Jones` | `<p>Smith<sup>#</sup> and Jones</p>` | pass | `text-raised-hash-mark` |
 | P | a `#` glued to a word is text (`C#`), not a footnote mark: only a raised one is | `Smith and Jones` | `<p>Smith# and Jones</p>` | fail | `text-glued-hash-is-text` |
 | I | a gold word of capitals meets the same capitals | `the US market today` | `<p>the US market today</p>` | pass | `text-caps-word-exact` |
-| P | a gold word of capitals (two letters or more) keeps its case at Words: `US` is not `us` | `the US market today` | `<p>the us market today</p>` | fail | `text-caps-word-lowered` |
-| I | a gold word with a lower-case letter keeps the case-free reading: `Us` meets `us` | `the Us market today` | `<p>the us market today</p>` | pass | `text-caps-word-mixed-gold` |
-| P | a caseless letter beside capitals is ignored: `ABCא` is a word of capitals | `see ABCא data today` | `<p>see abcא data today</p>` | fail | `text-caps-word-caseless` |
-| I | a lower-case letter of another script makes the word mixed: `COVIDα` is not a word of capitals | `see COVIDα data today` | `<p>see covidα data today</p>` | pass | `text-caps-word-cased-greek` |
-| I | one capital letter is not a word of capitals: `A` meets `a` | `A plan for today` | `<p>a plan for today</p>` | pass | `text-caps-word-single` |
+| I | a gold word of capitals folds like any word at Words: `US` meets `us`; its case is exact only where the gold sets `exact_case` | `the US market today` | `<p>the us market today</p>` | pass | `text-caps-word-lowered` |
+| P | with `exact_case` the capitals are exact: `US` is not `us` | `the US market today` (exact case) | `<p>the us market today</p>` | fail | `text-caps-word-lowered-exact` |
+| I | and the same capitals meet, with `exact_case` | `the US market today` (exact case) | `<p>the US market today</p>` | pass | `text-caps-word-exact-same` |
+| I | a gold word with a lower-case letter: `Us` meets `us` | `the Us market today` | `<p>the us market today</p>` | pass | `text-caps-word-mixed-gold` |
+| I | a caseless letter beside capitals changes nothing: `ABCא` meets `abcא` (and with `exact_case` it does not) | `see ABCא data today` | `<p>see abcא data today</p>` | pass | `text-caps-word-caseless` |
+| P | with `exact_case`, `ABCא` is not `abcא` | `see ABCא data today` (exact case) | `<p>see abcא data today</p>` | fail | `text-caps-word-caseless-exact` |
+| I | a lower-case letter of another script: `COVIDα` meets `covidα` at Words | `see COVIDα data today` | `<p>see covidα data today</p>` | pass | `text-caps-word-cased-greek` |
+| I | one capital letter: `A` meets `a` | `A plan for today` | `<p>a plan for today</p>` | pass | `text-caps-word-single` |
 | I | a lower-case gold word meets the page's capitals | `the us market today` | `<p>the US market today</p>` | pass | `text-caps-word-page-caps` |
 | I | a ligature set in a word of capitals is its letters in capitals, where the case is kept | `OﬃCE work` (exact case) | `<p>OFFICE work</p>` | pass | `text-ligature-capital-word` |
 | I | and the other way round | `OFFICE work` (exact case) | `<p>OﬃCE work</p>` | pass | `text-ligature-capital-word-reverse` |
@@ -884,11 +887,7 @@ Each reason is the text a failed test records, with `{x}` for text from the page
 <!-- why:text -->
 | reason | rule | cases |
 |---|---|---|
-<<<<<<< HEAD
 | `[chain] {x} not found within {n} edits at {point}` | [How it reads](#how-it-reads); [Numbers are exact](#numbers-are-exact); [The digit edge](#the-digit-edge) | `text-arabic-yeh-final`, `text-gershayim-kept`, `text-sup-changed-digit`, `text-unit-caps-other`, `text-unit-mixed-case` (+175 more) |
-=======
-| `[chain] {x} not found within {n} edits at {point}` | [How it reads](#how-it-reads); [Numbers are exact](#numbers-are-exact); [The digit edge](#the-digit-edge) | `text-arabic-yeh-final`, `text-sup-changed-digit`, `text-small-em-dash-not-a-sign`, `text-unit-caps-other`, `text-unit-mixed-case` (+148 more) |
->>>>>>> c3c0680f (1.11.3: a footnote mark composes with the folds of the text it follows (chain._mark_free_reading: one more, add-only reading of the page fully folded with its marks left out, symbol marks glued after one with them, built for the page as printed and for each of its other readings; a wall of more than 3 marks, a unit's exponent, a mark inside a word or between two numbers stay; a raised digit run set apart before a unit (`50<sup>1</sup> μm`) is a mark in the marks reading): `½<sup>1</sup>`, `½[1]`, `½†`, `¼<sup>1</sup>`, `¹/₄<sup>a</sup>`, `¾<sup>abcd</sup>`, `中文<sup>1</sup>测试`, `A·B<sup>1</sup>`, `50<sup>1</sup> μm`, `Smith<sup>1</sup>†`; full-width currency signs fold by NFKC in a quantity (￥ ￡ ￠ ＄ ￦: qty_canon); table_cells.without_struck is on the parsed tree (htmltree.strike_free_html: no regex over HTML, a nested struck run is removed whole, every cell stays, an iterative walk); rows text-mark-*, text-currency-fullwidth-*, text-small-em-dash-not-a-sign, cell-struck-*; M578 (composition, 2 mutants killed), M579 (nested struck, 1), M502/M503 retargeted to the tree)
 | `{x} is followed by {x} to the end of the page` | [Blank fields](#blank-fields-blank_after) | `blank-checkbox-checked`, `invent-amount`, `invent-hint-word`, `invent-comb-digit`, `invent-comb-letter` (+6 more) |
 | `{x} is followed by {x} before the next field` | [Blank fields](#blank-fields-blank_after) | `blank-value-far`, `invent-repeated-one-filled`, `invent-repeated-cell-paragraph`, `invent-value`, `invent-na` (+1 more) |
 | `{x} cell's value cell ({side}) holds {x}` | [Blank fields](#blank-fields-blank_after) | `invent-repeated-row`, `invent-table-right-column-below`, `invent-table-two-right`, `invent-table-below-blank-right`, `invent-table-two-down` (+8 more) |

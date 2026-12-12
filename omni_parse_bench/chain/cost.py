@@ -87,12 +87,6 @@ def _sub(g: Cell, o: Cell, rules: frozenset[str]) -> int:
         (g.sym == "ı" and o.sym == "i" and o.caps == "I") or (g.sym == "i" and g.capital_i and o.sym == "ı")
     ):
         return 0  # the dotless `ı` is the lower case of `I` and of no other letter
-    if (
-        g.caps and g.kind == o.kind == "c" and g.sym == o.sym
-        and g.caps.isupper() != (o.caps or o.sym).isupper()
-        and not (g.glue or o.glue) and "all_caps_exact" in rules
-    ):
-        return 1  # a word of capitals in the gold keeps its case at Words (`US` is not `us`)
     if g.kind != o.kind and (isinstance(g.sym, equiv.Mapped) or isinstance(o.sym, equiv.Mapped)):
         # a letter args.equiv mapped is an ordinary letter: against a cell of any other role (a unit's
         # letter, a digit, a glued code) it is compared as it was spelled, so a class never reaches into a

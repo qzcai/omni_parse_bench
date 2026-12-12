@@ -126,7 +126,7 @@ What the test ignores:
 | I | the cell as printed | `1,240` | A | pass | `cell-match` |
 | I | a short struck run written as an inline `line-through` style is optional in a cell, as `<del>` is | `1,240` | `<table><tr><td>1,240<span style="text-decoration:line-through">x</span></td><td>2</td></tr></table>` | pass | `cell-struck-css` (M535) |
 | I | letter case of a gold word that is not all capitals | `total` | A | pass | `cell-case` |
-| P | a gold word of capitals keeps its case | `TOTAL` | A | fail: `no cell matching 'TOTAL' in any table` | `cell-caps-exact` |
+| I | a gold word of capitals folds like any word: `TOTAL` meets `Total` | `TOTAL` | A | pass | `cell-caps-fold` |
 | I | bold tags | `1,240` | A[`1,240` → `<b>1,240</b>`] | pass | `cell-bold` |
 | I | an image description beside the text | `1,240` | A[`1,240` → `1,240<img alt='icon'>`] | pass | `cell-alt-beside` |
 | I | one line of a cell (`<br>`) | `2024-01` | `<table><tr><td>2024-01<br>2024-02</td></tr></table>` | pass | `cell-line` |
@@ -434,15 +434,9 @@ Each reason is the text a failed test records, with `{x}` for text from the page
 | reason | rule | cases |
 |---|---|---|
 | `no tables found` | [How it reads](#how-it-reads) | `cell-no-table` |
-<<<<<<< HEAD
 | `no cell matching {x} in any table` | [How it reads](#how-it-reads) | `cell-caps-exact`, `cell-content-leader`, `cell-content-ellipsis-th`, `cell-leader-page-3`, `cell-leader-gold-3` (+25 more) |
 | `cells matching {x} found, but: not under the headings {x}` | [How it reads](#how-it-reads) | `cell-heading-unit-case`, `cell-span-lines-other-column`, `cell-span-lines-too-many`, `cell-locator-headings-3`, `cell-locator-headings-footnote-marks` (+9 more) |
 | `cells matching {x} found, but: {relation} {x} doesn't match {x} ({n})` | [How it reads](#how-it-reads) | `cell-right-heading-wrong`, `cell-rtl-page-order`, `cell-heading-other-row`, `cell-neighbour-line-lost`, `cell-neighbour-line-misaligned` (+5 more) |
-=======
-| `no cell matching {x} in any table` | [How it reads](#how-it-reads) | `cell-caps-exact`, `cell-content-leader`, `cell-changed`, `cell-format`, `cell-extra-text` (+16 more) |
-| `cells matching {x} found, but: not under the headings {x}` | [How it reads](#how-it-reads) | `cell-heading-unit-case`, `cell-struck-cell-keeps-column`, `cell-span-lines-other-column`, `cell-span-lines-too-many`, `cell-headings-swapped` (+3 more) |
-| `cells matching {x} found, but: {relation} {x} doesn't match {x} (over {n} edits)` | [How it reads](#how-it-reads) | `cell-left-unit-case`, `cell-rtl-page-order`, `cell-neighbour-line-lost`, `cell-neighbour-line-misaligned`, `cell-neighbour-line-two-away` (+3 more) |
->>>>>>> c3c0680f (1.11.3: a footnote mark composes with the folds of the text it follows (chain._mark_free_reading: one more, add-only reading of the page fully folded with its marks left out, symbol marks glued after one with them, built for the page as printed and for each of its other readings; a wall of more than 3 marks, a unit's exponent, a mark inside a word or between two numbers stay; a raised digit run set apart before a unit (`50<sup>1</sup> μm`) is a mark in the marks reading): `½<sup>1</sup>`, `½[1]`, `½†`, `¼<sup>1</sup>`, `¹/₄<sup>a</sup>`, `¾<sup>abcd</sup>`, `中文<sup>1</sup>测试`, `A·B<sup>1</sup>`, `50<sup>1</sup> μm`, `Smith<sup>1</sup>†`; full-width currency signs fold by NFKC in a quantity (￥ ￡ ￠ ＄ ￦: qty_canon); table_cells.without_struck is on the parsed tree (htmltree.strike_free_html: no regex over HTML, a nested struck run is removed whole, every cell stays, an iterative walk); rows text-mark-*, text-currency-fullwidth-*, text-small-em-dash-not-a-sign, cell-struck-*; M578 (composition, 2 mutants killed), M579 (nested struck, 1), M502/M503 retargeted to the tree)
 | `cells matching {x} found, but: no {relation} cell` | [Empty cells and the end of a table](#empty-cells-and-the-end-of-a-table) | `cell-edge-self`, `cell-empty-copy`, `cell-empty-shifted`, `cell-empty-colspan`, `cell-empty-edge` (+1 more) |
 | `cells matching {x} found, but: {relation} {x} has other numbers than {x}` | [How it reads](#how-it-reads) | `cell-locator-ellipsis`, `cell-locator-ellipsis-th`, `cell-digit-neighbor` |
 | `cells matching {x} found, but: not in the section {x} (nearest above: {x})` | [How it reads](#how-it-reads) | `cell-locator-section-3`, `cell-section-wrong`, `cell-section-data-row` |

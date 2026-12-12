@@ -213,22 +213,24 @@ pages, and [tests/metamorphic/README.md](../../tests/metamorphic/README.md) (the
   `tests/reading/test_spec_scanner_regressions.py::test_am3_a_script_group_is_not_a_flat_digit_or_the_other_script`,
   `M438`, `M439`.
 
-### P12. Case is exact for all-caps words, and for short claims whose gold is exact by construction
+### P12. Case is exact where the gold sets `exact_case`, and only there
 
-- **Statement.** Case is exact (i) for every all-caps word of a gold claim, in the scorer: it is not found in the same
-  word in another case; and (ii) for claims of three words or fewer, where the gold's case is exact by construction
-  (`derivation` `text_layer`, `publisher_markup`, JATS, `source_transcription`, `authored`): the gold carries
-  `exact_case`, and the gold lint refuses a short claim of another derivation that sets it, or an exact-by-construction
-  one that leaves it out.
-- **Scope.** `present`, `order`, `repeat`, `table_cell`, `verbatim` text claims; (ii) is a rule of the gold.
-- **Why.** An all-caps word is a deliberate form (a heading, an acronym), and a short string has no context to forgive
-  a case change; a case taken from an estimate would turn a spelling into a guess.
-- **Source.** Hunter 12-12 (option A, via the OPB overseer).
-- **Enforcement.** (i) `M580` (`tests/metamorphic/test_reader_uniform.py::test_a_gold_word_of_capitals_keeps_its_case_in_every_text_reading_type`:
-  `present`, `heading_levels`, `list_markers`, `blank_field`, `table_cell`), `M587` (a `blank_field` label agrees with
+- **Statement.** Case at Words is folded for every word, a word of capitals included (`US` meets `us`): the scorer never
+  decides that a case matters. A gold that wants its case read sets `exact_case` (Cased, no budget, exact everywhere
+  the claim reads); the gold sets it for claims of three words or fewer whose case is exact by construction
+  (`derivation` `text_layer`, `publisher_markup`, JATS, `source_transcription`, `authored`), and the gold lint
+  refuses a short claim of another derivation that sets it, or an exact-by-construction one that leaves it out.
+  Whether an all-caps word (a heading, an acronym, a small-caps run the source printed in capitals) should be exact
+  is a decision about the gold, made there.
+- **Scope.** `present`, `order`, `repeat`, `table_cell`, `verbatim` text claims; the setting of the flag is a rule of the gold.
+- **Why.** An all-caps word of a gold may be a deliberate form or only the source's typography (small caps): a scorer
+  rule would score the second as the first; the flag lets the gold say which, per claim.
+- **Source.** Hunter 12-12 (all-caps exact in the scorer, option A), changed by Hunter 12-12 17:42 (an option of the gold, via the OPB overseer).
+- **Enforcement.** `M580` (`tests/metamorphic/test_reader_uniform.py::test_a_gold_word_of_capitals_folds_its_case_and_is_exact_with_exact_case`:
+  a word of capitals folds by default in `present`, `heading_levels`, `list_markers`, `blank_field`, `table_cell` and is exact with `exact_case`), `M587` (a `blank_field` label agrees with
   `present`), `exact_case` is Cased with no budget
   (`tests/metamorphic/test_fold_and_case.py::test_swapping_the_case_of_one_letter_fails_exact_case_and_passes_without_it`).
-  Registry relations that set or read `exact_case` and are candidates for (i): `M29`, `M30`, `M31`, `M33`, `M334`,
+  Registry relations that set or read `exact_case`: `M29`, `M30`, `M31`, `M33`, `M334`,
   `M342`, `M343`, `M344`, `M532`. MISSING: (ii), the gold lint rule for short claims, owned by gatefix (the rule lives
   in the gold build, not merged here); the principle stays a strict xfail until it is.
 
@@ -284,7 +286,7 @@ pages, and [tests/metamorphic/README.md](../../tests/metamorphic/README.md) (the
   form, a compatibility glyph that is its own decomposition: `™` is `TM`, `¼` is `1/4`, `½` is `\frac{1}{2}` is `1/2`),
   and layout that is not text (invisible characters, a wrap, footnote marks, leaders). It never folds which letter,
   script, case, notation, number format or value is written: `①` is not `1`, Greek folds only as `κ` in a Latin word,
-  all-caps and short strings are exact, `1,000` is not `1000`.
+  case is exact where the gold sets `exact_case`, `1,000` is not `1000`.
   Two kinds of equivalence are named and allowed. The dash family (hyphen, en dash, em dash, figure dash, minus) stays
   folded to `-`: one typesetting substitution across marks (Hunter 12-12, R2; its case rows are
   `text-dash`, `text-dash-sign-fold`). And a syntax equivalence, not a notation change: a typed caret exponent is a
@@ -468,7 +470,7 @@ cliff relations `M313`, `M527`, `M534` and `M535` describe the replaced two-word
 | Principle | Relations at this tip |
 |---|---|
 | P10 struck text is optional on either reading | none at this tip (strict xfail); candidate M570 |
-| P12 case | `M580` (a gold word of capitals keeps its case), `M587` (`blank_field` agrees with `present`), `M15a` (exact case) |
+| P12 case | `M580` (a gold word of capitals folds, and is exact with `exact_case`), `M587` (`blank_field` agrees with `present`), `M15a` (exact case) |
 | P15 edit budget | `M23a`, and for math `M530` |
 | P16 the fold | `M550`, `M551`, `M552` (gershayim, raised dot, ideographic marks), `M442` (joiners), `M585` (Turkish), `M591`, `M594` (caret and exponent boundary), `M130` (full-width marks, R3), `M1a`, `M1b` |
 | P22 page fidelity | `M583` (Greek other than kappa), `M584` (enclosed numerals), `M590` (fractions), `M587`, `M12c`, `M438`, `M439` |

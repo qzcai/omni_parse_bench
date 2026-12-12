@@ -682,19 +682,18 @@ def test_a_digit_fraction_is_one_fraction_stacked_slashed_or_as_a_glyph(glyph, c
 CAPS_TYPES = ("present", "heading_levels", "list_markers", "blank_field", "table_cell")
 
 
-@relation(HOLDS, domain="4 words of capitals (2 to 5 letters), 3 spellings of the page (as is, lower case, title case), 3 gold readings (the capitals, the title-case word, the lower-case word), read by 5 text-reading types", pool=None)
+@relation(HOLDS, domain="4 words of capitals (2 to 5 letters), 3 spellings of the page (as is, lower case, title case), 3 gold readings (the capitals, the title-case word, the lower-case word), read by 5 text-reading types; a `present` claim with `exact_case` on the same pairs", pool=None)
 @given(st.sampled_from(["US", "UN", "NASA", "COVID"]))
-def test_a_gold_word_of_capitals_keeps_its_case_in_every_text_reading_type(word):
-    """A gold word of capitals (two letters or more) is found on a page that writes it in capitals and not on one that writes it in lower case or title case, by `present`, `heading_levels`, `list_markers`, a `blank_field` label and a `table_cell` section alike; a gold word in title case or lower case still meets every spelling. [M580]
-    Why it matters for a score: `US` and `us` are two words (the pronoun, the country); a reader that folds the case of a capitals word passes a page that changed it (docs/scoring/reader.md, rule `all_caps_exact`)."""
+def test_a_gold_word_of_capitals_folds_its_case_and_is_exact_with_exact_case(word):
+    """A gold word of capitals (two letters or more) is found on a page that writes it in capitals, in lower case or in title case, by `present`, `heading_levels`, `list_markers`, a `blank_field` label and a `table_cell` section, as any word is; with `exact_case` (`present`) it is found only in capitals. [M580]
+    Why it matters for a score: the case of a word of capitals is the gold's to keep, by `exact_case`; the scorer never decides that `US` and `us` differ (docs/scoring/principles.md, P12)."""
     for kind in CAPS_TYPES:
-        assert verdicts(f"the {word} market", f"the {word} market")[kind], (kind, word)
-        for other in (word.lower(), word.title()):
-            assert not verdicts(f"the {word} market", f"the {other} market")[kind], (kind, word, other)
-    for kind in CAPS_TYPES:
-        for gold in (word.title(), word.lower()):
+        for gold in (word, word.title(), word.lower()):
             for page in (word, word.lower(), word.title()):
                 assert verdicts(f"the {gold} market", f"the {page} market")[kind], (kind, gold, page)
+    exact = parse("present", {"content": {"text": f"the {word} market", "max_diffs": 0, "exact_case": True}})
+    for page, ok in ((word, True), (word.lower(), False), (word.title(), False)):
+        assert runners.run("present", exact, views.html(f"<p>the {page} market</p>"))[0] == ok, (word, page)
 
 
 @relation(HOLDS, domain="4 combs (3 to 6 boxes, digits and capitals), any one box or run of boxes wrapped in b, i, em, strong or span, read by `present` on a gold of the joined characters", pool=None)
@@ -883,7 +882,7 @@ def test_an_inert_joiner_inserted_anywhere_changes_no_verdict(text, joiner, data
     ("می‌خواهم", "میخواهم"), ("میخواهم", "می‌خواهم"), ("İstanbul", "Istanbul"), ("Istanbul", "İstanbul"), ("ıstanbul", "Istanbul"), ("Istanbul", "ıstanbul"), ("x2 here", "x<sup>2</sup> here"), ("x<sup>2</sup> here", "x2 here"), ("ıstanbul", "istanbul"), ("istanbul", "ıstanbul"),
 ]))
 def test_the_blank_field_label_agrees_with_present_on_case_and_folds(pair):
-    """A `blank_field` label is found exactly where `present` finds it, for case (an all-caps word is exact), an enclosed numeral, Greek letters, joiners and the Turkish dotted capital. [M587]
+    """A `blank_field` label is found exactly where `present` finds it, for case, an enclosed numeral, Greek letters, joiners and the Turkish dotted capital. [M587]
     Why it matters for a score: one reading of a text for every claim type."""
     gold, page = pair
     v = verdicts(gold, page)

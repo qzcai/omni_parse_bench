@@ -104,9 +104,12 @@ text-glued-footnote	pass
 text-raised-hash-mark	pass
 text-glued-hash-is-text	fail	[chain] 'Smith and Jones' not found within 0 edits at Words
 text-caps-word-exact	pass
-text-caps-word-lowered	fail	[all_caps_exact] 'the US market today' not found within 0 edits at Words
+text-caps-word-lowered	pass
+text-caps-word-lowered-exact	fail	[chain] 'the US market today' not found within 0 edits at Cased
+text-caps-word-exact-same	pass
 text-caps-word-mixed-gold	pass
-text-caps-word-caseless	fail	[all_caps_exact] 'see ABCא data today' not found within 0 edits at Words
+text-caps-word-caseless	pass
+text-caps-word-caseless-exact	fail	[chain] 'see ABCא data today' not found within 0 edits at Cased
 text-caps-word-cased-greek	pass
 text-caps-word-single	pass
 text-caps-word-page-caps	pass
@@ -1498,7 +1501,7 @@ ma-text-only	fail	0 images carry alt text, fewer than 1
 cell-match	pass
 cell-struck-css	pass
 cell-case	pass
-cell-caps-exact	fail	no cell matching 'TOTAL' in any table
+cell-caps-fold	pass
 cell-bold	pass
 cell-alt-beside	pass
 cell-line	pass
@@ -1558,7 +1561,7 @@ cell-locator-interior-gold-3	fail	cells matching 'Smith' found, but: left_headin
 cell-locator-interior-page-3	fail	cells matching 'Smith' found, but: left_heading 'start line regulation end' doesn't match 'start line regulation end' (3 edits, 0 allowed)
 cell-locator-interior-gold-4	pass
 cell-locator-interior-page-4	pass
-cell-locator-headings-3	fail	cells matching 'Smith' found, but: not under the headings 'start Line --- Regulation end'
+cell-locator-headings-3	pass
 cell-locator-headings-4	pass
 cell-locator-top-heading-3	fail	cells matching 'Smith' found, but: top_heading 'start line regulation end' doesn't match 'start line regulation end' (3 edits, 0 allowed)
 cell-locator-top-heading-4	pass

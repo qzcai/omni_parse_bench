@@ -15,7 +15,6 @@ from typing import Literal, NamedTuple
 from omni_parse_bench.reading import leaders, normalize, views
 from omni_parse_bench import tables
 from omni_parse_bench.chain import equiv
-from omni_parse_bench.chain.cell_build.words import is_allcaps
 
 Mark = tuple[bool, str]
 
@@ -200,10 +199,7 @@ def _chain_cell_cached(want: str, got: str, k: int, markup: str = "", locator: b
     # (the blanks gone, a unit's letters run into the words around it: read as written, or free of a case change)
     units_kept = _units_kept(want, got) or not _unit_case_differs(bare_want, bare_got)
     bare_markup = _blanks_free(markup, tags=True) if markup else markup
-    # (the blanks gone, a word of capitals runs into its neighbours and loses the case the chain keeps for it:
-    # each one of the gold must stand written so in the text)
-    caps_kept = all(w in bare_got for w in _CAPS_WORDS.findall(want) if is_allcaps(w))
-    if units_kept and caps_kept and any(
+    if units_kept and any(
         _chain_cell_under(bare_want, bare_got, k, bare_markup, rules)
         for rules in (None, policy.locator_rules(policy.RELATION))
     ):
@@ -216,7 +212,6 @@ def _chain_cell_cached(want: str, got: str, k: int, markup: str = "", locator: b
     return False
 
 
-_CAPS_WORDS = re.compile(r"[^\W\d_]+")
 _NUMBER_UNIT = re.compile(r"\d\s*([^\W\d_]+)")
 
 

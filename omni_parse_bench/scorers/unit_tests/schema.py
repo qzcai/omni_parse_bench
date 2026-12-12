@@ -142,8 +142,8 @@ REGIMES: dict[str, tuple[str, str]] = {
         "format",
         "the span of a format test may start or end inside a word of the page (`con<b>cat</b>enate`): the "
         "context only locates it, blanks free, and the span's own text is a claim, read as present reads a "
-        "text with its word edges relaxed (a sign, a digit separator, a currency sign, a blank between digits, "
-        "a capital word's case and a footnote dagger of the span must be on the page as written)"),
+        "text with its word edges relaxed (a sign, a digit separator, a currency sign, a blank between digits "
+        "and a footnote dagger of the span must be on the page as written)"),
     "format symbol span": (
         "format",
         "a span made only of footnote symbols (`*`, `\u2020`, `\u2021`, `\u00a7`, `\u00b6`) has no letter or "
