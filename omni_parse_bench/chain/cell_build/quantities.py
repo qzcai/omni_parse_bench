@@ -418,7 +418,7 @@ def join_sites(tokens: list[Token]) -> frozenset[str]:
             continue
         ch = a.text
         if "currency_join" not in found and _CURRENCY_NUMBER.fullmatch(c.canon) and any(
-            unicodedata.category(x) == "Sc"
+            len(x) == 1 and unicodedata.category(x) == "Sc"   # a fold may make several characters (`¼`)
             for x in {ch, unicodedata.normalize("NFKC", ch), ch.lower(), ch.casefold()}
         ):
             found.add("currency_join")
