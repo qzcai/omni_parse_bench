@@ -102,13 +102,13 @@ pages, and [tests/metamorphic/README.md](../../tests/metamorphic/README.md) (the
   passes on it with struck text or a footnote mark added; leaving text out costs the negative tests nothing. A
   monotonicity relation holds on every example: none may be moved to DEVIATES, given an xfail, or have its examples
   cut.
-- **Scope.** `present`, `order`, `table_cell` budgets; the relations M3, M25b, M313.
+- **Scope.** `present`, `order`, `table_cell` budgets; the relations M3, M25b.
 - **Why.** A scorer that fails a page for a more generous budget cannot be tuned or trusted.
 - **Source.** [CERTIFICATE.md](../../tests/metamorphic/CERTIFICATE.md) M3, M25b; doc only for "never weakened".
 - **Enforcement.**
   `M3`, `M25b`, `tests/metamorphic/test_cross_type.py::test_leaving_text_out_costs_the_negative_text_tests_nothing`,
   `tests/metamorphic/test_certificate.py::test_each_status_matches_the_tests_xfail_marker`,
-  `lint:monotone-relations-hold` (M3, M25b and M313 are never in `known_deviations.json`).
+  `lint:monotone-relations-hold` (M3 and M25b are never in `known_deviations.json`).
 
 ### P6. Bounded cost
 
@@ -191,14 +191,10 @@ pages, and [tests/metamorphic/README.md](../../tests/metamorphic/README.md) (the
   `tests/chain/test_struck_optional.py::test_a_gold_that_holds_the_struck_text_passes_the_page_with_it`,
   `tests/metamorphic/test_struck_text.py::test_inserting_struck_text_anywhere_never_turns_a_text_pass_into_a_fail`,
   `lint:predicate-home`.
-  MISSING at this tip: the either-reading relations, owned by 1212-sonnet-quant. Candidate: M570 (a positive claim the
-  page holds without a struck run still holds on the page with that run, whatever its length, and with one struck
-  character more or fewer; on `hunter/opb-w-quant-marks`, not picked yet), with the relations for `absent`,
-  `no_invented_text` and math still to come. The old cliff tests
-  (`test_a_struck_run_is_dropped_only_up_to_two_words_and_twenty_characters`, M313, M527) describe the replaced rule and
-  change with it. 1212-sonnet-strike owns the predicate. Registry relations that already touch struck text and are
-  candidates to re-state under the either-reading rule: `M265` (struck text at any place changes no verdict; its
-  two-word cap is the replaced rule) and `M534` (a struck run is optional for `no_invented_text` as for `present`).
+  Positive claims: `M601` (the either-reading law: a struck run, a comb or a footnote mark gives two readings, and a
+  positive claim of every type that reads page text passes on either, at every length), `M641` (a repeat count of
+  either reading), `M534` (`no_invented_text`). MISSING: the relations for `absent` and for math. 1212-sonnet-strike
+  owns the predicate. `M265` (struck text at any place changes no verdict; its two-word cap is the replaced rule).
 
 ### P11. No digit-script equivalence
 
@@ -231,7 +227,10 @@ pages, and [tests/metamorphic/README.md](../../tests/metamorphic/README.md) (the
   `present`), `exact_case` is Cased with no budget
   (`tests/metamorphic/test_fold_and_case.py::test_swapping_the_case_of_one_letter_fails_exact_case_and_passes_without_it`).
   Registry relations that set or read `exact_case`: `M29`, `M30`, `M31`, `M33`, `M334`,
-  `M342`, `M343`, `M344`, `M532`. MISSING: (ii), the gold lint rule for short claims, owned by gatefix (the rule lives
+  `M342`, `M343`, `M344`, `M532`; case-reading relations that are candidates to re-state: `M307` (an upper-case edge
+  of an inner dash or colon), `M561`, `M573` and `M577` (a unit keeps its case), `M603` (the final sigma at Cased),
+  `M605` and `M606` (the identity and container laws read the case), `M607` (Cased is a stricter Words), `M611` (a capital sigma and a ligature at Cased) and
+  `M800` (`format` finds an all-caps span in another case). MISSING: (ii), the gold lint rule for short claims, owned by gatefix (the rule lives
   in the gold build, not merged here); the principle stays a strict xfail until it is.
 
 ### P13. `verbatim` reads at `present`'s level, with case and marks kept
@@ -242,7 +241,7 @@ pages, and [tests/metamorphic/README.md](../../tests/metamorphic/README.md) (the
 - **Scope.** `verbatim`.
 - **Why.** The region and the claim are the same text; two readings of it would fork.
 - **Source.** [verbatim.md](verbatim.md) "The comparison"; commit 887fb330; [schema.md](schema.md).
-- **Enforcement.** `M532`, `M527`,
+- **Enforcement.** `M532`, `M601`,
   `tests/metamorphic/test_cross_type.py::test_a_verbatim_pass_is_an_order_pass_on_each_side_of_its_content`.
   Documented difference (not a fork): a flat wrap and a footnote mark in the region are text (`vb-wrap-flat-is-text`,
   `vb-struck-glued` in [reader.md](reader.md)).
@@ -275,7 +274,7 @@ pages, and [tests/metamorphic/README.md](../../tests/metamorphic/README.md) (the
 - **Why.** A budget forgives the noise of a source, never the content: it grows only where the page is hard to read,
   and with the claim's length.
 - **Source.** Hunter 12-04, enforced 12-12 (stated by the OPB overseer; the gate is gatefix's work).
-- **Enforcement.** MISSING in this branch: the gold lint rule in the gold gate, owned by gatefix (not yet merged
+- **Enforcement.** Where a math claim starts and ends on the page is read by fixed boundaries, each a relation: a sentence-ending point before an equation (`M624`), primes written four ways (`M625`), a `\text{}` or an em space that sets an equation apart (`M626`), a claim quoted up to a point inside an open `$..$` span (`M627`) and an equation that is one cell of an array, matrix or cases (`M628`). MISSING in this branch: the gold lint rule in the gold gate, owned by gatefix (not yet merged
   here); this entry takes its rule name and test when it lands. Today's related behaviour: a budget counts exact edits
   (M23a); a budget that reaches the cost of the whole claim is a load error
   (`tests/package/test_degenerate_claims.py::test_a_budget_that_reaches_the_cost_of_the_whole_claim_is_a_load_error`).
@@ -294,7 +293,7 @@ pages, and [tests/metamorphic/README.md](../../tests/metamorphic/README.md) (the
   fraction (P22).
   Leaders are layout on both sides, in the gold and in the output, in a relation text and in cell content alike. The
   leader glyphs are the dots (`…` counts three; the middle dot `·` and the ideographic stop `。` are dots here) and the
-  dash family: four or more are layout, three or fewer are text (Hunter 12-12, via the OPB overseer; D6). In a locator
+  dash family: four or more dots (or dash glyphs) are layout, three or fewer are text (Hunter 12-12, via the OPB overseer; D6). In a locator
   (P24) a trailing leader run at the end of a locator cell is layout at any length (Hunter 12-12, option A); the
   claims keep four and three. Runs of
   underscores or equals signs of three or more are not leaders but fill lines, a separate concept folded
@@ -427,12 +426,11 @@ pages, and [tests/metamorphic/README.md](../../tests/metamorphic/README.md) (the
   `tests/metamorphic/test_format_and_style.py::test_a_footnote_mark_after_the_answer_does_not_change_a_present_verdict`,
   `lint:predicate-home`.
   `M581` (inline markup on a comb box changes no verdict).
-  MISSING at this tip: the either-reading relations for combs and footnote marks, owned by 1212-sonnet-quant.
-  Candidate: M571 (a positive claim on a comb passes on a page that writes it as boxes, joined or barred, and still
-  passes with one box more; on `hunter/opb-w-quant-marks`, not picked yet), and the generated relation of the proofs
-  series for the registry. Registry relations that already prove a part of it and are candidates to re-state:
-  `M254` and `M255` (a stroke or low line after each letter is no change), `M270` and `M271` (a comb or a segmented
-  field written joined, spaced or one per box), `M289`, `M301` and `M536` (footnote marks).
+  `M601` (the either-reading law covers a comb of boxes and a footnote mark: a positive claim passes on either
+  reading at every length). Registry relations that already prove a part of it: `M254` and `M255` (a stroke or low
+  line after each letter is no change), `M270` and `M271` (a comb or a segmented field written joined, spaced or one
+  per box), `M10c`, `M13c`, `M57b`, `M98`, `M289`, `M301`, `M370`, `M371`, `M505`, `M536` and `M576` (footnote marks
+  and boxes in the types that read them).
 
 ### P24. Locators anchor, claims grade
 
@@ -465,7 +463,7 @@ pages, and [tests/metamorphic/README.md](../../tests/metamorphic/README.md) (the
 
 The relations (`tests/metamorphic`) a principle rests on, as the certificate numbers them; the *Enforcement* line of each
 principle lists them with their tests. P10 has none at this tip (its relations are owned by 1212-sonnet-quant; the
-cliff relations `M313`, `M527`, `M534` and `M535` describe the replaced two-word cap and are not proofs of it).
+the old cliff relations (replaced by `M601`) described the two-word cap and are not proofs of it).
 
 | Principle | Relations at this tip |
 |---|---|

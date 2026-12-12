@@ -65,13 +65,24 @@ def alt_images(v: views.Html) -> int:
     return n + sum(1 for m in _MD_IMAGE.finditer(prose) if _visible(m[1]))
 
 
-def _prose(el) -> list[str]:
-    """The text of `el` outside `<code>` and `<pre>` (their tails stay: they follow the element)."""
-    out = [] if el.tag in ("code", "pre") else [el.text or ""]
-    for child in el:
-        out += _prose(child)
-        out.append(child.tail or "")
-    return out if el.tag not in ("code", "pre") else []
+def _prose(root) -> list[str]:
+    """The text of `root` outside `<code>` and `<pre>` (their tails stay: they follow the element). Iterative:
+    a page nested past the recursion limit is read like any other."""
+    out: list[str] = []
+    stack: list = [(root, False)]       # (element, leaving)
+    while stack:
+        el, leaving = stack.pop()
+        literal = el.tag in ("code", "pre")
+        if leaving:
+            if el is not root:
+                out.append(el.tail or "")
+            continue
+        if not literal:
+            out.append(el.text or "")
+        stack.append((el, True))
+        if not literal:
+            stack.extend((child, False) for child in reversed(list(el)))
+    return out
 
 
 def _visible(alt: str) -> bool:

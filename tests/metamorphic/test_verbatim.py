@@ -454,7 +454,7 @@ def test_every_frozen_case_of_another_type_keeps_its_verdict():
     rows = json.loads(BASELINE.read_text())
     # Note: the 7 `format` cases on the answer with its final period dropped passed in the package at 39dc6db only
     # when the locator context matched its punctuation; the context only locates the span now (letters, blanks and
-    # marks as a locator: Hunter's ruling (c) of 12-12 16:13), so their frozen verdict is the new pass.
+    # marks as a locator: Hunter's decision (c) of 12-12 16:13), so their frozen verdict is the new pass.
     # Recorded by running `_cases` over the fixtures in the package at BASELINE_COMMIT (RUNNER); frozen so that
     # a type added later never reaches the old package, which could not read it
     assert len(rows) == 136 and {r["result"] for r in rows} == {"pass", "fail"}
