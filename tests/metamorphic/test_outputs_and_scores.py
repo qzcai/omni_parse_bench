@@ -208,7 +208,7 @@ def merged(outputs: list[dict]) -> dict:
 
 # Restated from docs/scoring/README.md, not read from `vocab`, so a changed family map is caught
 NEGATIVE_TYPES = ("page_near_empty", "layout_absent", "no_excess_repeats", "max_tables", "empty_cell_ratio",
-                  "no_block_in_cell")
+                  "no_block_in_cell", "no_invented_text")
 FAMILY = {"present": "text", "order": "text", "repeat": "text", "page_near_empty": "text", "table_cell": "tables",
           "layout_kind": "layout", "format": "format"}
 READS = {**dict.fromkeys(FAMILY, "html"), "layout_kind": "blocks"}

@@ -1,5 +1,5 @@
 # ruff: noqa: E501
-"""Relations of three edges found in the release triage (M458 to M514): a Unicode prime after a subscript
+"""Relations of three edges found in the release triage (M458 to M522): a Unicode prime after a subscript
 (law `tex-primes`), a `verbatim` anchor that writes a footnote-like mark itself, and a run of spaces in a gold
 (a run of white space is one blank, as on a page)."""
 from __future__ import annotations
@@ -949,3 +949,18 @@ def test_a_test_in_the_target_schema_has_the_parameters_of_its_older_form(name):
     except ValueError:
         return
     raise AssertionError("count 0 accepted")
+
+
+# ------------------------------------------------------------------------------ M522: no_invented_text passes an output with no letter
+
+@relation(HOLDS, domain="3 outputs with no letter (nothing, white space, an image alone), a few words of the page, the page, the page with an invented sentence", pool=None)
+@given(st.sampled_from(["", "   ", "<p></p><br>", "<img src='a.png' alt='alpha'>"]))
+def test_no_invented_text_passes_an_output_with_no_letter_and_still_fails_a_short_or_invented_one(silent):
+    """`no_invented_text` passes an output with no letter, on a blank page or not; it still fails an output with some letters but under a quarter of the page's, and one that holds an invented 40-letter run, and passes the page itself. [M522]
+    Why it matters for a score: nothing written is nothing invented (README, "Empty output"); a few words are not a reading to check."""
+    page = "The committee met on Monday to review the budget and the plans for the new library downtown, and it adjourned late."
+    test = _tests.parse("p", {"tests": [{"id": "a", "test_type": "no_invented_text", "output_type": "html", "derivation": "authored", "tags": [], "args": {"content": {"text": page}, "extra": []}, "settings": {}}]})[0].params
+    assert runners.run("no_invented_text", test, views.html(silent))[0]
+    assert not runners.run("no_invented_text", test, views.html("<p>The committee met.</p>"))[0]
+    assert runners.run("no_invented_text", test, views.html(f"<p>{page}</p>"))[0]
+    assert not runners.run("no_invented_text", test, views.html(f"<p>{page}</p><p>Quarterly figures for the northern district show steady growth in tourism.</p>"))[0]

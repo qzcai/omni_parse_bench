@@ -173,10 +173,10 @@ these, before any rule is read:
 
 ## Empty output
 
-A test that only says what the output must not hold (`absent`, `no_excess_repeats`, `layout_absent`, `max_tables`,
+A test that only says what the output must not hold (`absent`, `no_excess_repeats`, `no_invented_text`, `layout_absent`, `max_tables`,
 `empty_cell_ratio`, `no_block_in_cell`) passes an output with nothing in it: html with no character a reader sees
 outside image descriptions (as `page_near_empty` counts), or no block at all. Nothing written is nothing wrong
-written, on a blank page or not. Every other test type needs its text, cell, anchor or label and fails an empty
+written, on a blank page or not. (`no_invented_text` still fails an output with some letters but under a quarter of the page's.) Every other test type needs its text, cell, anchor or label and fails an empty
 output. A page is blank when its gold holds a `page_near_empty` test or declares `"blank": true` (a field of the gold
 file, beside `tests`); on a blank page an output with no `blocks` is read as no blocks, so the layout tests see an empty
 list (a system that returns only text is not failed for what it has no way to say about a page with nothing on it). A

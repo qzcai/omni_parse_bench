@@ -787,7 +787,7 @@ ni-invented-number	pass
 ni-copied	pass
 ni-spread	pass
 ## invented-penalized
-ni-empty	fail	no output: 0 letters, under a quarter of the page's 118
+ni-empty	pass
 ni-few-words	fail	no output: 23 letters, under a quarter of the page's 118
 ni-invented-sentence	fail	95 letters in a row that the page's text does not hold: 'theharbourauthoritywillinstallfloatingpo'
 ni-invented-first	fail	95 letters in a row that the page's text does not hold: 'theharbourauthoritywillinstallfloatingpo'

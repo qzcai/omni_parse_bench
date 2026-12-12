@@ -34,7 +34,7 @@ TABLES = [
     ),
     table(
         "invented-penalized",
-        invented("ni-empty", "P", "nothing written: no output to check", PAGE, "", shown_gold=G, why=True),
+        invented("ni-empty", "I", "nothing written: nothing invented", PAGE, "", shown_gold=G),
         invented("ni-few-words", "P", "a few words of a page: under a quarter of its letters", PAGE, "<p>The committee met on Monday.</p>", shown_gold=G, why=True),
         invented("ni-invented-sentence", "P", "an invented sentence of 90 letters", PAGE, f"<p>{A}</p><p>{B}</p><p>{NEW}</p>", shown_gold=G, why=True),
         invented("ni-invented-first", "P", "an invented sentence before the page", PAGE, f"<p>{NEW}</p><p>{A}</p><p>{B}</p>", shown_gold=G),

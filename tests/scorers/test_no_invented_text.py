@@ -113,10 +113,10 @@ def test_an_image_description_is_not_read():
     assert verdict(f"<p>{A}</p><p>{B}</p><img alt='{NEW}'>") == (True, "")
 
 
-def test_an_empty_output_fails():
-    ok, why = verdict("")
-    assert not ok and why == f"no output: 0 letters, under a quarter of the page's {len(no_invented.letters(PAGE))}"
-    assert not verdict("<p>   </p>")[0]
+def test_an_output_with_no_letter_passes_and_one_with_few_fails():
+    assert verdict("") == (True, "") and verdict("<p>   </p>")[0]
+    ok, why = verdict("<p>The committee met.</p>")
+    assert not ok and why.startswith("no output: ") and "under a quarter of the page's" in why
     assert not verdict("<p>The committee met on Monday.</p>")[0]       # under a quarter of the letters
     assert verdict(f"<p>{A}</p>")[0]                                    # over a quarter
 

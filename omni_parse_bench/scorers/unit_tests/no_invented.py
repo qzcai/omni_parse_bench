@@ -49,8 +49,9 @@ def letters(text: str) -> str:
 
 
 def no_invented_text(t: NoInventedText, v: views.Html) -> Mark:
-    """No run of `INVENTED_RUN` letters in the output is text the page does not hold, and the output is not
-    empty. The page's text is the support: `content` and the `extra` strings it lacks. A short block or cell
+    """No run of `INVENTED_RUN` letters in the output is text the page does not hold, and an output with
+    letters has at least a quarter of the page's (one with none passes: nothing written is nothing invented).
+    The page's text is the support: `content` and the `extra` strings it lacks. A short block or cell
     is held when it occurs in the support, up to one edit per ten letters; longer text is aligned against
     the support in pieces, in any order. Letters not held add up across neighbouring blocks and cells, and
     held text ends the run. Reads the text view, figures but their caption. See
@@ -59,7 +60,7 @@ def no_invented_text(t: NoInventedText, v: views.Html) -> Mark:
     out, best, run = sup.score(segments(v.html))
     if best >= INVENTED_RUN:
         return False, f"{best} letters in a row that the page's text does not hold: {run[:INVENTED_RUN]!r}"
-    if out < EMPTY_SHARE * sup.glen:
+    if 0 < out < EMPTY_SHARE * sup.glen:
         return False, f"no output: {out} letters, under a quarter of the page's {sup.glen}"
     return True, ""
 

@@ -110,7 +110,7 @@ What it penalizes:
 <!-- cases:invented-penalized -->
 | | difference | gold | output | verdict | case |
 |---|---|---|---|---|---|
-| P | nothing written: no output to check | the page's two sentences | `""` | fail: `no output: 0 letters, under a quarter of the page's 118` | `ni-empty` |
+| I | nothing written: nothing invented | the page's two sentences | `""` | pass | `ni-empty` |
 | P | a few words of a page: under a quarter of its letters | the page's two sentences | `<p>The committee met on Monday.</p>` | fail: `no output: 23 letters, under a quarter of the page's 118` | `ni-few-words` |
 | P | an invented sentence of 90 letters | the page's two sentences | `<p>The committee met on Monday to review the budget and the plans for the new library downtown.</p><p>Members asked for a second estimate before the vote.</p><p>The harbour authority will install floating pontoons along the northern quay before the summer festival begins.</p>` | fail: `95 letters in a row that the page's text does not hold: 'theharbourauthoritywillinstallfloatingpo'` | `ni-invented-sentence` |
 | P | an invented sentence before the page | the page's two sentences | `<p>The harbour authority will install floating pontoons along the northern quay before the summer festival begins.</p><p>The committee met on Monday to review the budget and the plans for the new library downtown.</p><p>Members asked for a second estimate before the vote.</p>` | fail | `ni-invented-first` |
@@ -122,9 +122,10 @@ What it penalizes:
 
 ## Empty output
 
-An output with fewer than a quarter of the page's letters fails, an empty one included: the test needs a reading
-to check (case ni-empty). Unlike `no_excess_repeats`, a `page_near_empty` test on the page changes nothing: a page
-whose text holds letters is not blank, and a blank page has no text to give this test.
+An output with no letter at all passes, a blank page or not (case ni-empty): nothing written is nothing invented
+(README "Empty output"). An output with some letters but fewer than a quarter of the page's fails (case
+ni-few-words): the test needs a reading to check, and a few words of a page are not one. A `page_near_empty` test on
+the page changes nothing.
 
 ## Building a test
 
@@ -162,7 +163,7 @@ Each reason is the text a failed test records, with `{x}` for text from the page
 | reason | rule | cases |
 |---|---|---|
 | `{n} letters in a row that the page's text does not hold: {x}` | [How it reads](#how-it-reads) | `ni-invented-sentence`, `ni-invented-first`, `ni-invented-cells`, `ni-invented-caption`, `ni-copied-in-block` (+1 more) |
-| `no output: {n} letters, under a quarter of the page's {n}` | [How it reads](#how-it-reads) | `ni-empty`, `ni-few-words` |
+| `no output: {n} letters, under a quarter of the page's {n}` | [How it reads](#how-it-reads) | `ni-few-words` |
 <!-- /why -->
 
 ## See also

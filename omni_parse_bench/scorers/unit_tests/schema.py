@@ -81,7 +81,7 @@ ROWS: tuple[Row, ...] = (
          "Words", "16-word runs repeated over their gold count; spaced scripts only", NOT_EXISTS, "0", BLANK),
     _row("no_invented_text", "no_invented_text", "text", "html", ("content", "extra"), ("content",),
          "flat, figures but their caption", "Letters",
-         "40-letter runs of the output that the page's text (content, extra) does not hold", NOT_EXISTS, "one edit per ten letters of a cell", FAIL),
+         "40-letter runs of the output that the page's text (content, extra) does not hold", NOT_EXISTS, "one edit per ten letters of a cell", BLANK),
     _row("table_cell", "table_cell", "tables", "html",
          ("cell", "headings", "section", "row_groups", *_REL), ("cell",), "grid", "Words",
          "anchor line eq_k cell; every role has a witness line", EXISTS, "one, shared by the cell and its roles",
