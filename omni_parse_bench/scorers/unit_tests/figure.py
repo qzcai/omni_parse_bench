@@ -27,9 +27,27 @@ def figure_text(t: FigureText, v: views.Html) -> Mark:
     content is in an `alt` or written on the page."""
     from omni_parse_bench import chain
 
+    page = views.with_alt(v)
+    if isinstance(t.content, text_claims.Latex):
+        page = _alt_as_text(page)
     with chain.reading_alt():
-        ok, why = text_claims.found(t.content, views.with_alt(v))
+        ok, why = text_claims.found(t.content, page)
     return (True, "") if ok else (False, why)
+
+
+def _alt_as_text(v: views.Html) -> views.Html:
+    """The page with each image's alt text written where the image is, as page text (a caption's reader, the
+    text view of `in_text`, never reads an `alt` attribute): `<img alt="√2">` is `<span>√2</span>`."""
+    root = htmltree._parse(v.html)
+    changed = False
+    for parent in root.iter():
+        for i, el in enumerate(list(parent)):
+            if el.tag == "img" and (alt := el.attrib.get("alt")):
+                span = type(el)("span")
+                span.text, span.tail = alt, el.tail
+                parent[i] = span
+                changed = True
+    return views.Html(htmltree._serialize(root), v.text, v.seen, v.kept) if changed else v
 
 
 _MD_IMAGE = re.compile(r"!\[([^\]]*)\]\([^)]*\)")

@@ -1285,3 +1285,18 @@ def test_a_footnote_mark_inside_a_repeated_passage_does_not_hide_the_repeat(n, a
     marked = " ".join(words[:at]) + mark + " " + " ".join(words[at:])
     page = views.html(f"<p>{plain}</p><p>{marked}</p>")
     assert not NE.no_excess_repeats(NE.NoExcessRepeats(plain), page)[0]
+
+
+@relation(HOLDS, domain="an equation of text-writable symbols (a root, a script, a Greek letter) written in an image's alt text, in a caption and as page text, and another equation")
+@given(st.sampled_from([(r"\sqrt{2}", "√2", "√3"), ("x^2", "x²", "x³"), (r"\sqrt{9}", "√9", "√8")]))
+def test_an_equation_in_alt_text_is_read_as_one_in_a_caption(pair):
+    """`figure_text` of an equation finds it in an image's alt text exactly when it finds it in a caption or the
+    page's text (the alt text is read as text), and does not find another equation. [M594]
+    Why it matters for a score: the place a system writes a figure's text must not change a verdict."""
+    from omni_parse_bench.scorers.unit_tests import figure as FG
+    from omni_parse_bench.scorers.unit_tests import text_claims as TC
+
+    tex, same, other = pair
+    ft = lambda t, page: FG.figure_text(FG.FigureText(TC.Latex(tex)), views.html(page))[0]
+    for t, verdict in ((same, True), (other, False)):
+        assert ft(t, f'<img alt="{t}">') is ft(t, f"<figure><img><figcaption>{t}</figcaption></figure>") is ft(t, f"<p>{t}</p>") is verdict

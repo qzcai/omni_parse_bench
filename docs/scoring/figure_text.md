@@ -59,6 +59,10 @@ What the test ignores, and what it penalizes:
 |---|---|---|---|---|---|
 | I | a letter drawn with a strike overlay (U+0336) in the alt text is struck, and optional | `Smith and Jones` | `<img alt="Smith o̶l̶d̶ and Jones">` | pass | `ft-alt-struck-overlay` |
 | I | the struck letters read as plain letters too | `Smith old and Jones` | `<img alt="Smith o̶l̶d̶ and Jones">` | pass | `ft-alt-struck-overlay-text` |
+| I | an equation the alt text writes as text is read as a caption's text is (a root) | latex `\sqrt{2}` | `<img alt="√2">` | pass | `ft-alt-latex-root` |
+| I | a script written raised in the alt text | latex `x^2` | `<img alt="x²">` | pass | `ft-alt-latex-script` |
+| P | another root in the alt text | latex `\sqrt{2}` | `<img alt="√3">` | fail | `ft-alt-latex-other` |
+| I | a number whose one digit is drawn with a strike overlay in the alt text, the digit out | number `1234` | `<img alt="val 129̶34">` | pass | `ft-alt-number-struck-digit` |
 | I | the text is the alt text of an image | `Revenue 2024: 12.5M` | `<p>Chart</p><img alt="Revenue 2024: 12.5M">` | pass | `ft-alt` |
 | I | the same text written as page text | `Revenue 2024: 12.5M` | `<p>Chart</p><p>Revenue 2024: 12.5M</p>` | pass | `ft-page-text` |
 | I | in the alt text and in the page text | `Revenue 2024: 12.5M` | `<p>Revenue 2024: 12.5M</p><img alt="Revenue 2024: 12.5M">` | pass | `ft-both` |

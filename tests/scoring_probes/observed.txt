@@ -1448,6 +1448,10 @@ hl-one-of-three	fail	[heading] 'Methods' (h2) is not at the level of 'Data' (h3)
 ## figure-text-ignored
 ft-alt-struck-overlay	pass
 ft-alt-struck-overlay-text	pass
+ft-alt-latex-root	pass
+ft-alt-latex-script	pass
+ft-alt-latex-other	fail	equation not found (3 symbols; the output's math has 3)
+ft-alt-number-struck-digit	pass
 ft-alt	pass
 ft-page-text	pass
 ft-both	pass
