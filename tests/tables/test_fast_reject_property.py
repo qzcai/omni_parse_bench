@@ -39,15 +39,16 @@ def test_fast_reject_100k_pairs_soundness():
     wants_pool = [
         "Smith", "SMITH", "smith", "a", "I", "IV", "IX", "XL", "MCM", "US", "USA", "Total", "total",
         "kg", "mg", "ml", "x", "ab", "cell", "Item", "Alpha", "Beta", "123", "1,240", "1.5",
-        "1 2", "a-b", "+5", "-12", "100%", "....", "___", "a1", "m2",
+        "1 2", "1 2 3", "a-b", "+5", "-12", "100%", "....", "----", "___", "===", "a1", "m2",
+        "Smith[1]", "TotalDue", "Total Due",
     ]
     gots_pool = [
         "Smith", "SMITH", "smith", "sMiTh", "a", "A", "I", "i", "IV", "iv", "IX", "ix", "XL",
-        "US", "us", "Us", "USA", "usa", "Total", "TOTAL", "total", "Totally",
+        "US", "us", "Us", "USA", "usa", "Total", "TOTAL", "total", "Totally", "TotalDue", "Total Due",
         "kg", "KG", "mg", "ml", "x", "ab", "ab1", "a1", "a2", "m2", "m10", "cell0a", "cell1a",
-        "123", "124", "1,240", "1.5", "1 2", "12", "a-b", "a\nb", "a-\nb", "+5", "-12",
-        "100%", "....", ".....", "___", "____", "2023", "FY2023", "1990s", "10kg", "5kg",
-        "Smith1", "1Smith", "0", "1", "ii", "III", "vi", "XI", "x1", "O", "o",
+        "123", "124", "1,240", "1.5", "1 2", "1 2 3", "12", "a-b", "a\nb", "a-\nb", "+5", "-12",
+        "100%", "....", ".....", "----", "---", "___", "____", "===", "2023", "FY2023", "1990s",
+        "10kg", "5kg", "Smith1", "1Smith", "Smith[1]", "0", "1", "ii", "III", "vi", "XI", "x1", "O", "o",
     ]
     # Expand pools with random ASCII words, alnums, case variants, digits+seps
     letters = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"

@@ -86,8 +86,8 @@ def _random_html_pages(n: int = 120) -> list[str]:
 
 def test_shared_tree_unmutated_across_all_readings():
     fixture_paths = sorted(glob.glob("tests/**/*.html", recursive=True))
-    pages = [open(p, encoding="utf-8").read() for p in fixture_paths] + _random_html_pages(120)
-    assert len(pages) > 100
+    pages = [open(p, encoding="utf-8").read() for p in fixture_paths] + _random_html_pages(2000)
+    assert len(pages) >= 2000
 
     for h in pages:
         for stray in (True, False):
