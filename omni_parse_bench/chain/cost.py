@@ -83,7 +83,27 @@ _APART = "\u0000"  # the comparison key of an `apart` cell: equal only to anothe
 
 
 def _sub(g: Cell, o: Cell, rules: frozenset[str]) -> int:
-    if g.kind == o.kind == "c" and not (g.glue or o.glue) and (
+    gk, ok = g.kind, o.kind
+    if gk == "c" and ok == "c":
+        if not (g.caps or g.apart or o.apart or g.glue or o.glue):
+            gs, os_ = g.sym, o.sym
+            if gs == os_:
+                return 0
+            if type(gs) is str and type(os_) is str:
+                if gs.isascii() and os_.isascii():
+                    return 1
+                if (
+                    (gs == "ı" and os_ == "i" and o.caps == "I")
+                    or (gs == "i" and g.capital_i and os_ == "ı")
+                ):
+                    return 0
+                if _enclosed_numeral(gs) or _enclosed_numeral(os_):
+                    return INF
+            return 1
+    elif gk == "s" and ok == "s":
+        if not (g.apart or o.apart or g.glue or o.glue):
+            return o.role if o.role else (0 if g.sym == o.sym else 1)
+    if gk == ok == "c" and not (g.glue or o.glue) and (
         (g.sym == "ı" and o.sym == "i" and o.caps == "I") or (g.sym == "i" and g.capital_i and o.sym == "ı")
     ):
         return 0  # the dotless `ı` is the lower case of `I` and of no other letter

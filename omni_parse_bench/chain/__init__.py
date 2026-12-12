@@ -156,6 +156,14 @@ def cells(tokens, point, *, gold, rules=None, keep_marks=False, free_marks=False
             lists_anywhere=lists_anywhere,
         ))
     effective_rules = rules_now() if rules is None else frozenset(rules)
+    if not gold and "group_seam" in effective_rules:
+        has_seam = getattr(tokens, "_has_cell_seam", None)
+        if has_seam is None:
+            has_seam = any("cell_seam" in t.markup for t in tokens)
+            if isinstance(tokens, _Reading):
+                tokens._has_cell_seam = has_seam
+        if not has_seam:
+            effective_rules = effective_rules - {"group_seam"}
     key = (
         "cells", id(tokens), point, gold, effective_rules, keep_marks, free_marks, equiv.key(),
         lists_anywhere,
@@ -284,6 +292,7 @@ class _Reading(list):
     # the document text the tokens' offsets point into (the cut readings re-read it)
     text: str = ""
     cuts: list | None = None  # the cut parts of its Codes, read once (`_cut_parts`)
+    _has_cell_seam: bool | None = None
     _src: tuple[str, frozenset[str], bool, bool] | None = None  # (html, rules, has_math, read_combed)
     _literal_val: object = _UNSET
     _folded_val: object = _UNSET
@@ -2058,9 +2067,13 @@ def _literal(tokens: list[Token], read) -> list[Token]:
     return out
 
 
+_HAS_SLASH = re.compile(r"(?<!<)/(?!>)|[\u2044\u00bc-\u00be\u2150-\u215e\u2189]|\\frac|&#(?:47|x2[fF]);")
+
+
 def tokens_of_output(html: str, in_cell: bool = False) -> list[Token]:
+    use_slash = _SLASH.get() and bool(_HAS_SLASH.search(html))
     rules = (reader_rules() - ({"alt_text_out"} if _ALT.get() else frozenset())
-             | ({"slash_bounds"} if _SLASH.get() else frozenset())
+             | ({"slash_bounds"} if use_slash else frozenset())
              | ({"in_cell"} if in_cell else frozenset()))
     page = _PAGE_RUN.get()
     key = ("output", html, rules)
