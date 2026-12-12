@@ -664,7 +664,10 @@ def _span_symbols(tex: str, display: bool, legacy: bool = False) -> tuple[str, .
     # Note: a command KaTeX doesn't know is left out, not the whole span with it.
     for _ in range(_MAX_UNDEFINED):
         if legacy:
-            mathml = _katex().render(tex, display).get("mathml")
+            # Note: a raw percent is a printed sign whenever the escaped form renders; the comment reading is
+            # only the fallback when it does not (`mathml`), never a second chance to match
+            raw = "%" not in tex
+            mathml = _katex().render(tex, display).get("mathml") if raw else _katex().mathml(tex, display)
             got = _from_mathml(mathml) if mathml is not None else None
         else:
             got = symbols(tex, display)
@@ -808,7 +811,8 @@ def appears(test_tex: str, html: str) -> tuple[bool, str]:
     if any(_piece_run(want, tex) for tex, _, _, _ in spans_): return True, ""
     # Preserve matches of original TeX comments and top-level row breaks, before those were interpreted.
     if "%" in test_tex or _ROW in want or _ROW in hay or any("%" in tex for tex, _, _, _ in spans_):
-        original = _katex().render(_untag(test_tex), True).get("mathml")
+        original = _katex().mathml(_untag(test_tex), True) if "%" in test_tex else (
+            _katex().render(_untag(test_tex), True).get("mathml"))
         prior = _from_mathml(original) if original is not None else None
         if prior is not None:
             if r"\begin" not in test_tex: prior = tuple(x for x in prior if x != _ROW)

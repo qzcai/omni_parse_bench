@@ -589,11 +589,11 @@ def test_a_superscript_written_as_a_caret_a_sup_or_a_unicode_glyph_never_flips_a
         assert not found(gold, other), (gold, other)
 
 
-@relation(HOLDS, domain="3 equations x 3 postfix signs x 3 ways to write the sign, gold with and without the sign", pool=None)
-@given(st.sampled_from(["x=1", "a=b", r"x=\frac12"]), st.sampled_from(["\\%", "‰", "\\permil"]),
+@relation(HOLDS, domain="3 equations x 4 postfix signs x 3 ways to write the sign, gold with and without the sign", pool=None)
+@given(st.sampled_from(["x=1", "a=b", r"x=\frac12"]), st.sampled_from(["\\%", "%", "‰", "\\permil"]),
        st.sampled_from(["{}{}", "{} {}", "{}\\,{}"]))
 def test_a_percent_or_per_mille_sign_after_the_equation_continues_it(gold, sign, way):
-    """A `\\%`, `‰` or `\\permil` right after the matched equation in a span, with or without a space, is
+    """A `\\%`, a raw `%` (a printed sign when the escaped form renders), `‰` or `\\permil` right after the matched equation in a span, with or without a space, is
     part of the expression, so `present.latex` fails it (it changes the value); the sign outside the span
     leaves the equation found, and a test that itself ends in the sign is found where the sign is. [M592]
     Why it matters for a score: `x=1` is not `x=1%`; the match is a whole expression (P9, value, P22)."""

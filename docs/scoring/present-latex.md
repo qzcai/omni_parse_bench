@@ -105,7 +105,7 @@ bars compare as a double bar, so `||x||` and `\lVert x\rVert` match. This also f
   `\sum_{i=1}^{n} x_{i}` (ᵢ₌₁ is `_{i=1}`, ⁿ is `^n`), in the output and in the gold alike (cases
   tex-unicode-root, tex-unicode-sum). Like any bare line, it must have no prose word.
 - The plain-text fallback uses the same arrow, triangle and subset glyph aliases as math.
-- **A percent or per mille sign after the match continues it**: it changes the value, so the edge rule that fails `a=b` in `a=b+c` fails `x=1` in `$x=1\%$`, `$x=1‰$`, `$x=1\permil$` and `x=\frac12` in `x=1/2%` (cases tex-percent-after, tex-percent-after-frac, tex-percent-after-plain, tex-permille-after). A test that itself ends in the sign is not asked for another (case tex-percent-gold), and a sign outside the span is outside the expression. `\permil` and `\textperthousand` are read as ‰. Plain-text `present`'s number rule is separate.
+- **A percent or per mille sign after the match continues it**: it changes the value, so the edge rule that fails `a=b` in `a=b+c` fails `x=1` in `$x=1\%$`, `$x=1‰$`, `$x=1\permil$` and `x=\frac12` in `x=1/2%` (cases tex-percent-after, tex-percent-after-frac, tex-percent-after-plain, tex-permille-after). A raw `%` in math is a printed sign whenever the escaped form renders (case tex-percent-raw); the TeX-comment reading is only the fallback when it does not (case tex-percent-comment), never a second chance to match. A test that itself ends in the sign is not asked for another (case tex-percent-gold), and a sign outside the span is outside the expression. `\permil` and `\textperthousand` are read as ‰. Plain-text `present`'s number rule is separate.
 - **Math nested more than 64 groups deep is not read.** KaTeX reads nested groups (`{`, `\left`, `\begin`) by
   recursion, and a span that nests thousands of them (or loops thousands of `\dots`) overran the stack of the
   embedded engine and killed the whole scoring process. A span nested deeper than `equations.MAX_NESTING` (64)
@@ -217,6 +217,7 @@ What the test ignores:
 | I | U+2044 is the `/` of a fraction, as the text fold reads it | `\frac12` | `<p>1⁄2</p>` | pass | `tex-fraction-slash-char` |
 | I | U+2044 inside math | `\frac12` | `<p>$1⁄2$</p>` | pass | `tex-fraction-slash-char-math` |
 | I | a test that ends in a percent sign is not asked for another edge | `x=1\%` | `$x=1\%$` | pass | `tex-percent-gold` |
+| I | a raw percent whose escaped form does not render is a TeX comment: the fallback reading | `x=1` | `$x=1 % \frac{$` | pass | `tex-percent-comment` |
 | I | a stacked fraction for a slash form | `(a+b)/c` | `$\frac{a+b}{c}$` | pass | `tex-fraction-stacked` |
 | I | a root sign in plain text | `\sqrt{x}` | `<p>√x</p>` | pass | `tex-unicode-root` |
 | I | a summation sign with Unicode scripts in plain text | `\sum_{i=1}^n x_i` | `<p>∑ᵢ₌₁ⁿ xᵢ</p>` | pass | `tex-unicode-sum` |
@@ -270,6 +271,7 @@ What it penalizes:
 | P | the same, for a fraction written stacked | `x=\frac12` | `$x=\frac12\%$` | fail | `tex-percent-after-frac` |
 | P | the same, written as plain text | `x=\frac12` | `<p>x=1/2%</p>` | fail | `tex-percent-after-plain` |
 | P | a per mille sign continues it too | `x=1` | `$x=1‰$` | fail | `tex-permille-after` |
+| P | a raw percent in math is a printed sign when the escaped form renders, not a comment | `x=1` | `$x=1%$` | fail | `tex-percent-raw` |
 | P | a different exponent | `x^2` | `$x^3$` | fail | `tex-symbol` |
 | P | another number of primes before an exponent | `{p'}^2` | `$p''^2$` | fail | `tex-prime-count` |
 | P | a nested exponent for a joined one | `{p^a}^b` | `$p^{ab}$` | fail | `tex-nested-exponent` |
@@ -343,7 +345,7 @@ Each reason is the text a failed test records, with `{x}` for text from the page
 <!-- why:latex -->
 | reason | rule | cases |
 |---|---|---|
-| `equation not found ({n} symbols; the output's math has {n})` | [How it reads](#how-it-reads) | `tex-added-plus`, `tex-added-minus`, `tex-added-quotient`, `tex-added-product`, `tex-prefix-plus` (+43 more) |
+| `equation not found ({n} symbols; the output's math has {n})` | [How it reads](#how-it-reads) | `tex-added-plus`, `tex-added-minus`, `tex-added-quotient`, `tex-added-product`, `tex-prefix-plus` (+44 more) |
 | `no math in the output` | [How it reads](#how-it-reads) | `tex-too-deep`, `tex-too-big`, `tex-fraction-plain-unparenthesized`, `tex-fraction-edge-left`, `tex-fraction-edge-right` (+9 more) |
 <!-- /why -->
 

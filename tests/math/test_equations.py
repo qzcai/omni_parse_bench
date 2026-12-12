@@ -188,8 +188,9 @@ def test_raw_percent_is_read_in_multiline_display_math():
 
 
 def test_equations_previously_matched_across_comments_and_top_level_rows_still_match():
-    assert equations.appears(r"x=1% \text{.}", r"$x=1$")[0]
-    assert equations.appears("a+b", "$$a %comment\n + b$$")[0]
+    # a raw percent is a printed sign when its escaped form renders (Hunter 12-12), no comment to match across
+    assert not equations.appears(r"x=1% \text{.}", r"$x=1$")[0]
+    assert not equations.appears("a+b", "$$a %comment\n + b$$")[0]
     assert equations.appears(r"a=b\\c=d", r"$a=bc=d$")[0]
     assert equations.appears(r"a=b+c", r"$$a=b\\+c$$")[0]
 
