@@ -23,6 +23,7 @@ from omni_bench_core import scorer
 
 from omni_parse_bench import data, errors, pooling, vocab
 
+from . import _cache
 from . import compare
 from . import lint as _lint
 from . import tests as _tests
@@ -174,6 +175,8 @@ class UnitTests(scorer.Scorer[data.Page, tuple[_tests.Test, ...], Mapping[str, A
 def gold(page: data.Page) -> tuple[_tests.Test, ...]:
     """The page's tests, from its gold file (`page.gt_path`) alone; refuses a page whose manifest `outputs`
     disagree with what its tests read."""
+    if (cached := _cache.lookup_page(page)) is not None:
+        return cached
     ts = _tests.read(page.gt_path)
     if not ts:
         raise ValueError(f"page {page.page_id!r}: its gold {page.gt_path} has no tests; give it tests, "
@@ -191,6 +194,12 @@ def check(pages: Sequence[data.Page], references: Mapping[str, str] | None = Non
 
     Note: a gold file no manifest names isn't refused, since a dataset may hold several manifests, each naming
     some of the gold files."""
+    root = pages[0].gt_path.parent.parent if pages else None
+    if references is None and (hit := _cache.load_check(pages, root)) is not None:
+        every, order_warnings = hit
+        for msg in order_warnings:
+            warnings.warn(msg, stacklevel=2)
+        return every
     every = tuple(t for p in pages for t in gold(p))
     if twice := [i for i, n in collections.Counter(t.id for t in every).items() if n > 1]:
         raise ValueError(f"test ids used more than once, across the dataset: "
@@ -205,13 +214,17 @@ def check(pages: Sequence[data.Page], references: Mapping[str, str] | None = Non
     for t in every:
         by_page[t.page_id].append(t)
     lint = [x for pid, ts in by_page.items() for x in _tests.order_lint(ts, (references or {}).get(pid))]
+    order_warnings: list[str] = []
     if lint:
-        warnings.warn(f"order tests that may pass on unrelated copies: {errors.counted(len(lint), 'test')}, "
-                      f"e.g. {lint[:3]}", stacklevel=2)
+        msg = (f"order tests that may pass on unrelated copies: {errors.counted(len(lint), 'test')}, "
+               f"e.g. {lint[:3]}")
+        order_warnings.append(msg)
+        warnings.warn(msg, stacklevel=2)
     # the gold lint (lint.py): a gold that breaks a rule is refused, but for the claims its root lists as kept
-    root = pages[0].gt_path.parent.parent if pages else None
     if hits := _lint.lint(pages, every, _lint.exemptions(root) if root else None):
         raise ValueError(f"gold lint: {_lint.counts(hits)}; e.g. {[tuple(h) for h in hits[:3]]}")
+    if references is None:
+        _cache.save_check(pages, root, every, order_warnings)
     return every
 
 
