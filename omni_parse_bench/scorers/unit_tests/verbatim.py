@@ -6,6 +6,7 @@ from __future__ import annotations
 import dataclasses
 import itertools
 import re
+import unicodedata
 from typing import Any, NamedTuple
 
 from omni_parse_bench.reading import normalize, reader, views
@@ -94,6 +95,7 @@ def _script_readings(html: str) -> list[str]:
 
 
 _GLUED_SUP = re.compile(r"(?<=[^\W\d_])<sup>(\d{1,3})</sup>")
+_RAISED = str.maketrans("0123456789", "\u2070\u00b9\u00b2\u00b3\u2074\u2075\u2076\u2077\u2078\u2079")
 
 
 def _chain_verbatim(t: Verbatim, v: views.Html) -> Mark:
@@ -114,12 +116,21 @@ def _chain_verbatim(t: Verbatim, v: views.Html) -> Mark:
             other = _region_check(t, rendered)
             if other[0]:
                 return other
-    if not result[0] and _GLUED_SUP.search(v.html):
+    # a gold with a lowered glyph (`R₂`) is not the raised figure (raised is not lowered): no other reading
+    lowered = any(unicodedata.decomposition(c).startswith("<sub>") for c in t.content or "")
+    if not result[0] and not lowered and _GLUED_SUP.search(v.html):
         # a raised figure glued after a letter (`R<sup>2</sup>`) is a footnote mark or the digit of `R2`, as
         # `present` reads it (rule `sup_digits`): the page with it written as a digit is the other reading,
         # add-only; `R` alone stays wrong, the raised figure is content here
         other = _region_check(t, chain.tokens_of_output(_GLUED_SUP.sub(r"\1", empty_page.NOTHING.sub(
             "", v.html).replace(WRAP, "\ufffd"))))
+        if other[0]:
+            return other
+    if not result[0] and _GLUED_SUP.search(v.html):
+        # the raised figure as its glyph (`Mg<sup>2</sup>` is `Mg²`, as `present` reads it): add-only
+        page = empty_page.NOTHING.sub("", v.html).replace(WRAP, "\ufffd")
+        glyphs = _GLUED_SUP.sub(lambda m: m.group(1).translate(_RAISED), page)
+        other = _region_check(t, chain.tokens_of_output(glyphs), at_text=True)
         if other[0]:
             return other
     if not result[0] and (bare := getattr(out, "bare", None)) is not None:
@@ -131,7 +142,7 @@ def _chain_verbatim(t: Verbatim, v: views.Html) -> Mark:
     return result
 
 
-def _region_check(t: Verbatim, out: list) -> Mark:
+def _region_check(t: Verbatim, out: list, at_text: bool = False) -> Mark:
     from omni_parse_bench import chain
     free = policy.locator_rules(policy.CONTENT)  # no seam rule; a footnote mark in the region is content
     # anchors are LOCATED, not scored: a gold space deleted in one stays free; the content between
@@ -165,15 +176,16 @@ def _region_check(t: Verbatim, out: list) -> Mark:
             continue
         region = regions.trim(_dots_blank(_uncompared(out[c.last + 1:c.stop]), anchored))
         # the page's other reading of its math: add-only
-        lit = chain.literal_slice(out, c.last + 1, c.stop, gold)
+        has_math = any(x.cls == chain.MATH for x in out[c.last + 1:c.stop])    # no math, no other reading
+        lit = chain.literal_slice(out, c.last + 1, c.stop, gold) if has_math else None
         lit = None if lit is None else regions.trim(_dots_blank(_uncompared(lit), anchored))
         # and its math spans read as the text they render (`($p = 0.068$)` is `(p = 0.068)`): add-only
         rendered = [regions.trim(_dots_blank(_uncompared(r), anchored))
-                    for r in chain.rendered_slices(out, c.last + 1, c.stop, gold)]
+                    for r in (chain.rendered_slices(out, c.last + 1, c.stop, gold) if has_math else [])]
         # Note: the region is read at present's level (Cased: case and marks kept, a wrap or struck run free,
         # a raised run the page writes as an element free as present reads it); the chain keeps a Cased
         # claim's budget at 0, so a test with edits to spend is read at Text
-        point, rules = (chain.CASED if not t.max_diffs else chain.TEXT), free
+        point, rules = (chain.CASED if not (t.max_diffs or at_text) else chain.TEXT), free
 
         def held(x, point=point, rules=rules) -> bool:
             return any(chain.equal(g, x, point, t.max_diffs, rules=rules) for g in golds)

@@ -93,15 +93,15 @@ def region(body: str) -> str:
           pool="text, order, table_cell")
 def test_a_footnote_mark_in_a_verbatim_region_is_content_and_reads_as_the_text_view_writes_it():
     """A verbatim region whose page carries a `<sup>` digit the content does not write fails; the content that writes it as the text
-    view does (a blank and the digit) passes, and the region without the mark passes. [M239]
+    view does (a blank and the digit) passes, as does the digit glued (`parsing.1`, as `present` reads it), and the region without the mark passes. [M239]
     Why it matters for a score: the content of a verbatim test is what the page holds between its anchors; a mark a system adds
     or drops there changes what it wrote."""
     assert verdict(region("We study parsing."), "We study parsing.")
     assert not verdict(region("We study parsing.<sup>1</sup>"), "We study parsing.")
     assert verdict(region("We study parsing.<sup>1</sup>"), "We study parsing. 1")
-    assert not verdict(region("We study parsing.<sup>1</sup>"), "We study parsing.1")
+    assert verdict(region("We study parsing.<sup>1</sup>"), "We study parsing.1")    # as `present` reads it
     for x in SENTENCES[:120]:
         assert verdict(region(x), x), x
         assert not verdict(region(f"{x}<sup>1</sup>"), x), x
         assert verdict(region(f"{x}<sup>1</sup>"), f"{x} 1"), x
-        assert not verdict(region(f"{x}<sup>1</sup>"), f"{x}1"), x
+        assert verdict(region(f"{x}<sup>1</sup>"), f"{x}1"), x
