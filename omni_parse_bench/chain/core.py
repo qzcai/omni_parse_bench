@@ -186,7 +186,7 @@ class Cell(NamedTuple):
     num_edge: int = 0
     # a Word's letter as written, kept where the Words point folded its case: on the output's cell only when the
     # fold changed it (an empty `caps` is the letter as `sym` has it), on the gold's whenever its case is exact
-    # (a word of capitals, `US`, or a short claim): it meets the same letter in another case at one edit (rule
+    # (a word of capitals, `US`): it meets the same letter in another case at one edit (rule
     # `all_caps_exact`)
     caps: str = ""
 

@@ -14,7 +14,7 @@ from omni_parse_bench.reading import normalize, views
 from omni_parse_bench.reading.reader import htmltree as reading
 from omni_parse_bench import tables
 from omni_parse_bench.chain import equiv
-from omni_parse_bench.chain.cell_build.words import is_allcaps, is_short_string
+from omni_parse_bench.chain.cell_build.words import is_allcaps
 
 Mark = tuple[bool, str]
 
@@ -233,8 +233,7 @@ def _chain_cell_cached(want: str, got: str, k: int, markup: str = "", locator: b
     bare_markup = _blanks_free(markup, tags=True) if markup else markup
     # (the blanks gone, a word of capitals runs into its neighbours and loses the case the chain keeps for it:
     # each one of the gold must stand written so in the text)
-    if (bare_want in bare_got if is_short_string(want) else all(
-        w in bare_got for w in _CAPS_WORDS.findall(want) if is_allcaps(w))) and any(
+    if all(w in bare_got for w in _CAPS_WORDS.findall(want) if is_allcaps(w)) and any(
         _chain_cell_under(bare_want, bare_got, k, bare_markup, rules)
         for rules in (None, policy.locator_rules(policy.RELATION))
     ):
@@ -606,6 +605,11 @@ def _in_order(want: Sequence[str], got: Sequence[str], max_diffs: int) -> bool:
     return _greedy(want, got, max_diffs, False) or _greedy(want, got, max_diffs, True)
 
 
+def _has_caps_word(raw: str) -> bool:
+    """Whether a gold text as written holds a word of capitals, whose case the fold of `joined` would lose."""
+    return any(is_allcaps(w) for w in _CAPS_WORDS.findall(raw))
+
+
 def _greedy(want: Sequence[str], got: Sequence[str], max_diffs: int, wrapped: bool) -> bool:
     i = 0
     joins: dict[tuple[int, int], tuple[str, str, float]] = {}   # (start, count) -> joined, folded, ratio
@@ -616,7 +620,7 @@ def _greedy(want: Sequence[str], got: Sequence[str], max_diffs: int, wrapped: bo
                 joined = _fold_cell(raw)
                 joins[i, n] = (raw, joined, _cell_threshold(joined, max_diffs))
             raw, joined, thr = joins[i, n]
-            if _one_of(joined, g, thr, raw if wrapped else "", locator=True):
+            if _one_of(joined, g, thr, raw if wrapped or _has_caps_word(raw) else "", locator=True):
                 i += n
                 break
     return i == len(want)
@@ -666,7 +670,7 @@ def _under(t: TableCell, table: tables.Table, cells: list[tables.Cell]) -> bool:
                     joined = _fold_cell(raw)
                     g.joins[i, n] = (raw, joined, _cell_threshold(joined, t.max_diffs))
                 raw, joined, thr = g.joins[i, n]
-                if _one_of(joined, text, thr, raw if wrapped else "", locator=True):
+                if _one_of(joined, text, thr, raw if wrapped or _has_caps_word(raw) else "", locator=True):
                     i += n
                     break
             g.held.append(i)

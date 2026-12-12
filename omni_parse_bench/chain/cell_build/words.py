@@ -70,10 +70,7 @@ def symbol_cells(
     glue = "glue_edges" in rules and word
     wrap_edge = "wrap_edge" in rules and edges
     # an all-capitals word of the gold (two cased letters or more) is read with its case, also at Words
-    allcaps = (
-        gold and word and r >= RANK[WORDS] and "all_caps_exact" in rules
-        and (is_allcaps(t.text) or ("short_string_exact" in rules and is_short_string("".join(x.text for x in tokens))))
-    )
+    allcaps = gold and word and r >= RANK[WORDS] and "all_caps_exact" in rules and is_allcaps(t.text)
     kind = "m" if t.cls == MARK else "c"  # a mark equals only a mark, never a letter or a quantity
     if inside is not None and t.cls == SYM and body == "," and (inside[i] or in_math_bracket(inside, i, t)):
         kind = "l"  # a list comma: it does not split the digits around it (`(1, 2)`)
@@ -105,7 +102,7 @@ def symbol_cells(
             first = False
         written = ""
         if r >= RANK[WORDS] and word:
-            written = c
+            written = "σ" if c == "ς" else c  # (final_sigma: the case is the letter's, not its form)
             c = "".join(lower(x) for x in c) if len(c) > 1 else lower(c)
             if "final_sigma" in rules and c == "ς":
                 c = "σ"  # the capital has one lower case: ΚΟΣΜΟΣ is κοσμος
@@ -452,27 +449,12 @@ def _gold_word_bundles(
 _CLUSTER = regex.compile(r"\X")
 
 
-# a claim of at most this many words and no sentence punctuation is a direct string (`iPhone`, `Mr Smith`,
-# `NaCl`): its case is exact, every letter (rule `all_caps_exact`); a sentence or clause keeps the case-free
-# reading but for its words of capitals
-SHORT_STRING_WORDS = 3
-_STOPS_AFTER_WORD = regex.compile(r"[^\W_][.;:?!]")
-_WORD_RUN = regex.compile(r"[^\W\d_]+")
-
-
-def is_short_string(text: str) -> bool:
-    """Whether a claim is a short direct string: `SHORT_STRING_WORDS` words or fewer, none followed by a
-    full stop, semicolon, colon, question mark or exclamation mark."""
-    return (
-        len(text) <= 80 and len(_WORD_RUN.findall(text)) <= SHORT_STRING_WORDS and not _STOPS_AFTER_WORD.search(text)
-    )
-
-
 def is_allcaps(text: str) -> bool:
-    """Whether a word is written in capitals only: two letters or more, every cased letter upper case, no
-    lower-case letter (`US`, `COVID19`, `ΚΟΣΜΟΣ`); `Us`, `us` and caseless scripts are not."""
-    letters = [ch for ch in text if ch.isalpha()]
-    return len(letters) >= 2 and all(ch.isupper() for ch in letters)
+    """Whether a word is written in capitals only: two cased letters or more, every cased letter upper case
+    (`US`, `COVID19`, `ΚΟΣΜΟΣ`, `ABCא`: a caseless letter is ignored); `Us`, `us`, `COVIDα` and caseless
+    scripts are not."""
+    cased = [ch for ch in text if ch.isupper() or ch.islower()]  # a caseless letter (Hebrew, Han) is ignored
+    return len(cased) >= 2 and all(ch.isupper() for ch in cased)
 
 
 def lower(c: str) -> str:

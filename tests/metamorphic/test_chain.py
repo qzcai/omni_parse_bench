@@ -212,56 +212,75 @@ CIRCLED = ["①", "②", "③", "⑩", "⑪"]
           pool="text, order, repeat, table_cell")
 @LOOSE
 @given(st.sampled_from([x for x in QTYS if re.search("[1-3]", x)] + ["Total 3 items", "Revenue 1 M", "Item 2 of 5"]), st.booleans())
-def test_a_circled_digit_is_the_digit(x, in_gold):
-    """Writing a digit as its circled form, in the gold or in the page, leaves a text claim passing at Text, Cased and Words
-    (a circled and a plain digit are the same enumerator). [M215]
-    Why it matters for a score: models write `①` for a list's `1`; a careful reader takes them as one."""
+def test_a_circled_digit_is_not_the_digit(x, in_gold):
+    """Writing a digit as its circled form, in the gold or in the page, fails a text claim at Text, Cased and Words, and the
+    circled form still meets itself (a circled digit is its own symbol, not its number). [M215]
+    Why it matters for a score: `①` is not `1`; a page that swaps one for the other has changed the text."""
     assume("$" not in x and "\\" not in x)   # inside a math span nothing is folded
     m = re.search("[1-3]", x)
     circled = x[: m.start()] + "①②③"[int(m[0]) - 1] + x[m.end():]
     assume(not re.search(r"\w|[.,]\d", x[m.end():m.end() + 2]) and not re.search(r"[\w.,$]", x[max(0, m.start() - 1):m.start()]))   # the numeral is set apart by blanks: it is no digit of a longer number
     gold, out = (circled, x) if in_gold else (x, circled)
-    for p in (chain.TEXT, chain.CASED, chain.WORDS):  # P3: an enclosed numeral is its plain number
-        assert found(gold, page(out), p, 0), (gold, out, p)
+    for p in (chain.TEXT, chain.CASED, chain.WORDS):  # an enclosed numeral is not its plain number
+        assert not found(gold, page(out), p, 0), (gold, out, p)
+        assert found(circled, page(circled), p, 0), (circled, p)
 
 
 @more_evidence()
 @given(st.sampled_from(["-", "\u2212", "+", "±", ""]), st.sampled_from(["", " "]), st.sampled_from(["③", "⑪"]), st.booleans())
-def test_a_signed_circled_digit_reads_as_the_signed_digit(sign, gap, numeral, in_gold):
-    """A circled numeral after a sign reads as the plain number does, through the quantity scan (the same
-    tokens) and through the text fold (the same claim passes): `-③` is `-3`, `± ⑪` is `± 11`. [M215]
-    Why it matters for a score: the scan and the fold pad a numeral by one rule, so a sign never makes them differ."""
+def test_a_signed_circled_digit_is_not_the_signed_digit(sign, gap, numeral, in_gold):
+    """A circled numeral after a sign is not the plain number, through the quantity scan (other tokens) and through the
+    text fold (the claim fails): `-③` is not `-3`, `± ⑪` is not `± 11`; it still meets itself. [M215]
+    Why it matters for a score: a sign never turns a circled numeral into its number."""
     plain = {"③": "3", "⑪": "11"}[numeral]
     a, b = f"58 {sign}{gap}{numeral}", f"58 {sign}{gap}{plain}"
     sig = lambda t: [(x.cls, x.text, x.canon) for x in chain.tokens_of_output(f"<p>{t}</p>")]  # noqa: E731
-    assert sig(a) == sig(b), (a, b)
+    assert sig(a) != sig(b), (a, b)
     gold, out = (a, b) if in_gold else (b, a)
     for p in (chain.TEXT, chain.CASED, chain.WORDS):
-        assert found(gold, page(out), p, 0), (gold, out, p)
+        assert not found(gold, page(out), p, 0), (gold, out, p)
+        assert found(a, page(a), p, 0), (a, p)
 
 
 ENCLOSED_PAIRS = [
     ("3 + 4", "3 + ④"), ("3 ± 4", "3 ± ④"), ("1 + 2", "1 + ②"), ("12/5", "12/⑤"), ("2020-5-3", "2020-⑤-3"),
     ("1.5.1", "1.⑤.1"), ("[1, 2]", "[1, ②]"), ("t ∈[0, 1]", "t ∈[0, ①]"), ("8 A 2", "8 A ②"),
-    ("8 XAF 2", "8 XAF ②"), ("17: 723-8.", "17: 723-⒏"), ("58 ± 3", "58 ± ③"),
+    ("8 XAF 2", "8 XAF ②"), ("58 ± 3", "58 ± ③"),
 ]
+FULL_STOP_PAIRS = [("17: 723-8.", "17: 723-⒏")]   # a full-stop numeral still folds to what it prints (`8.`)
 
 
 @more_evidence()
 @given(st.sampled_from(ENCLOSED_PAIRS), st.booleans())
-def test_an_enclosed_numeral_beside_any_context_reads_as_its_plain_digits(pair, in_gold):
-    """An enclosed numeral reads, in the quantity scan and the comb rule, as the plain digits it stands for: the
-    same tokens, so present, repeat, order and number all agree. [M215]
-    Why it matters for a score: a model that writes `②` for `2` is not charged for the context around it."""
+def test_an_enclosed_numeral_beside_any_context_is_not_its_plain_digits_but_meets_itself(pair, in_gold):
+    """An enclosed numeral, in the quantity scan and the comb rule, is its own symbol in every context: the tokens differ
+    from the plain digits', the plain and the enclosed forms never read each other, and the glyph meets itself with
+    the same context. [M215]
+    Why it matters for a score: the context around a circled numeral does not make it a number."""
+    plain, enclosed = pair
+    sig = lambda t: [(x.cls, x.text, x.canon) for x in chain.tokens_of_output(f"<p>{t}</p>")]  # noqa: E731
+    assert sig(plain) != sig(enclosed), pair
+    gold, out = (enclosed, plain) if in_gold else (plain, enclosed)
+    for p in (chain.TEXT, chain.CASED, chain.WORDS):
+        assert not found(gold, page(out), p, 0), (gold, out, p)
+        assert found(enclosed, page(enclosed), p, 0), (enclosed, p)
+    wrong = re.sub("[①-⑳]", "⑨", enclosed)
+    for p in (chain.TEXT, chain.WORDS):  # a different circled digit is another symbol
+        assert not found(enclosed, page(wrong), p, 0), (enclosed, wrong, p)
+
+
+@more_evidence()
+@given(st.sampled_from(FULL_STOP_PAIRS), st.booleans())
+def test_a_full_stop_numeral_beside_any_context_reads_as_what_it_prints(pair, in_gold):
+    """A full-stop numeral (`⒏`) folds as NFKC folds it, to the digits and stop it prints (`8.`): same tokens, and the
+    claim passes both ways. [M215]
+    Why it matters for a score: only the circled forms are their own symbol; `⒏` prints `8.`."""
     plain, enclosed = pair
     sig = lambda t: [(x.cls, x.text, x.canon) for x in chain.tokens_of_output(f"<p>{t}</p>")]  # noqa: E731
     assert sig(plain) == sig(enclosed), pair
     gold, out = (enclosed, plain) if in_gold else (plain, enclosed)
     for p in (chain.TEXT, chain.CASED, chain.WORDS):
         assert found(gold, page(out), p, 0), (gold, out, p)
-    wrong = re.sub("[①-⑳⒈-⒛]", lambda m: "⒐" if m[0] == "⒏" else "⑨", enclosed)
-    for p in (chain.TEXT, chain.WORDS):  # a different digit is a different number
-        assert not found(plain, page(wrong), p, 0), (plain, wrong, p)
 
 
 @relation(HOLDS, domain="pairs of different circled digits x a claim and a page that differ in them", pool="text, order, repeat, table_cell")

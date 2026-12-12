@@ -17,7 +17,7 @@ change what a test can see. The table lists the basic rules; the sections below 
 | `window_edges` | A match may start or end at a letter / non-letter boundary inside a glued run (`¾` is found in `a¾`; `5` is found in `x-5`, the hyphen read as a sign), never inside a digit run or at a letter / digit seam: `5` is not found in `a105` or `x5`, `kg` not in `5kg` (cases `text-window-letter-edge`, `text-window-digit-run`, `text-window-unit-seam`). |
 
 Fold operations of the Id to Text step (`reading/fold.py`, `FOLD`, run once in this order): `nfc`, `primes`,
-`nfkc`, `greek` (a Greek look-alike in a Latin word), `wingdings` (check boxes), `chillu`, `arabic_joining`
+`nfkc`, `greek` (a kappa in a Latin word is `k`: `NFκB` is `NFkB`; every other Greek letter stays Greek, `ρ` is not `p`), `wingdings` (check boxes), `chillu`, `arabic_joining`
 (Arabic and Persian yeh and kaf), `invisible` (invisible, private-use and bidi characters, variation
 selectors), `boxes`, `bullets` (only at a line start), `leaders` (runs of dots, dashes, underscores),
 `typography` (dash, quote, space and arrow families), `ellipsis_cjk`, `middot` (decimal), `aliases` (look-alike

@@ -797,12 +797,11 @@ def test_a_hyphen_or_a_colon_is_a_word_edge():
 
 @relation(HOLDS, domain="numbers 1 to 50 in the circled and dingbat forms where they exist, the parenthesized and full-stop forms, "
                         "a text test and a table cell, the numeral in the gold and in the output, another number")
-def test_an_enclosed_numeral_is_its_plain_number():
-    """`⑪` is `11` and `③` is `3`, whichever side writes the numeral, in a paragraph and in a table cell; another
-    number still fails, and `Page⑪` is `Page 11` (a blank on each side of the numeral). The parenthesized and
-    full-stop forms fold as NFKC folds them: `⑴` is `(1)` and `⒈` is `1.`, so the bare digit costs the brackets. [M308]
-    Why it matters for a score: a printed list number in a circle is the number; an output that writes it plain
-    (or a gold that does) read the same page."""
+def test_an_enclosed_numeral_is_not_its_plain_number():
+    """`⑪` is not `11` and `③` is not `3`, whichever side writes the numeral, in a paragraph and in a table cell; the
+    glyph meets itself, and no other number reads it. [M308]
+    Why it matters for a score: a circled number is the page's own symbol; an output that writes it plain (or a gold
+    that does) has changed the text."""
     forms = {n: [chr(0x2460 + n - 1)] for n in range(1, 21)}
     for n in range(1, 11):
         forms[n] += [chr(0x2776 + n - 1)]
@@ -813,15 +812,18 @@ def test_an_enclosed_numeral_is_its_plain_number():
     for n, glyphs in forms.items():
         other = n % 50 + 1
         for g in glyphs:
-            assert reads(f"{g} Further", f"{n} Further"), (n, g)
-            assert reads(f"{n} Further", f"{g} Further"), (n, g)
-            assert reads(f"Page {g}", f"Page {n}"), (n, g)
-            assert reads(f"Page {n}", f"Page{g}"), (n, g)
+            assert reads(f"{g} Further", f"{g} Further"), (n, g)
+            assert reads(f"Page {g}", f"Page {g}"), (n, g)
+            assert not reads(f"{g} Further", f"{n} Further"), (n, g)
+            assert not reads(f"{n} Further", f"{g} Further"), (n, g)
+            assert not reads(f"Page {g}", f"Page {n}"), (n, g)
+            assert not reads(f"Page {n}", f"Page{g}"), (n, g)
             assert not reads(f"{g} Further", f"{other} Further"), (n, g)
             assert not reads(f"{other} Further", f"{g} Further"), (n, g)
             assert not reads(f"Page{n}", f"Page {g}"), (n, g)
-            assert cell_passes(cell_test(str(n)), rows_html([[td(g)]])), (n, g)
-            assert cell_passes(cell_test(g), rows_html([[td(str(n))]])), (n, g)
+            assert cell_passes(cell_test(g), rows_html([[td(g)]])), (n, g)
+            assert not cell_passes(cell_test(str(n)), rows_html([[td(g)]])), (n, g)
+            assert not cell_passes(cell_test(g), rows_html([[td(str(n))]])), (n, g)
             assert not cell_passes(cell_test(g), rows_html([[td(str(other))]])), (n, g)
 
 

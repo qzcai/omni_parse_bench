@@ -162,9 +162,10 @@ def test_whole_mode_compares_the_whole_unit_and_refuses_one_across_cells():
     assert not chain.equal(tok_("X"), two, "Text") and chain.equal(tok_("X"), one, "Text")
 
 
-def test_a_circled_digit_is_the_digit_but_another_circled_digit_is_another_number():
-    # (P3, supersedes spec v1.5 D5): a circled digit is its plain number, both ways
-    assert ok("1", "<p>①</p>") and ok("①", "<p>1</p>") and ok("10", "<p>⑩</p>") and ok("⑩", "<p>10</p>")
+def test_a_circled_digit_is_not_the_digit_nor_another_circled_digit():
+    # a circled digit is its own symbol, not its number; it meets itself
+    assert not ok("1", "<p>①</p>") and not ok("①", "<p>1</p>") and not ok("10", "<p>⑩</p>") and not ok("⑩", "<p>10</p>")
+    assert ok("①", "<p>①</p>") and ok("⑩", "<p>⑩</p>")
     assert not ok("①", "<p>②</p>") and not ok("11", "<p>⑫</p>")
     # N3: no budget substitutes an enclosed numeral by another number (chain.md "Circled digits")
     assert not ok("①", "<p>②</p>", "Words", 1) and not ok("x ① y", "<p>x ② y</p>", "Words", 1)

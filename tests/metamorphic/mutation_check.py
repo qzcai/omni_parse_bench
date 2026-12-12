@@ -1,5 +1,5 @@
 # ruff: noqa: E501
-"""Mutation check: each relation of M126 to M144, M150 to M159, M160 to M167, M170 to M173, M174 to M177 and M196 to M198 and M407 to M416 and M454 to M457, M428 and M458 to M539, M537, M590, M536, M560, M582 and M585 must FAIL when the scorer rule it pins is removed or changed.
+"""Mutation check: each relation of M126 to M144, M150 to M159, M160 to M167, M170 to M173, M174 to M177 and M196 to M198 and M407 to M416 and M454 to M457, M428 and M458 to M539, M536, M537, M560, M590 and M580 to M584 must FAIL when the scorer rule it pins is removed or changed.
 
 Not a test file (pytest does not collect it). From the repository root:
 
@@ -122,14 +122,20 @@ MUTATIONS: list[tuple[str, str, str, str]] = [
     ('M529', 'scorers/unit_tests/verbatim.py',
      '    if not result[0] and _GLUED_SUP.search(v.html):',
      '    if False:'),
-    ('M585', 'reading/reader/builder.py',
+    ('M581', 'reading/reader/builder.py',
      '            if "comb_runs" in self.rules and (markup & _OWN_MEANING or has_numeral(s, forms=True)):',
      '            if "comb_runs" in self.rules:'),
-    ('M582', 'chain/cost.py',
-     '        g.caps and g.kind == o.kind == "c" and g.sym == o.sym and g.caps != (o.caps or o.sym)\n',
+    ('M583', 'reading/normalize.py',
+     '_GREEK_LOOKALIKE = str.maketrans({"κ": "k"})',
+     '_GREEK_LOOKALIKE = str.maketrans({"κ": "k", "ρ": "p", "ο": "o", "Ν": "N"})'),
+    ('M584', 'reading/normalize.py',
+     '_NUMERALS: dict[int, str] = {}',
+     '_NUMERALS: dict[int, str] = {0x2460: "1"}'),
+    ('M580', 'chain/cost.py',
+     '        g.caps and g.kind == o.kind == "c" and g.sym == o.sym and g.caps.isupper() != (o.caps or o.sym).isupper()\n',
      '        False and g.kind == o.kind\n'),
-    ('M582', 'scorers/unit_tests/table_cells.py',
-     '    if (bare_want in bare_got if is_short_string(want) else all(\n        w in bare_got for w in _CAPS_WORDS.findall(want) if is_allcaps(w))) and any(\n',
+    ('M580', 'scorers/unit_tests/table_cells.py',
+     '    if all(w in bare_got for w in _CAPS_WORDS.findall(want) if is_allcaps(w)) and any(\n',
      '    if True and any(\n'),
     ('M530', 'math/equations.py',
      '            f"(?!{blank}[{binary}]{blank}[^{stops}])" if binary and _operand(want[-1]) else ""]',

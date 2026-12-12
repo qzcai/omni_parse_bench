@@ -42,12 +42,17 @@ text-glued-footnote	pass
 text-raised-hash-mark	pass
 text-glued-hash-is-text	fail	[chain] 'Smith and Jones' not found within 0 edits at Words
 text-caps-word-exact	pass
-text-caps-word-lowered	fail	[all_caps_exact] 'the US market' not found within 0 edits at Words
+text-caps-word-lowered	fail	[all_caps_exact] 'the US market today' not found within 0 edits at Words
 text-caps-word-mixed-gold	pass
+text-caps-word-caseless	fail	[all_caps_exact] 'see ABCא data today' not found within 0 edits at Words
+text-caps-word-cased-greek	pass
 text-caps-word-single	pass
 text-caps-word-page-caps	pass
 text-comb-inline-markup	pass
 text-comb-raised-box	fail	[chain] '123' not found within 0 edits at Words
+text-greek-kappa	pass
+text-greek-rho	fail	[chain] 'the pi value is on' not found within 0 edits at Words
+text-greek-nu-capital	fail	[chain] 'the TIN value is on' not found within 0 edits at Words
 text-glued-footnote-between	fail	[chain] '5 3' not found within 0 edits at Words
 text-number-apostrophe	pass
 text-number-space-grouping	fail	[chain] "CHF 1'250.00" not found within 0 edits at Words
@@ -118,9 +123,8 @@ text-colon-edge	pass
 text-hyphen-initial-edge	pass
 text-hyphen-allcaps-edge	pass
 text-enclosed-numeral	pass
-text-enclosed-numeral-output	pass
+text-compat-trademark	pass
 text-enclosed-parenthesized	pass
-text-enclosed-numeral-in-brackets	pass
 text-sup-after-hyphen	pass
 text-sup-other-digit	fail	[chain] 'a. 2 Au' not found within 0 edits at Words
 text-sup-interlined	pass
@@ -205,6 +209,8 @@ text-hyphen-lower-compound	fail	[word_edges] 'toxic here' not found within 0 edi
 text-hyphen-wrap-joined	fail	[word_edges,wrap_edge] 'compose peace' not found within 0 edits at Words
 text-hyphen-dropped	fail	[word_edges] 'Surgeon was' not found within 0 edits at Words
 text-enclosed-other-number	fail	[chain] '② Further Growth' not found within 0 edits at Words
+text-enclosed-not-digit	fail	[chain] '① Further Growth' not found within 0 edits at Words
+text-enclosed-not-number	fail	[chain] '11 items' not found within 0 edits at Words
 text-enclosed-parenthesized-bare	fail	[chain] 'see 1' not found within 0 edits at Words
 text-longer-word	fail	[word_edges] 'Total' not found within 0 edits at Words
 text-letter-beside	fail	[word_edges] '4.8' not found within 0 edits at Words
@@ -395,7 +401,7 @@ invent-table-image	fail	'Date of birth:' cell's value cell (right) holds 'an ima
 invent-table-merged	fail	'Date of birth:' cell's value cell (right) holds '1990'
 invent-markdown	fail	'Date of birth:' is followed by '01/02/1990' before the next field
 invent-missing	fail	[chain] 'Date of birth:' not found within 0 edits at Words
-invent-word-edge	fail	[word_edges] 'Name' not found within 0 edits at Words
+invent-word-edge	fail	[word_edges] 'name' not found within 0 edits at Words
 invent-split-label	fail	'Date of birth:' not found whole, at a word edge, in one paragraph or one table cell
 invent-read-across	fail	'Date of birth:' is followed by 'Sex:F' to the end of the page
 blank-read-across	pass
@@ -1440,7 +1446,7 @@ fold-cjk	日本語.3%
 fold-middot	2.3 2⋅3
 fold-middot-leading	(.5) £.5 p<.05 (a)·1 a·1
 fold-case	strasse straße α
-fold-greek	nfkb νορ στρας
+fold-greek	nfkb νορ στρας aρi
 fold-tatweel	كتاب
 fold-kept	naïve mr. $5.00 **x**
 ## internals-dollars

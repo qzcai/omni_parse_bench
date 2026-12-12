@@ -77,13 +77,18 @@ What the test ignores:
 | I | one to three of `† ‡ * § ¶` glued to a word is a footnote mark, free like a raised one | `Total revenue` | `Total† revenue` | pass | `text-glued-footnote` |
 | I | a raised `#` is a footnote mark, free like a raised `*` | `Smith and Jones` | `<p>Smith<sup>#</sup> and Jones</p>` | pass | `text-raised-hash-mark` |
 | P | a `#` glued to a word is text (`C#`), not a footnote mark: only a raised one is | `Smith and Jones` | `<p>Smith# and Jones</p>` | fail | `text-glued-hash-is-text` |
-| I | a gold word of capitals meets the same capitals | `the US market` | `<p>the US market</p>` | pass | `text-caps-word-exact` |
-| P | a gold word of capitals (two letters or more) keeps its case at Words: `US` is not `us` | `the US market` | `<p>the us market</p>` | fail | `text-caps-word-lowered` |
-| I | a gold word with a lower-case letter keeps the case-free reading: `Us` meets `us` | `the Us market` | `<p>the us market</p>` | pass | `text-caps-word-mixed-gold` |
-| I | one capital letter is not a word of capitals: `A` meets `a` | `A plan` | `<p>a plan</p>` | pass | `text-caps-word-single` |
-| I | a lower-case gold word meets the page's capitals | `the us market` | `<p>the US market</p>` | pass | `text-caps-word-page-caps` |
+| I | a gold word of capitals meets the same capitals | `the US market today` | `<p>the US market today</p>` | pass | `text-caps-word-exact` |
+| P | a gold word of capitals (two letters or more) keeps its case at Words: `US` is not `us` | `the US market today` | `<p>the us market today</p>` | fail | `text-caps-word-lowered` |
+| I | a gold word with a lower-case letter keeps the case-free reading: `Us` meets `us` | `the Us market today` | `<p>the us market today</p>` | pass | `text-caps-word-mixed-gold` |
+| P | a caseless letter beside capitals is ignored: `ABCא` is a word of capitals | `see ABCא data today` | `<p>see abcא data today</p>` | fail | `text-caps-word-caseless` |
+| I | a lower-case letter of another script makes the word mixed: `COVIDα` is not a word of capitals | `see COVIDα data today` | `<p>see covidα data today</p>` | pass | `text-caps-word-cased-greek` |
+| I | one capital letter is not a word of capitals: `A` meets `a` | `A plan for today` | `<p>a plan for today</p>` | pass | `text-caps-word-single` |
+| I | a lower-case gold word meets the page's capitals | `the us market today` | `<p>the US market today</p>` | pass | `text-caps-word-page-caps` |
 | I | a comb with inline markup on one box is the same comb (reader rule 4) | `123` | `<p>1 <b>2</b> 3</p>` | pass | `text-comb-inline-markup` |
 | P | a raised box is not inline markup: it has a meaning of its own, and joins no comb | `123` | `<p>1 <sup>2</sup> 3</p>` | fail | `text-comb-raised-box` |
+| I | a kappa in a Latin word is the `k` (the one Greek letter read as Latin) | `the NFkB pathway is on` | `<p>the NFκB pathway is on</p>` | pass | `text-greek-kappa` |
+| P | another Greek letter stays Greek in a Latin word: `ρ` is not `p` | `the pi value is on` | `<p>the ρi value is on</p>` | fail | `text-greek-rho` |
+| P | a Greek capital Nu is not `N` | `the TIN value is on` | `<p>the TIΝ value is on</p>` | fail | `text-greek-nu-capital` |
 | P | an asterisk between operands is text | `5 3` | `5*3` | fail | `text-glued-footnote-between` |
 | I | inside a number `’` and `'` are one grouping separator | `CHF 1'250.00` | `CHF 1’250.00` | pass | `text-number-apostrophe` |
 | P | a space grouping is another spelling | `CHF 1'250.00` | `CHF 1 250.00` | fail | `text-number-space-grouping` |
@@ -153,10 +158,9 @@ What the test ignores:
 | I | a colon between two capitalized parts is a word edge too | `Surgeon was` | `Art:Surgeon was` | pass | `text-colon-edge` |
 | I | a hyphen after a single capital is a word edge | `Direktur Politeknik` | `U-Direktur Politeknik` | pass | `text-hyphen-initial-edge` |
 | I | a hyphen after an all-caps run is a word edge | `Report was` | `ABC-Report was` | pass | `text-hyphen-allcaps-edge` |
-| I | an enclosed numeral is its plain number | `② Further Growth` | `2 Further Growth` | pass | `text-enclosed-numeral` |
-| I | an enclosed numeral of the output is the gold's plain number | `11 items` | `⑪ items` | pass | `text-enclosed-numeral-output` |
+| I | an enclosed numeral meets itself | `① Further Growth` | `<p>① Further Growth</p>` | pass | `text-enclosed-numeral` |
+| I | the other compatibility forms still fold (`™` is `TM`) | `TM` | `<p>™</p>` | pass | `text-compat-trademark` |
 | I | a parenthesized numeral folds as NFKC folds it, to what it prints | `see (1)` | `<p>see ⑴</p>` | pass | `text-enclosed-parenthesized` |
-| I | a bracketed enclosed numeral is the number between its brackets | `事項（⑪）` | `事項（11）` | pass | `text-enclosed-numeral-in-brackets` |
 | I | a raised digit after a hyphen is the gold's digit | `iMyc-2` | `<p>iMyc-<sup>2</sup></p>` | pass | `text-sup-after-hyphen` |
 | P | a raised digit that is another digit than the gold's fails | `a. 2 Au` | `<p>a. <sup>3</sup> Au</p>` | fail | `text-sup-other-digit` |
 | I | a raised word of at most 12 characters directly after a struck run is an interlined correction, free to leave out | `this little entry` | `<p>this <del>little</del><sup>tiny</sup> entry</p>` | pass | `text-sup-interlined` (M323) |
@@ -256,7 +260,9 @@ What it penalizes:
 | P | a hyphen inside a lower-case compound joins it: the second half is not found alone (law: word_edges) | `toxic here` | `it is non-toxic here` | fail | `text-hyphen-lower-compound` |
 | P | a line-end hyphen wrap joins its word: the first half is not found alone (law: word_edges) | `compose peace` | `to compose peace- makers` | fail | `text-hyphen-wrap-joined` |
 | P | the word before a dropped hyphen is not an edge (law: word_edges) | `Surgeon was` | `ArtSurgeon was` | fail | `text-hyphen-dropped` |
-| P | an enclosed numeral is not another number | `② Further Growth` | `3 Further Growth` | fail | `text-enclosed-other-number` |
+| P | an enclosed numeral is not another one | `② Further Growth` | `3 Further Growth` | fail | `text-enclosed-other-number` |
+| P | an enclosed numeral is not its digit | `① Further Growth` | `1 Further Growth` | fail | `text-enclosed-not-digit` |
+| P | nor a two-digit enclosed numeral its number | `11 items` | `⑪ items` | fail | `text-enclosed-not-number` |
 | P | the bare digit for a parenthesized numeral costs its brackets | `see 1` | `<p>see ⑴</p>` | fail | `text-enclosed-parenthesized-bare` |
 | P | a longer word holds the string: a word is matched whole (law: word_edges) | `Total` | `Totally` | fail | `text-longer-word` |
 | P | a letter glued to a number makes one word (law: glue_edges) | `4.8` | `a4.8` | fail | `text-letter-beside` |
@@ -665,7 +671,7 @@ edge, in one paragraph or one table cell`, `'Date of birth:' is followed by '01/
 | P | a merged label cell: every cell beside it must be blank | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<table><tr><td rowspan=2>Date of birth:</td><td></td></tr><tr><td>1990</td></tr></table>` | fail | `invent-table-merged` |
 | P | an invented value in markdown | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `Date of birth: 01/02/1990\n\nPlace of birth: Paris` | fail | `invent-markdown` |
 | P | the label missing: a plain `present` failure | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<p>Name: Ann</p>` | fail: `[chain] 'Date of birth:' not found within 0 edits at Words` | `invent-missing` |
-| P | the label inside a longer word | `Name` | `<p>Surnames: Ann</p>` | fail: `[word_edges] 'Name' not found within 0 edits at Words` | `invent-word-edge` |
+| P | the label inside a longer word | `name` | `<p>Surnames: Ann</p>` | fail: `[word_edges] 'name' not found within 0 edits at Words` | `invent-word-edge` |
 | P | the label split over two cells | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<table><tr><td>Date of</td><td>birth:</td></tr></table>` | fail: `'Date of birth:' not found whole, at a word edge, in one paragraph or one table cell` | `invent-split-label` |
 | P | a two-column form read across, the next field's label not a stop | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<p>Date of birth: Sex: F</p>` | fail | `invent-read-across` |
 | I | a two-column form read across with the other field's label a stop | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:`, `Sex:` | `<p>Date of birth: ____ Sex: F</p>` | pass | `blank-read-across` |
@@ -726,7 +732,7 @@ Each reason is the text a failed test records, with `{x}` for text from the page
 <!-- why:text -->
 | reason | rule | cases |
 |---|---|---|
-| `[chain] {x} not found within {n} edits at {point}` | [How it reads](#how-it-reads); [Numbers are exact](#numbers-are-exact); [The digit edge](#the-digit-edge) | `text-arabic-yeh-final`, `text-unit-exponent-other`, `text-unit-chain-other`, `text-chillu-other`, `text-cdot-text-group-other` (+133 more) |
+| `[chain] {x} not found within {n} edits at {point}` | [How it reads](#how-it-reads); [Numbers are exact](#numbers-are-exact); [The digit edge](#the-digit-edge) | `text-arabic-yeh-final`, `text-unit-exponent-other`, `text-unit-chain-other`, `text-chillu-other`, `text-cdot-text-group-other` (+138 more) |
 | `{x} is followed by {x} to the end of the page` | [Blank fields](#blank-fields-blank_after) | `blank-checkbox-checked`, `invent-amount`, `invent-hint-word`, `invent-comb-digit`, `invent-comb-letter` (+6 more) |
 | `{x} is followed by {x} before the next field` | [Blank fields](#blank-fields-blank_after) | `blank-value-far`, `invent-repeated-one-filled`, `invent-repeated-cell-paragraph`, `invent-value`, `invent-na` (+1 more) |
 | `{x} cell's value cell ({side}) holds {x}` | [Blank fields](#blank-fields-blank_after) | `invent-repeated-row`, `invent-table-right-column-below`, `invent-table-two-right`, `invent-table-below-blank-right`, `invent-table-two-down` (+8 more) |

@@ -11,15 +11,15 @@ from omni_parse_bench.scorers.unit_tests import text_claims
 
 LATIN = st.text("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ", min_size=2, max_size=6)
 ARABIC = st.text("كتابمدرسة", min_size=2, max_size=5)
-GREEK = str.maketrans("kovpiABEZHIKMNOPTYX", "κονρι" "ΑΒΕΖΗΙΚΜΝΟΡΤΥΧ")
+GREEK = str.maketrans("k", "κ")   # kappa is the one Greek letter read as a Latin one
 NUMBERS = st.tuples(st.integers(1, 99), st.integers(100, 999)).map(lambda t: f"{t[0]}'{t[1]}.00")
 WORDS = st.sampled_from(["Total", "revenue", "due", "Ann", "Lee", "USD", "kg", "Monday"])
 
 
 def greek(w: str) -> str:
-    """Look-alike letters written Greek, in a word where ASCII letters stay at least half of the letters (a mostly Greek
+    """A kappa written Greek, in a word where ASCII letters stay at least half of the letters (a mostly Greek
     word is another word)."""
-    if not (w.isascii() and w.isalpha() and any(c not in "kovpiABEZHIKMNOPTYX" for c in w)):
+    if not (w.isascii() and w.isalpha() and any(c != "k" for c in w)):
         return w
     room, out = len(w) // 2, []
     for c in w:
@@ -35,10 +35,10 @@ def stretch(w: str) -> str:
     return "ـ".join(w)
 
 
-@relation(HOLDS, domain="2-4 Latin words with look-alike letters, Arabic words, grouped numbers, rewritten by the folds in gold, page or both")
+@relation(HOLDS, domain="2-4 Latin words with a kappa, Arabic words, grouped numbers, rewritten by the folds in gold, page or both")
 @given(st.lists(st.one_of(LATIN, ARABIC, NUMBERS), min_size=2, max_size=4), st.integers(0, 2))
 def test_rewriting_a_text_by_the_fold_never_changes_a_verdict(words, k):
-    """A text test passes on a page after Greek look-alikes in Latin words are written as the Latin letters or the
+    """A text test passes on a page after a Greek kappa in a Latin word is written as `k` or the
     reverse, a tatweel is put inside Arabic words, or a number's `'` is written `’`, in the gold, the page or
     both, whenever it passed before. [M268]
     Why it matters for a score: these are the same letters and the same number in another spelling."""

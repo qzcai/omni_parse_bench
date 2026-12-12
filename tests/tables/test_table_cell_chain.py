@@ -40,9 +40,15 @@ def test_n1_a_table_cell_is_not_the_cell_the_fuzzy_ratio_would_accept_superseded
     assert cell("x²", "x2", k)
 
 
-@pytest.mark.parametrize("gold, out", [("①", "1"), ("1", "①"), ("⑪", "11"), ("11", "⑪"), ("⒈", "1."), ("⑴", "(1)"), ("A ①", "A 1")])
-def test_p3_a_table_cell_with_an_enclosed_numeral_is_its_plain_number(gold, out):
+@pytest.mark.parametrize("gold, out", [("⒈", "1."), ("⑴", "(1)")])
+def test_p3_a_table_cell_with_a_parenthesized_or_full_stop_numeral_is_what_it_prints(gold, out):
     assert cell(gold, out, 0)
+
+
+@pytest.mark.parametrize("gold, out", [("①", "1"), ("1", "①"), ("⑪", "11"), ("11", "⑪"), ("A ①", "A 1")])
+def test_p3_a_table_cell_with_an_enclosed_numeral_is_not_its_plain_number(gold, out):
+    assert not cell(gold, out, 0)
+    assert cell(gold, gold, 0)
 
 
 @pytest.mark.parametrize(

@@ -295,23 +295,10 @@ _MIDDLE_DOT = re.compile(r"[ㆍ・･‧]")
 _PSILI, _KORONIS = "\u1fbf", "\u1fbd"
 
 
-def _numerals() -> dict[int, str]:
-    """The enclosed numerals and the plain number each writes: circled `①` to `⑳`,
-    negative and double circled, dingbat circled digits, `㉑` to `㊿`. The parenthesized `⑴` and full-stop `⒈`
-    forms fold as NFKC folds them, to what they print (`(1)`, `1.`)."""
-    table: dict[int, str] = {}
-    for first, last, start in (
-        (0x2460, 0x2473, 1), (0x24EB, 0x24F4, 11),
-        (0x24F5, 0x24FE, 1), (0x2776, 0x277F, 1), (0x2780, 0x2789, 1), (0x278A, 0x2793, 1),
-        (0x3251, 0x325F, 21), (0x32B1, 0x32BF, 36),
-    ):
-        for o in range(first, last + 1):
-            table[o] = str(start + o - first)
-    table[0x24EA] = table[0x24FF] = "0"
-    return table
-
-
-_NUMERALS = _numerals()
+# Note: an enclosed numeral is NOT its number (`①` is not `1`, `⑪` is not `11`): the glyph is the page's own
+# symbol, and `enclosed` keeps NFKC from folding it. The table is empty on purpose; the
+# parenthesized and full-stop forms (`⑴`, `⒈`), which NFKC folds to what they print, still fold.
+_NUMERALS: dict[int, str] = {}
 
 
 def fold_numerals_mapped(s: str, signs: bool = True, forms: bool = False) -> tuple[str, list[int], list[int]]:
@@ -371,9 +358,9 @@ def _fold_numerals(s: str) -> str:
 
 
 def enclosed(c: str) -> bool:
-    """The enclosed alphanumerics NFKC leaves alone U+2460-24FF, U+2776-2793 and
-    U+3251-32BF, less the numerals, which read as their plain number (`_NUMERALS`). The rest of the U+3200
-    block folds (`㋀` is `1月`, `㈀` is `(ᄀ)`)."""
+    """The enclosed alphanumerics NFKC leaves alone U+2460-24FF, U+2776-2793 and U+3251-32BF, the circled
+    numerals among them (`①` is not `1`), less the parenthesized and full-stop forms, which fold. The rest of
+    the U+3200 block folds (`㋀` is `1月`, `㈀` is `(ᄀ)`)."""
     o = ord(c)
     if o in _NUMERALS or 0x2474 <= o <= 0x249B:
         return False
@@ -433,13 +420,11 @@ _SYMBOL_ALIASES = str.maketrans({"∼": "~", "♢": "◊", "≦": "≤", "≧": 
                                  "⟺": "⇔", "⟷": "↔", "⌅": "⊼"})
 
 
-# Note: a Greek letter with a Latin look-alike, inside a word where ASCII Latin letters are at least half
-# of the letters, is that Latin letter (`NFκB` is `NFkB`); a mostly Greek word keeps its letters.
-# Greek only, no Cyrillic; an accented letter is another letter and stays.
-_GREEK_LOOKALIKE = str.maketrans({
-    "κ": "k", "ο": "o", "ν": "v", "ρ": "p", "ι": "i",
-    "Α": "A", "Β": "B", "Ε": "E", "Ζ": "Z", "Η": "H", "Ι": "I", "Κ": "K", "Μ": "M", "Ν": "N", "Ο": "O",
-    "Ρ": "P", "Τ": "T", "Υ": "Y", "Χ": "X"})
+# Note: the one Greek letter that is read as a Latin one is the kappa of a biochemical name, inside a word where
+# ASCII Latin letters are at least half of the letters (`NFκB` is `NFkB`); a mostly Greek word keeps its letters.
+# Every other Greek letter is Greek, whatever it looks like (`ρ` is not `p`, a Greek capital Nu is not `N`):
+# a page that writes one in a Latin word has changed the word.
+_GREEK_LOOKALIKE = str.maketrans({"κ": "k"})
 _LATIN_WORD = re.compile(r"[^\W\d_]+")
 
 

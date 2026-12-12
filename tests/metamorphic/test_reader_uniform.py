@@ -459,7 +459,7 @@ CAPS_TYPES = ("present", "heading_levels", "list_markers", "blank_field", "table
 @relation(HOLDS, domain="4 words of capitals (2 to 5 letters), 3 spellings of the page (as is, lower case, title case), 3 gold readings (the capitals, the title-case word, the lower-case word), read by 5 text-reading types", pool=None)
 @given(st.sampled_from(["US", "UN", "NASA", "COVID"]))
 def test_a_gold_word_of_capitals_keeps_its_case_in_every_text_reading_type(word):
-    """A gold word of capitals (two letters or more) is found on a page that writes it in capitals and not on one that writes it in lower case or title case, by `present`, `heading_levels`, `list_markers`, a `blank_field` label and a `table_cell` section alike; a gold word in title case or lower case still meets every spelling. [M582]
+    """A gold word of capitals (two letters or more) is found on a page that writes it in capitals and not on one that writes it in lower case or title case, by `present`, `heading_levels`, `list_markers`, a `blank_field` label and a `table_cell` section alike; a gold word in title case or lower case still meets every spelling. [M580]
     Why it matters for a score: `US` and `us` are two words (the pronoun, the country); a reader that folds the case of a capitals word passes a page that changed it (docs/scoring/reader.md, rule `all_caps_exact`)."""
     for kind in CAPS_TYPES:
         assert verdicts(f"the {word} market", f"the {word} market")[kind], (kind, word)
@@ -474,7 +474,7 @@ def test_a_gold_word_of_capitals_keeps_its_case_in_every_text_reading_type(word)
 @relation(HOLDS, domain="4 combs (3 to 6 boxes, digits and capitals), any one box or run of boxes wrapped in b, i, em, strong or span, read by `present` on a gold of the joined characters", pool=None)
 @given(st.sampled_from(["123", "4057", "AB12CD", "185052"]), st.data(), st.sampled_from(["b", "i", "em", "strong", "span"]))
 def test_inline_markup_on_a_comb_box_changes_no_verdict(joined, data, tag):
-    """On a comb written one box per character with blanks, `present` gives the same verdict for a gold of the characters joined (found) and for a gold that changes one character (not found) whether or not any run of boxes is wrapped in `b`, `i`, `em`, `strong` or `span`. [M585]
+    """On a comb written one box per character with blanks, `present` gives the same verdict for a gold of the characters joined (found) and for a gold that changes one character (not found) whether or not any run of boxes is wrapped in `b`, `i`, `em`, `strong` or `span`. [M581]
     Why it matters for a score: inline markup changes no text (docs/scoring/reader.md, rule 4); a comb read per text node fails a page that bolds one box."""
     boxes = list(joined)
     lo = data.draw(st.integers(0, len(boxes) - 1))
@@ -486,3 +486,33 @@ def test_inline_markup_on_a_comb_box_changes_no_verdict(joined, data, tag):
         view = views.html(f"<p>{page}</p>")
         assert runners.run("present", parse("present", {"content": a(joined)}), view)[0], page
         assert not runners.run("present", parse("present", {"content": a(wrong)}), view)[0], page
+
+
+GREEK_LOOKALIKES = list(zip("ονρι", "ovpi", strict=True)) + list(zip("ΑΒΕΖΗΙΚΜΝΟΡΤΥΧ", "ABEZHIKMNOPTYX", strict=True))
+
+
+@relation(HOLDS, domain="18 Greek letters that look like a Latin letter (all but kappa) x 3 Latin words around them, in a sentence, read by `present` both ways; kappa in `NFκB` as the one that reads as Latin", pool=None)
+@given(st.sampled_from(GREEK_LOOKALIKES), st.sampled_from(["a{}b", "{}ab", "ab{}"]))
+def test_a_greek_letter_other_than_kappa_is_never_its_latin_lookalike(pair, frame):
+    """In a Latin word, a Greek letter other than kappa is not found as the Latin letter it looks like, and the Latin letter is not found as it, by `present`; kappa is found as `k`. [M583]
+    Why it matters for a score: `ρ` and `p`, a Greek capital Nu and `N`, are different letters; only a biochemical name (`NFκB`) writes the kappa for a `k` (docs/scoring/reader.md, fold `greek`)."""
+    greek, latin = pair
+    gold, page = frame.format(latin), frame.format(greek)
+    sentence = "the {} value is on today"
+    for g, p in ((gold, page), (page, gold)):
+        assert not verdicts(sentence.format(g), sentence.format(p))["present"], (g, p)
+    assert verdicts(sentence.format("NFkB"), sentence.format("NFκB"))["present"]
+
+
+@relation(HOLDS, domain="20 circled numerals (1 to 20) and 4 pages (the glyph, its digits, a glued digit pair, another glyph), read by `present`, `heading_levels` and a `table_cell` section", pool=None)
+@given(st.integers(1, 20))
+def test_an_enclosed_numeral_is_not_its_number(n):
+    """A gold circled numeral is found on a page that writes the same glyph and not on one that writes its digits or another numeral; a gold of digits is not found on a page that writes the glyph; by `present`, `heading_levels`, `list_markers` and a `table_cell` section. [M584]
+    Why it matters for a score: `①` and `1` are two characters a reader tells apart, and a list's numbering or a page's marker is not the number it stands for (docs/scoring/chain.md, enclosed numerals)."""
+    glyph = chr(0x2460 + n - 1)
+    other = chr(0x2460 + n % 20)
+    for kind in ("present", "heading_levels", "list_markers", "table_cell"):
+        assert verdicts(f"item {glyph} is here today", f"item {glyph} is here today")[kind], (kind, n)
+        assert not verdicts(f"item {glyph} is here today", f"item {n} is here today")[kind], (kind, n)
+        assert not verdicts(f"item {glyph} is here today", f"item {other} is here today")[kind], (kind, n)
+        assert not verdicts(f"item {n} is here today", f"item {glyph} is here today")[kind], (kind, n)

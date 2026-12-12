@@ -32,10 +32,10 @@ def test_gate1_v15_D3_the_pair_is_not_one_number(gold):
     assert fails_everywhere(gold, "613、614")
 
 
-# D5 (superseded, P3): a circled digit is its plain number
+# D5 a circled digit is its own symbol, not its number: the plain number never reads it
 @pytest.mark.parametrize("gold, out", [("1", "①"), ("11", "⑪"), ("2", "see ② here")])
 def test_gate1_v15_D5_a_circled_digit_is_no_number(gold, out):
-    assert not fails_everywhere(gold, out)
+    assert fails_everywhere(gold, out)
 
 
 # D6: a line-start superscript glyph is a Mark whose digit is protected when it is in the gold

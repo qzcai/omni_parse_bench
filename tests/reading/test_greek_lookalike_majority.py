@@ -9,7 +9,7 @@ from omni_parse_bench.reading import normalize
 
 
 @pytest.mark.parametrize("word, want", [
-    ("NFκB", "NFkB"), ("κB", "kB"), ("Αpple", "Apple"), ("TNFα", "TNFα"), ("IκBα", "IkBα"),
+    ("NFκB", "NFkB"), ("κB", "kB"), ("Αpple", "Αpple"), ("TNFα", "TNFα"), ("IκBα", "IkBα"),
 ])
 def test_a_mostly_latin_word_reads_its_greek_lookalikes_as_latin(word, want):
     assert normalize.greek_in_latin(word) == want
