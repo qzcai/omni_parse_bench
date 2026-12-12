@@ -1333,7 +1333,7 @@ def test_prose_and_a_wide_space_are_term_boundaries_and_a_thin_space_is_not(gold
     prose = f"\\text{{{text}}}"
     assert found(f"{prose} {gold}" if side == "before" else f"{gold}, {prose}")
     assert found(f"(4){wide} {gold}, {wide} w=3")    # in a longer span: no piece of its own
-    assert not found(f"(4){thin}{gold}"), thin
+    assert not found(f"2(4){thin}{gold}"), thin
     assert _latex_found("a=b(c)·x", views.html("<p>$a=b(c)\\,.\\,x$</p>"))[0]
 
 
@@ -1347,3 +1347,23 @@ def test_a_claim_cut_inside_a_dollar_span_reads_its_caret_as_the_pages_span_does
     quote = ["what is $" + body, "what is " + head, "what is " + head + " + c"][cut]
     page = "<p>what is " + head + " + c = 0$ shall</p>"
     assert text_claims.found(text_claims.Text(quote, 0, (), False), views.html(page))[0], quote
+
+
+@relation(HOLDS, domain="3 equations x 3 array environments x 3 label forms; aligned and letter labels as negatives", pool=None)
+@given(st.sampled_from(["x=1", "a_{n-2}", "y=2z"]), st.sampled_from(["array{ccc}", "pmatrix", "cases"]),
+       st.sampled_from(["(3)", "(12)", "(2a)"]))
+def test_a_cell_and_an_equation_number_are_term_boundaries(gold, env, label):
+    """An equation of the test that is one cell of an `array`, `pmatrix` or `cases` row is found there (the cells
+    are terms), and so after the number its span opens with (`(3) x=1`); not in `aligned`, whose `&` aligns, and
+    not after a parenthesised letter, a factor. [M628]
+    Why it matters for a score: cells and numbers are not factors of the equation (dickson p026, 2503.06354)."""
+    def found(tex):
+        return _latex_found(gold, views.html(f"<p>${tex}$</p>"))[0]
+
+    name = env.split("{")[0]
+    spec = "{ccc}" if env == "array{ccc}" else ""
+    assert found(f"\\begin{{{name}}}{spec} p & {gold} & q \\end{{{name}}}"), env
+    assert found(f"{label} \\ {gold}"), label
+    assert not found(f"(a) {gold}")
+    # a gold's own full stop after a bracket is the multiplication dot of an old print, which the page types \\cdot
+    assert _latex_found("[a].c=1", views.html("<p>$[a]\\cdot c=1$</p>"))[0]

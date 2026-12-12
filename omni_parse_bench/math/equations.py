@@ -501,10 +501,15 @@ def _walk(e: ET.Element) -> list[str]:
         out = []
         for i, row in enumerate(kids):
             if i: out.append("\\\\")
-            cells = [s for cell in row for s in _walk(cell)]
+            parts = [part for cell in row if (part := _walk(cell))]
+            cells = [s for part in parts for s in part]
             # Note: a row of nothing but dots elides rows, whatever the dots' style or number; vertical
             # and diagonal dots are one kind, horizontal ones another.
             if cells and set(cells) <= _DOTS | _VDOTS: cells = ["⋮" if set(cells) & _VDOTS else "⋯"]
+            # Note: a cell of an array, matrix or cases is a term of its own (`a & b`), a boundary a match
+            # may skip; aligned's `&` only aligns
+            elif len(parts) > 1 and e.get("columnspacing") != "0em":
+                cells = [s for k, part in enumerate(parts) for s in ([_SOFT] if k else []) + part]
             out += cells
         return out
     return _walk_run(kids)
@@ -892,6 +897,7 @@ def appears(test_tex: str, html: str) -> tuple[bool, str]:
         for tex, display, start, stop in spans_:
             if not (part := _span_symbols(tex, display, legacy)): continue
             part = _unnumber(part) if display else part
+            part = _label(part)
             hay += [*(_gap(s[end:start]) if end else []), *part, *([_DISPLAY_END] if display else [])]
             end, got = stop, got + len(part)
         return [*hay, *_gap(s[end:]), _HARD], got
@@ -913,6 +919,17 @@ def appears(test_tex: str, html: str) -> tuple[bool, str]:
             legacy_hay, _ = read(True)
             if _search(_unnumber(prior), legacy_hay): return True, ""
     return False, f"equation not found ({len(want)} symbols; the output's math has {got})"
+
+
+def _label(part: tuple[str, ...]) -> tuple[str, ...]:
+    """A span that opens with an equation's number, `(3) H^i = 0`: the number is a label, a boundary, never a
+    factor of what follows."""
+    if part[:1] != ("(",) or ")" not in part[:7]: return part
+    k = part.index(")")
+    inner = part[1:k]
+    plain = inner and inner[0].isdigit() and all(t.isalnum() or t == "·" for t in inner)
+    if not plain or k + 1 >= len(part): return part
+    return (_SOFT, *part[k + 1:])
 
 
 def _piece_run(want: tuple[str, ...], tex: str) -> bool:
@@ -976,6 +993,8 @@ def _search(want: tuple[str, ...], hay: list[str], words: bool = False, exact: b
         # Note: a display formula may leave out the sentence's punctuation that ends it.
         if t in _PUNCT.values() and last: alts.append(f"(?={skip}{enc(_DISPLAY_END)})")
         if t == _ROW: alts.append(enc(_SOFT))
+        # Note: a full stop after a bracket in the test (`].cos.`) is the multiplication dot of an old print
+        if t == _GAP + "·": alts.append(enc("·"))
         return f"(?:{'|'.join(alts)})"
 
     if not (want := tuple(t for t in want if t != _SPACE and t != _SOFT)): return True

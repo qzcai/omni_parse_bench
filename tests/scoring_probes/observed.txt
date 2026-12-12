@@ -794,9 +794,14 @@ tex-prime-braced-other	fail	equation not found (7 symbols; the output's math has
 tex-boundary-text-before	pass
 tex-boundary-text-after	pass
 tex-boundary-qquad	pass
-tex-thin-space-not-boundary	fail	equation not found (3 symbols; the output's math has 6)
+tex-thin-space-not-boundary	fail	equation not found (3 symbols; the output's math has 7)
 tex-stop-spaced-dot	pass
 tex-stop-after-script	pass
+tex-boundary-array-cell	pass
+tex-boundary-aligned-cell	fail	equation not found (1 symbols; the output's math has 2)
+tex-boundary-number-label	pass
+tex-boundary-letter-label	fail	equation not found (3 symbols; the output's math has 6)
+tex-stop-gold-dot	pass
 tex-stop-after-bracket	pass
 tex-stop-cdot	fail	equation not found (3 symbols; the output's math has 7)
 tex-stop-between-letters	fail	equation not found (3 symbols; the output's math has 5)
@@ -817,7 +822,7 @@ tex-nested-exponent	fail	equation not found (7 symbols; the output's math has 5)
 tex-stack-underset-rows	fail	equation not found (5 symbols; the output's math has 5)
 tex-stack-underset-flat	fail	equation not found (5 symbols; the output's math has 4)
 tex-display-gap	fail	equation not found (7 symbols; the output's math has 12)
-tex-display-matrix-cell	fail	equation not found (3 symbols; the output's math has 10)
+tex-display-matrix-cell	pass
 tex-surd-run	fail	equation not found (4 symbols; the output's math has 3)
 tex-ring-product	fail	equation not found (6 symbols; the output's math has 6)
 tex-stack-flat	fail	equation not found (14 symbols; the output's math has 12)
