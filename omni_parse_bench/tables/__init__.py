@@ -6,7 +6,6 @@ A rewrite of olmOCR-bench's table parser (https://github.com/allenai/olmocr, Apa
 """
 from __future__ import annotations
 
-import bisect
 import functools
 import re
 import xml.etree.ElementTree as ET

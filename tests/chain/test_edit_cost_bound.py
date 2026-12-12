@@ -1,10 +1,10 @@
+# ruff: noqa: E501
 """The edit cost bound (docs/scoring/chain.md, "Edit cost bound"): the early exits that spare the search for a cell
 that holds more than the gold's cells and `k` edits can make up never change a verdict."""
 import random
 import sys
 from pathlib import Path
 
-import pytest
 
 from omni_parse_bench import chain
 from omni_parse_bench.scorers.unit_tests import table_cells

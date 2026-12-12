@@ -1,3 +1,4 @@
+# ruff: noqa: E501
 """The table-cell test family: some table has a cell that matches the test's text, whose neighbors, headings,
 section and row groups match too. Table topology and the relations between cells are here; every content
 comparison of a whole cell is one chain equality (`_chain_cell`)."""

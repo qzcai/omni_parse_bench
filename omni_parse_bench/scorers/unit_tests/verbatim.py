@@ -1,3 +1,4 @@
+# ruff: noqa: E501
 """The verbatim test family: the region between two anchors holds exactly the test's content. The region's
 structure (pairing anchors, the failure text, trimming) is `regions`; what a region leaves out and how it is
 compared are here."""

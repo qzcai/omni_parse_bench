@@ -1,3 +1,4 @@
+# ruff: noqa: E501
 """The named resource and reading caps of the scorer (stated by name in the paper): each is a bound, not a rule of
 the text, and each has a rationale here."""
 

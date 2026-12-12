@@ -1,3 +1,4 @@
+# ruff: noqa: E501
 """The scorer never raises, and never takes long (CPU time), on any page: every test type of
 `runners.TYPES`, each with
 a valid gold record, on arbitrary code points (astral, combining, folds that make several characters like `¼`,

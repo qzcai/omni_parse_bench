@@ -1,3 +1,4 @@
+# ruff: noqa: E501
 """The law page generator (tools/law_page.py) runs at the tip and every example it prints is true."""
 from __future__ import annotations
 
