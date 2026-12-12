@@ -8,7 +8,7 @@ from metamorphic import sweep_types
 from metamorphic.common import HOLDS, more_evidence, relation
 from metamorphic.sweep_strings import STRINGS
 
-PAIRS = [(a, b) for (_, a), (_, b) in zip(STRINGS[::2], STRINGS[1::2])]
+PAIRS = [(a, b) for (_, a), (_, b) in zip(STRINGS[::2], STRINGS[1::2], strict=False)]
 PAIRS = PAIRS + [(b, a) for a, b in PAIRS]
 # marks after a case fraction (rt-51, 12-12): the corpus has none
 EXTRA = [("add 1/4 cup", "add ¼<sup>1</sup> cup"), ("¼ cup", "¼[1] cup"), ("add 1/2 cup", "add ½<sup>2</sup> cup"),

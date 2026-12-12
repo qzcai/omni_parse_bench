@@ -20,34 +20,11 @@ from metamorphic.sweep_types import _arg, _run, evaluate_all_types
 _START = "verbatim: the start anchor swallows its own text and part of the region (an anchor that carries a fraction, comb, mark or leader); neon sweep wave 1"
 KNOWN: dict[tuple[str, str], str] = {
     ("Line Regulation ....", "verbatim_content"): "verbatim: a trailing leader of the content is read as text where the page prints it (neon sweep wave 1)",
-    ("Line Regulation ....", "verbatim_start"): _START,
-    ("code |A|B|C|D| end", "verbatim_start"): _START,
-    ("Smith and Jones [1]", "verbatim_start"): _START,
     ("value x^2 here", "verbatim_content"): "verbatim: the content `x^2` is read as `x²` on the page but not in the gold (a caret in a region; neon sweep wave 1)",
-    **{(t, "verbatim_start"): _START for t in ("add 1/2 cup", "add ½ cup", "add 1/4 cup", "add ¼ cup", "add 3/4 cup", "add ¾ cup", "add ¹/₄ cup", "add 1⁄4 cup", "add $\\frac{1}{2}$ cup")},
 }
 # (gold, page, family) pairs on which the verdict depends on the container today: all `blank_field` (a label in a cell reads a comb, a caret,
 # a unit exponent, a final sigma, a mark, a fill line or math apart from the same label in a paragraph); owner: principles (rt-46, rt-47, neon sweep wave 1)
-KNOWN_CONTAINER: set[tuple[str, str, str]] = {
-    ('Name', 'Vu<br>Name', 'blank_field'), ('Name', 'Vu <br> Name', 'blank_field'),
-('κόσμος world', 'κόςμος world', 'blank_field'),
-('Name here', 'Name ___ here', 'blank_field'),
-('rate kg^{-1} s', 'rate kg^-1 s', 'blank_field'),
-('value 10^{12} here', 'value 10¹² here', 'blank_field'),
-('κόςμος world', 'κόσμος world', 'blank_field'),
-('Name ___ here', 'Name here', 'blank_field'),
-('Line....Regulation', 'Line . . . . Regulation', 'blank_field'),
-('code |1|2|3|4| end', 'code 1234 end', 'blank_field'),
-('code |1|8|5|A| end', 'code 185A end', 'blank_field'),
-('code |A|B|C|D| end', 'code ABCD end', 'blank_field'),
-('code |1|2| end', 'code 12 end', 'blank_field'),
-('value 10² here', 'value 10^2 here', 'blank_field'),
-('rate kg^-1 s', 'rate kg^{-1} s', 'blank_field'),
-('value 10¹² here', 'value 10^{12} here', 'blank_field'),
-('bound $x \\le 5$ ok', 'bound x ≤ 5 ok', 'blank_field'),
-('angle $\\alpha = 2$ ok', 'angle α = 2 ok', 'blank_field'),
-('size $3 \\times 4$ ok', 'size 3 × 4 ok', 'blank_field'),
-}
+KNOWN_CONTAINER: set[tuple[str, str, str]] = set()   # all 19 blank_field pairs agree since principles' c301c7f5
 
 
 @pytest.mark.parametrize("family, s", STRINGS, ids=[f"{f}:{i}" for i, (f, _) in enumerate(STRINGS)])
@@ -81,7 +58,7 @@ def test_a_known_identity_failure_still_fails(s, kind):
     assert got is False, f"{s!r} now passes {kind}: remove it from KNOWN"
 
 
-ALL_PAIRS = [(a, b) for (_, a), (_, b) in zip(STRINGS[::2], STRINGS[1::2])] + [(b, a) for (_, a), (_, b) in zip(STRINGS[::2], STRINGS[1::2])]
+ALL_PAIRS = [(a, b) for (_, a), (_, b) in zip(STRINGS[::2], STRINGS[1::2], strict=False)] + [(b, a) for (_, a), (_, b) in zip(STRINGS[::2], STRINGS[1::2], strict=False)]
 # a value on a `<br>` line above the label: the field is not blank in a paragraph, and must not be in a cell (principles, c301c7f5)
 ALL_PAIRS += [("Name", "Vu<br>Name"), ("Name", "Vu <br> Name")]
 PAIRS = ALL_PAIRS
