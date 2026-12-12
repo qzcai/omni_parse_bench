@@ -471,7 +471,7 @@ def test_every_row_names_a_documented_rule_and_every_documented_rule_has_a_row()
     assert DOC_RULES - used - {"num-comma-glyphs"} == set(), f"documented rules no row pins: {sorted(DOC_RULES - used)}"
 
 
-# The comma glyphs: every glyph x digits after it (red-team 16, R3). `1,234` has the glyph for its comma.
+# The comma glyphs: every glyph x digits after it (finding 16, R3). `1,234` has the glyph for its comma.
 FOLDING = {"，": (1, 2, 3, 4), "﹐": (1, 2, 3, 4), "、": (3,), "､": (3,), "﹑": (3,)}   # glyph -> counts that fold
 COUNTS = (1, 2, 3, 4)
 

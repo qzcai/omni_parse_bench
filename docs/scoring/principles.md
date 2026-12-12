@@ -180,7 +180,7 @@ pages, and [tests/metamorphic/README.md](../../tests/metamorphic/README.md) (the
   struck text and read without it, in text and in math. An `absent` test of gold text holds as printed (the struck
   text is on the page, so a forbidden reading in it is found), and `no_invented_text` accepts either reading of the
   output's struck text. A positive claim passes on the printed reading, so a claim written only in struck text holds there (`<s>Ann Lee</s>` holds
-  `Ann Lee`); an `absent` test still sees it (decision on the Gemini red-team finding 5, 12-12, replacing the earlier
+  `Ann Lee`); an `absent` test still sees it (decision on the Gemini finding 5, 12-12, replacing the earlier
   sentence that such a claim is no place of the claim unless the gold strikes it).
 - **Scope.** Every type that reads page text.
 - **Why.** A crossed-out correction may be read or skipped; the scorer must not choose for the model.
@@ -196,7 +196,9 @@ pages, and [tests/metamorphic/README.md](../../tests/metamorphic/README.md) (the
   character more or fewer; on `hunter/opb-w-quant-marks`, not picked yet), with the relations for `absent`,
   `no_invented_text` and math still to come. The old cliff tests
   (`test_a_struck_run_is_dropped_only_up_to_two_words_and_twenty_characters`, M313, M527) describe the replaced rule and
-  change with it. 1212-sonnet-strike owns the predicate.
+  change with it. 1212-sonnet-strike owns the predicate. Registry relations that already touch struck text and are
+  candidates to re-state under the either-reading rule: `M265` (struck text at any place changes no verdict; its
+  two-word cap is the replaced rule) and `M534` (a struck run is optional for `no_invented_text` as for `present`).
 
 ### P11. No digit-script equivalence
 
@@ -226,8 +228,9 @@ pages, and [tests/metamorphic/README.md](../../tests/metamorphic/README.md) (the
   `present`, `heading_levels`, `list_markers`, `blank_field`, `table_cell`), `M587` (a `blank_field` label agrees with
   `present`), `exact_case` is Cased with no budget
   (`tests/metamorphic/test_fold_and_case.py::test_swapping_the_case_of_one_letter_fails_exact_case_and_passes_without_it`).
-  MISSING: (ii), the gold lint rule for short claims, owned by gatefix (the rule lives in the gold build, not merged
-  here); the principle stays a strict xfail until it is.
+  Registry relations that set or read `exact_case` and are candidates for (i): `M29`, `M30`, `M31`, `M33`, `M334`,
+  `M342`, `M343`, `M344`, `M532`. MISSING: (ii), the gold lint rule for short claims, owned by gatefix (the rule lives
+  in the gold build, not merged here); the principle stays a strict xfail until it is.
 
 ### P13. `verbatim` reads at `present`'s level, with case and marks kept
 
@@ -289,7 +292,9 @@ pages, and [tests/metamorphic/README.md](../../tests/metamorphic/README.md) (the
   fraction (P22).
   Leaders are layout on both sides, in the gold and in the output, in a relation text and in cell content alike. The
   leader glyphs are the dots (`…` counts three; the middle dot `·` and the ideographic stop `。` are dots here) and the
-  dash family: four or more are layout, three or fewer are text (Hunter 12-12, via the OPB overseer; D6). Runs of
+  dash family: four or more are layout, three or fewer are text (Hunter 12-12, via the OPB overseer; D6). In a locator
+  (P24) a trailing leader run at the end of a locator cell is layout at any length (Hunter 12-12, option A); the
+  claims keep four and three. Runs of
   underscores or equals signs of three or more are not leaders but fill lines, a separate concept folded
   symmetrically at weight three (`normalize._underscore_run_sp`, `M132`). Dots are the rule at the tip
   (`tests/reading/test_leader_content.py::test_a_mid_text_run_of_four_dots_is_the_gold_blank_but_three_are_content`,
@@ -423,7 +428,9 @@ pages, and [tests/metamorphic/README.md](../../tests/metamorphic/README.md) (the
   MISSING at this tip: the either-reading relations for combs and footnote marks, owned by 1212-sonnet-quant.
   Candidate: M571 (a positive claim on a comb passes on a page that writes it as boxes, joined or barred, and still
   passes with one box more; on `hunter/opb-w-quant-marks`, not picked yet), and the generated relation of the proofs
-  series for the registry.
+  series for the registry. Registry relations that already prove a part of it and are candidates to re-state:
+  `M254` and `M255` (a stroke or low line after each letter is no change), `M270` and `M271` (a comb or a segmented
+  field written joined, spaced or one per box), `M289`, `M301` and `M536` (footnote marks).
 
 ### P24. Locators anchor, claims grade
 

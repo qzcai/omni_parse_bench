@@ -1,5 +1,5 @@
 # ruff: noqa: E501
-"""M610 to M613: the number classes that were an accident of a library before the 12-12 survey named them
+"""M610 to M615: the number classes that were an accident of a library before the 12-12 survey named them
 (docs/scoring/present-number.md, "The number classes"; the full table is tests/numbers/test_number_classes.py)."""
 from __future__ import annotations
 
@@ -85,3 +85,25 @@ def test_a_line_break_inside_a_list_item_is_a_blank(words, shape):
             "p": f"<p>1. {a}<br>{b}<br>2. second item</p>",
             "li-two": f"<ol><li>{a}<br>{b}</li><li>second<br>item</li></ol>"}[shape]
     assert format_structure.list_markers(format_structure.ListMarkers((f"{a} {b}", "second item")), views.html(html))[0]
+
+
+def _default_ignorables() -> list[str]:
+    import regex
+    import sys
+
+    return [chr(c) for c in range(sys.maxunicode + 1) if regex.match(r"\p{Default_Ignorable_Code_Point}", chr(c))]
+
+
+# kept by the decisions: the Mongolian free variation selectors choose a letter's form
+KEPT_IGNORABLES = {"᠋", "᠌", "᠍", "᠏"}
+
+
+@relation(HOLDS, domain="every Default_Ignorable_Code_Point (4,174 of them) x 2 words, one inserted inside the word on the page", pool=None)
+@given(st.sampled_from(["hello", "world"]))
+def test_a_default_ignorable_character_inside_a_word_changes_nothing_unless_a_decision_keeps_it(word):
+    """A Default_Ignorable_Code_Point inserted inside a word on the page leaves the claim passing (the zero-width, joiner, variation-selector, tag, filler and reserved ones included), except the Mongolian free variation selectors, which a decision keeps; a Hangul filler inside Hangul is part of the syllable and is kept. [M615]
+    Why it matters for a score: a character that draws nothing is not text, and which one a page happens to hold (a combining grapheme joiner, a Khmer inherent vowel) is no error of the model."""
+    for c in _default_ignorables():
+        passes = present(word, para(word[:3] + c + word[3:]))
+        assert passes is (c not in KEPT_IGNORABLES), hex(ord(c))
+    assert not present("한글", para("한ㅤ글"))

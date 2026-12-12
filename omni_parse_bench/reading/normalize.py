@@ -31,7 +31,16 @@ _VISIBLE_FORMAT = frozenset("\u0600\u0601\u0602\u0603\u0604\u0605\u06dd\u070f\u0
 _OVERLAYS = "\u0332\u0335\u0336"
 # Note: the Arabic tatweel (kashida, U+0640) only stretches a letter; the letter is the same letter
 _TATWEEL = "\u0640"
-_INVISIBLE = re.compile("[\ue000-\uf8ff" + _OVERLAYS + _TATWEEL + "\ufe0e\ufe0f" + "".join(
+# Note: the rest of Unicode's Default_Ignorable_Code_Point set (not Cf) draws nothing and is dropped
+# (M615): the combining grapheme joiner U+034F, the Khmer inherent vowels U+17B4 and U+17B5, the
+# standard variation selectors U+FE00 to U+FE0D, the reserved ignorables (U+2065, U+FFF0 to U+FFF8,
+# U+E0000 to U+E0FFF). Kept, by the joiner decision: the Mongolian free variation selectors U+180B
+# to U+180D and U+180F (they choose a letter's form) and a Hangul filler inside Hangul (part of an
+# old syllable; elsewhere it draws nothing, `_FILLERS`).
+_DEFAULT_IGNORABLE = "\u034f\u17b4\u17b5\ufe00-\ufe0d\u2065\ufff0-\ufff8\U000e0000-\U000e0fff"
+_FILLERS = regex.compile(r"(?<!\p{Script=Hangul})[\u115f\u1160\u3164\uffa0]+(?!\p{Script=Hangul})")
+_INVISIBLE = re.compile("[\ue000-\uf8ff" + _OVERLAYS + _TATWEEL + "\ufe0e\ufe0f" + _DEFAULT_IGNORABLE
+                         + "".join(
     re.escape(c) for c in map(chr, range(sys.maxunicode + 1))
     if unicodedata.category(c) == "Cf" and c not in _VISIBLE_FORMAT and c not in "\u200c\u200d") + "]")
 
@@ -39,7 +48,7 @@ _INVISIBLE = re.compile("[\ue000-\uf8ff" + _OVERLAYS + _TATWEEL + "\ufe0e\ufe0f"
 def invisible(s: str) -> str:
     """`s` without its invisible characters: the Cf formatting characters, private use, variation selectors,
     overlays and the tatweel, and the joiners ZWNJ and ZWJ where they draw nothing (`joiners.drop_inert`)."""
-    return _INVISIBLE.sub("", joiners.drop_inert(s))
+    return _INVISIBLE.sub("", _FILLERS.sub("", joiners.drop_inert(s)))
 # Note: in Indic scripts (Malayalam above all) a chillu is one letter however it is encoded: the atomic letter
 # (U+0D7A-U+0D7F, U+0D54-U+0D56) or its legacy sequence consonant + virama + ZWJ; both fold to the atomic
 # chillu. A ZWJ or ZWNJ is dropped where it draws nothing and kept where it does (`reading/joiners.py`).
@@ -703,7 +712,7 @@ FRACTION_SLASH = str.maketrans({"\u2044": "/"})
 def typography(s: str, *, preserve_dashes: bool = False) -> str:
     """`s` with its character forms unified (compatibility forms, invisibles, dashes, quotes,
     spaces, arrows) and nothing else: markup such as `**` and case are left alone."""
-    s = _INVISIBLE.sub("", nfkc(_primes(s))).translate(FRACTION_SLASH)
+    s = _INVISIBLE.sub("", _FILLERS.sub("", nfkc(_primes(s)))).translate(FRACTION_SLASH)
     s = invisible(nfkc(_primes(s))).replace("⁄", "/")
     if not preserve_dashes:
         s = _DASH.sub("-", s)
