@@ -109,12 +109,102 @@ def _swappable(c: Cell) -> bool:
     return c.kind == "c" or (c.kind == "y" and not c.glue)
 
 
+def _search_k0(
+    a: list[Cell], b: list[Cell], *, whole: bool, rules: frozenset[str],
+) -> list[tuple[int, int, int]]:
+    """Exact fast path of `_search` for `k == 0` when no 0-cost bundle deletion can fire."""
+    m, n = len(a), len(b)
+    spec = "quantity_spec" in rules
+    states = 0
+    row: dict[int, dict[int, None]] = {}
+    if whole:
+        row[0] = {0: None}
+    else:
+        for j in range(n):
+            if b[j].start:
+                row[j] = {j: None}
+
+    def close0(r: dict[int, dict[int, None]], cap: int) -> None:
+        nonlocal states
+        written: set[tuple[int, int]] = set()
+        for j0 in sorted(r):
+            if j0 >= n or not b[j0].free:
+                continue
+            for st in list(r[j0]):
+                if written and (j0, st) in written:
+                    continue
+                j = j0
+                free = 0
+                while j < n:
+                    bj = b[j]
+                    if not (bj.free and not (bj.tail and j == j0)):
+                        break
+                    free += 1
+                    if free > cap:
+                        break
+                    j += 1
+                    states += 1
+                    d = r.get(j)
+                    if d is None:
+                        r[j] = {st: None}
+                        written.add((j, st))
+                    elif st in d:
+                        break
+                    else:
+                        d[st] = None
+                        written.add((j, st))
+
+    close0(row, FREE_RUN if whole else LEADING_FREE)
+    for i in range(m):
+        g = a[i]
+        dg0 = _gone(spec, g) == 0
+        g_plain_c = (
+            g.kind == "c" and not (g.caps or g.apart or g.glue or g.capital_i)
+            and type(g.sym) is str and g.sym.isascii()
+        )
+        g_sym = g.sym
+        new: dict[int, dict[int, None]] = {}
+        for j, d in row.items():
+            if dg0:
+                states += len(d)
+                nd = new.get(j)
+                if nd is None:
+                    new[j] = dict(d)
+                else:
+                    nd.update(d)
+            if j < n:
+                bj = b[j]
+                if g_plain_c and bj.kind == "c" and not (bj.apart or bj.glue):
+                    sub0 = g_sym == bj.sym
+                else:
+                    sub0 = _sub(g, bj, rules) == 0
+                if sub0:
+                    states += len(d)
+                    nd = new.get(j + 1)
+                    if nd is None:
+                        new[j + 1] = dict(d)
+                    else:
+                        nd.update(d)
+        close0(new, FREE_RUN)
+        row = new
+        if not row:
+            work.add("search_states", states)
+            return []
+    work.add("search_states", states)
+    work.check_search(m, n, states)
+    if whole:
+        return [(0, n, 0)] if n in row and 0 in row[n] else []
+    return [(st, j, 0) for j, d in row.items() if j == 0 or b[j - 1].end for st in d]
+
+
 def _search(a: list[Cell], b: list[Cell], k: int, *, whole: bool, osa: bool, rules: frozenset[str]) -> list[
     tuple[int, int, int]
 ]:
     """(start, end, cost) of each window of `b` (cell offsets) within `k` of `a`: starting at a cell a
     window may start before, ending after one it may end after; `whole` takes `b` entire. One row per cell of
     `a`, kept sparse: for each offset of `b`, the starts whose cost is at most `k`."""
+    if k == 0 and ("space_charged" in rules or not any(c.bundle != (0, 0) for c in a)):
+        return _search_k0(a, b, whole=whole, rules=rules)
     m, n = len(a), len(b)
     spec = "quantity_spec" in rules
     # a letter inserted after the first of a unit's letters glues to that letter, not to the Number
@@ -207,7 +297,7 @@ def _search(a: list[Cell], b: list[Cell], k: int, *, whole: bool, osa: bool, rul
 ANCHOR_SLICES = True
 
 # A group shorter than this many cells is searched whole: slicing it saves less than finding the slices costs.
-_SLICE_MIN_CELLS = 2000
+_SLICE_MIN_CELLS = 256
 
 # Slices that cover more than this share of a group are not worth it: the group is searched whole.
 _SLICE_MAX_SHARE = 0.5
