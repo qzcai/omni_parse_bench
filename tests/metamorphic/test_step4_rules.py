@@ -79,12 +79,14 @@ def test_a_space_before_a_cjk_magnitude_is_free_and_a_space_before_a_latin_suffi
 
 @relation(HOLDS, domain="exponents of a unit written with braces, a caret or a superscript, with the sign kept; 14 spellings that must stay different")
 def test_the_dash_of_a_unit_exponent_is_a_symbol_but_the_exponent_keeps_its_sign():
-    """The exponent of `kg^{-1}` is the quantity `-1` (so a bare `-1` is found in it and a bare `1` is not), `kg{-1}`
+    """The exponent of `kg{-1}` is the quantity `-1` (so a bare `-1` is found in it and a bare `1` is not; a typed
+    caret `kg^{-1}` is a raised run as `kg<sup>-1</sup>` is, R5, and holds no bare `-1` either), `kg{-1}`
     is not `kg{1}` or `kg{-2}` at any budget, `kg-1` is `kg<sup>-1</sup>`, and `kg-1` is not `kg 1`, `kg -1`, `kg-2`
     or `kg<sup>1</sup>`. [M223]
     Why it matters for a score: the rule frees the dash of an exponent from the quantity next to it, never the sign
     of the exponent: two exponents of different sign or size are never taken as equal."""
-    assert holds("-1", "kg^{-1}") and holds("-1", "kg{-1}") and holds("-1", "kg-1")
+    assert holds("-1", "kg{-1}") and holds("-1", "kg-1")
+    assert not holds("-1", "kg^{-1}") and not holds("-1", "kg<sup>-1</sup>")  # a raised run is one atom (R5)
     assert holds("kg{-1}", "kg{-1}") and holds("kg^{-1}", "kg^{-1}") and holds("kg{-1}", "kg{−1}")
     assert holds("RESP (mM CO2 OM kg−1 24 h−1)", "RESP (mM CO₂ OM kg⁻¹ 24 h⁻¹)")  # a unit after a number too
     assert holds("kg-1", "kg<sup>-1</sup>") and holds("kg-1", "kg<sup>−1</sup>") and holds("mg kg-1 day-1", "mg kg<sup>-1</sup> day<sup>-1</sup>")
@@ -93,9 +95,11 @@ def test_the_dash_of_a_unit_exponent_is_a_symbol_but_the_exponent_keeps_its_sign
                            ("kg<sup>1</sup>", "kg-1")]:
             assert not chain.match(chain.tokens_of_gold(gold), chain.tokens_of_output(f"<p>{html}</p>"),
                                    chain.WORDS, k), (gold, html, k)
-    rejects([("1", "kg^{-1}"), ("1", "kg{-1}"), ("1", "kg-1"), ("kg-1", "kg^{-1}"), ("kg^{-1}", "kg-1"), ("kg-1", "kg{-1}"),
+    # a typed caret exponent is a raised run as `<sup>` and the glyphs are (R5): the three are one exponent
+    assert holds("kg^{-1}", "kg<sup>-1</sup>") and holds("kg^{-1}", "kg-1") and holds("kg-1", "kg^{-1}")
+    rejects([("1", "kg^{-1}"), ("1", "kg{-1}"), ("1", "kg-1"), ("kg-1", "kg{-1}"),
              ("kg{-1}", "kg^{-1}"), ("kg -1", "kg-1"), ("kg-1", "kg -1"), ("kg-1", "kg-2"), ("kg-1", "kg 1"),
-             ("kg-1", "kg<sup>1</sup>"), ("kg^{-1}", "kg<sup>-1</sup>")])
+             ("kg-1", "kg<sup>1</sup>"), ("kg^{-1}", "kg^{-2}"), ("kg^{-1}", "kg^{1}")])
 
 
 @relation(HOLDS, domain="exponents of a unit written plain or as a superscript, with the rule on and off; 7 spellings that must stay different")

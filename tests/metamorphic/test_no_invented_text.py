@@ -230,10 +230,10 @@ def test_a_figures_body_an_image_description_and_digits_are_not_read_and_its_cap
                         "of the page's letters (or nothing), x empty and white-space outputs x 5 layouts", pool=None)
 @given(a_page(), LAYOUT)
 def test_an_output_under_a_quarter_of_the_pages_letters_fails_and_one_over_it_passes(page, layout):
-    """An output with fewer than a quarter of the letters of the page's text fails, whatever it writes, and an
-    empty one does too; the same blocks that make a quarter or more pass. [M359]
-    Why it matters for a score: an output with no text has no invented text to find, and passing it would
-    reward a system for writing nothing."""
+    """An output with letters but fewer than a quarter of the letters of the page's text fails, whatever it
+    writes; an output with no letter passes (nothing written is nothing invented: M522, `page_near_empty` and
+    `present` are the tests of an empty page); the same blocks that make a quarter or more pass. [M359]
+    Why it matters for a score: a few words of a page are no reading to check."""
     words, blocks = page
     test = gold_of(words)
     total, short, n = letters_of(blocks), [], 0
@@ -244,7 +244,7 @@ def test_an_output_under_a_quarter_of_the_pages_letters_fails_and_one_over_it_pa
         n += len(ni.letters(b))
     assert not passes(test, LAYOUTS[layout](short)) if short else True
     for empty in ("", "  ", "<p> </p>", "<div></div>", "<img src='a.png' alt='a long description of a scan'>"):
-        assert not passes(test, empty)
+        assert passes(test, empty)
     assert passes(test, LAYOUTS[layout]([*short, blocks[len(short)]]))
 
 
@@ -415,11 +415,11 @@ def test_every_real_test_ignores_figure_bodies_and_reads_captions(tests):
     check("figures", tests, ok)
 
 
-@every_real_test({"M359": "no_invented_text tests"}, note="every real test fails an empty output and the page's first lines up to under a quarter of its letters, and passes at a quarter")
+@every_real_test({"M359": "no_invented_text tests"}, note="every real test passes an empty output (M522), fails the page's first lines up to under a quarter of its letters, and passes at a quarter")
 @real
 def test_every_real_test_fails_an_output_under_a_quarter_of_its_letters(tests):
-    """Every real no_invented_text test fails an empty output and a page of its own first lines that holds fewer
-    than a quarter of its letters. [M359]
+    """Every real no_invented_text test passes an empty output (M522) and fails a page of its own first lines
+    that holds fewer than a quarter of its letters. [M359]
     Why it matters for a score: as above, over the dataset's own pages."""
     def ok(t):
         total, short, n = len(ni.letters(t.params.content)), [], 0
@@ -428,5 +428,5 @@ def test_every_real_test_fails_an_output_under_a_quarter_of_its_letters(tests):
                 break
             short.append(b)
             n += len(ni.letters(b))
-        return not passes(t.params, "") and (not short or not passes(t.params, page(short)))
+        return passes(t.params, "") and (not short or not passes(t.params, page(short)))
     check("under a quarter", tests, ok)
