@@ -276,5 +276,5 @@ def test_the_real_tests_with_an_edit_budget_are_the_ones_the_certificate_counts(
     present = [t for t in TESTS
                if isinstance(t.params, text_claims.Present) and isinstance(t.params.content, text_claims.Text)]
     cells = [t for t in TESTS if isinstance(t.params, table_cells.TableCell)]
-    assert (len(present), sum(t.params.content.max_diffs >= 1 for t in present)) == (3684, 1370)
-    assert (len(cells), sum(t.params.max_diffs >= 1 for t in cells)) == (5386, 62)
+    assert (len(present), sum(t.params.content.max_diffs >= 1 for t in present)) == (37626, 3582)
+    assert (len(cells), sum(t.params.max_diffs >= 1 for t in cells)) == (24411, 79)

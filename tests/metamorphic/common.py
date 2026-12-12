@@ -149,24 +149,24 @@ CELL_DIGIT = [t for t in CELL if any(c.isdigit() for x in text_strings(t.params)
 DATASET_REVISION = "d70182b9f901d1660a27e60bf6be6d6e6ea83013"
 # The sha256 of that revision's manifest.parquet (the Hugging Face file's LFS sha256). `--run` and
 # test_certificate.py check it when OPB_DATASET is set. It pins the list of pages, not the gold files.
-MANIFEST_SHA256 = "5cc5611ad6e1d32e0e39c91ce23da913e63ba775e414a7734c7d9c1768139c6b"
+MANIFEST_SHA256 = "27677e8c7043c9d02d7c401dfbd837bc64c793e057f8a02f8a7ad5bd80987c7d"
 # test_certificate.py checks these sizes against the dataset when OPB_DATASET is set.
 # The loaded tests examples are drawn from: how many the fixtures hold (CI) and the dataset (checked by
 # test_certificate.py, the fixtures always and the dataset when OPB_DATASET is set).
 POOLS = {
-    "text, order, table_cell": ("text, order and table_cell tests", 10, 10_259),
-    "repeat": ("repeat tests with text", 1, 35),
-    "repeat number": ("repeat tests with a number", 6, 0),
-    "text, number": ("text and number tests", 7, 4_007),
-    "layout": ("layout_kind tests", 3, 2_403),
-    "number": ("number tests", 2, 323),
-    "digit-edged text, repeat": ("text and repeat tests with a digit at an end", 2, 431),
-    "exact text": ("text tests with max_diffs 0", 4, 2_314),
-    "text, order, repeat, table_cell": ("text, order, repeat and table_cell tests", 11, 10_294),
-    "batch": ("text, number, order, repeat and table_cell tests", 19, 10_617),
-    "latex": ("equation tests (present with a latex arg)", 3, 3_268),
-    "order digit": ("order tests with a digit", 1, 633),
-    "table_cell digit": ("table_cell tests with a digit", 4, 4_660),
+    "text, order, table_cell": ("text, order and table_cell tests", 10, 72_433),
+    "repeat": ("repeat tests with text", 1, 8_278),
+    "repeat number": ("repeat tests with a number", 6, 2_098),
+    "text, number": ("text and number tests", 7, 47_982),
+    "layout": ("layout_kind tests", 3, 12_123),
+    "number": ("number tests", 2, 13_806),
+    "digit-edged text, repeat": ("text and repeat tests with a digit at an end", 2, 5_562),
+    "exact text": ("text tests with max_diffs 0", 4, 30_594),
+    "text, order, repeat, table_cell": ("text, order, repeat and table_cell tests", 11, 80_711),
+    "batch": ("text, number, order, repeat and table_cell tests", 19, 96_615),
+    "latex": ("equation tests (present with a latex arg)", 3, 6_370),
+    "order digit": ("order tests with a digit", 1, 5_958),
+    "table_cell digit": ("table_cell tests with a digit", 4, 20_865),
 }
 
 # The Hypothesis tests whose input space runs out in CI before the profile's max_examples, and how many
@@ -184,28 +184,28 @@ RUN_IN_CI = {
 }
 
 REAL = {
-    "number": ("real number tests", 323),
-    "order": ("real order tests", 1_189),
-    "exact text": ("real text tests with max_diffs 0", 2_314),
-    "digit-edged text": ("real text tests with an ASCII string starting or ending with a digit", 427),
-    "digit-edged repeat": ("real repeat tests with an ASCII string starting or ending with a digit", 4),
-    "digit-edged order": ("real order tests with an ASCII string starting or ending with a digit", 197),
-    "text strings": ("text strings of the real text, order, repeat and table_cell tests", 24_682),
-    "text tests": ("real text, order, repeat and table_cell tests", 10_294),
-    "latex tests": ("real equation tests (present with a latex arg)", 3_268),
-    "fuzzy numbered text": ("real text tests with edits to spend and a digit", 467),
-    "numbered text": ("real text tests with a digit", 1_375),
-    "table sides": ("real table_cell tests with an up, down, left or right neighbor unlike the cell", 307),
-    "table tests": ("real table_cell tests", 5_386),
-    "present tests": ("real present tests (text, number and equation)", 7_275),
-    "no_invented_text tests": ("real no_invented_text tests (none in the published dataset yet)", 0),
-    "repeat number": ("real repeat tests over a number (none in the published dataset yet)", 0),
-    "verbatim tests": ("real verbatim tests (none in the published dataset yet)", 0),
-    "heading tests": ("real heading_levels tests (none in the published dataset yet)", 0),
+    "number": ("real number tests", 13_806),
+    "order": ("real order tests", 13_846),
+    "exact text": ("real text tests with max_diffs 0", 30_594),
+    "digit-edged text": ("real text tests with an ASCII string starting or ending with a digit", 4_785),
+    "digit-edged repeat": ("real repeat tests with an ASCII string starting or ending with a digit", 777),
+    "digit-edged order": ("real order tests with an ASCII string starting or ending with a digit", 1_530),
+    "text strings": ("text strings of the real text, order, repeat and table_cell tests", 153_300),
+    "text tests": ("real text, order, repeat and table_cell tests", 80_711),
+    "latex tests": ("real equation tests (present with a latex arg)", 6_370),
+    "fuzzy numbered text": ("real text tests with edits to spend and a digit", 873),
+    "numbered text": ("real text tests with a digit", 9_627),
+    "table sides": ("real table_cell tests with an up, down, left or right neighbor unlike the cell", 2_061),
+    "table tests": ("real table_cell tests", 24_411),
+    "present tests": ("real present tests (text, number and equation)", 57_802),
+    "no_invented_text tests": ("real no_invented_text tests", 554),
+    "repeat number": ("real repeat tests over a number", 2_098),
+    "verbatim tests": ("real verbatim tests", 6_274),
+    "heading tests": ("real heading_levels tests", 944),
     "list tests": ("real list_markers tests (none in the published dataset yet)", 0),
-    "table-shape tests": ("real max_tables, empty_cell_ratio and no_block_in_cell tests (none in the published dataset yet)", 0),  # noqa: E501
+    "table-shape tests": ("real max_tables, empty_cell_ratio and no_block_in_cell tests", 2_169),  # noqa: E501
     "present text tests": ("real present tests with a text arg that are not absent", 3_684),
-    "fraction text": ("real text, order, repeat and table_cell tests with a vulgar fraction", 5),
+    "fraction text": ("real text, order, repeat and table_cell tests with a vulgar fraction", 148),
 }
 
 # --------------------------------------------------------------------------------------------- helpers

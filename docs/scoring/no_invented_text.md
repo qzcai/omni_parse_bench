@@ -16,7 +16,7 @@ This test asks whether the output holds a long stretch of text that the page doe
 It is the test for a model that makes text up: it needs the page's full text and the strings the page prints that
 the text lacks, not a list of the passages to watch.
 
-Family: text. Reads: `html`. Tests in the dataset: <!-- count:type.no_invented_text -->563<!-- /count -->.
+Family: text. Reads: `html`. Tests in the dataset: <!-- count:type.no_invented_text -->554<!-- /count -->.
 
 ## Gold example
 
