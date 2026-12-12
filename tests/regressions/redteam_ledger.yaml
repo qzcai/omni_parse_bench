@@ -701,7 +701,7 @@ entries:
   output: "<p>x^2 + 1</p>"
   expect: pass
   principle: P16
-  relation: M601
+  relation: M800
   fixed_in: 27386a55
 - id: format-allcaps-span-is-exact
   found_by: gemini-redteam
@@ -712,7 +712,7 @@ entries:
   output: "<p>in <b>us</b></p>"
   expect: fail
   principle: P12
-  relation: M601
+  relation: M800
   fixed_in: 27386a55
 - id: mark-glued-by-gold-bone-man
   found_by: pykatex

@@ -109,22 +109,6 @@ What the test ignores:
 | I | a lower-case letter of another script makes the word mixed: `COVIDα` is not a word of capitals | `see COVIDα data today` | `<p>see covidα data today</p>` | pass | `text-caps-word-cased-greek` |
 | I | one capital letter is not a word of capitals: `A` meets `a` | `A plan for today` | `<p>a plan for today</p>` | pass | `text-caps-word-single` |
 | I | a lower-case gold word meets the page's capitals | `the us market today` | `<p>the US market today</p>` | pass | `text-caps-word-page-caps` |
-<<<<<<< HEAD
-=======
-| I | a `line-through` style is struck text, optional as `<s>` is | `the total due` | `<p>the to<span style="text-decoration: line-through">x</span>tal due</p>` | pass | `text-strike-css` |
-| I | a ligature set in a word of capitals is its letters in capitals, where the case is kept | `OﬃCE work` (exact case) | `<p>OFFICE work</p>` | pass | `text-ligature-capital-word` |
-| I | and the other way round | `OFFICE work` (exact case) | `<p>OﬃCE work</p>` | pass | `text-ligature-capital-word-reverse` |
-| I | a ligature in a lower-case or capitalised word is its letters in lower case | `Oﬃce` (exact case) | `<p>Office</p>` | pass | `text-ligature-lower-word` |
-| P | a capital word is not the capitalised word where the case is kept, ligature or not | `OFFICE` (exact case) | `<p>Oﬃce</p>` | fail | `text-ligature-case-kept` |
-| I | the `ς` of a word of capitals is its capital sigma, where the case is kept | `ΛΟΓΟς test` (exact case) | `<p>ΛΟΓΟΣ test</p>` | pass | `text-final-sigma-capital-word` |
-| I | and the other way round | `ΛΟΓΟΣ test` (exact case) | `<p>ΛΟΓΟς test</p>` | pass | `text-final-sigma-capital-word-reverse` |
-| I | a final sigma is the sigma in a claim that keeps its case too: ς is the form of σ, not a case | `λόγοσ` (exact case) | `<p>λόγος</p>` | pass | `text-final-sigma-exact` |
-| I | and the other way round | `λόγος` (exact case) | `<p>λόγοσ</p>` | pass | `text-final-sigma-exact-reverse` |
-| P | but the capital is another case of the letter where the case is kept | `λόγος` (exact case) | `<p>ΛΌΓΟΣ</p>` | fail | `text-final-sigma-exact-capital` |
-| I | a raised numerator, a slash and a lowered denominator is the fraction after a word as at the start of a text | `1/4` | `<p>a¹/₄</p>` | pass | `text-case-fraction-after-word` |
-| I | and as the glued form of the vulgar glyph | `¹/₄` | `<p>a¹/₄</p>` | pass | `text-case-fraction-after-word-glyph` |
-| P | a raised numerator over a plain denominator is an exponent: `x²/y` holds no `1/4` (nor a `2/y`) | `2/y` | `<p>x²/y</p>` | fail | `text-case-fraction-plain-denominator` |
->>>>>>> 339bed24 (1.11.3: (red-team #17) a case fraction (raised numerator, slash, lowered denominator) is one whatever stands before it: the glued-to-a-word guard in case_fractions.py goes (1/4 is found in a¹/₄, as in a¼); a raised numerator over a plain denominator (x²/y, m<sup>2</sup>/s) is still an exponent; rows text-case-fraction-*, M591. (#18) a final sigma is the sigma from Cased on, an exact_case claim too, not at Text (a positional letterform, not a case): words.py folds ς to σ at Cased; chain.md final_sigma row; rows text-final-sigma-exact*, M590. Tests: M226 and M235 follow the all-caps rule (a gold word of capitals, FY2023 or ΚΟΣΜΟΣ, keeps its case))
 | P | an underscore between characters is no box separator: only a blank or a `|` is | `123` | `<p>1_2_3</p>` | fail | `text-comb-underscore` |
 | P | and the same on the gold's side | `1_2_3` | `<p>123</p>` | fail | `text-comb-underscore-gold` |
 | I | a `|` draws a box: in a barred run every cell is one, a trailing letter too (`1|2|A` is `12A`) | `12A` | `<p>1\|2\|A</p>` | pass | `text-comb-bar-letter` |
@@ -849,19 +833,7 @@ Each reason is the text a failed test records, with `{x}` for text from the page
 <!-- why:text -->
 | reason | rule | cases |
 |---|---|---|
-<<<<<<< HEAD
-<<<<<<< HEAD
-<<<<<<< HEAD
 | `[chain] {x} not found within {n} edits at {point}` | [How it reads](#how-it-reads); [Numbers are exact](#numbers-are-exact); [The digit edge](#the-digit-edge) | `text-arabic-yeh-final`, `text-gershayim-kept`, `text-sup-changed-digit`, `text-raised-longer-caret`, `text-raised-longer-glyph` (+165 more) |
-=======
-| `[chain] {x} not found within {n} edits at {point}` | [How it reads](#how-it-reads); [Numbers are exact](#numbers-are-exact); [The digit edge](#the-digit-edge) | `text-arabic-yeh-final`, `text-unit-exponent-other`, `text-unit-chain-other`, `text-chillu-other`, `text-cdot-text-group-other` (+144 more) |
->>>>>>> 339bed24 (1.11.3: (red-team #17) a case fraction (raised numerator, slash, lowered denominator) is one whatever stands before it: the glued-to-a-word guard in case_fractions.py goes (1/4 is found in a¹/₄, as in a¼); a raised numerator over a plain denominator (x²/y, m<sup>2</sup>/s) is still an exponent; rows text-case-fraction-*, M591. (#18) a final sigma is the sigma from Cased on, an exact_case claim too, not at Text (a positional letterform, not a case): words.py folds ς to σ at Cased; chain.md final_sigma row; rows text-final-sigma-exact*, M590. Tests: M226 and M235 follow the all-caps rule (a gold word of capitals, FY2023 or ΚΟΣΜΟΣ, keeps its case))
-=======
-| `[chain] {x} not found within {n} edits at {point}` | [How it reads](#how-it-reads); [Numbers are exact](#numbers-are-exact); [The digit edge](#the-digit-edge) | `text-arabic-yeh-final`, `text-unit-exponent-other`, `text-unit-chain-other`, `text-chillu-other`, `text-cdot-text-group-other` (+145 more) |
->>>>>>> 586b5d12 (1.11.3: (red-team #40/#41/#57/#58) a verbatim anchor is located on the page's own tokens: an anchor that ends in a quantity and its unit, a footnote mark, a leader or a comb of barred boxes (add 1/2 cup, Smith [1], Line Regulation ...., |A|B|C|D|) matches an identical page as a start and as an end anchor (verbatim._with_written_tail; the page-variant origin map reads a box bar as a blank); a word of capitals takes its final ς as Σ and a Latin ligature as capitals where the case is kept (ΛΟΓΟς = ΛΟΓΟΣ, OﬃCE = OFFICE; normalize._capital_ligatures, words._capital_word); rows vb-anchor-*, text-ligature-*, text-final-sigma-capital-word*; relations M605, M606 (mutants killed))
-=======
-| `[chain] {x} not found within {n} edits at {point}` | [How it reads](#how-it-reads); [Numbers are exact](#numbers-are-exact); [The digit edge](#the-digit-edge) | `text-arabic-yeh-final`, `text-gershayim-kept`, `text-sup-changed-digit`, `text-raised-longer-caret`, `text-raised-longer-glyph` (+166 more) |
->>>>>>> 704b7792 (1.11.3: locators read blanks free and nothing else, leaders at every point (Neon 45/48/54, Gemini 38/39): every locator arg (headings, left/right/top heading, 4 neighbors, section, row groups) reads the gold as written when folding it took more than case, blanks and hyphens (footnote marks, a fraction glyph, an asterisk run, three dots, an ellipsis), and a unit's case (775 nM vs 775 nm) is no longer lost in the blank-free reading (_unit_case_differs); the chain reads interior leader runs at the Cased point too (exact_case, verbatim at max_diffs 0): one reading at every point; rows: 10 locator rows x glyph, 10 pairs over headings and row groups, 3 exact_case present rows, relations M561 (present exact_case, verbatim, 10 locators) and M564 (a locator frees blanks only, 10 kinds x 7 pairs), 6 mutants; tests moved to the 4-glyph law (dash leaders 4+, exact_case leaders layout, M2g xfail removed))
 | `{x} is followed by {x} to the end of the page` | [Blank fields](#blank-fields-blank_after) | `blank-checkbox-checked`, `invent-amount`, `invent-hint-word`, `invent-comb-digit`, `invent-comb-letter` (+6 more) |
 | `{x} is followed by {x} before the next field` | [Blank fields](#blank-fields-blank_after) | `blank-value-far`, `invent-repeated-one-filled`, `invent-repeated-cell-paragraph`, `invent-value`, `invent-na` (+1 more) |
 | `{x} cell's value cell ({side}) holds {x}` | [Blank fields](#blank-fields-blank_after) | `invent-repeated-row`, `invent-table-right-column-below`, `invent-table-two-right`, `invent-table-below-blank-right`, `invent-table-two-down` (+8 more) |

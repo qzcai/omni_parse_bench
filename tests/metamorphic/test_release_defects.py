@@ -968,7 +968,7 @@ def test_format_marks_in_one_dict_pass_when_every_true_mark_is_on_the_span_and_e
         assert fb.params.absent == tuple(off) and {h.rule for h in lint.lint([pg], [fb], strict=True)} == {"legacy-form"}
 
 
-# ------------------------------------------------------------------------------ M601: format reads what present reads
+# ------------------------------------------------------------------------------ M800: format reads what present reads
 
 # a display formula, then an italic stretch with maths in it (from a real page): the two readers hold the formulas
 # differently (the chain what they render, the marks reader the LaTeX they are written in)
@@ -997,7 +997,7 @@ _FORMAT_PAGES = [
 @relation(HOLDS, domain="11 pages: a typed caret exponent, a raised tag and a raised glyph as `sup` (and a plain digit not), an all-caps span in its case and not, a context with edge symbols placed where it is written, a span after 6 maths spans")
 @given(st.sampled_from(_FORMAT_PAGES))
 def test_format_reads_a_caret_a_case_edge_symbols_and_a_math_stretch_as_present_does(row):
-    """`format` reads a typed caret exponent as a raised run (as `<sup>` and a Unicode superscript are), finds an all-caps span in capitals only, places a context with edge symbols (`-distinguishing)`) where the page writes them, and keeps its place after a stretch the two readers hold differently (maths). [M601]
+    """`format` reads a typed caret exponent as a raised run (as `<sup>` and a Unicode superscript are), finds an all-caps span in capitals only, places a context with edge symbols (`-distinguishing)`) where the page writes them, and keeps its place after a stretch the two readers hold differently (maths). [M800]
     Why it matters for a score: the one reading of the page (reader.md, law `caret-is-superscript`; present's all-caps exactness, one place for a context); a format test that places its span elsewhere than present does passes or fails the wrong text."""
     from omni_parse_bench.scorers.unit_tests import layout_format
 

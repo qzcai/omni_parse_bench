@@ -358,18 +358,8 @@ Each reason is the text a failed test records, with `{x}` for text from the page
 <!-- why:latex -->
 | reason | rule | cases |
 |---|---|---|
-<<<<<<< HEAD
-<<<<<<< HEAD
 | `equation not found ({n} symbols; the output's math has {n})` | [How it reads](#how-it-reads) | `tex-added-plus`, `tex-added-minus`, `tex-added-quotient`, `tex-added-product`, `tex-prefix-plus` (+44 more) |
 | `no math in the output` | [How it reads](#how-it-reads) | `tex-too-deep`, `tex-too-big`, `tex-fraction-plain-unparenthesized`, `tex-fraction-edge-left`, `tex-fraction-edge-right` (+9 more) |
-=======
-| `equation not found ({n} symbols; the output's math has {n})` | [How it reads](#how-it-reads) | `tex-struck-other-term`, `tex-added-plus`, `tex-added-minus`, `tex-added-quotient`, `tex-added-product` (+40 more) |
-| `no math in the output` | [How it reads](#how-it-reads) | `tex-too-deep`, `tex-unicode-fence-parens`, `tex-unknown-five`, `tex-no-math`, `tex-one-symbol` (+2 more) |
->>>>>>> 6a36fd69 (1.11.3: a struck run in maths is optional like one in prose: present.latex reads the page as printed and without its struck text (`<del>`, `<s>`, `<strike>`, `\sout`, `\st`, with the operator before or after the struck term), a positive claim passes on either; `\frac{a}{c}=1` holds on `$\frac{a}{c}<del>b</del>=1$`, `a+c` on `$a+\sout{b}+c$`; case rows tex-struck-*, M574 (relation, mutant killed); the `I -5` vs `J 5` xfail reason documented (pre-existing identifier-hyphen reading, not a comb defect))
-=======
-| `equation not found ({n} symbols; the output's math has {n})` | [How it reads](#how-it-reads) | `tex-exponent-caret-signed-other`, `tex-exponent-caret-signed-math`, `tex-added-plus`, `tex-added-minus`, `tex-added-quotient` (+46 more) |
-| `no math in the output` | [How it reads](#how-it-reads) | `tex-fraction-case-other`, `tex-too-deep`, `tex-too-big`, `tex-fraction-plain-unparenthesized`, `tex-fraction-edge-left` (+10 more) |
->>>>>>> c795f72e (1.11.3: Gemini batch 3 and red-team #10: carets: the exponent is read on the line's text across inline markup (x^<b>2</b>, every split position: M595), brace/paren matching and math-span membership in one pass (unclosed ^{ x n and $a$ x^2 x n were quadratic), carets in \( \) found without a regex scan; cost: mathread.across by bisection, bare math exponents by one index (math-interleaved/sup-mix pages now linear: M596 over 9 caret constructs + across at 2x <= 2.8x); latex x^{-1} found in the typed x^-1 (signed exponent of a bare line, M597); latex \frac{a}{b} found in the case fractions a/b as <sup>a</sup>/<sub>b</sub> and glyphs; 9 case rows (3 caret-across-markup I, 3 case-fraction, 3 signed-exponent), 4 mutants killed; pins, certificate regenerated)
 <!-- /why -->
 
 ## See also
