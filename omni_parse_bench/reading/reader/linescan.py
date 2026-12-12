@@ -73,7 +73,7 @@ _FULLWIDTH_MARKS = {"。": ".", "｡": ".", "，": ",", "､": ",", "、": ","}
 
 
 # R3: U+FF0C folds to `,`; U+3001 and U+FF64 before exactly three digits to `,`; U+3002 to `.`
-_FULLWIDTH_COMMA = re.compile(r"(?<=\d)，(?=\d)|(?<=\d)[、､](?=\d{3}(?!\d))")
+_FULLWIDTH_COMMA = re.compile(r"(?<=\d)，(?=\d)|(?<=\d)[、､﹑](?=\d{3}(?!\d))")
 _FULLWIDTH_STOP = re.compile(r"(?<=\d)[。｡](?=\d)")
 
 

@@ -11,7 +11,7 @@ import re
 
 from omni_parse_bench.reading import markdown, normalize, views
 from omni_parse_bench.chain import policy
-from omni_parse_bench import chain, tables
+from omni_parse_bench import tables
 from omni_parse_bench.scorers.unit_tests import empty_page, format_structure, quantifiers, table_cells
 from omni_parse_bench.scorers.unit_tests.text_claims import Present, found
 
@@ -48,27 +48,6 @@ def _locate(s: str) -> str:
     judged case on the chain first (the dotless `ı` is the lower case of `I`), and a string cannot tell it
     from `i`."""
     return normalize.fold(s).replace("ı", "i")
-
-
-def _without_marks(text: str, label: str) -> str:
-    """A cell's text read as the chain reads a paragraph where the cell holds a footnote mark
-    (`Nom<sup>1</sup> :`): the mark is no text, so a label is found across it, as in running text. A cell
-    without one, or one that holds the label with its own mark (`Name*`), is read as it is, line by line."""
-    if _fold(label) in _fold(text):
-        return text
-    # a cell with no markup of its own (`html` empty) is read as its text: the chain reads it as a paragraph
-    markup = getattr(text, "html", "") or html_lib.escape(str(text), quote=False)
-    tokens = chain.tokens_of_output(markup, in_cell=True)
-    if any(t.cls == "Mark" for t in tokens):
-        # a raised run is read both ways, as the chain reads it: a mark (dropped), or the digits it is written
-        # with (`x<sup>2</sup>` is `x2`, kept as text), so a label is found in either
-        dropped = format_structure.reading(markup)[0]
-        if _fold(label) in _fold(dropped):
-            return dropped
-        written = " ".join("".join(
-            " " if t.cls in ("Space", "Break") else t.canon for t in tokens if t.cls != "Wrap").split())
-        return written if _fold(label) in _fold(written) else dropped
-    return format_structure.reading(markup)[0]    # as the chain reads running text (a CJK wrap, a leader)
 
 
 def blank_after(t: Present, v: views.Html) -> Mark:
@@ -119,20 +98,18 @@ def _blank_after(t: Present, v: views.Html) -> Mark:
     for (_, end, parsed), chunk in zip(spans, chunks, strict=True):
         for n, table in enumerate(tables.parse(chunk) if parsed else ()):
             for rc, text in table.text.items():
-                text = _without_marks(text, label)
-                cell = _fold(text)
-                for start, region, _cut in _regions(t, cell):
-                    copies += 1
-                    if rest := _rest(t, region):
-                        reasons.append(f"{label[:60]!r} is followed by {rest[:60]!r} in its cell")
-                    elif why := _before(label, t, cell, start, _line_start(text, cell, start)):
-                        reasons.append(why)
-                    else:
-                        why, at_end = _value_cell(t, table, rc)
-                        if why:
-                            reasons.append(f"{label[:60]!r} cell's {why}")
-                        elif at_end and n == 0 and (why := _after_table(t, flow, end)):
-                            reasons.append(f"{label[:60]!r} {why}")
+                # a cell is read as a paragraph is: the label is located and its region judged on the chain
+                markup = getattr(text, "html", "") or html_lib.escape(str(text), quote=False)
+                found_here, why_here = _chain_blank_flat(t, f"<div>{markup}</div>", by_line=True)
+                why_here = [w.replace("to the end of the page", "in its cell") for w in why_here]
+                copies += found_here
+                reasons += why_here
+                if found_here and not why_here:
+                    why, at_end = _value_cell(t, table, rc)
+                    if why:
+                        reasons.append(f"{label[:60]!r} cell's {why}")
+                    elif at_end and n == 0 and (why := _after_table(t, flow, end)):
+                        reasons.append(f"{label[:60]!r} {why}")
     if not copies:
         return False, f"{label[:60]!r} not found whole, at a word edge, in one paragraph or one table cell"
     if not reasons:
@@ -143,7 +120,7 @@ def _blank_after(t: Present, v: views.Html) -> Mark:
 _PLACEHOLDER_SYMS = frozenset("_.\u00b7\u2026|\u2610\u25a1\u25a2\u25fb\u2b1c")
 
 
-def _chain_blank_flat(t: Present, html: str) -> tuple[int, list[str]]:
+def _chain_blank_flat(t: Present, html: str, by_line: bool = False) -> tuple[int, list[str]]:
     """The blank-field relation on the chain for the text outside table cells (the cells keep the
     grid reading):
     each copy of the label (a copy at Words, k = 0, token edges; not one inside a longer stop) opens a region
@@ -197,7 +174,7 @@ def _chain_blank_flat(t: Present, html: str) -> tuple[int, list[str]]:
     # one with text and the first with a letter, a digit or a checked box stand, and the text's running length
     in_block: dict = {}
     for i in flat:
-        in_block.setdefault(out[i].block, []).append(i)
+        in_block.setdefault(_line_key(out[i], by_line), []).append(i)
     facts: dict = {}
 
     def block_facts(b):
@@ -213,7 +190,7 @@ def _chain_blank_flat(t: Present, html: str) -> tuple[int, list[str]]:
 
     first_last: dict = {}    # per block, the least `last` of a stop or a label already judged (or a stop)
     for sw in stops:
-        b = out[sw.first].block
+        b = _line_key(out[sw.first], by_line)
         first_last[b] = min(first_last.get(b, sw.last), sw.last)
     for lw in labels:
         cut = next((e for e in ends if e > lw.last), None)
@@ -227,7 +204,7 @@ def _chain_blank_flat(t: Present, html: str) -> tuple[int, list[str]]:
             where = "before the next field" if cut is not None else "to the end of the page"
             reasons.append(f"{label[:60]!r} is followed by {rest[:60]!r} {where}")
         else:
-            b = out[lw.first].block
+            b = _line_key(out[lw.first], by_line)
             idx, texts, first_text, first_alnum, run = block_facts(b)
             j = bisect.bisect_left(idx, lw.first)    # the block's flat tokens before the label
             if (j > first_text and j > first_alnum
@@ -235,9 +212,15 @@ def _chain_blank_flat(t: Present, html: str) -> tuple[int, list[str]]:
                     and not first_last.get(b, lw.first) < lw.first):
                 prior = "".join(x.text for x in (out[i] for i in idx[:j]) if not _blank_token(x)).strip()
                 reasons.append(f"{label[:60]!r} has {prior[:60]!r} before it")
-        b = out[lw.first].block
+        b = _line_key(out[lw.first], by_line)
         first_last[b] = min(first_last.get(b, lw.last), lw.last)
     return len(labels), reasons
+
+
+def _line_key(x, by_line: bool = False) -> tuple:
+    """Where the text before a label is judged: its block, or, in a table cell, its `<br>` line (a `<br>` line
+    of a cell is a line of its own; in a paragraph the block is: `blank-value-line-above`)."""
+    return (x.block, x.line) if by_line else (x.block, 0)
 
 
 def _masks(printed: list, region: list, rules: frozenset[str], memo: dict) -> list:

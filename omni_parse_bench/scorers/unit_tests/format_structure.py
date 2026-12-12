@@ -27,6 +27,9 @@ MARKER = re.compile(rf"\({_LABEL}\)|{_LABEL}[.)]|\[\d{{1,3}}\]")
 _ITEM_BREAK = re.compile(rf"\n(?=[ \t]*(?:{MARKER.pattern}|[-*+\u2022\u25cf\u25aa])[ \t])")
 
 
+_OPENS_ITEM = re.compile(rf"(?:{MARKER.pattern}|[-*+\u2022\u25cf\u25aa])(?:\s|$)")
+
+
 class ListMarkers(NamedTuple):
     items: tuple[str, ...]     # the texts of the list's items, without their markers, in reading order
 
@@ -103,6 +106,7 @@ def _lines_html(html: str) -> list[tuple[str | None, str, str]]:
     cur: list[str] = []
     cur_h: list[str] = []
     pending: list[str | None] = [None]
+    after_br = [False]      # the last line ended at a `<br>`: a line that opens no item continues it
 
     def flush() -> None:
         s = " ".join("".join(cur).split())
@@ -110,8 +114,13 @@ def _lines_html(html: str) -> list[tuple[str | None, str, str]]:
         cur.clear()
         cur_h.clear()
         if s:
-            out.append((pending[0], s, h))
+            if after_br[0] and out and pending[0] is None and not _OPENS_ITEM.match(s):
+                kind, text, html0 = out[-1]     # a line break inside an item is a blank, as in every type
+                out[-1] = (kind, text + " " + s, html0 + "<br>" + h)
+            else:
+                out.append((pending[0], s, h))
             pending[0] = None
+            after_br[0] = False
 
     # iterative, not recursive: a page nested past the recursion limit is read like any other
     def children(node, track: bool) -> list:
@@ -123,6 +132,7 @@ def _lines_html(html: str) -> list[tuple[str | None, str, str]]:
         if leaving:
             if ch.name in LINE_BREAKING:
                 flush()
+                after_br[0] = False
             if ch.name == "li":
                 pending[0] = None
         elif isinstance(ch, NavigableString):
@@ -135,10 +145,12 @@ def _lines_html(html: str) -> list[tuple[str | None, str, str]]:
                         cur_h.append(_html.escape(piece, quote=False))
         elif ch.name == "br":
             flush()
+            after_br[0] = bool(out)
         elif ch.name not in ("script", "style"):
             block = ch.name in LINE_BREAKING
             if block:
                 flush()
+                after_br[0] = False
             if ch.name == "li":
                 parent = ch.find_parent(["ol", "ul"])
                 pending[0] = parent.name if parent else "ul"

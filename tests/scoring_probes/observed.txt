@@ -1321,6 +1321,9 @@ nb-br-run	fail	a <br><br> in a cell: 'a b'
 nb-many-blocks	fail	a <p> in a cell: 'a b' (and 1 more)
 ## list-markers-ignored
 lm-wrap-flat	pass
+lm-br-in-li	pass
+lm-br-in-marked-p	pass
+lm-br-before-unmarked-item	fail	item 2 'second item' is not on a line after the previous item's
 lm-wrap-break	pass
 lm-wrap-marker	pass
 lm-wrap-u2010	pass

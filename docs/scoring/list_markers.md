@@ -61,6 +61,9 @@ What the test ignores:
 | | difference | gold | output | verdict | case |
 |---|---|---|---|---|---|
 | I | an item broken at a line end, written with a hyphen and a space | `the introduction`, `beta two` | `<ol><li>the introduc- tion</li><li>beta two</li></ol>` | pass | `lm-wrap-flat` |
+| I | a line break inside an item is a blank, as in every other type | `hello world`, `second item` | `<ol><li>hello<br>world</li><li>second item</li></ol>` | pass | `lm-br-in-li` (M614) |
+| I | a line break inside a written item is a blank | `hello world`, `second item` | `<p>1. hello<br>world<br>2. second item</p>` | pass | `lm-br-in-marked-p` (M614) |
+| P | a line after a break that opens no marker continues the item: the second item is not a line of its own, so it is not numbered | `hello`, `second item` | `<p>1. hello<br>second item</p>` | fail | `lm-br-before-unmarked-item` (M614) |
 | I | an item broken at a line end by a `<br>` after a hyphen is one item, as `present` reads the wrap | `Introduction`, `Next` | `<ol><li>Introduc-<br>tion</li><li>Next</li></ol>` | pass | `lm-wrap-break` |
 | I | a hyphen-final item before a marked line: the wrap never swallows the next marker | `Alpha-`, `Beta` | `<p>1. Alpha-<br>2. Beta</p>` | pass | `lm-wrap-marker` |
 | I | a wrap at a `<br>` after U+2010 is one item, as `present` reads it | `Introduction`, `Next` | `<ol><li>Introduc‐<br>tion</li><li>Next</li></ol>` | pass | `lm-wrap-u2010` |

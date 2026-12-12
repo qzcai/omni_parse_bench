@@ -201,3 +201,48 @@ A failed `present` test with a number arg gives the reasons of a text arg, liste
 ## See also
 
 [present-text.md](present-text.md), [repeat.md](repeat.md), [reader.md](reader.md).
+
+## The number classes
+
+Every class of number the gold uses (a survey of the dataset, 12-12) has one named rule. Each rule is pinned by rows of `tests/numbers/test_number_classes.py` (gold, page, verdict, both directions, a text claim and a number claim), and a row that names no rule here fails the test. A `number` argument is checked by the loader as the section on `number` arguments in [reader.md](reader.md) says; a number claim and a text claim of the same gold give one verdict; a gold the loader refuses (`1 234,56`, `1,23,456`, `5‰`, `12:30`) is a text claim.
+
+| Rule | Law | Example (gold / page) |
+|---|---|---|
+| `num-group-us` | A US-grouped number (`1,234.56`) is read as spelled: the same grouping passes; no grouping, the EU grouping or a space grouping is another number. | `1,234.56 / 1,234.56` |
+| `num-group-eu` | A EU-grouped number (`1.234,56`) is read as spelled; a currency sign beside it is free; the US grouping or none is another number. | `1.234,56 / 1.234,56 €` |
+| `num-group-space` | A space, a no-break space and a narrow no-break space are one group mark; no group mark, another mark or a different gap is another number. | `1 234,56 / 1 234,56` |
+| `num-group-apostrophe` | The Swiss group mark `'` and `’` are one mark; a space or no mark is another number. | `1'234.56 / 1’234.56` |
+| `num-group-lakh` | Indian lakh grouping (`1,23,456`) is read as spelled; western grouping or none is another number. | `1,23,456 / 1,23,456` |
+| `num-decimal-comma` | A decimal comma is read as spelled: `12,5` is not `12.5` and not `12, 5`. | `12,5 / 12,5` |
+| `num-arabic-separators` | The Arabic thousands and decimal separators (`٬` `٫`) are read as spelled; ASCII separators are other marks. | `١٬٢٣٤٫٥٦ / ١٬٢٣٤٫٥٦` |
+| `num-digit-script` | A digit script is matched as spelled and never by value: Arabic-Indic, Persian, Devanagari, Khmer, Bengali and Thai digits fail on the ASCII digits and on each other (P11). | `१०.५ / १०.५` |
+| `num-fullwidth` | Full-width digits are the ASCII digits (NFKC): `１２３` and `123` agree both ways. | `１２３ / 123` |
+| `num-sign` | A minus sign, a hyphen and an en dash before a number are one sign; a dropped sign or a space after it is another number. | `−5 / -5` |
+| `num-plus-minus` | `±5` and `+5` are read as spelled (a full-width `＋` is `+`); a dropped sign or `+/-` for `±` is another number. | `+5 / ＋5` |
+| `num-accounting-parens` | An accounting parenthesis (`(1,234)`) is read as spelled; the scorer infers no sign from it. | `(1,234) / (1,234)` |
+| `num-trailing-minus` | A trailing minus (`5-`) and `5−` agree; a leading `-5` is another number. | `5- / 5−` |
+| `num-percent` | A percent sign may be spaced (a space, a no-break space or a narrow no-break space is free); a spelled-out `percent` or a leading `%` is another text. | `5% / 5 %` |
+| `num-percent-leading` | A leading percent sign (Turkish `%5`) agrees with `% 5`; a trailing `5%` is another text. | `%5 / % 5` |
+| `num-per-mille` | A per mille sign (`‰`) may be spaced; `%` is another sign. | `5‰ / 5 ‰` |
+| `num-basis-points` | A per ten thousand sign (`‱`) and a basis point (`bp`) are read as spelled; `‰`, `bps` and a percent are other quantities. | `5‱ / 5‱` |
+| `num-currency-placement` | A currency sign may stand before or after its number, with or without a space (`€5`, `5 €`, `5€`); a currency code is another spelling. | `€5 / 5 €` |
+| `num-currency-code` | A currency code or a prefixed symbol (`US$`, `CHF`) is exact: `US$5` is not `$5` and not `USD 5`; `CHF 5.00` agrees with `5.00 CHF` and `CHF5.00`. | `CHF 5.00 / 5.00 CHF` |
+| `num-scientific` | A scientific number (`1.2E-5`) accepts `e` and `E−5`; the times-ten form is another spelling. | `1.2E-5 / 1.2e-5` |
+| `num-times-ten` | A times-ten number (`1.2×10⁻⁵`) agrees with `1.2×10^-5`; `E`, `x` and `·` spellings are other forms. | `1.2×10⁻⁵ / 1.2×10^-5` |
+| `num-circled` | A circled number (`①`) is a symbol of its own: it is not `1` in either direction (P11, `enclosed`). | `① / ①` |
+| `num-roman` | A Roman numeral glyph (`Ⅻ`, `ⅷ`, U+2160 to U+217F) reads as its letters (`XII`, `viii`), which it looks like (unlike `①`); case follows the letters (a gold of capitals is cased, a lowercase gold is not). Relation M610. | `Ⅻ / XII` |
+| `num-raised-lowered` | A raised or lowered digit is the same text as `<sup>`, `<sub>` and `^` forms and as the plain digit (the exponent lexicon of reader.md). | `m² / m<sup>2</sup>` |
+| `num-vulgar-fraction` | A vulgar fraction (`½`) agrees with `1/2`, `1⁄2` and the TeX `\frac`; `0.5` is another number. | `½ / 1/2` |
+| `num-mixed-fraction` | A mixed fraction (`1½`) agrees with `1 ½` and `1 1/2`; `11/2` and `3/2` are other numbers. | `1½ / 1 1/2` |
+| `num-cjk-numerals` | CJK numerals are read as spelled: `二〇二四年` is not `2024年`, and `一` is not `壹`. | `二〇二四年 / 二〇二四年` |
+| `num-cjk-magnitude` | A CJK magnitude (`万`, `億`) is read as spelled: `億` is not `亿` and not the plain number. | `1.5万 / 1.5万` |
+| `num-ordinal` | An ordinal suffix may be raised (`1st` is `1<sup>st</sup>`, `1ST`); a spaced `1 st`, `1º` for `1.º` and `1°` are other texts. | `1st / 1<sup>st</sup>` |
+| `num-ordinal-dot` | A German ordinal dot (`1. Mai`) is a full stop followed by a word; `1.Mai` agrees, `1 Mai` does not. | `1. Mai / 1.Mai` |
+| `num-range` | A range joiner is a dash (`–`, `-`, `—`, `−`) or a tilde (`~`, `〜`, `～`); a dash is not a tilde and `to` is a word. | `5–10 / 5-10` |
+| `num-approx` | An approximation sign `~` agrees with `∼`; `≈` is another sign, `ca.` is a word. | `~5 / ∼5` |
+| `num-time-ratio` | A time or a ratio (`12:30`, `1:2`) is read as spelled and found in a longer one (`12:30:00`, `12:30 PM`); `12.30`, `1 : 2` and `1/2` are other texts. | `12:30 / 12:30:00` |
+| `num-duration` | A duration (`1.5h`) agrees with `1.5 h`; `1,5h` and `1h30` are other quantities. | `1.5h / 1.5 h` |
+| `num-unit-glue` | A unit glued or spaced after a number (`5kg`, `5 kg`, `5 kg`) is one quantity. | `5kg / 5 kg` |
+| `num-date` | A date is read as spelled: another separator or order is another date. | `12/31/2020 / 12/31/2020` |
+| `num-digit-run` | A run of digits (`1234567`) is not its grouped spellings (`1 234 567`, `1,234,567`, `1.234.567`). | `1234567 / 1234567` |
+| `num-comma-glyphs` | An ideographic comma `、`, a half-width `､` and a small ideographic comma `﹑` between two digits are a thousands comma when exactly three digits follow (`1、234` is `1,234`) and their own mark otherwise (`1、23`, `1、2345`); the full-width comma `，` is `,` everywhere; the ideographic full stop `。` is `.` between two digits (R3). | `1、234 / 1,234` |

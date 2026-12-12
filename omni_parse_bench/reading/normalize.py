@@ -275,7 +275,7 @@ _CJK_PUNCT = str.maketrans({
     "，": ",", "．": ".", "：": ":", "；": ";", "！": "!", "？": "?", "（": "(", "）": ")",
     "％": "%", "＝": "=",
 })
-_CJK_DIGIT_PUNCT = re.compile(r"(?<=\d)(?:(。)(?=\d)|[、､](?=\d{3}(?!\d)))")
+_CJK_DIGIT_PUNCT = re.compile(r"(?<=\d)(?:(。)(?=\d)|[、､﹑](?=\d{3}(?!\d)))")
 
 
 def cjk_punct(s: str) -> str:
@@ -372,6 +372,8 @@ def _fold_numerals(s: str) -> str:
     return fold_numerals_mapped(s)[0]
 
 
+# Note: a Roman numeral glyph (U+2160 to U+217F: `Ⅻ`, `ⅷ`) reads as its letters (`XII`, `viii`) by NFKC,
+# by rule (`num-roman`, M610): it draws what the letters draw, unlike a circled numeral; `enclosed` leaves it.
 def enclosed(c: str) -> bool:
     """The enclosed alphanumerics NFKC leaves alone U+2460-24FF, U+2776-2793 and U+3251-32BF, the circled
     numerals among them (`①` is not `1`), less the parenthesized and full-stop forms, which fold. The rest of

@@ -21,7 +21,7 @@ Fold operations of the Id to Text step (`reading/fold.py`, `FOLD`, run once in t
 `nfkc`, `greek` (a kappa in a Latin word is `k`: `NFκB` is `NFkB`; every other Greek letter stays Greek, `ρ` is not `p`), `wingdings` (check boxes), `chillu`, `arabic_joining`
 (Arabic and Persian yeh and kaf), `invisible` (invisible, private-use and bidi characters, variation
 selectors), `boxes`, `bullets` (only at a line start), `leaders` (runs of dots, dashes, underscores),
-`typography` (dash, quote, space and arrow families; the Hebrew gershayim `״` is its own mark and stays, case `text-gershayim-kept`, relation M550), `ellipsis_cjk` (`…` as `...`; the full-width compatibility marks as ASCII; the ideographic full stop `。` and comma `、` become `.` and `,` only between two digits, cases `fold-cjk`, `fold-cjk-ideographic`, relation M542), `middot` (a raised dot between two digits is a point; a leading one is read as a decimal by the quantity scan below, not by the fold, case `fold-middot-leading`, relation M541), `aliases` (look-alike
+`typography` (dash, quote, space and arrow families; the Hebrew gershayim `״` is its own mark and stays, case `text-gershayim-kept`, relation M550), `ellipsis_cjk` (`…` as `...`; the full-width compatibility marks as ASCII; the ideographic full stop `。` becomes `.` between two digits, and the comma `、` (or `､`, `﹑`) `,` between two digits when exactly three digits follow, cases `fold-cjk`, `fold-cjk-ideographic`, relation M542), `middot` (a raised dot between two digits is a point; a leading one is read as a decimal by the quantity scan below, not by the fold, case `fold-middot-leading`, relation M541), `aliases` (look-alike
 symbols), `whitespace` and `nfkc_again`. Every text claim reads all of them; a test that reads page text
 without them is a defect (see "Who reads how").
 
@@ -147,7 +147,7 @@ A comma that stands before four digits or more is punctuation, not a separator o
 
 ### Full-width marks between digits (rule `fullwidth_marks`)
 
-An ideographic or half-width full stop between two digits (`12。34`) is a decimal point, and an ideographic, full-width or half-width comma or enumeration comma between two digits (`1，234`, `1、234`, `1､234`) is the ASCII comma: the number reads as `12.34`, `1,234`, in the gold and in the output (decision R3: an ideographic mark folds only between two digits, so `a、b` is not `a,b`). A full-width comma that does not stand between two digits is a list comma that the fold spaces (`1。13，3。99`) and is no part of the number. Left open: a list comma against `, ` (a space the output adds costs one edit).
+An ideographic or half-width full stop between two digits (`12。34`) is a decimal point, and a full-width comma (`1，234`) is the ASCII comma, and an ideographic, half-width or small enumeration comma (`1、234`, `1､234`, `1﹑234`) is the ASCII comma when exactly three digits follow (a thousands separator; `1、23` and `1、2345` keep the mark, `num-comma-glyphs`): the number reads as `12.34`, `1,234`, in the gold and in the output (decision R3: an ideographic mark folds only between two digits, so `a、b` is not `a,b`; the number classes are in [present-number.md](present-number.md)). A full-width comma that does not stand between two digits is a list comma that the fold spaces (`1。13，3。99`) and is no part of the number. Left open: a list comma against `, ` (a space the output adds costs one edit).
 
 A full-width comma between digits inside an open bracket of the line is the ASCII list comma (any number of digits
 after it), so `(1。13，3。99)` is `(1.13,3.99)`.

@@ -140,5 +140,10 @@
   "cell-struck-css",
   "text-strike-css",
   "vb-struck-css"
+ ],
+ "M614": [
+  "lm-br-before-unmarked-item",
+  "lm-br-in-li",
+  "lm-br-in-marked-p"
  ]
 }

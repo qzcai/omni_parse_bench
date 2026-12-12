@@ -1,0 +1,87 @@
+# ruff: noqa: E501
+"""M610 to M613: the number classes that were an accident of a library before the 12-12 survey named them
+(docs/scoring/present-number.md, "The number classes"; the full table is tests/numbers/test_number_classes.py)."""
+from __future__ import annotations
+
+from hypothesis import given
+from hypothesis import strategies as st
+
+from metamorphic.common import HOLDS, relation
+from metamorphic.gate1 import number, para, present
+from omni_parse_bench.scorers.unit_tests import numbers
+
+ROMAN = {chr(0x2160 + i): letters for i, letters in enumerate(
+    ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII", "L", "C", "D", "M"])}
+ROMAN |= {chr(0x2170 + i): letters.lower() for i, letters in enumerate(ROMAN.values())}
+
+
+@relation(HOLDS, domain="16 capital Roman numeral glyphs and 16 small ones, each against its letters, in both directions", pool=None)
+@given(st.sampled_from(sorted(ROMAN)))
+def test_a_roman_numeral_glyph_reads_as_its_letters(glyph):
+    """A Roman numeral glyph (U+2160 to U+217F, `Ⅻ`, `ⅷ`) is its letters (`XII`, `viii`): the glyph and the letters draw the same thing, which a circled numeral (`①` and `1`) does not. [M610]
+    Why it matters for a score: a model that writes `Ⅻ` for a gold `XII`, or the reverse, copied the page; the reading is the rule `num-roman`, not an accident of NFKC."""
+    letters = ROMAN[glyph]
+    assert present(letters, para(glyph)) and present(glyph, para(letters))
+    assert not present("1", para("①")) and not present("①", para("1"))
+
+
+@relation(HOLDS, domain="8 digit scripts x 3 claims, each against its own spelling, every other script and a mix of two", pool=None)
+@given(st.sampled_from(["٠١٢٣٤٥٦٧٨٩", "۰۱۲۳۴۵۶۷۸۹", "०१२३४५६७८९", "০১২৩৪৫৬৭৮৯", "០១២៣៤៥៦៧៨៩", "೦೧೨೩೪೫೬೭೮೯", "๐๑๒๓๔๕๖๗๘๙", "0123456789"]),
+       st.sampled_from(["123", "507", "908"]))
+def test_a_number_argument_is_matched_in_the_digit_script_it_is_written_in(digits, claim):
+    """A number argument is one digit script, matched as spelled: it passes on its own spelling and fails on the same number in the ASCII digits or in another script, and the loader refuses a claim that mixes two scripts. [M611]
+    Why it matters for a score: `int("٣")` is 3, so a value comparison would credit a page that writes another script's digits for the gold's (principle P11); 413 gold number arguments are native digits."""
+    own = "".join(digits[int(c)] for c in claim)
+    assert numbers.number(own) is not None and number(own, para(own))
+    for other in ["0123456789", "٠١٢٣٤٥٦٧٨٩", "०१२३४५६७८९"]:
+        spelled = "".join(other[int(c)] for c in claim)
+        if spelled != own:
+            assert not number(own, para(spelled)), (own, spelled)
+    assert numbers.number(own[0] + "٣" if digits != "٠١٢٣٤٥٦٧٨٩" else own[0] + "3") is None
+
+
+@relation(HOLDS, domain="3 comma glyphs x 4 digit counts after it, in both directions", pool=None)
+@given(st.sampled_from(["、", "､", "﹑"]), st.integers(min_value=1, max_value=4))
+def test_an_ideographic_comma_is_a_thousands_comma_before_exactly_three_digits(glyph, count):
+    """An ideographic `、`, a half-width `､` or a small ideographic `﹑` comma between two digits is the thousands comma when exactly three digits follow (`1、234` is `1,234`) and its own mark otherwise (`1、23`, `1、2345`), in a text claim and a number claim. [M612]
+    Why it matters for a score: a model that writes the comma of a CJK page copied the number; but a list `1、2` is two items, and folding it would credit the wrong text."""
+    tail = "1234"[:count]
+    assert present(f"1,{tail}", para(f"1{glyph}{tail}")) is (count == 3)
+    assert present(f"1{glyph}{tail}", para(f"1,{tail}")) is (count == 3)
+    assert number("1,234", para(f"1{glyph}234"))
+
+
+# (gold label, the label as the page writes it): the pairs the container-independence finding named, and neighbours
+LABEL_PAIRS = [("1234", "|1|2|3|4|"), ("10²", "10^2"), ("kg^{-1}", "kg<sup>-1</sup>"), ("kg⁻¹", "kg<sup>-1</sup>"),
+               ("λόγος", "λόγοσ"), ("Name¹", "Name<sup>1</sup>"), ("Name", "Name¹"), ("Name", "Name<sup>1234</sup>"),
+               ("Name here", "Name ____ here"), ("x ≤ 5", "$x \\le 5$"), ("ABC", "A B C"), ("Name :", "Name&nbsp;:")]
+
+
+@relation(HOLDS, domain="12 label pairs (combs, raised runs, final sigma, footnote marks, a fill line, math) x 3 tails, in a paragraph and in a table cell", pool=None)
+@given(st.sampled_from(LABEL_PAIRS), st.sampled_from([" ____", " :", " 12"]))
+def test_a_blank_field_verdict_does_not_depend_on_whether_the_label_is_in_a_paragraph_or_a_cell(pair, tail):
+    """A `blank_after` claim reads its label with one reader: the verdict on `<p>text</p>` is the verdict on `<table><tr><td>text</td></tr></table>`. [M613]
+    Why it matters for a score: a form that draws the same field in a table or in running text must score the same; a label located by one reader in cells and another in paragraphs credited one copy and failed the other."""
+    from omni_parse_bench.reading import views
+    from omni_parse_bench.scorers.unit_tests import blank_fields, text_claims
+
+    gold, written = pair
+    claim = text_claims.Present(text_claims.Text(gold, 0))
+    in_p = blank_fields.blank_after(claim, views.html(f"<p>{written}{tail}</p>"))[0]
+    in_td = blank_fields.blank_after(claim, views.html(f"<table><tr><td>{written}{tail}</td></tr></table>"))[0]
+    assert in_p == in_td, (gold, written, tail)
+
+
+@relation(HOLDS, domain="3 item texts x 3 ways to break a line inside an item (`<br>` in an `<li>`, in a `<p>` with a written marker, in an `<li>` after a marker-less line)", pool=None)
+@given(st.sampled_from([("hello", "world"), ("one", "two"), ("Name", "here")]), st.sampled_from(["li", "p", "li-two"]))
+def test_a_line_break_inside_a_list_item_is_a_blank(words, shape):
+    """`list_markers` reads an item that a `<br>` breaks as the item with a blank in its place: `hello<br>world` holds the item `hello world`, in an `<li>` and in a written `1. hello<br>world`. [M614]
+    Why it matters for a score: a line break inside an item is a blank in every other type; a list whose item wraps in the model's output must not fail its numbering."""
+    from omni_parse_bench.reading import views
+    from omni_parse_bench.scorers.unit_tests import format_structure
+
+    a, b = words
+    html = {"li": f"<ol><li>{a}<br>{b}</li><li>second item</li></ol>",
+            "p": f"<p>1. {a}<br>{b}<br>2. second item</p>",
+            "li-two": f"<ol><li>{a}<br>{b}</li><li>second<br>item</li></ol>"}[shape]
+    assert format_structure.list_markers(format_structure.ListMarkers((f"{a} {b}", "second item")), views.html(html))[0]

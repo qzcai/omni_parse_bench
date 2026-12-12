@@ -236,6 +236,12 @@ def chip(kind: str, text: str | None = None) -> str:
     return f'<span class="chip {kind}">{esc(text or kind)}</span>'
 
 
+def number_classes() -> list[tuple[str, str, str]]:
+    """The rows of "The number classes" in docs/scoring/present-number.md: (rule, law, example)."""
+    text = (ROOT / "docs/scoring/present-number.md").read_text(encoding="utf-8")
+    return [(m[1], m[2], m[3].strip("`")) for m in re.finditer(r"^\| `(num-[a-z-]+)` \| (.*) \| (`.*`) \|$", text, re.M)]
+
+
 def problems(principles_source: str | None = None) -> list[str]:
     """What stops the page from being true at this tip: an op or rule with no class, with no example, or an example the reader no
     longer holds. The test `tests/package/test_law_page.py` runs this at the tip (it must be empty) and on a doctored class table."""
@@ -249,6 +255,8 @@ def problems(principles_source: str | None = None) -> list[str]:
     for name, (g, p, want) in EXAMPLES.items():
         if name in {o["name"] for o in ops + rules} and run_example(g, p) != want:
             out.append(f"stale example for {name}")
+    if not number_classes():
+        out.append("no number classes in docs/scoring/present-number.md")
     return out
 
 
@@ -384,11 +392,12 @@ def main() -> None:
              "<h4>Ruled trade-offs (kept for the record)</h4>" + led_html(tradeoff) +
              f"<h4>Pinned lint debt (a ratchet, only shrinks)</h4><p class=small>{sum(n for _, n in d)} pinned hits in {len(d)} entries.</p><ul>" +
              "".join(f"<li>{esc(k)} &times; {n}</li>" for k, n in d) + "</ul>")
+    nums = "".join(f'<tr data-s="{esc(n)}"><td><code>{esc(n)}</code></td><td>{md_inline(l)}</td><td>{esc(e)}</td></tr>' for n, l, e in number_classes())
     # constants
     cs = "".join(f'<tr data-s="{esc(c["name"])}"><td><code>{esc(c["name"])}</code></td><td>{esc(c["value"])}</td><td>{esc(c["why"])}</td><td class="foot">{esc(c["where"])}</td></tr>' for c in constants())
     # change log: the register's sources dated 12-12
     log = "".join(f'<li><b>{p["n"]}</b> {md_inline(p["f"]["Source"])}</li>' for p in P if re.search(r"12-1\d", p["f"]["Source"]))
-    nav2 = ('<a href="#audit">Audit findings</a><a href="#offchain">By-design exceptions</a><a href="#types">By test type</a><a href="#ops">Fold ops</a><a href="#rules">Reader rules</a>'
+    nav2 = ('<a href="#audit">Audit findings</a><a href="#offchain">By-design exceptions</a><a href="#types">By test type</a><a href="#ops">Fold ops</a><a href="#rules">Reader rules</a><a href="#numbers">Numbers</a>'
             '<a href="#consts">Named constants</a><a href="#open">Open items</a><a href="#log">Change log</a>')
     css = """body{font:15px/1.5 system-ui,sans-serif;margin:0;display:flex;color:#1d1d1f}nav{position:sticky;top:0;align-self:flex-start;height:100vh;overflow:auto;width:270px;padding:12px;border-right:1px solid #ddd;background:#fafafa;font-size:13px}
 nav a{display:block;color:#333;text-decoration:none;padding:2px 4px}nav a:hover{background:#eee}main{flex:1;max-width:980px;padding:16px 28px}h1{margin:.2em 0}h2{margin-top:1.6em;border-bottom:1px solid #ddd}h4{margin:1em 0 .3em}
@@ -416,6 +425,7 @@ table{border-collapse:collapse;font-size:13px}td,th{border:1px solid #ddd;paddin
 <h2 id="types">By test type</h2><p class="small">The claim contract, one row per type (from the schema table).</p><table><tr><th>type</th><th>reads</th><th>point</th><th>quantifier</th><th>gate on an empty output</th></tr>{tt}</table>
 <h2 id="ops">Fold operations</h2>{itemlist(ops,'op')}
 <h2 id="rules">Reader rules</h2>{itemlist(rules,'rule')}
+<h2 id="numbers">Numbers</h2><p class="small">One rule per class of number the gold uses (<code>docs/scoring/present-number.md</code>), each pinned by rows of <code>tests/numbers/test_number_classes.py</code>.</p><table><tr><th>rule</th><th>law</th><th>example (gold / page)</th></tr>{nums}</table>
 <h2 id="consts">Named constants</h2><table><tr><th>name</th><th>value</th><th>rationale (from the source comment)</th><th>home</th></tr>{cs}</table>
 <h2 id="open">Open items</h2>{opens}
 <h2 id="log">Change log: the rulings of the register</h2><ul>{log}</ul>
