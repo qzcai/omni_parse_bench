@@ -10,7 +10,9 @@ MARKER = re.compile(r"^(<{7}( |$)|>{7}( |$)|={7}$)", re.M)
 
 
 def test_no_tracked_file_holds_a_merge_marker():
-    names = subprocess.run(["git", "ls-files"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.split("\n")
+    names = subprocess.run(
+        ["git", "ls-files"], cwd=ROOT, capture_output=True, text=True, check=True
+    ).stdout.split("\n")
     bad = []
     for name in filter(None, names):
         path = ROOT / name

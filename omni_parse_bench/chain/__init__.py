@@ -26,6 +26,7 @@ import bisect
 import collections
 import contextlib
 import contextvars
+import dataclasses
 import difflib
 import functools
 import itertools
