@@ -36,7 +36,10 @@ def one_separator_changed(s: str) -> list[str]:
         if s[i] in SEPARATORS:
             out += [s[:i] + s[i + 1:]] + [s[:i] + o + s[i + 1:] for o in ",. " if o != SEPARATORS[s[i]]]
         elif i + 1 < z and s[i].isdecimal() and s[i + 1].isdecimal():
-            out += [s[:i + 1] + o + s[i + 1:] for o in ",. "]
+            # (a blank between the two digits of a two-digit number is a comb, read joined: `1 0` is `10`, not
+            # a changed separator; pinned in test_two_boxes_of_a_number_are_the_number)
+            comb = (i == a or s[i - 1] not in "-+\u2212") and (i + 2 == z or not s[i + 2].isalnum())
+            out += [s[:i + 1] + o + s[i + 1:] for o in ",. " if not (o == " " and comb)]
     return out
 
 
@@ -131,3 +134,13 @@ def test_every_real_number_test_fails_on_every_changed_separator():
     bad = [(s, page) for t in NUMBER for s in [t.params.content.number] for page in one_separator_changed(s)
            if passes(t.params, f"<p>{escaped(page)}</p>")]
     assert not bad, f"{len(bad)} changed numbers still pass, e.g. {bad[:8]}"
+
+
+@relation(HOLDS, domain="two-digit numbers written one digit per box")
+def test_two_boxes_of_a_number_are_the_number():
+    """A two-digit number written one digit per box (`1 0`) is the number: two single characters apart are a
+    comb, read joined and as written, and a positive claim passes on either (the falsifying example of
+    `test_a_number_fails_with_one_separator_dropped_added_or_swapped`, whole=10 and no separator). [M576]
+    Why it matters for a score: a form field drawn as one box per digit is the number it holds."""
+    for gold, page in [("10", "1 0"), ("42", "4 2")]:
+        assert passes(text_claims.Present(text_claims.Number(gold)), f"<p>{escaped(page)}</p>"), (gold, page)
