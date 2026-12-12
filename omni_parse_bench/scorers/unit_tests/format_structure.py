@@ -97,6 +97,9 @@ def _lines(html: str) -> list[tuple[str | None, str]]:
     return [(kind, text) for kind, text, _ in _lines_html(html)]
 
 
+_LINE_END_HYPHEN = re.compile(r"[^\W\d_]-\s*$")
+
+
 def _lines_html(html: str) -> list[tuple[str | None, str, str]]:
     """`_lines`, each line also with its html (the inline markup it holds), for reading it as a claim does."""
     out: list[tuple[str | None, str, str]] = []
@@ -134,7 +137,12 @@ def _lines_html(html: str) -> list[tuple[str | None, str, str]]:
                     if track:
                         cur_h.append(_html.escape(piece, quote=False))
         elif ch.name == "br":
-            flush()
+            # a hyphen after a letter at a line end is a wrapped word, as `present` reads it: the line goes on
+            if _LINE_END_HYPHEN.search("".join(cur)):
+                cur.append(" ")
+                cur_h.append(" ")
+            else:
+                flush()
         elif ch.name not in ("script", "style"):
             block = ch.name in LINE_BREAKING
             if block:

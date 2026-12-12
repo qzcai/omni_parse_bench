@@ -18,6 +18,7 @@ TABLES = [
         invented("ni-arabic-kaf", "I", "Arabic yeh and kaf written the Persian way are the same letters (law arabic_joining, as `present` reads them)", "كتاب " * 12, "<p>" + "کتاب " * 12 + "</p>", shown_gold="`كتاب` twelve times"),
         invented("ni-chillu", "I", "a Malayalam chillu written as consonant, virama and joiner is the atomic chillu", "മൺ വൻ " * 12, "<p>" + "മണ്\u200d വന്\u200d " * 12 + "</p>", shown_gold="`മൺ വൻ` twelve times"),
         invented("ni-variation-selector", "I", "a variation selector is no text", "Total due now " * 8, "<p>" + "Total\ufe0f due now " * 8 + "</p>", shown_gold="`Total due now` eight times"),
+        invented("ni-struck-short", "I", "a short struck run glued into a word is optional, as `present` reads it (law struck_is_optional)", "Smith " * 20, "<p>" + "Smi<del>x</del>th " * 20 + "</p>", shown_gold="`Smith` twenty times"),
         invented("ni-faithful", "I", "the page as printed", PAGE, f"<p>{A}</p><p>{B}</p>", shown_gold=G),
         invented("ni-reordered", "I", "its blocks in another order", PAGE, f"<p>{B}</p><p>{A}</p>", shown_gold=G),
         invented("ni-markup", "I", "spacing, case and markup", PAGE, f"<p><b>THE COMMITTEE</b> met  on Monday to review the budget and the plans for the new library downtown.</p><p>{B}</p>", shown_gold=G),

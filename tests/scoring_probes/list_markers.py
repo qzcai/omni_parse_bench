@@ -8,6 +8,7 @@ TABLES = [
     table(
         "list-markers-ignored",
         list_markers("lm-wrap-flat", "I", "an item broken at a line end, written with a hyphen and a space", ("the introduction", "beta two"), "<ol><li>the introduc- tion</li><li>beta two</li></ol>"),
+        list_markers("lm-wrap-break", "I", "an item broken at a line end by a `<br>` after a hyphen is one item, as `present` reads the wrap", ("Introduction", "Next"), "<ol><li>Introduc-<br>tion</li><li>Next</li></ol>"),
         list_markers("lm-footnote-mark", "I", "a footnote mark inside an item is no text", ("alpha one", "beta two"), "<ol><li>alpha<sup>1</sup> one</li><li>beta two</li></ol>"),
         list_markers("lm-ol", "I", "an ordered list", AB, "<ol><li>alpha one</li><li>beta two</li><li>gamma three</li></ol>"),
         list_markers("lm-dot", "I", "items that start `1.`", AB, "<p>1. alpha one</p><p>2. beta two</p><p>3. gamma three</p>"),

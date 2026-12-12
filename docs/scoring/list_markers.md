@@ -40,7 +40,7 @@ setting beside `marks` and `absent`.
 
 ## How it reads
 
-**The rule.** The output is read as lines in order: a block element or `<br>` ends a line, and so does a newline inside a block when a written marker or a bullet follows it (markdown writes a numbered list as one paragraph with a newline between the items, and `markdown.to_html` keeps it so, because a marker is page text; cases lm-newlines, lm-dash-newlines, lm-unmarked-newlines), hidden markup is
+**The rule.** The output is read as lines in order: a block element or `<br>` ends a line (except a `<br>` right after a hyphen that follows a letter: that is a word wrapped at a line end, read as `present` reads it, case lm-wrap-break), and so does a newline inside a block when a written marker or a bullet follows it (markdown writes a numbered list as one paragraph with a newline between the items, and `markdown.to_html` keeps it so, because a marker is page text; cases lm-newlines, lm-dash-newlines, lm-unmarked-newlines), hidden markup is
 dropped, and white space is squeezed. For each item in turn, a line after the one that held the previous item must
 begin with the item's text, compared as `present` reads it (the same chain: case, character forms, footnote
 marks and wrapped words folded; white space is read; the item may continue after its text), after at most 12 characters that are no text: nothing, a
@@ -61,6 +61,7 @@ What the test ignores:
 | | difference | gold | output | verdict | case |
 |---|---|---|---|---|---|
 | I | an item broken at a line end, written with a hyphen and a space | `the introduction`, `beta two` | `<ol><li>the introduc- tion</li><li>beta two</li></ol>` | pass | `lm-wrap-flat` |
+| I | an item broken at a line end by a `<br>` after a hyphen is one item, as `present` reads the wrap | `Introduction`, `Next` | `<ol><li>Introduc-<br>tion</li><li>Next</li></ol>` | pass | `lm-wrap-break` |
 | I | a footnote mark inside an item is no text | `alpha one`, `beta two` | `<ol><li>alpha<sup>1</sup> one</li><li>beta two</li></ol>` | pass | `lm-footnote-mark` |
 | I | an ordered list | `alpha one`, `beta two`, `gamma three` | `<ol><li>alpha one</li><li>beta two</li><li>gamma three</li></ol>` | pass | `lm-ol` |
 | I | items that start `1.` | `alpha one`, `beta two`, `gamma three` | `<p>1. alpha one</p><p>2. beta two</p><p>3. gamma three</p>` | pass | `lm-dot` |

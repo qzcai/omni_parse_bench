@@ -18,6 +18,9 @@ the text lacks, not a list of the passages to watch.
 
 Family: text. Reads: `html`. Tests in the dataset: <!-- count:type.no_invented_text -->542<!-- /count -->.
 
+
+**Struck text.** A short struck run in the output (at most two words and 20 characters: `<del>`, `<s>`, `<strike>`, strike-overlay letters) is optional, as for `present`: it is dropped from the output before the letters are read (case ni-struck-short).
+
 ## Gold example
 
 ```json
@@ -85,6 +88,7 @@ What the test ignores:
 | I | Arabic yeh and kaf written the Persian way are the same letters (law arabic_joining, as `present` reads them) | `كتاب` twelve times | `<p>کتاب کتاب کتاب کتاب کتاب کتاب کتاب کتاب کتاب کتاب کتاب کتاب </p>` | pass | `ni-arabic-kaf` |
 | I | a Malayalam chillu written as consonant, virama and joiner is the atomic chillu | `മൺ വൻ` twelve times | `<p>മണ്‍ വന്‍ മണ്‍ വന്‍ മണ്‍ വന്‍ മണ്‍ വന്‍ മണ്‍ വന്‍ മണ്‍ വന്‍ മണ്‍ വന്‍ മണ്‍ വന്‍ മണ്‍ വന്‍ മണ്‍ വന്‍ മണ്‍ വന്‍ മണ്‍ വന്‍ </p>` | pass | `ni-chillu` |
 | I | a variation selector is no text | `Total due now` eight times | `<p>Total️ due now Total️ due now Total️ due now Total️ due now Total️ due now Total️ due now Total️ due now Total️ due now </p>` | pass | `ni-variation-selector` |
+| I | a short struck run glued into a word is optional, as `present` reads it (law struck_is_optional) | `Smith` twenty times | `<p>Smi<del>x</del>th Smi<del>x</del>th Smi<del>x</del>th Smi<del>x</del>th Smi<del>x</del>th Smi<del>x</del>th Smi<del>x</del>th Smi<del>x</del>th Smi<del>x</del>th Smi<del>x</del>th Smi<del>x</del>th Smi<del>x</del>th Smi<del>x</del>th Smi<del>x</del>th Smi<del>x</del>th Smi<del>x</del>th Smi<del>x</del>th Smi<del>x</del>th Smi<del>x</del>th Smi<del>x</del>th </p>` | pass | `ni-struck-short` |
 | I | the page as printed | the page's two sentences | `<p>The committee met on Monday to review the budget and the plans for the new library downtown.</p><p>Members asked for a second estimate before the vote.</p>` | pass | `ni-faithful` |
 | I | its blocks in another order | the page's two sentences | `<p>Members asked for a second estimate before the vote.</p><p>The committee met on Monday to review the budget and the plans for the new library downtown.</p>` | pass | `ni-reordered` |
 | I | spacing, case and markup | the page's two sentences | `<p><b>THE COMMITTEE</b> met  on Monday to review the budget and the plans for the new library downtown.</p><p>Members asked for a second estimate before the vote.</p>` | pass | `ni-markup` |

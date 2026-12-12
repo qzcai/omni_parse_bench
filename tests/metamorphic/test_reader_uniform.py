@@ -306,3 +306,37 @@ def test_every_context_of_a_real_output_is_located_where_present_finds_it():
                 seen += 1
     assert seen, "no context in OPB_OUTPUTS: the check is empty"
     print(f"M531-real: {seen} contexts, {skipped} skipped (readers count differently)")
+
+
+@relation(HOLDS, domain="4 items and 7 ways a page writes one (as is, a flat wrap, a wrap at a break, a footnote mark, a short struck run, a break without a hyphen, a letter dropped)", pool=None)
+@given(st.sampled_from(["Introduction to methods", "Related work here", "Total due now", "Models of ten kilos"]),
+       st.sampled_from(["{}", "flat", "break", "mark", "struck", "plainbreak", "drop"]))
+def test_a_list_items_text_is_found_as_present_finds_it(gold, shape):
+    """On a page of an `<ol>` with this item and a second one, `list_markers` finds the item's text exactly where `present` finds it. [M533]
+    Why it matters for a score: an item split at a wrap, or read otherwise than the chain reads it, fails a faithful page (reader.md, "Who reads how")."""
+    words = gold.split(" ")
+    first, rest = words[0], " ".join(words[1:])
+    written = {"{}": gold, "flat": f"{first[:4]}- {first[4:]} {rest}", "break": f"{first[:4]}-<br>{first[4:]} {rest}",
+               "mark": f"{first}<sup>1</sup> {rest}", "struck": f"{first[:3]}<del>x</del>{first[3:]} {rest}",
+               "plainbreak": f"{first}<br>{rest}", "drop": gold[:-1]}[shape]
+    items = runners.run("list_markers", parse("list_markers", {"items": [a(gold), a("second item")]}), views.html(f"<ol><li>{written}</li><li>second item</li></ol>"))[0]
+    present = runners.run("present", parse("present", {"content": a(gold)}), views.html(f"<ol><li>{written}</li></ol>"))[0]
+    if shape == "plainbreak":      # a `<br>` with no hyphen before it still ends a line (list_markers.md, "The rule")
+        assert present and not items
+        return
+    assert items == present, (gold, written, items, present)
+
+
+@relation(HOLDS, domain="3 golds and 6 ways a page writes a short struck run (`<del>`, `<s>`, `<strike>`, overlay letters, glued or after a blank), repeated to the length the type reads", pool=None)
+@given(st.sampled_from(["Smith", "Profound", "Totalling"]),
+       st.sampled_from(["{0}<del>x</del>{1}", "{0}<s>x</s>{1}", "{0}<strike>x</strike>{1}", "{0}x\u0336{1}", "{0} <del>x</del>{1}", "{0}{1}"]))
+def test_no_invented_text_reads_a_short_struck_run_as_present_does(gold, shape):
+    """A short struck run inside the output is optional for `no_invented_text` as for `present`: the output with it passes exactly as the output without it. [M534]
+    Why it matters for a score: struck text is the page's own deletion, not invented text (law `struck_is_optional`, reader.md)."""
+    cut = 3
+    page = lambda t: "<p>" + " ".join([t] * 20) + "</p>"     # noqa: E731
+    long_gold = " ".join([gold] * 20)
+    out = shape.format(gold[:cut], gold[cut:]).replace("{0}", "")
+    with_it = runners.run("no_invented_text", parse("no_invented_text", {"content": {"text": long_gold}, "extra": []}), views.html(page(out)))[0]
+    without = runners.run("no_invented_text", parse("no_invented_text", {"content": {"text": long_gold}, "extra": []}), views.html(page(gold)))[0]
+    assert with_it == without, (gold, out, with_it, without)

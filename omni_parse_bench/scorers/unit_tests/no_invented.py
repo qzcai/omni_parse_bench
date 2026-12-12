@@ -73,6 +73,10 @@ def _support(t: NoInventedText) -> Support:
 
 def segments(html: str) -> list[str]:
     """The text view's blocks and cells, figures but their caption left out, empty ones dropped."""
+    from omni_parse_bench.scorers.unit_tests import table_cells
+
+    # a short struck run is optional, as for `present`: the output without it (one shared rule)
+    html = table_cells.without_struck(html) or html
     h = _FIGURE.sub(lambda m: " ".join(_FIGCAP.findall(m.group(0))), html)
     return [s for s in views.html(h).text.split(BREAK) if s.strip()]
 

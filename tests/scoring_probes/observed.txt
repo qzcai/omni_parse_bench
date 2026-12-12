@@ -837,6 +837,7 @@ rx-short-blocks-across	fail	'one two three four five six seven eight nine ten el
 ni-arabic-kaf	pass
 ni-chillu	pass
 ni-variation-selector	pass
+ni-struck-short	pass
 ni-faithful	pass
 ni-reordered	pass
 ni-markup	pass
@@ -1093,6 +1094,7 @@ nb-br-run	fail	a <br><br> in a cell: 'a b'
 nb-many-blocks	fail	a <p> in a cell: 'a b' (and 1 more)
 ## list-markers-ignored
 lm-wrap-flat	pass
+lm-wrap-break	pass
 lm-footnote-mark	pass
 lm-ol	pass
 lm-dot	pass
