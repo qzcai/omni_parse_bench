@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import collections
 import hashlib
+import os
 
 import pytest
 
@@ -26,6 +27,9 @@ def pick(family: str, other: str) -> tuple[str, str, str, str]:
 
 
 COMBOS = [(pick(f, g), pick(g, f)) for i, f in enumerate(FAMILIES) for g in FAMILIES[i:]]
+if os.environ.get("OPB_COMPOSITION_FULL"):
+    # the full product of every two transforms of the corpus (about 11,000 pairs x 2 arrangements x 31 harnesses: hours on one core): a cluster run on the final tip
+    COMBOS = [(a, b) for i, a in enumerate(TRANSFORMS) for b in TRANSFORMS[i:]]
 ARRANGEMENTS = {"adjacent": " ", "apart": " and then the next one is "}
 _alone: dict[tuple[str, str], dict[str, bool | None]] = {}
 
@@ -44,7 +48,8 @@ def broken(t1, t2, arrangement) -> dict[str, str]:
     return {k: "" for k, ok in both.items() if ok is False and first.get(k) is True and second.get(k) is True}
 
 
-# (family 1, name 1, family 2, name 2, arrangement, harness) on which both transforms pass alone and the composition fails: neon batches 15-16, owner quant
+# (family 1, name 1, family 2, name 2, arrangement, harness) on which both transforms pass alone and the composition fails: neon batches 15-16; the 14 are
+# all `format` (the span's text is a claim: owner release, the format span-text fix)
 KNOWN: set[tuple[str, str, str, str, str, str]] = {
 ('case', 'unit_mW_vs_MW', 'joiners', 'chillu_zwj', 'adjacent', 'format_absent'),
 ('case', 'unit_mW_vs_MW', 'joiners', 'chillu_zwj', 'adjacent', 'format_after'),
@@ -82,3 +87,29 @@ def test_a_known_composition_break_still_breaks(known):
     t1 = next(t for t in TRANSFORMS if t[:2] == (f1, n1))
     t2 = next(t for t in TRANSFORMS if t[:2] == (f2, n2))
     assert harness in broken(t1, t2, arrangement), "no longer breaks: remove it from KNOWN"
+
+
+# Neon's present-type composition breaks (batches 7-10, #26-#32; the overseer's #64-#70): a page that adds a harmless difference to a text the reader
+# reads alone. (name, gold, page): every one fails `present`, `order`, `repeat`, `heading_levels` and `list_markers` today; owner quant (the marks series).
+EXPLICIT = [
+    ("struck-then-math", "add 1/2 cup", "add <s>old</s> $\\frac{1}{2}$ cup"),
+    ("struck-then-math-2", "value x + 1 ok", "value <s>old</s> $x + 1$ ok"),
+    ("sup-1-in-cjk", "中文测试结果", "中文<sup>1</sup>测试结果"),
+    ("middot-with-mark", "A・B test", "A·B<sup>1</sup> test"),
+    ("mark-between-number-and-unit-sup", "50 µm size", "50<sup>1</sup> μm size"),
+    ("mark-between-number-and-unit-bracket", "50 µm size", "50 [1] μm size"),
+    ("mark-between-number-and-unit-hash", "50 µm size", "50<sup>#</sup> μm size"),
+    ("chillu-zwj-with-dagger", "മൺ വൻ", "മണ്\u200d† വന്\u200d"),
+    ("adjacent-marks", "Smith and Jones", "Smith<sup>1</sup>† and Jones"),
+    ("nested-struck", "Ann Lee", "<s>Ann o\u0336l\u0336d\u0336 Lee</s>"),
+]
+CORE = ("present", "order_before", "order_after", "repeat_1", "heading_levels", "list_ol")
+
+
+@more_evidence()
+@pytest.mark.parametrize("name, gold, page", [pytest.param(*r, id=r[0], marks=pytest.mark.xfail(strict=True, reason="neon composition break, owner quant (marks series)")) for r in EXPLICIT])
+def test_a_page_with_a_second_harmless_difference_still_passes(name, gold, page):
+    """The explicit composition breaks neon found (a struck run before math, a raised 1 in CJK text, a middle dot with a mark, a mark between a number and its unit, a chillu with a dagger, two marks side by side, a struck run holding a struck word): the page passes `present`, `order`, `repeat`, `heading_levels` and `list_markers`. A strict expected failure each until the marks series fixes it. [M608]
+    Why it matters for a score: these are compositions of two differences the reader reads alone."""
+    got = evaluate_all_types(gold, page)
+    assert not [k for k in CORE if got[k][0] is False], name
