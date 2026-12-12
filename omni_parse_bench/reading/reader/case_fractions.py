@@ -6,7 +6,6 @@ it). A raised numerator over a plain denominator is no fraction: `m<sup>2</sup>/
 
 from __future__ import annotations
 
-import dataclasses
 
 import regex
 
@@ -59,11 +58,11 @@ def case_fractions(tokens: list[Token]) -> list[Token]:
                 start = t.start
                 if whole is not None:
                     cut = t.start + len(whole)
-                    out.append(dataclasses.replace(t, text=t.text[: len(whole)], canon=whole, end=cut))
+                    out.append(t.replace(text=t.text[: len(whole)], canon=whole, end=cut))
                     start = cut
                 out.append(
-                    dataclasses.replace(
-                        t, cls=QTY, text="".join(k.text for k in tokens[x:y]) if whole is None
+                    t.replace(
+                        cls=QTY, text="".join(k.text for k in tokens[x:y]) if whole is None
                         else t.text[len(whole):] + "".join(k.text for k in tokens[x + 1:y]),
                         canon=f"{num}/{den}", start=start, end=tokens[y - 1].end, markup=frozenset(),
                     )

@@ -57,6 +57,9 @@ RULES = (
 )
 
 
+_UNSET = object()
+
+
 @dataclass(frozen=True, slots=True)
 class Token:
     cls: str  # one of CLASSES
@@ -74,6 +77,37 @@ class Token:
     soft: bool = False
     # in a literal reading: the token lies inside a span the paired reading reads as math 
     math: bool = False
+
+    def replace(
+        self,
+        *,
+        cls: str = _UNSET,  # type: ignore[assignment]
+        text: str = _UNSET,  # type: ignore[assignment]
+        canon: str = _UNSET,  # type: ignore[assignment]
+        block: int = _UNSET,  # type: ignore[assignment]
+        line: int = _UNSET,  # type: ignore[assignment]
+        start: int = _UNSET,  # type: ignore[assignment]
+        end: int = _UNSET,  # type: ignore[assignment]
+        markup: frozenset[str] | None = _UNSET,  # type: ignore[assignment]
+        cell: tuple[int, int, int] | None = _UNSET,  # type: ignore[assignment]
+        script: str = _UNSET,  # type: ignore[assignment]
+        soft: bool = _UNSET,  # type: ignore[assignment]
+        math: bool = _UNSET,  # type: ignore[assignment]
+    ) -> Token:
+        return Token(
+            self.cls if cls is _UNSET else cls,
+            self.text if text is _UNSET else text,
+            self.canon if canon is _UNSET else canon,
+            self.block if block is _UNSET else block,
+            self.line if line is _UNSET else line,
+            self.start if start is _UNSET else start,
+            self.end if end is _UNSET else end,
+            self.markup if markup is _UNSET else markup,  # type: ignore[arg-type]
+            self.cell if cell is _UNSET else cell,
+            self.script if script is _UNSET else script,
+            self.soft if soft is _UNSET else soft,
+            self.math if math is _UNSET else math,
+        )
 
 
 @dataclass(frozen=True, slots=True)

@@ -4,7 +4,6 @@ exponent's sign, and the passes that mark them.
 
 from __future__ import annotations
 
-import dataclasses
 
 import regex
 
@@ -440,8 +439,7 @@ def glyph_marks(pieces, tokens):
                 and joined[-1][1].end == t.start and glyphs_only):
             joined[-1] = (
                 joined[-1][0],
-                dataclasses.replace(
-                    joined[-1][1],
+                joined[-1][1].replace(
                     text=joined[-1][1].text + t.text,
                     canon=joined[-1][1].canon + t.canon,
                     end=t.end,
@@ -459,14 +457,14 @@ def glyph_marks(pieces, tokens):
                 and pieces[x - 1][1].cls == WORD
                 and not any((i, ch) in raised for ch in t.text) and t.cell == pieces[x - 1][1].cell):
             digits = "".join(str(_SUPERSCRIPTS.index(ch)) for ch in t.text)
-            t = dataclasses.replace(t, cls=MARK, text=digits, canon=digits, markup=t.markup | {"sup"})
+            t = t.replace(cls=MARK, text=digits, canon=digits, markup=t.markup | {"sup"})
         elif (
             t.cls in (SYM, SPACE) and tokens[i].cls == MATH and tokens[i].text.startswith(("$^", "\\(^"))
             and raised_glyph_run(pieces, x, i, glyph_runs)
         ):
             # a math span that is only a raised glyph (`$^{\\ddagger}$`, or a run such as `$^{***}$`)
             # is a mark like `<sup>‡</sup>`, after a number too
-            t = dataclasses.replace(t, cls=MARK) if t.cls == SYM else t
+            t = t.replace(cls=MARK) if t.cls == SYM else t
         out.append((i, t))
     return out
 

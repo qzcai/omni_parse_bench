@@ -26,7 +26,6 @@ import bisect
 import collections
 import contextlib
 import contextvars
-import dataclasses
 import difflib
 import functools
 import itertools
@@ -675,11 +674,11 @@ def _set_apart(tokens: list[Token]) -> list[Token] | None:
             )
         ):
             cut = t.end - len(m[2])
-            out.append(dataclasses.replace(t, text=t.text[: -len(m[2])], canon=m[1], end=cut))
+            out.append(t.replace(text=t.text[: -len(m[2])], canon=m[1], end=cut))
             out.append(
-                dataclasses.replace(t, cls=SPACE, text=" ", canon=" ", start=cut, end=cut, markup=frozenset())
+                t.replace(cls=SPACE, text=" ", canon=" ", start=cut, end=cut, markup=frozenset())
             )
-            out.append(dataclasses.replace(t, text=m[2], canon=m[2], start=cut, markup=_RAISED_TAIL))
+            out.append(t.replace(text=m[2], canon=m[2], start=cut, markup=_RAISED_TAIL))
             changed = True
         else:
             out.append(t)
@@ -803,8 +802,8 @@ def _leader_blanked(tokens: list[Token], keep: frozenset[int] = frozenset(),
             out.extend(tokens[i:run_start])
             while out and out[-1].cls == SPACE and out[-1].end == first.start and run_start == i:
                 first = out.pop()  # the blanks before the run are the run's
-            out.append(dataclasses.replace(
-                first, cls=SPACE, text=" ", canon=" ", end=tokens[j - 1].end, markup=frozenset(),
+            out.append(first.replace(
+                cls=SPACE, text=" ", canon=" ", end=tokens[j - 1].end, markup=frozenset(),
             ))
             changed = True
         else:
@@ -1618,12 +1617,12 @@ def _marks_as_text(tokens: list[Token]) -> list[Token]:
     for t in tokens:
         if t.cls == MARK and "inline_mark" in t.markup:
             # a symbol printed on the line (`x*`): the text view writes it glued, the symbol the gold reads
-            t = dataclasses.replace(t, cls=SYM, canon=t.text)
+            t = t.replace(cls=SYM, canon=t.text)
         elif t.cls == MARK:
             if out and out[-1].cls not in (SPACE, BREAK):
                 blank = frozenset({"mark_blank"})
-                out.append(dataclasses.replace(t, cls=SPACE, text=" ", canon=" ", markup=blank))
-            t = dataclasses.replace(t, cls=QTY if t.text.isdigit() else WORD, canon=t.text)
+                out.append(t.replace(cls=SPACE, text=" ", canon=" ", markup=blank))
+            t = t.replace(cls=QTY if t.text.isdigit() else WORD, canon=t.text)
         out.append(t)
     return out
 
@@ -1806,7 +1805,7 @@ def _anchored(tokens: list[Token], read) -> list[Token]:
     for n, t in enumerate(read):
         if twin[n] >= 0:
             p = tokens[twin[n]]
-            out.append(dataclasses.replace(t, start=p.start, end=p.end))
+            out.append(t.replace(start=p.start, end=p.end))
             lo, read_lo = p.end, t.end
             continue
         top = nxt[n]
@@ -1818,7 +1817,7 @@ def _anchored(tokens: list[Token], read) -> list[Token]:
                 end = top  # the last of them ends where the next twin starts
         else:
             start, end = lo, lo + 1
-        out.append(dataclasses.replace(t, start=start, end=end))
+        out.append(t.replace(start=start, end=end))
     return out
 
 
@@ -1841,7 +1840,7 @@ def _literal(tokens: list[Token], read) -> list[Token]:
     out = []
     for t in _anchored(tokens, read):
         i = bisect.bisect_right(starts, t.start) - 1
-        out.append(dataclasses.replace(t, math=True) if i >= 0 and t.start < ends[i] else t)
+        out.append(t.replace(math=True) if i >= 0 and t.start < ends[i] else t)
     return out
 
 

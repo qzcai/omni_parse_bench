@@ -14,7 +14,6 @@ this module imports from; `units.py` never imports from this module.
 """
 from __future__ import annotations
 
-import dataclasses
 import itertools
 import unicodedata
 
@@ -553,5 +552,5 @@ def lowercase_code_after(tokens: list[Token], i: int) -> tuple[Token, tuple[int,
         return None  # `8386 usd 2`: the code is the prefix of the number after it, as `8386 USD 2` reads
     code = w.text.upper()
     sign = t.canon[: len(t.canon) - len(num)]
-    merged = dataclasses.replace(t, text=t.text + gap + code, canon=sign + code + num, end=w.end)
+    merged = t.replace(text=t.text + gap + code, canon=sign + code + num, end=w.end)
     return merged, tuple(range(i + 1, j + 1))

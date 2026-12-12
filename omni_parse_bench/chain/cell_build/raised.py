@@ -4,7 +4,6 @@ it leaves out, and when a whole line is raised.
 
 from __future__ import annotations
 
-import dataclasses
 import unicodedata
 
 import regex
@@ -50,8 +49,8 @@ def _reread_runs(line: list[Token]) -> list[Token]:
         else:
             for f in fresh:
                 o = at[f.start]
-                result.append(dataclasses.replace(
-                    f, block=o.block, line=o.line, start=base + f.start, end=base + f.end,
+                result.append(f.replace(
+                    block=o.block, line=o.line, start=base + f.start, end=base + f.end,
                     markup=o.markup, cell=o.cell, soft=o.soft and f.cls == SPACE,
                 ))
         k = j
@@ -73,7 +72,7 @@ def math_degree_with_unit(tokens: list[Token]) -> list[Token]:
         ):
             if out is None:
                 out = list(tokens[:x])
-            out.append(dataclasses.replace(t, text=t.text + nxt.text, canon=t.canon + nxt.text, end=nxt.end))
+            out.append(t.replace(text=t.text + nxt.text, canon=t.canon + nxt.text, end=nxt.end))
             x += 2
             continue
         if out is not None:
@@ -108,8 +107,8 @@ def wholly_raised_as_baseline(tokens: list[Token]) -> list[Token]:
                     continue
                 text = "".join(_SUB_DIGITS.get(ch, ch) for ch in t.text)
                 cls = QTY if t.cls in (MARK, SYM) and text.isdigit() else t.cls
-                out[k] = dataclasses.replace(
-                    t, cls=cls, text=text, canon=text if cls == QTY else t.canon, markup=frozenset(),
+                out[k] = t.replace(
+                    cls=cls, text=text, canon=text if cls == QTY else t.canon, markup=frozenset(),
                 )
             spans.append((a, b))
         a = b + 1

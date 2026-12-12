@@ -4,7 +4,6 @@ the context that makes a space free or charged.
 
 from __future__ import annotations
 
-import dataclasses
 import unicodedata
 
 from ...math import quantity
@@ -506,8 +505,7 @@ def _combining_blanks(pieces):
                and pieces[y + 1][0] == last + 1 and pieces[y + 2][0] == last + 2
                and all(unicodedata.category(ch) in ("Mn", "Mc") for ch in pieces[y + 2][1].text)):
             m = pieces[y + 2][1]
-            joined = dataclasses.replace(
-                joined,
+            joined = joined.replace(
                 text=unicodedata.normalize("NFC", joined.text + m.text),
                 canon=unicodedata.normalize("NFC", joined.canon + m.canon),
                 end=joined.end,
@@ -565,13 +563,13 @@ def _underscore_runs(pieces):
             ):
                 j += 1
             if j - k >= 3:
-                out.append((i, dataclasses.replace(t, text="___", canon="___", markup=t.markup | {"urun"})))
+                out.append((i, t.replace(text="___", canon="___", markup=t.markup | {"urun"})))
                 k = j
                 continue
             if j - k == 2:
                 # two glued underscores are content and one unit: no window starts or ends between them
                 # ('a b' ~ 'a __ b' is 2 edits)
-                out.append((i, dataclasses.replace(t, text="__", canon="__", markup=t.markup)))
+                out.append((i, t.replace(text="__", canon="__", markup=t.markup)))
                 k = j
                 continue
         out.append(pieces[k])
@@ -603,13 +601,13 @@ def _gold_math_blanks(pieces):
                 out.append(
                     (
                         i,
-                        dataclasses.replace(
-                            t, cls=SPACE, text=" ", canon=" ", markup=frozenset({"mathblank"}), math=True,
+                        t.replace(
+                            cls=SPACE, text=" ", canon=" ", markup=frozenset({"mathblank"}), math=True,
                         ),
                     )
                 )
         elif t.cls == SPACE and t.math:
-            t = dataclasses.replace(t, markup=t.markup | {"mathblank"})
+            t = t.replace(markup=t.markup | {"mathblank"})
         out.append((i, t))
         prev = t
     return out

@@ -4,7 +4,6 @@ and how a list of items splits.
 
 from __future__ import annotations
 
-import dataclasses
 
 import regex
 
@@ -101,7 +100,7 @@ def split_lists(tokens: list[Token], pieces, inside: list[bool]):
                     if n:
                         if in_math:
                             inside.math.add((i, t.start, ","))
-                        yield i, dataclasses.replace(t, cls=SYM, text=",", canon=",")
-                    yield i, dataclasses.replace(t, text=part, canon=part)
+                        yield i, t.replace(cls=SYM, text=",", canon=",")
+                    yield i, t.replace(text=part, canon=part)
                 continue
         yield i, t

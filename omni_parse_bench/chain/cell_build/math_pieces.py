@@ -3,7 +3,6 @@ words, quantities and symbols as the text around it does."""
 
 from __future__ import annotations
 
-import dataclasses
 import unicodedata
 
 import regex
@@ -58,7 +57,7 @@ def _degree_quantities(read: list[Token]) -> list[Token]:
             p is not None and p.cls == QTY and p.canon[-1:].isdigit() and u.cls == SYM and u.text == "\u00b0"
             and u.start == p.end
         ):
-            out[-1] = dataclasses.replace(p, text=p.text + u.text, canon=p.canon + u.text, end=u.end)
+            out[-1] = p.replace(text=p.text + u.text, canon=p.canon + u.text, end=u.end)
         else:
             out.append(u)
     return out
@@ -87,8 +86,8 @@ def expanded(tokens: list[Token]):
                 # (8): a math span that is only a sign, glued to a number, is that number's sign (`$-$11`
                 # is `-11`)
                 q = tokens[i + 1]
-                yield i, dataclasses.replace(
-                    q, text=read[0].canon + q.text, canon=read[0].canon + q.canon, start=t.start, cell=t.cell,
+                yield i, q.replace(
+                    text=read[0].canon + q.text, canon=read[0].canon + q.canon, start=t.start, cell=t.cell,
                 )
                 i += 2
                 continue
@@ -100,8 +99,8 @@ def expanded(tokens: list[Token]):
                 # a math symbol glued to the letters after it is one word, as `$\mu L$` is (`200 $\mu$L` is
                 # `200 μL`)
                 w = tokens[i + 1]
-                yield i, dataclasses.replace(
-                    read[0], text=read[0].text + w.text, canon=read[0].canon + w.canon, start=t.start,
+                yield i, read[0].replace(
+                    text=read[0].text + w.text, canon=read[0].canon + w.canon, start=t.start,
                     end=w.end, cell=t.cell,
                 )
                 i += 2
@@ -116,7 +115,7 @@ def expanded(tokens: list[Token]):
                     if u.cls == SYM and u.text and all(ch in _SUBSCRIPTS for ch in u.text):
                         # `_{2}` glued after a letter is the subscript digit ₂, as `<sub>2</sub>`
                         # is (`H$_{2}$O` is `H₂O`)
-                        u = dataclasses.replace(u, start=anchor, end=anchor + len(u.text))
+                        u = u.replace(start=anchor, end=anchor + len(u.text))
                         anchor = u.end
                     else:
                         anchor = None
@@ -127,11 +126,11 @@ def expanded(tokens: list[Token]):
                 ):
                     # a blank in a math span's reading is no content: a free blank between its
                     # tokens
-                    yield i, dataclasses.replace(
-                        u, cls=SPACE, text=" ", canon=" ", markup=frozenset({"mathblank"}), cell=t.cell,
+                    yield i, u.replace(
+                        cls=SPACE, text=" ", canon=" ", markup=frozenset({"mathblank"}), cell=t.cell,
                     )
-                yield i, dataclasses.replace(
-                    u, cell=t.cell, markup=u.markup | {"mathblank"} if u.cls == SPACE else u.markup,
+                yield i, u.replace(
+                    cell=t.cell, markup=u.markup | {"mathblank"} if u.cls == SPACE else u.markup,
                 )
                 prev = u
             i += used
