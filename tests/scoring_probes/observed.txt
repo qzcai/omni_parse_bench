@@ -1510,8 +1510,9 @@ fold-blank	name: __
 fold-typography	a-b a-b it's "hi" a b →
 fold-tex-quote	"yes" "no"
 fold-cjk	日本語.3%
+fold-cjk-ideographic	日本語。 3.5 3,5
 fold-middot	2.3 2⋅3
-fold-middot-leading	(.5) £.5 p<.05 (a)·1 a·1
+fold-middot-leading	(·5) £·5 p<·05 (a)·1 a·1
 fold-case	strasse straße α
 fold-greek	nfkb νορ στρας aρi
 fold-tatweel	كتاب

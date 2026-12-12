@@ -68,7 +68,7 @@ def _leaders(s: str, at_start: bool = True) -> str:
 
 
 def _ellipsis_cjk(s: str) -> str:
-    return s.replace("…", "...").translate(normalize._CJK_PUNCT)
+    return normalize.cjk_punct(s)
 
 
 def _middot(s: str) -> str:

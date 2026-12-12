@@ -1,3 +1,4 @@
+# ruff: noqa: E501
 """markdown.to_html, views.text and normalize.fold: the rules each module's docstring lists."""
 from __future__ import annotations
 
@@ -163,7 +164,6 @@ def test_seen_view_leaves_out_image_alt_text():
 @pytest.mark.parametrize("a, b", [
     ("Ethnic & Racial", "ethnic &amp; racial"),
     ("PAGE 1 — café", "page 1 - café"),
-    ("match。", "match."),
     ("\u21e8 Post-deal", "\u21d2 post-deal"),
     ("As much as I always could........ 0", "as much as i always could 0"),
     (r"$c_{\text{MC}}$ (g L$^{-1}$)", "cmc (g l-1)"),
@@ -545,23 +545,24 @@ def test_leaders_are_any_dash_of_the_dash_family_but_a_pair_or_a_sign_stays(text
 @pytest.mark.parametrize("text, folded", [
     ("Name 。。。 5", "name 5"), ("Name ｡｡｡ 5", "name 5"), ("目次。。。。5", "目次 5"),
     ("Name 。｡。 5", "name 5"), ("Name 。.。 5", "name 5"), ("Name 。 。 。 5", "name 5"),
-    ("Name 。。 5", "name .. 5"), ("好。", "好."),
+    ("Name 。。 5", "name 。。 5"), ("好。", "好。"), ("3。5", "3.5"),
 ])
 def test_a_run_of_ideographic_full_stops_is_a_leader_but_a_pair_stays(text, folded):
     assert normalize.fold(text) == folded
 
 
-@pytest.mark.parametrize("text, folded", [
-    ("·79", ".79"), (" ·2480550383", ".2480550383"), ("a ·2", "a .2"), ("(·5)", "(.5)"), ("[·5]", "[.5]"),
-    ("{·5}", "{.5}"),
-    ("-·25", "-.25"), ("+·25", "+.25"), ("−·25", "-.25"), ("±·25", "±.25"),
-    ("$·5", "$.5"), ("£·5", "£.5"), ("€·5", "€.5"), ("¥·5", "¥.5"), ("2·3", "2.3"),
-    ("p<·05", "p<.05"), ("p=·05", "p=.05"), ("r=·45", "r=.45"), ("≈·5", "≈.5"), ("~·5", "~.5"),
-    ("×·5", "×.5"),
-    ("a/·5", "a/.5"), ("a:·5", "a:.5"), ('"·5', '".5'), ("≥·5", "≥.5"), ("%·5", "%.5"), ("<·5", "<.5"),
+@pytest.mark.parametrize("text", [
+    "·79", " ·2480550383", "a ·2", "(·5)", "[·5]", "{·5}", "-·25", "+·25", "−·25", "±·25", "$·5", "£·5", "€·5", "¥·5",
+    "p<·05", "p=·05", "r=·45", "≈·5", "~·5", "×·5", "a/·5", "a:·5", '"·5', "≥·5", "%·5", "<·5",
 ])
-def test_a_raised_decimal_folds_at_a_start_after_space_a_bracket_a_sign_or_a_currency_symbol(text, folded):
-    assert normalize.fold(text) == folded
+def test_a_leading_raised_dot_stays_a_raised_dot_in_the_fold(text):
+    """P16: the middle dot folds to `.` only between two digits; a leading one is read as a decimal by the quantity
+    scan (reader.md), not made one by the fold."""
+    assert "·" in normalize.fold(text) and "." not in normalize.fold(text)
+
+
+def test_a_raised_dot_between_two_digits_folds_to_a_point():
+    assert normalize.fold("2·3") == "2.3" and normalize.fold("2∙3") == "2.3"
 
 
 @pytest.mark.parametrize("text", ["(a)·1", "x)·2", "A·1", "太原·2020", "a·1", "x]·2", "x}·2", "ab·5", "Ö·5"])

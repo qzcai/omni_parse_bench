@@ -155,10 +155,6 @@ def _sub(g: Cell, o: Cell, rules: frozenset[str]) -> int:
         # a gold lowered digit after a closing bracket (`Mg(OH)₂`) against the page's plain digit glued to it
         # (`Mg(OH)2`): the same digit, one edit at Text
         return 0 if g.sym == o.sym else 1
-    if g.kind == o.kind == "c" and {g.sym, o.sym} == {"\u3001", ","} and "quantity_spec" in rules:
-        # U+3001 equals `,` at every point, like U+FF0C (its role stays a separator, it never joins
-        # digits)
-        return 0
     if g.kind == o.kind == "q" and g.sym == o.sym and g.between != o.between and g.sym[:1] in ("-", "\u2212"):
         return INF  # a Sign after a blank and an exponent's sign are two roles
     if {g.kind, o.kind} == {"g", "m"} and "space_charged" in rules and _same_raised(g, o):

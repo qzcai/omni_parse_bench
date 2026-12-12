@@ -27,7 +27,7 @@ def html(s: str) -> views.Html:
 @pytest.mark.parametrize("dot", ["·", "∙"])
 def test_a_leading_raised_decimal_point_matches_a_full_stop(prefix, dot):
     raised, point = f"{prefix}{dot}2480550383", f"{prefix}.2480550383"
-    assert normalize.fold(raised) == normalize.fold(point)
+    assert normalize.fold(raised) != normalize.fold(point)     # the fold leaves a leading raised dot (P16); the scan reads it
     assert text_claims.found(text_claims.Text(raised, 0), html(f"<p>{point}</p>"))[0]
     assert text_claims.found(text_claims.Text(point, 0), html(f"<p>{raised}</p>"))[0]
 

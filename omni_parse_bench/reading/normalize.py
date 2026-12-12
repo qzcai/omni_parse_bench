@@ -270,10 +270,21 @@ _ARROWS = (
 _WHITESPACE = re.compile(r"\s+")
 _SUPERSCRIPT_DIGITS = re.compile("(?<=\\d)([⁰¹²³⁴⁵⁶⁷⁸⁹]+)")
 _VULGAR_FRACTION = re.compile("(?<=\\d)([\u00bc-\u00be\u2150-\u215e\u2189])")
+# Note: the full-width forms (，．：；！？（）％＝) are compatibility glyphs of their ASCII marks, as NFKC
+# says; the
+# ideographic full stop 。 and comma 、 are CJK marks of their own and fold to `.` and `,` only between two
+# digits, where they are a decimal point or a separator (principle P16: one mark drawn in two forms).
 _CJK_PUNCT = str.maketrans({
-    "。": ".", "，": ",", "．": ".", "：": ":", "；": ";", "！": "!",
-    "？": "?", "（": "(", "）": ")", "、": ",", "％": "%", "＝": "=",
+    "，": ",", "．": ".", "：": ":", "；": ";", "！": "!", "？": "?", "（": "(", "）": ")",
+    "％": "%", "＝": "=",
 })
+_CJK_DIGIT_PUNCT = re.compile(r"(?<=\d)([。、])(?=\d)")
+
+
+def cjk_punct(s: str) -> str:
+    """`…` as `...`, the full-width compatibility marks as ASCII, and 。 、 as `.` `,` between two digits."""
+    s = s.replace("…", "...").translate(_CJK_PUNCT)
+    return _CJK_DIGIT_PUNCT.sub(lambda m: "." if m[1] == "。" else ",", s)
 # \[..\] and \(..\) are the same math as $$..$$ and $..$, written the other LaTeX way.
 _BRACKET_MATH = re.compile(r"\\\[([^\u2029]+?)\\\]")    # not across a block
 _PAREN_MATH = re.compile(r"\\\(([^\u2029]+?)\\\)")
@@ -288,7 +299,7 @@ _LINE_HYPHEN = re.compile(r"(?<=[^\W\d_])[-\u2010\u2011]\s+([^\W\d_])")
 # Note: a leading raised decimal ("·79", "p<·05", "≈·5") folds unless the character before it is a letter,
 # a digit or a closing bracket ("A·1", "(a)·1", "x)·2", "太原·2020": there the dot separates or multiplies).
 # (a combining mark is part of the letter it ends: `เย้·5`)
-_DECIMAL_MIDDOT = regex.compile(r"(?:(?<=\d)|(?<![^\W_])(?<!\p{M})(?<![)\]}]))[·∙](?=\d)")
+_DECIMAL_MIDDOT = regex.compile(r"(?<=\d)[·∙](?=\d)")
 # Note: the CJK and half-width middle dots are the same dot as "·" (NFKC would turn ㆍ into a Hangul jamo and
 # ･ into ・). Between two digits they are left as they were: in Japanese "3・11" is a separator, not a
 # decimal.
@@ -480,8 +491,10 @@ def fold(s: str) -> str:
                          white space may sit inside a run, but not a block break
         typography       dash, quote (with primes, ꞌ, ˈ), space and arrow families unified, then two single
                          quotes in a row (TeX's `` and '', or a mixed pair '’) -> "; the fraction slash
-                         -> "/"; "…" -> "..."; CJK full-width punctuation -> ASCII; ş ţ -> ș ț
-        symbols          decimal middle dots -> "."; ♢ -> ◊; ≦ ⩽ -> ≤; ≧ ⩾ -> ≥; ⨀ ⨁ ⨂ ⨄ ⨆ -> ⊙ ⊕ ⊗ ⊎ ⊔;
+                         -> "/"; "…" -> "..."; full-width compatibility punctuation -> ASCII; 。 、 -> . ,
+                         between two digits; ş ţ -> ș ț
+        symbols          a raised dot between digits -> "."; ♢ -> ◊; ≦ ⩽ -> ≤; ≧ ⩾ -> ≥;
+                         ⨀ ⨁ ⨂ ⨄ ⨆ -> ⊙ ⊕ ⊗ ⊎ ⊔;
                          ⫅ ⫆ ⫋ ⫌ -> ⊆ ⊇ ⊊ ⊋; ⊲ ⊳ -> ◃ ▹; ⟺ ⟷ -> ⇔ ↔; ⌅ -> ⊼
         case, spacing    lowercased (case kept for an arg with exact_case: `fold_cased`); whitespace
                          collapsed and trimmed
@@ -561,7 +574,7 @@ def _cased(s: str, *, preserve_dashes: bool = False, preserve_line_hyphens: bool
     s = _BULLET.sub(r"\1 ", s)
     s = _LEADERS.sub(_leader_in_word if keep_word_underscores else " ", s).replace(views.BREAK, " ")
     s = typography(s, preserve_dashes=preserve_dashes)
-    s = s.replace("…", "...").translate(_CJK_PUNCT)
+    s = cjk_punct(s)
     s = _DECIMAL_MIDDOT.sub(".", s).translate(_SYMBOL_ALIASES)
     return _WHITESPACE.sub(" ", s).strip()
 

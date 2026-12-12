@@ -93,5 +93,13 @@
  ],
  "M540": [
   "text-gershayim-kept"
+ ],
+ "M541": [
+  "fold-middot-leading",
+  "fold-middot"
+ ],
+ "M542": [
+  "fold-cjk",
+  "fold-cjk-ideographic"
  ]
 }

@@ -61,7 +61,7 @@ APART = st.lists(st.one_of(WORD, st.sampled_from([m for m in MARKS if m not in J
 def test_leading_raised_decimals_fold_symmetrically_and_idempotently(prefix, dot, digits):
     raised, point = f"{prefix}{dot}{digits}", f"{prefix}.{digits}"
     folded = normalize.fold(raised)
-    assert folded == normalize.fold(point)
+    assert folded != normalize.fold(point)     # the fold leaves a leading raised dot (P16); the quantity scan reads it
     assert normalize.fold(folded) == folded
     assert text_claims.found(text_claims.Text(raised, 0), views.html(f"<p>{point}</p>"))[0]
     assert text_claims.found(text_claims.Text(point, 0), views.html(f"<p>{raised}</p>"))[0]
