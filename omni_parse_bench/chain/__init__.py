@@ -1873,6 +1873,13 @@ def tokens_of_output(html: str, in_cell: bool = False) -> list[Token]:
         bare_read = _read_output(html, rules | {"strike_free"})
         if bare_read.text != read.text:
             features.append("struck")
+    overlay = None
+    if _STRIKE_HTML.search(html) and any(c in html for c in "\u0335\u0336"):
+        # a struck run that holds letters drawn with a strike overlay: the run is read whole, and with only
+        # those letters out (`<s>Ann o̶l̶d̶ Lee</s>` is `Ann Lee`)
+        overlay = _read_output(html, rules | {"overlay_free"})
+        if overlay.text == read.text:
+            overlay = None
     if read.combed:
         features.append("comb")
     marks_html = html
@@ -1892,6 +1899,11 @@ def tokens_of_output(html: str, in_cell: bool = False) -> list[Token]:
             if tokens.alts is None:
                 tokens.alts = {}
             tokens.alts[removed] = reading
+    if overlay is not None:
+        if tokens.alts is None:
+            tokens.alts = {}
+        tokens.alts[frozenset({"overlay"})] = _Reading(overlay)
+        tokens.alts[frozenset({"overlay"})].text = overlay.text
     _case_readings(tokens)
     _mark_free_reading(tokens)
     if "quantity_spec" in rules and "math_spans" in rules and any(t.cls == MATH for t in tokens):

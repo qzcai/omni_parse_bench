@@ -1198,7 +1198,8 @@ def test_a_prime_after_a_braced_subscripted_base_reads_as_after_the_bare_base(ba
 
 @relation(HOLDS, domain="a gold of a fraction (½, ¼, ¾), an all-fold word (A·B), CJK characters or a number and its unit, a page with a footnote mark (raised run, bracket, dagger) after or between its parts")
 @given(st.sampled_from([("add 1/2 cup", "add ½{m} cup"), ("add 1/4 cup", "add ¼{m} cup"), ("A·B", "A·B{m}"),
-                        ("中文测试结果", "中文{m}测试结果"), ("50 μm", "50{m} μm"), ("Smith and", "Smith{m} and")]),
+                        ("中文测试结果", "中文{m}测试结果"), ("50 μm", "50{m} μm"), ("Smith and", "Smith{m} and"),
+                        ("a\u0d28\u0d4d\u200d b", "a\u0d28\u0d4d\u200d{m} b"), ("cafe\u0301 b", "cafe\u0301{m} b")]),
        st.sampled_from(["<sup>1</sup>", "<sup>12</sup>", "<sup>*</sup>", "<sup>†</sup>", "†"]))
 def test_a_footnote_mark_composes_with_the_folds_of_the_text_it_follows(pair, mark):
     """The gold is found on a page that writes a footnote mark where a fold reads (after a fraction glyph, a
@@ -1229,3 +1230,7 @@ def test_a_struck_run_with_nested_elements_is_removed_whole_and_its_cell_stays(t
     table = f"<table><tr><th>ColA</th><th>ColB</th></tr><tr><td>{struck}</td><td>5</td></tr></table>"
     assert tc.table_cell(tc.TableCell("5", {}, 0, headings=("ColB",)), views.html(table))[0]
     assert not tc.table_cell(tc.TableCell("5", {}, 0, headings=("ColA",)), views.html(table))[0]
+    # a struck run holding letters drawn with a strike overlay: read whole, and with only those letters out
+    page = f"<p>{tag.format('Ann o\u0336l\u0336d\u0336 Lee')}</p>"
+    ok = lambda g: runners.present(TC.Present(TC.Text(g, 0)), views.html(page))[0]
+    assert ok("Ann Lee") and ok("Ann old Lee") and not ok("Ann new Lee")

@@ -292,6 +292,7 @@ def _traverse(
     cell_now: list = [None]
     pre = 0
     strike_free = "strike_free" in rules
+    overlay_free = "overlay_free" in rules     # only the letters drawn with a strike overlay are dropped
     for event, x in _walk(root, hidden):
         if event == "text":
             # a letter drawn with a strike overlay is struck text (optional in a text claim: `chain.unstruck`)
@@ -303,7 +304,7 @@ def _traverse(
                 elif "![" in s:
                     s = _MD_IMAGE.sub(" ", s)
                 struck = bool(n % 2)
-                if strike_free and (struck or "s" in markup[-1]):
+                if strike_free and (struck or "s" in markup[-1]) or overlay_free and struck:
                     continue  # the page read without its struck-through text (`chain.unstruck`)
                 mark = markup[-1] | {"s"} if struck else markup[-1]
                 b.text(s, mark | {CODE_TEXT} if pre else mark, pre=bool(pre))
@@ -540,11 +541,28 @@ def _walker_class():
     return Walker
 
 
-def strike_free_html(h: str) -> str | None:
+_FORMULA_OPERATOR = re.compile(r"\s*[+\-\u2212\u00b1=<>]\s*$"), re.compile(r"^\s*[+\-\u2212\u00b1=<>]\s*")
+
+
+def _drop_operator(parent, el, side: str) -> None:
+    """The operator right before (`before`) or after (`after`) the struck `el` of `parent`, removed."""
+    kids = list(parent)
+    n = kids.index(el)
+    if side == "before":
+        if n == 0:
+            parent.text = _FORMULA_OPERATOR[0].sub("", parent.text or "") or None
+        else:
+            kids[n - 1].tail = _FORMULA_OPERATOR[0].sub("", kids[n - 1].tail or "") or None
+    else:
+        el.tail = _FORMULA_OPERATOR[1].sub("", el.tail or "") or None
+
+
+def strike_free_html(h: str, beside: str | None = None) -> str | None:
     """The page's HTML without its struck text, removed on the parsed tree: the content of every struck
     element (`<s>`, `<strike>`, `<del>`, a `line-through` style, however deep it nests) and every letter
     drawn with a strike overlay. The elements stay, so a table keeps every cell (a struck one is empty).
-    None when nothing is struck."""
+    None when nothing is struck. `beside` is `"before"` or `"after"`: the operator of a formula written right
+    before (or after) a struck element goes with it (`a+<del>b</del>+c` is `a+c`)."""
     root = _parse(h)
     changed = False
 
@@ -557,12 +575,14 @@ def strike_free_html(h: str) -> str | None:
             return "".join(p for n, p in enumerate(_STRUCK.split(text)) if not n % 2)
         return text
 
-    stack = [root]
+    stack = [(root, None)]
     while stack:     # (a loop, not a recursion: a page may nest thousands deep)
-        el = stack.pop()
+        el, parent = stack.pop()
         if struck(el):
             if len(el) or el.text:
                 changed = True
+            if beside and parent is not None:
+                _drop_operator(parent, el, beside)
             for child in list(el):
                 el.remove(child)
             el.text = None
@@ -570,7 +590,7 @@ def strike_free_html(h: str) -> str | None:
         el.text = bare(el.text)
         for child in el:
             child.tail = bare(child.tail)
-            stack.append(child)
+            stack.append((child, el))
 
     return _serialize(root) if changed else None
 

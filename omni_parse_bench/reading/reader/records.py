@@ -152,7 +152,8 @@ def _rules(rules: Iterable[str] | None) -> frozenset[str]:
     # `math_fold`, `in_cell`, `math_reading`, `strike_free`, `spaced_separators` and `slash_bounds` are
     # reading markers, not rules
     markers = {
-        "math_fold", "math_blanks", "in_cell", "math_reading", "strike_free", "spaced_separators",
+        "math_fold", "math_blanks", "in_cell", "math_reading", "strike_free", "overlay_free",
+        "spaced_separators",
         "slash_bounds", "marks_any",
     }
     if unknown := rules - set(RULES) - markers:

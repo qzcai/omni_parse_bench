@@ -217,23 +217,20 @@ def _latex_found(latex: str, v: views.Html) -> Mark:
     return (True, "") if equations.in_text(latex, v.html) else (False, why)
 
 
-_STRUCK_TERM = r"(?:\\(?:sout|st)\s*\{[^{}]*\}|<(?P<tag>del|s|strike)\b[^>]*>[^<]*</(?P=tag)>)"
-_OPERATOR = r"[+\-\u2212\u00b1=<>]"
-# a struck term of maths: alone, with the operator before it, or after it (`a+\sout{b}+c` is `a+c`)
-_STRUCK_MATH = tuple(re.compile(p) for p in (
-    _STRUCK_TERM, rf"\s*{_OPERATOR}\s*{_STRUCK_TERM}", rf"{_STRUCK_TERM}\s*{_OPERATOR}\s*",
-))
+_SOUT = re.compile(r"\\(?:sout|st)\s*\{[^{}]*\}")      # (LaTeX source, not HTML)
 
 
 def _without_struck_math(html: str) -> list[str]:
     """The readings of the page without its struck text, in prose and inside maths (`<del>`, `\\sout{b}`,
-    `\\st{b}`, with or without the operator beside the struck term); empty when nothing is struck."""
-    from .table_cells import without_struck
+    `\\st{b}`, with or without the operator beside the struck term); empty when nothing is struck. The struck
+    elements are removed on the parsed tree (`htmltree.strike_free_html`), the operator beside one with it."""
+    from omni_parse_bench.reading.reader.htmltree import strike_free_html
 
-    out = []
-    for pattern in _STRUCK_MATH:
-        bare = pattern.sub("", html)
-        bare = without_struck(bare) or bare
+    op = r"\s*[+\-\u2212\u00b1=<>]\s*"
+    sout = _SOUT.pattern
+    out: list[str] = []
+    for side, tex in ((None, _SOUT), ("before", re.compile(op + sout)), ("after", re.compile(sout + op))):
+        bare = tex.sub("", strike_free_html(html, side) or html)
         if bare != html and bare not in out:
             out.append(bare)
     return out

@@ -51,6 +51,10 @@ text-currency-fullwidth-yen-gold	pass
 text-currency-fullwidth-pound	pass
 text-currency-fullwidth-dollar	pass
 text-small-em-dash-not-a-sign	fail	[qty_atomic] '-5' not found within 0 edits at Words
+text-strike-run-with-overlay	pass
+text-strike-run-with-overlay-whole	pass
+text-mark-after-zwj-chillu	pass
+text-mark-after-combining-end	pass
 text-unit-caps-lower	pass
 text-unit-caps-molar	pass
 text-unit-caps-other	fail	[chain] '775 mm' not found within 0 edits at Words

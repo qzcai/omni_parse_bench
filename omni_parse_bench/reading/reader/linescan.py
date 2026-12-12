@@ -85,6 +85,12 @@ _FULLWIDTH_BETWEEN_DIGITS = re.compile(r"(?<=\d)(?:[。｡](?=\d)|[，､、](?=
 GLUED_MARKS = frozenset("†‡*§¶")
 
 
+def _ends_a_word(ch: str) -> bool:
+    """Whether `ch` can end a word a mark is glued to: a letter or digit, a combining mark (a virama, a vowel
+    sign) or a joiner (U+200D, U+200C) that a script writes inside its words."""
+    return ch.isalnum() or ch in "\u200c\u200d" or unicodedata.category(ch) in ("Mn", "Mc")
+
+
 class _LineScan:
     """The scan of one line `u` by `_tokenize_line`: the line as the scan reads it (dash and full-width folds
     applied), the rules in force as flags, and the state the phases of the scan share (`mark_end`, `op_end`,
@@ -406,7 +412,7 @@ class _LineScan:
         u, n = self.u, self.n
         if not self.output or u[i] not in GLUED_MARKS or i == 0:
             return None
-        if not (u[i - 1].isalnum() and u[i - 1] != SOFT_BREAK):
+        if not (_ends_a_word(u[i - 1]) and u[i - 1] != SOFT_BREAK):
             return None
         j = i
         while j < n and j - i < 3 and u[j] in GLUED_MARKS:

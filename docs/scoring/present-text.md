@@ -87,6 +87,10 @@ What the test ignores:
 | I | a full-width pound sign is the pound sign | `£5` | `<p>￡5</p>` | pass | `text-currency-fullwidth-pound` |
 | I | a full-width dollar sign is the dollar sign | `$5` | `<p>＄5</p>` | pass | `text-currency-fullwidth-dollar` |
 | P | a small em dash (NFKC: an em dash) is no minus sign | `-5` | `<p>﹘5</p>` | fail | `text-small-em-dash-not-a-sign` |
+| I | a struck run that holds overlay-struck letters is read with only those letters out | `Ann Lee` | `<p><s>Ann o̶l̶d̶ Lee</s></p>` | pass | `text-strike-run-with-overlay` |
+| I | and the run read whole, overlay letters as plain ones | `Ann old Lee` | `<p><s>Ann o̶l̶d̶ Lee</s></p>` | pass | `text-strike-run-with-overlay-whole` |
+| I | a dagger glued after a word that ends in a joiner (a Malayalam chillu written with U+200D) is a mark | `aന്‍ b` | `<p>aന്‍† b</p>` | pass | `text-mark-after-zwj-chillu` |
+| I | a dagger glued after a word that ends in a combining mark | `café b` | `<p>café† b</p>` | pass | `text-mark-after-combining-end` |
 | I | an all-caps unit carries no case: `nm` is found in `NM` | `775 nm` | `<p>775 NM</p>` | pass | `text-unit-caps-lower` |
 | I | an all-caps unit reads as any member of its case-fold set: `nM` too | `775 nM` | `<p>775 NM</p>` | pass | `text-unit-caps-molar` |
 | P | an all-caps unit reads as no other unit (`mm` is not `NM`) | `775 mm` | `<p>775 NM</p>` | fail | `text-unit-caps-other` |
