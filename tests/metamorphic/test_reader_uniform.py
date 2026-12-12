@@ -706,3 +706,13 @@ def test_the_blank_field_label_agrees_with_present_on_case_and_folds(pair):
     gold, page = pair
     v = verdicts(gold, page)
     assert v["blank_field"] == v["present"], (pair, v["blank_field"], v["present"])
+
+
+@relation(HOLDS, domain="6 numbers (a sign, a space group, plain), each page spelling of the minus (U+2212, en dash, em dash, hyphen) and of the group space (space, no-break, narrow no-break)", pool=None)
+@given(st.sampled_from(["-5", "-4.8", "12 500", "3 000 000", "7"]), st.sampled_from(["−", "–", "—", "-"]), st.sampled_from([" ", " ", " "]))
+def test_repeat_counts_a_number_across_the_dash_and_space_forms(number, dash, space):
+    """`repeat` counts a number the same whichever minus (U+2212, en dash, em dash, hyphen) and whichever group space (space, no-break, narrow no-break) the page writes: the typography fold of the reader, not a table of its own. [M588]
+    Why it matters for a score: one fold for every claim type."""
+    from omni_parse_bench.scorers.unit_tests import repeat as repeat_mod
+    page = number.replace("-", dash).replace(" ", space)
+    assert repeat_mod._number_copies(number, views.html(f"<p>{page}</p>")) == repeat_mod._number_copies(number, views.html(f"<p>{number}</p>")) == 1, (number, page)

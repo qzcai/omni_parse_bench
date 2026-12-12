@@ -41,16 +41,8 @@ _TABLE_MARK = re.compile(f"{_TABLE_OPEN}|{_TABLE_CLOSE}")
 
 
 def _fold(s: str) -> str:
-    """`normalize.fold(s)`, read once per distinct text (it depends on the text and the math blank mode)."""
-    return _fold_cached(s, normalize.KEEP_BLANKS.get())
-
-
-@functools.lru_cache(maxsize=65536)
-def _fold_cached(s: str, keep_blanks: bool) -> str:
-    # the script folds every text claim reads (Arabic yeh and kaf, chillus) come first; the same fold as every
-    # claim. It only LOCATES a label: `found` has judged case first, on the chain, and a string cannot tell the
-    # dotless `ı` (the lower case of `I`) from `i`, so both read as `i` here
-    return _locate(normalize.arabic_joining(normalize.chillu(s)))
+    """The reader's fold of `s` (read once per distinct text), the dotless `ı` read as `i` (see `_locate`)."""
+    return normalize.fold_cached(s).replace("ı", "i")
 
 
 def _locate(s: str) -> str:

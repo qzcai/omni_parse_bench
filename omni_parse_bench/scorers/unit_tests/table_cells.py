@@ -110,9 +110,9 @@ def _table_cell(t: TableCell, v: views.Html) -> Mark:
     if not ts:
         return False, "no tables found"
     _WHY["n"] = 0
-    cell = _fold_cell(t.cell)
+    cell = normalize.fold_cached(t.cell)
     thr = _cell_threshold(cell, t.max_diffs)
-    expected = {k: _fold_cell(x) for k, x in t.relations.items() if x}
+    expected = {k: normalize.fold_cached(x) for k, x in t.relations.items() if x}
     def is_anchor(table: tables.Table, rc: tables.Cell) -> bool:
         """Whether the cell matches `cell` and holds the test's relations, headings, section, row groups."""
         return (_one_of(cell, table.text[rc], thr, t.cell)
@@ -145,23 +145,13 @@ def _table_cell(t: TableCell, v: views.Html) -> Mark:
             anchors += 1
             # a shape guard says nothing was invented beside the cell, so every such cell must hold it
             if not _one_of(cell, table.text[rc], thr, t.cell, lines=False):
-                held.append(f"the cell holds more than {t.cell!r}: {_fold_cell(table.text[rc])!r}")
+                held.append(f"the cell holds more than {t.cell!r}: {normalize.fold_cached(table.text[rc])!r}")
             held += [why for k, shape in t.shapes.items() if (why := _shape(ts, i, rc, k, shape, again))]
     if anchors and not held:
         return True, ""
     if not (reasons or held):
         return False, f"no cell matching {t.cell!r} in any table"
     return False, f"cells matching {t.cell!r} found, but: {'; '.join(held or reasons)}"
-
-
-def _fold_cell(s: str) -> str:
-    """`normalize.fold(s)`, read once per distinct text (it depends on the text and the math blank mode)."""
-    return _fold_cached(s, normalize.KEEP_BLANKS.get())
-
-
-@functools.lru_cache(maxsize=65536)
-def _fold_cached(s: str, keep_blanks: bool) -> str:
-    return normalize.fold(s)
 
 
 class _Threshold(float):
@@ -435,7 +425,7 @@ def _relation(table: tables.Table, rc: tables.Cell, kind: str, want: str, max_di
     # the nearest cell is the one the chain reads in the fewest edits, not a second matcher's ratio
     need = {c: _edits_needed(want, table.text[c], raw) for c in sorted(cells)}
     best = min(need, key=lambda c: REASON_EDITS + 1 if need[c] is None else need[c])
-    text = _fold_cell(table.text[best])
+    text = normalize.fold_cached(table.text[best])
     if need[best] is None:
         return f"{kind} {text!r} doesn't match {want!r} (over {REASON_EDITS} edits)"
     return f"{kind} {text!r} doesn't match {want!r} ({need[best]} edits, {thr.k} allowed)"
@@ -481,7 +471,7 @@ def _blank(table: tables.Table, c: tables.Cell | None) -> bool:
     """Whether a slot shows nothing: no cell (a short row's missing `<td>`), or a cell with no figure whose
     folded text is empty (`&nbsp;`, `<br>`, invisible characters and leaders fold away). An image draws
     something, with an alt text or without."""
-    return c is None or (c not in table.figures and not _fold_cell(table.text[c]).strip())
+    return c is None or (c not in table.figures and not normalize.fold_cached(table.text[c]).strip())
 
 
 def _slots(table: tables.Table, rc: tables.Cell, kind: str) -> list[tables.Cell | None] | None:
@@ -514,7 +504,7 @@ def _shape(ts: tuple[tables.Table, ...], i: int, rc: tables.Cell, kind: str, sha
             return f"no {kind} cell"
         for x in slots:
             if not _blank(table, x):
-                return f"{kind} {_fold_cell(table.text[x]) or 'an image'!r} isn't empty"
+                return f"{kind} {normalize.fold_cached(table.text[x]) or 'an image'!r} isn't empty"
         return ""
     if dr:
         lines = range(max(rows) + 1, height) if dr > 0 else range(min(rows) - 1, -1, -1)
@@ -527,12 +517,12 @@ def _shape(ts: tuple[tables.Table, ...], i: int, rc: tables.Cell, kind: str, sha
         word = "column"
     for n, cells in found:
         if cells:
-            held = ", ".join(repr(_fold_cell(table.text[x]) or "an image") for x in cells[:3])
+            held = ", ".join(repr(normalize.fold_cached(table.text[x]) or "an image") for x in cells[:3])
             return f"{kind}: {word} {n + 1} holds {held}{', ...' if len(cells) > 3 else ''}"
     for other in _continuations(ts, i, kind, again):
         for row in other.grid:
             if cells := [x for x in dict.fromkeys(row) if not _blank(other, x)]:
-                held = ", ".join(repr(_fold_cell(other.text[x]) or "an image") for x in cells[:3])
+                held = ", ".join(repr(normalize.fold_cached(other.text[x]) or "an image") for x in cells[:3])
                 return f"{kind}: a table continuing this one holds {held}{', ...' if len(cells) > 3 else ''}"
     return ""
 
@@ -617,7 +607,7 @@ def _greedy(want: Sequence[str], got: Sequence[str], max_diffs: int, wrapped: bo
         for n in range(len(want) - i, 0, -1):
             if (i, n) not in joins:
                 raw = " ".join(want[i:i + n])
-                joined = _fold_cell(raw)
+                joined = normalize.fold_cached(raw)
                 joins[i, n] = (raw, joined, _cell_threshold(joined, max_diffs))
             raw, joined, thr = joins[i, n]
             if _one_of(joined, g, thr, raw if wrapped or _has_caps_word(raw) else "", locator=True):
@@ -667,7 +657,7 @@ def _under(t: TableCell, table: tables.Table, cells: list[tables.Cell]) -> bool:
             for n in range(len(want) - i, 0, -1):
                 if (i, n) not in g.joins:
                     raw = " ".join(want[i:i + n])
-                    joined = _fold_cell(raw)
+                    joined = normalize.fold_cached(raw)
                     g.joins[i, n] = (raw, joined, _cell_threshold(joined, t.max_diffs))
                 raw, joined, thr = g.joins[i, n]
                 if _one_of(joined, text, thr, raw if wrapped or _has_caps_word(raw) else "", locator=True):
@@ -687,7 +677,7 @@ def _heading_cells(t: TableCell, table: tables.Table, rc: tables.Cell) -> list[l
     cols = table.covers[rc][1]
     if len(cols) < 2:
         return [tables.above(table, rc)]
-    cell = _fold_cell(t.cell)
+    cell = normalize.fold_cached(t.cell)
     thr = _cell_threshold(cell, t.max_diffs)
     text = table.text[rc]
     lines = _line_pieces(text)
@@ -714,7 +704,7 @@ def _structure(t: TableCell, table: tables.Table, rc: tables.Cell) -> list[str]:
             if not above or not _in_order(t.row_groups, [*above, *beside], t.max_diffs):
                 out.append(f"not in the row groups {' > '.join(t.row_groups)!r}")
     if t.section:
-        want = _fold_cell(t.section)
+        want = normalize.fold_cached(t.section)
         thr = _cell_threshold(want, t.max_diffs)
         run = tables.section(table, rc)
         # Note: a row that writes the test's section in every cell is that section row written without a

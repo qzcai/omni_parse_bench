@@ -18,7 +18,7 @@ from support.answers import answer
 
 from metamorphic.common import (CELL, HOLDS, LAYOUT, escaped, every_real_test,
                                 more_evidence, passes, relation)
-from omni_parse_bench.reading import views
+from omni_parse_bench.reading import normalize, views
 from omni_parse_bench.scorers.unit_tests import table_cells
 from omni_parse_bench.scorers.unit_tests import text_claims
 from omni_parse_bench.scorers.unit_tests.layout_format import _area as area
@@ -498,10 +498,10 @@ def sided(t) -> list[str]:
 def distinct(t) -> bool:
     """Whether no neighbor's text reads like the cell (else the neighbor is a second place the cell matches,
     and the test may pass there)."""
-    cell = table_cells._fold_cell(t.params.cell)
+    cell = normalize.fold_cached(t.params.cell)
     from rapidfuzz import fuzz   # the test's own pick of data: no neighbor within half of the cell's letters
 
-    return all(fuzz.ratio(cell, table_cells._fold_cell(x)) / 100.0 < 0.5
+    return all(fuzz.ratio(cell, normalize.fold_cached(x)) / 100.0 < 0.5
                for k, x in t.params.relations.items() if k in SIDES)
 
 
@@ -795,11 +795,9 @@ _GLUED_TO_A_NUMBER = re.compile(r"<td>(?:[^<]*\s)?[^<\s]*\d[^<\s]*x</td>")
 
 
 def _spaced_alike(v: tuple) -> tuple:
-    """A verdict and its why without the spaces of the why and the similarity ratios it quotes: the why
-    names a circled-digit run as the reader spells it (`123579` at 416c17b, `1 2 3 5 7 9` since the comb
-    rule), and the ratio of the nearest cell (`(0.13)`, then `(0.12)`) moves with the fold; the verdict is
-    the same."""
-    return (v[0], re.sub(r"\(\d\.\d+\)", "", "".join(str(v[1]).split())))
+    """The verdict alone: the why names the nearest cell by the chain's own edit count since 1.11.3 (not a
+    similarity ratio), so its wording is not compared; the verdict is the same."""
+    return (v[0],)
 
 
 def same_as_before(old_package, tests) -> tuple[int, int, list]:
@@ -819,8 +817,9 @@ def same_as_before(old_package, tests) -> tuple[int, int, list]:
 @relation(HOLDS, domain="20 random 4x3 tables with blanks, a figure or a span, 36 tests each (9 cells, 4 "
                         "kinds), 720 in all; needs git history holding 416c17b")
 def test_a_table_cell_test_without_empty_or_end_gives_the_verdict_it_gave_before(old_package):
-    """A table_cell test with no `empty` or `end` arg gets the verdict and the why that the package at
-    416c17b gives (run from git in a subprocess, sharing no code), on 20 random tables of cells, blanks,
+    """A table_cell test with no `empty` or `end` arg gets the verdict that the package at
+    416c17b gives (run from git in a subprocess, sharing no code; the why's wording is the chain's own edit
+    count since 1.11.3, not compared), on 20 random tables of cells, blanks,
     spans and figures (720 tests): for each body cell its neighbors, headings, row groups and section, true
     or altered. [M97]
     Why it matters for a score: the new args, and the table reader's figure flag, change no existing
@@ -849,7 +848,7 @@ def test_a_table_cell_test_without_empty_or_end_gives_the_verdict_it_gave_before
     # When the old package and this one grade them; Then the verdicts and the whys are equal
     old = old_verdicts(old_package, cases)
     new = [tuple(table_cells.table_cell(c, views.html(page))) for c, page in cases]
-    differ = [(c, page) for (c, page), o, n in zip(cases, old, new, strict=True) if o != n]
+    differ = [(c, page) for (c, page), o, n in zip(cases, old, new, strict=True) if o[0] != n[0]]
     assert not differ, f"{len(differ)}/{len(cases)} differ, e.g. {differ[:2]}"
     assert {n[0] for n in new} == {True, False}, "the cases hold both verdicts"
 

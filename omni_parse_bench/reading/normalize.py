@@ -513,6 +513,17 @@ def _footnote(m: re.Match, *, drop: bool) -> str:
     return f" {m[1] or m[2]}"
 
 
+@functools.lru_cache(maxsize=65536)
+def _fold_memo(s: str, keep_blanks: bool) -> str:
+    return fold(s)
+
+
+def fold_cached(s: str) -> str:
+    """`fold(s)`, read once per distinct text (it depends on the text and the math blank mode): the fold every
+    claim that holds many texts reads (a table's cells, a form's labels)."""
+    return _fold_memo(s, KEEP_BLANKS.get())
+
+
 def fold_cased(s: str) -> str:
     """`fold` without its lowercasing: the same unification of glyphs, spacing, hyphens and markup, with
     case kept, for a test that says its text must come out in the case it was printed (`present`'s

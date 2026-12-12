@@ -163,7 +163,7 @@ def _number_copies(text: str, v: views.Html) -> int:
     # be dropped and join two numbers that `present` reads as two ("12<sup>2</sup> 500"), so it is counted on
     # the lines with their markers kept; a marker after it ("12 500<sup>1</sup>") is still not a group
     for line in _number_lines(v.html, " " in plain):
-        line = line.translate(_NUM_CLEAN)
+        line = normalize.typography(line)
         for m in pattern.finditer(line):
             if ((m["pre"] or "").strip() == "-") != n.negative or not (m["pct"] or not n.percent):
                 continue
@@ -264,9 +264,6 @@ def _currency_around(line: str, start: int, end: int) -> bool:
     return bool(b and b[1] in quantity.ISO4217) or bool(a and a[1] in quantity.ISO4217)
 
 
-_NUM_CLEAN = str.maketrans({"\u00a0": " ", "\u202f": " ", "−": "-", "–": "-", "—": "-"})
-
-
 def _number_pattern(written: str) -> re.Pattern[str]:
     """The number anywhere in a text, its digits and separators as `written` ("1,240" is not in "1240",
     "1 240" nor "1.240"; a space of any width is a space).
@@ -276,4 +273,4 @@ def _number_pattern(written: str) -> re.Pattern[str]:
     "12.5,3", but is in "12.5. Next"; a "-" is its sign only after a non-word character, so "E-4065"
     and "COVID-19" are positive."""
     return re.compile(r"(?<!\d)(?<!\d[.,])(?P<pre>(?<!\w)-(?=[\d$€£¥])|\(\s?)?(?:[$€£¥]\s?)?"
-                      + re.escape(written.translate(_NUM_CLEAN)) + r"(?![.,]\d)(?P<pct>\s?%)?\)?(?![\d])")
+                      + re.escape(normalize.typography(written)) + r"(?![.,]\d)(?P<pct>\s?%)?\)?(?![\d])")
