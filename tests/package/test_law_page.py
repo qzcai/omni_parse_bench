@@ -44,7 +44,7 @@ def test_the_law_page_fails_on_a_stale_example():
 
 def test_the_law_page_completeness_check_passes_at_the_tip():
     """The generator's own completeness check (tools/law_page.py, exit 2): a principle that says MISSING/PENDING while relations that
-    fit exist, a ruling no text mentions, a pending ledger entry whose repro already gives the ruled verdict. Run strict: every issue
+    fit exist, a decision no text mentions, a pending ledger entry whose repro already gives the ruled verdict. Run strict: every issue
     fails the test, but one tied to an open ledger entry (named in the issue) is an expected failure until that entry is flipped."""
     import subprocess
     import tempfile
@@ -56,7 +56,7 @@ def test_the_law_page_completeness_check_passes_at_the_tip():
                              capture_output=True, text=True, env={**__import__("os").environ, "PYTHONPATH": str(ROOT)})
     issues = [ln.removeprefix("COMPLETENESS: ") for ln in run.stderr.splitlines() if ln.startswith("COMPLETENESS: ")]
     assert run.returncode in (0, 2), run.stderr[-500:]
-    open_ids = {e["id"] for e in yaml.safe_load((ROOT / "tests/regressions/redteam_ledger.yaml").read_text(encoding="utf-8"))["entries"]
+    open_ids = {e["id"] for e in yaml.safe_load((ROOT / "tests/regressions/found_defects.yaml").read_text(encoding="utf-8"))["entries"]
                 if "pending" in e or e.get("kind") == "open"}
     untied = [i for i in issues if not any(f'"{n}"' in i for n in open_ids)]
     assert not untied, "law page issues:\n" + "\n".join(untied)

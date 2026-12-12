@@ -188,7 +188,7 @@ def test_a_headings_cap_counts_text_and_elements_never_attribute_bytes(gold, att
 @given(st.sampled_from(["Hettinger", "Total", "Age group"]), st.sampled_from([".", "..", "...", "\u2026", "....", "......", "\u2026."]),
        st.sampled_from(["td", "th"]))
 def test_a_cells_text_reads_a_trailing_leader_as_a_content_claim_and_as_a_heading_anchor_do(word, run, tag):
-    """On `<tag>word RUN</tag><td>5</td>`, the cell `word` (content) passes exactly when the run is a leader (four dots, or an ellipsis and a dot or more): one or two dots and three dots (or `…`) are text; the cell `5` with left heading `word` passes for every run, the locator freeing a run that ends it at any length (M565, Hunter's ruling A). [M560]
+    """On `<tag>word RUN</tag><td>5</td>`, the cell `word` (content) passes exactly when the run is a leader (four dots, or an ellipsis and a dot or more): one or two dots and three dots (or `…`) are text; the cell `5` with left heading `word` passes for every run, the locator freeing a run that ends it at any length (M565, Hunter's decision A). [M560]
     Why it matters for a score: a content claim counts what the page writes; a locator only locates, so a row label's trailing leader never fails it (chain.md, "Underscores and leaders"; table_cell.md)."""
     from omni_parse_bench.reading import normalize
 

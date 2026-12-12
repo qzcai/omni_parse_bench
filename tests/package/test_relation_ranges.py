@@ -67,6 +67,6 @@ def test_a_relation_numbered_601_or_more_is_in_its_owners_range_or_grandfathered
 def test_a_ledger_relation_exists():
     """Every `relation:` of the ledger (and every alias target) is a label of a relation in the test files."""
     labels = {label for label, _ in RELATION_LABELS}
-    ledger = yaml.safe_load((HERE.parent / "regressions" / "redteam_ledger.yaml").read_text())
+    ledger = yaml.safe_load((HERE.parent / "regressions" / "found_defects.yaml").read_text())
     named = {e["relation"] for e in ledger["entries"]}
     assert not named - labels - set(ledger.get("relation_aliases", {})), sorted(named - labels)

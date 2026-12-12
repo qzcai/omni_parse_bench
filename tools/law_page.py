@@ -7,7 +7,7 @@
 Everything on the page is read from the checkout: principles from docs/scoring/principles.md, fold ops and reader
 rules from reading.fold.FOLD and reader.RULES (their one-line law is the function docstring, their class is
 tests/package/test_principles.py FOLD_CLASS / RULE_CLASS), relations from tests/metamorphic/CERTIFICATE.md, ledger
-findings from tests/regressions/redteam_ledger.yaml, constants from a scan of the home modules, open items from
+findings from tests/regressions/found_defects.yaml, constants from a scan of the home modules, open items from
 the register (MISSING/PENDING), the ledger (pending, kind: open) and DEBT in tests/support/principles_lint.py.
 The canonical example pairs below are RUN against the tip's reader, so a stale example shows as a mismatch.
 Only two things are authored here: EXAMPLES (one gold/page pair per op or rule) and PRINCIPLE_OF (which principles
@@ -63,7 +63,7 @@ PRINCIPLE_OF: dict[str, list[str]] = {
 TOKENISH = {"cell_windows": "P1", "row_windows": "P1", "tokens": "P1", "window_edges": "P1", "stray_lt": "P1"}
 
 
-# Audit findings: (title, severity, reading-of-the-contradiction, repro (gold, page), verdict that the ruling REQUIRES).
+# Audit findings: (title, severity, reading-of-the-contradiction, repro (gold, page), verdict that the decision REQUIRES).
 # The repro is run live: while the reader still gives the contradicting verdict the finding is pending, otherwise implemented.
 AUDIT: list[tuple[str, str, str, tuple[str, str], bool]] = [
     ("Struck run of three words is optional (either reading, no constant)", "high", "relations M265, M313, M349 still pin the two-word, 20-character cliff", ("a b", "a <s>x y z</s> b"), True),
@@ -72,15 +72,15 @@ AUDIT: list[tuple[str, str, str, tuple[str, str], bool]] = [
     ("12。34 is the decimal 12.34 (R3, between digits)", "high", "reader.md says yes, a test outside the certificate says no", ("12.34", "12。34"), True),
     ("、 between words is not a comma (R3)", "high", "folds between words today", ("a,b", "a、b"), False),
     ("Gershayim is not a straight quote (R4)", "med", "still folds", ('"', "״"), False),
-    ("Three ideographic full stops are text, not a space (leader ruling)", "med", "M2g tests the legacy fold, whose promise says one space", ("Name 5", "Name。。。5"), False),
+    ("Three ideographic full stops are text, not a space (leader decision)", "med", "M2g tests the legacy fold, whose promise says one space", ("Name 5", "Name。。。5"), False),
 ]
 ALIASES = {"leaders": ["leader"], "invisible": ["zero-width", "joiner"], "greek": ["kappa", "κ"], "primes": ["prime"], "typography": ["dash", "quote"],
            "bullets": ["bullet"], "whitespace": ["white space"], "chillu": ["chillu"], "arabic_joining": ["yeh"], "sup_exponent": ["<sup>"],
            "caret_exponent": ["caret"], "comb_runs": ["comb"], "mark_space": ["footnote"], "wrap_flat": ["line-end", "wrap"]}
 
 
-# Today's rulings (12-12): (name, regex that must appear in the register, the fold docs or the ledger). A ruling no text mentions fails the build.
-RULINGS = [("R2 dash family stays folded", r"dash"), ("R3 ideographic stop and comma fold only between digits", r"ideographic|。"),
+# Today's decisions (12-12): (name, regex that must appear in the register, the fold docs or the ledger). A decision no text mentions fails the build.
+DECISIONS = [("R2 dash family stays folded", r"dash"), ("R3 ideographic stop and comma fold only between digits", r"ideographic|。"),
            ("R4 gershayim cut, wave dash and asterisk operator kept", r"gershayim"), ("R5 caret = sup = superscript", r"caret"),
            ("joiners dropped only where inert", r"ZWNJ|joiner"), ("Turkish İ pairs only with i̇, ı only with I", r"İ|Turkish|dotless"),
            ("Mongolian free variation selectors kept", r"Mongolian|variation selector"), ("math gets no edit budget", r"no edit budget|math.{0,40}budget|budget.{0,40}math"),
@@ -166,7 +166,7 @@ def certificate() -> dict[str, dict]:
 
 def ledger() -> list[dict]:
     import yaml
-    d = yaml.safe_load((ROOT / "tests/regressions/redteam_ledger.yaml").read_text(encoding="utf-8"))
+    d = yaml.safe_load((ROOT / "tests/regressions/found_defects.yaml").read_text(encoding="utf-8"))
     return d["entries"]
 
 
@@ -334,12 +334,12 @@ def main() -> None:
             if v is not None and v == (e.get("expect") == "pass"):
                 issues.append(f'ledger entry "{e["id"]}" is pending but its repro already gives the ruled verdict')
     law_text = " ".join(p["f"]["Statement"] + p["f"]["Source"] + p["f"]["Why"] for p in P) + " ".join(o.get("doc", "") for o in ops) + " ".join(str(e.get("finding", "")) for e in led)
-    for name, rx in RULINGS:
+    for name, rx in DECISIONS:
         if not re.search(rx, law_text, re.I):
-            issues.append(f"ruling with no principle, op or ledger text: {name}")
+            issues.append(f"decision with no principle, op or ledger text: {name}")
     for p in P:
         if not p["f"]["Source"].strip():
-            issues.append(f'{p["n"]} has no Source (ruling quote and date)')
+            issues.append(f'{p["n"]} has no Source (decision quote and date)')
     sections = []
     nav = []
     for p in P:
@@ -352,7 +352,7 @@ def main() -> None:
         sections.append(
             f'<details class="p" id="{p["n"]}"><summary><b>{p["n"]}</b> {esc(p["title"])} {chip(p["status"])}</summary>'
             f'<div class="body"><p class="stmt">{md_inline(p["f"]["Statement"])}</p>'
-            + (f'<p class="ruling"><b>Ruling / source.</b> {md_inline(p["f"]["Source"])}</p>' if p["f"]["Source"].strip() else '<p class="ruling bad"><b>Ruling / source.</b> none recorded in the register</p>') +
+            + (f'<p class="decision"><b>Decision / source.</b> {md_inline(p["f"]["Source"])}</p>' if p["f"]["Source"].strip() else '<p class="decision bad"><b>Decision / source.</b> none recorded in the register</p>') +
             f'<p class="small"><b>Scope.</b> {md_inline(p["f"]["Scope"])} <b>Why.</b> {md_inline(p["f"]["Why"])}</p>'
             + (f'<h4>Implemented by</h4>{items}' if items else '')
             + (f'<h4>Proved by</h4>{rel_chips(rel)}' if rel else '')
@@ -381,7 +381,7 @@ def main() -> None:
         got = run_example(g, pg)
         ok = got == want
         aud.append(f'<div class="led">{chip("implemented" if ok else "pending")} <b>{esc(title)}</b> <span class="small">({esc(sev)})</span><div class="small">{esc(why)}. '
-                   f'Repro: gold <code>{esc(g)}</code>, page <code>{esc(pg)}</code>, the reader says {chip("pass" if got else "fail")}, the ruling needs {chip("pass" if want else "fail")}.</div></div>')
+                   f'Repro: gold <code>{esc(g)}</code>, page <code>{esc(pg)}</code>, the reader says {chip("pass" if got else "fail")}, the decision needs {chip("pass" if want else "fail")}.</div></div>')
     audit_html = "".join(aud)
     # open items
     miss = [p for p in P if p["status"] == "pending"]
@@ -404,7 +404,7 @@ def main() -> None:
 nav a{display:block;color:#333;text-decoration:none;padding:2px 4px}nav a:hover{background:#eee}main{flex:1;max-width:980px;padding:16px 28px}h1{margin:.2em 0}h2{margin-top:1.6em;border-bottom:1px solid #ddd}h4{margin:1em 0 .3em}
 details{margin:.3em 0}details.p>summary{font-size:16px;cursor:pointer;padding:4px 0}.body{margin-left:14px;border-left:2px solid #eee;padding-left:12px}code{background:#f3f3f3;padding:0 3px;border-radius:3px}
 .chip{font-size:11px;padding:1px 7px;border-radius:9px;background:#eee;margin-left:4px}.implemented,.pass,.holds,.dataset,.same-mark{background:#d7f0dc}.pending,.fail,.sampled{background:#fde4cf}.by-design,.layout,.token,.both{background:#dde6fa}.trade-off,.fixed,.one{background:#f1e3f7}
-.foot{font-size:11px;color:#888}.small{font-size:13px;color:#555}.ex{margin:.2em 0 .4em 0;font-size:13px}.led{margin:.3em 0}.item{margin:.4em 0}.bad{color:#b00020}.ruling{background:#fffbe6;padding:4px 8px;border-radius:4px}
+.foot{font-size:11px;color:#888}.small{font-size:13px;color:#555}.ex{margin:.2em 0 .4em 0;font-size:13px}.led{margin:.3em 0}.item{margin:.4em 0}.bad{color:#b00020}.decision{background:#fffbe6;padding:4px 8px;border-radius:4px}
 table{border-collapse:collapse;font-size:13px}td,th{border:1px solid #ddd;padding:3px 8px}#q{width:92%;padding:5px;margin-bottom:8px}.hide{display:none!important}"""
     js = """const q=document.getElementById('q');q.addEventListener('input',()=>{const v=q.value.toLowerCase();document.querySelectorAll('main details, main tr, main .item').forEach(e=>{e.classList.toggle('hide',v&&!e.textContent.toLowerCase().includes(v))});if(v)document.querySelectorAll('main details').forEach(d=>{if(!d.classList.contains('hide'))d.open=true})});"""
     npend_p = sum(1 for p in P if p["status"] == "pending")
@@ -415,13 +415,13 @@ table{border-collapse:collapse;font-size:13px}td,th{border:1px solid #ddd;paddin
     quant = f' Quant: {"OUT (" + str(len(quant_out)) + " pending ledger row(s) on its branch)" if quant_out else "in (no pending ledger row names its branch)"}.'
     banner = (f'<p class="small"><b>Tip {esc(tip)}.</b>{quant} Pending: {npend_p} principle(s) with enforcement not merged, {npend_l} ledger finding(s)'
               f'{" (branches: " + esc(", ".join(branches)) + ")" if branches else ""}, {npend_a} audit finding(s) still failing their repro, {sum(n for _, n in debt())} pinned lint-debt hits.</p>'
-              + (f'<div class="ruling bad"><b>Completeness check: {len(issues)} issue(s).</b><ul>' + "".join(f"<li>{esc(i)}</li>" for i in issues) + "</ul></div>" if issues else '<p class="small">Completeness check: passed.</p>'))
+              + (f'<div class="decision bad"><b>Completeness check: {len(issues)} issue(s).</b><ul>' + "".join(f"<li>{esc(i)}</li>" for i in issues) + "</ul></div>" if issues else '<p class="small">Completeness check: passed.</p>'))
     page = f"""<!doctype html><html lang="en"><meta charset="utf-8"><title>The OPB reading and scoring law</title><style>{css}</style>
 <nav><input id="q" placeholder="search the law" autocomplete="off"><div class="small">Principles</div>{''.join(nav)}<div class="small" style="margin-top:8px">Views</div>{nav2}</nav>
 <main><h1>The OPB reading and scoring law</h1><p class="small">Generated from source at tip <code>{esc(tip)}</code> by <code>tools/law_page.py</code>. Status:
 {chip("implemented")} in the code and enforced &middot; {chip("pending")} ruled, not merged or not enforced &middot; {chip("by-design")} a reader exception with a stated reason &middot; {chip("trade-off")} a ruled open edge.</p>
 {banner}<h2>Principles</h2>{''.join(sections)}
-<h2 id="audit">Audit findings (relations against the rulings)</h2><p class="small">Each repro runs against this tip. {sum(1 for a in AUDIT if run_example(a[3][0], a[3][1]) == a[4])} of {len(AUDIT)} now agree with the ruling.</p>{audit_html}
+<h2 id="audit">Audit findings (relations against the decisions)</h2><p class="small">Each repro runs against this tip. {sum(1 for a in AUDIT if run_example(a[3][0], a[3][1]) == a[4])} of {len(AUDIT)} now agree with the decision.</p>{audit_html}
 <h2 id="offchain">Types that do not read on the chain (by design)</h2><table><tr><th>type</th><th>reason</th></tr>{offc}</table>
 <h2 id="types">By test type</h2><p class="small">The claim contract, one row per type (from the schema table).</p><table><tr><th>type</th><th>reads</th><th>point</th><th>quantifier</th><th>gate on an empty output</th></tr>{tt}</table>
 <h2 id="ops">Fold operations</h2>{itemlist(ops,'op')}
@@ -429,7 +429,7 @@ table{border-collapse:collapse;font-size:13px}td,th{border:1px solid #ddd;paddin
 <h2 id="numbers">Numbers</h2><p class="small">One rule per class of number the gold uses (<code>docs/scoring/present-number.md</code>), each pinned by rows of <code>tests/numbers/test_number_classes.py</code>.</p><table><tr><th>rule</th><th>law</th><th>example (gold / page)</th></tr>{nums}</table>
 <h2 id="consts">Named constants</h2><table><tr><th>name</th><th>value</th><th>rationale (from the source comment)</th><th>home</th></tr>{cs}</table>
 <h2 id="open">Open items</h2>{opens}
-<h2 id="log">Change log: the rulings of the register</h2><ul>{log}</ul>
+<h2 id="log">Change log: the decisions of the register</h2><ul>{log}</ul>
 <p class="foot">tip {esc(tip)} &middot; {len(P)} principles &middot; {len(ops)} fold ops &middot; {len(rules)} reader rules &middot; {len(cert)} relations &middot; {len(led)} ledger entries</p></main><script>{js}</script></html>"""
     Path(a.out).write_text(page, encoding="utf-8")
     for i in issues:

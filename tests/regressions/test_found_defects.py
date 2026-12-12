@@ -1,5 +1,5 @@
 # ruff: noqa: E501
-"""The red-team ledger (redteam_ledger.yaml): each defect a red team found is a test, so it cannot regress unseen.
+"""The audit ledger (found_defects.yaml): each defect a audit found is a test, so it cannot regress unseen.
 
 An entry with `fixed_in` must pass now. An entry with `pending` is a strict xfail naming the branch that fixes it: when the
 fix lands the test XPASSes, which strict turns into an error, and the entry must then move to `fixed_in`."""
@@ -19,7 +19,7 @@ from omni_parse_bench.reading import views  # noqa: E402
 from omni_parse_bench.scorers.unit_tests import runners  # noqa: E402
 from omni_parse_bench.scorers.unit_tests import tests as _tests  # noqa: E402
 
-LEDGER = yaml.safe_load((Path(__file__).with_name("redteam_ledger.yaml")).read_text())["entries"]
+LEDGER = yaml.safe_load((Path(__file__).with_name("found_defects.yaml")).read_text())["entries"]
 FIELDS = {"id", "found_by", "finding", "test_type", "args", "settings", "output", "expect", "principle", "relation",
           "fixed_in", "pending", "pad", "kind", "cost"}
 
@@ -51,7 +51,7 @@ def verdict(e) -> bool:
 CHILD = """
 import os, sys, time
 sys.path.insert(0, {tests!r}); sys.path.insert(0, {root!r})
-from regressions.test_redteam_ledger import LEDGER, verdict
+from regressions.test_found_defects import LEDGER, verdict
 e = next(x for x in LEDGER if x["id"] == {id!r})
 sys.stdout.write("ready\\n"); sys.stdout.flush()
 t = time.monotonic()
@@ -142,7 +142,7 @@ def test_every_entrys_gold_is_a_well_formed_test(e):
                                   "tags": [], "args": expand(e["args"]), "settings": e.get("settings") or {}}]})
 
 
-ALIASES = yaml.safe_load((Path(__file__).with_name("redteam_ledger.yaml")).read_text())["relation_aliases"]
+ALIASES = yaml.safe_load((Path(__file__).with_name("found_defects.yaml")).read_text())["relation_aliases"]
 
 
 def test_every_relation_alias_names_a_relation_that_exists_and_no_retired_one_is_alive():
@@ -157,5 +157,5 @@ def test_every_generalised_relation_and_its_generator_exist():
     """A relation whose rows are instances of a generated one (audit pass 4) is named in `generalised_by`: both ids are in the registry."""
     from metamorphic.common import RELATIONS
     import metamorphic.test_identity_container  # noqa: F401  (registers M605, M606)
-    pairs = yaml.safe_load((Path(__file__).with_name("redteam_ledger.yaml")).read_text())["generalised_by"]
+    pairs = yaml.safe_load((Path(__file__).with_name("found_defects.yaml")).read_text())["generalised_by"]
     assert not [m for m in list(pairs) + list(pairs.values()) if m not in RELATIONS], "a generalised or generating relation is not registered"

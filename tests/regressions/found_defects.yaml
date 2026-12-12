@@ -1,4 +1,4 @@
-# The red-team ledger: one entry per defect a red team found (12-12), so it cannot regress unseen.
+# The audit ledger: one entry per defect a audit found (12-12), so it cannot regress unseen.
 #
 # An entry: id; found_by; finding (one line); test_type, args, settings (the gold test, as the dataset writes it);
 # output (the html the system wrote); expect (pass | fail, the verdict under the ruled law); principle (P#, docs/scoring/
@@ -17,7 +17,7 @@ generalised_by: {M205: M605, M212: M605, M444: M605, M195: M605, M62: M605, M3: 
                  M309: M606, M311: M606, M316: M606, M319: M606, M320: M606, M325: M606, M116: M606, M124: M606}
 entries:
 - id: latex-added-term
-  found_by: math-redteam
+  found_by: math-audit
   finding: "a=b is not found in $a=b+c$ (an operator and operand continue the equation)"
   test_type: present
   args: {content: {latex: "a=b"}}
@@ -27,7 +27,7 @@ entries:
   relation: M530
   fixed_in: fb8c3250
 - id: latex-leading-term
-  found_by: math-redteam
+  found_by: math-audit
   finding: "a=b is not found in $x+a=b$ (an operand and operator before the match continue it)"
   test_type: present
   args: {content: {latex: "a=b"}}
@@ -47,7 +47,7 @@ entries:
   relation: M530
   fixed_in: 2b77feec
 - id: frac-vs-glyph
-  found_by: math-redteam
+  found_by: math-audit
   finding: "gold \\frac{1}{2} is found as the plain glyph ½ (a fraction is one fraction in slash, stacked and glyph form)"
   test_type: present
   args: {content: {latex: "\\frac{1}{2}"}}
@@ -57,7 +57,7 @@ entries:
   relation: M590
   fixed_in: b4d3c8ed
 - id: frac-vs-slash
-  found_by: math-redteam
+  found_by: math-audit
   finding: "gold \\frac{1}{2} is found as plain 1/2"
   test_type: present
   args: {content: {latex: "\\frac{1}{2}"}}
@@ -67,7 +67,7 @@ entries:
   relation: M590
   fixed_in: b4d3c8ed
 - id: frac-date-is-not-a-fraction
-  found_by: math-redteam
+  found_by: math-audit
   finding: "1/2/2026 is a date, not the fraction 1/2"
   test_type: present
   args: {content: {latex: "\\frac{1}{2}"}}
@@ -77,7 +77,7 @@ entries:
   relation: M590
   fixed_in: 2b77feec
 - id: latex-raw-percent
-  found_by: math-redteam
+  found_by: math-audit
   finding: "gold x=1 is not found in $x=1%$ (a raw % opens a TeX comment; the percent is written)"
   test_type: present
   args: {content: {latex: "x=1"}}
@@ -87,7 +87,7 @@ entries:
   relation: M592
   fixed_in: e9a5a667
 - id: caret-exponent-boundary
-  found_by: math-redteam
+  found_by: math-audit
   finding: "gold x² is not found in x^23 (the whole exponent is the claim)"
   test_type: present
   args: {content: {text: "x²", max_diffs: 0}}
@@ -97,7 +97,7 @@ entries:
   relation: M594
   fixed_in: 2b77feec
 - id: sup-exponent-boundary
-  found_by: math-redteam
+  found_by: math-audit
   finding: "gold x² is not found in x<sup>23</sup>"
   test_type: present
   args: {content: {text: "x²", max_diffs: 0}}
@@ -107,7 +107,7 @@ entries:
   relation: M594
   fixed_in: 5ec8e77c
 - id: mixed-script-caps
-  found_by: math-redteam
+  found_by: math-audit
   finding: "with exact_case, gold ABCא is not found in abcא (a caseless letter does not make the word all-caps-free); without it the word folds"
   test_type: present
   args: {content: {text: "ABCא", max_diffs: 0, exact_case: true}}
@@ -117,7 +117,7 @@ entries:
   relation: M580
   fixed_in: ef91fea6
 - id: css-line-through
-  found_by: math-redteam
+  found_by: math-audit
   finding: "a span with text-decoration:line-through is a struck run (reader.md): gold A B is found in A <span>done</span> B"
   test_type: present
   args: {content: {text: "A B", max_diffs: 0}}
@@ -127,7 +127,7 @@ entries:
   relation: M52
   fixed_in: 5b337e8a
 - id: wrapped-list-item
-  found_by: math-redteam
+  found_by: math-audit
   finding: "a numbered list item wrapped at a hyphen (Introduc-<br>tion) is the item Introduction, as present reads it"
   test_type: list_markers
   args: {items: [{text: "Introduction", max_diffs: 0}, {text: "Methods", max_diffs: 0}]}
@@ -137,7 +137,7 @@ entries:
   relation: M451
   fixed_in: 5b337e8a
 - id: heading-over-cap-markup
-  found_by: math-redteam
+  found_by: math-audit
   finding: "an h1 with a 2200-character attribute and a footnote mark (Related<sup>1</sup> work) is the heading Related work"
   test_type: heading_levels
   args: {headings: [{text: "Related work", max_diffs: 0}, {text: "Methods", max_diffs: 0}]}
@@ -149,7 +149,7 @@ entries:
   relation: M418
   fixed_in: 60b3e962
 - id: no-invented-math-command
-  found_by: math-redteam
+  found_by: math-audit
   finding: "faithful $\\alpha$ level written for gold alpha level is not invented text (a math command is the symbol it writes)"
   test_type: no_invented_text
   args: {content: {text: "{rep20:α level }", max_diffs: 0}, extra: []}
@@ -179,7 +179,7 @@ entries:
   relation: M66
   fixed_in: aaf7f4ff
 - id: soft-hyphen-wrapped-list-item
-  found_by: math-redteam
+  found_by: math-audit
   finding: "a list item wrapped at a soft hyphen (Introduc\u00ad<br>tion) is the item Introduction, as present reads it (regressed at 3a03989f)"
   test_type: list_markers
   args: {items: [{text: "Introduction", max_diffs: 0}, {text: "Next", max_diffs: 0}]}
@@ -189,7 +189,7 @@ entries:
   relation: M451
   fixed_in: 9a2c55c8
 - id: numbered-lines-with-hyphen-break
-  found_by: math-redteam
+  found_by: math-audit
   finding: "two numbered lines <p>1. Alpha-<br>2. Beta</p> are two list items, not one joined word"
   test_type: list_markers
   args: {items: [{text: "Alpha-", max_diffs: 0}, {text: "Beta", max_diffs: 0}]}
@@ -199,7 +199,7 @@ entries:
   relation: M451
   fixed_in: 2b77feec
 - id: format-bold-with-short-struck-run
-  found_by: math-redteam
+  found_by: math-audit
   finding: "bold total is found in <b>to<del>x</del>tal</b> (a short struck run is optional; the remaining letters are bold)"
   test_type: format
   args: {span: {text: "total", max_diffs: 0}}
@@ -210,8 +210,8 @@ entries:
   relation: M230
   fixed_in: 9b50242c
 - id: leader-three-dots-not-a-label
-  found_by: math-redteam
-  finding: "Hettinger... (3 dots, a locator) is the heading Hettinger: in a locator a run of dots ending the text is layout at any length (ruling A); in a content claim three dots are text"
+  found_by: math-audit
+  finding: "Hettinger... (3 dots, a locator) is the heading Hettinger: in a locator a run of dots ending the text is layout at any length (decision A); in a content claim three dots are text"
   test_type: table_cell
   args: {cell: {text: "5", max_diffs: 0}, left_heading: {text: "Hettinger", max_diffs: 0}}
   output: "<table><tr><th>Hettinger...</th><td>5</td></tr></table>"
@@ -220,7 +220,7 @@ entries:
   relation: M565
   fixed_in: 4bcac772
 - id: leader-four-dots-is-a-leader
-  found_by: math-redteam
+  found_by: math-audit
   finding: "Hettinger.... (4 dots) is a leader: the heading is Hettinger"
   test_type: table_cell
   args: {cell: {text: "5", max_diffs: 0}, left_heading: {text: "Hettinger", max_diffs: 0}}
@@ -230,7 +230,7 @@ entries:
   relation: M560
   fixed_in: 4bcac772
 - id: cjk-label-wrapped-in-a-cell
-  found_by: math-redteam
+  found_by: math-audit
   finding: "a CJK blank label wrapped at a hyphen inside a table cell is blank, as in running text"
   test_type: blank_field
   args: {label: {text: "数学方法 :", max_diffs: 0}}
@@ -240,7 +240,7 @@ entries:
   relation: M99
   fixed_in: 9071803b
 - id: comb-bars-in-a-label-cell
-  found_by: math-redteam
+  found_by: math-audit
   finding: "a blank label written as a bar comb (|1|8|5|0|5| :) in a cell is the label 18505 :"
   test_type: blank_field
   args: {label: {text: "18505 :", max_diffs: 0}}
@@ -250,7 +250,7 @@ entries:
   relation: M581
   fixed_in: 5b337e8a
 - id: no-invented-struck-letter
-  found_by: math-redteam
+  found_by: math-audit
   finding: "faithful Smith<del>x</del> repeated 20 times is not invented text against gold Smithx (a short struck run is the page's alternative)"
   test_type: no_invented_text
   args: {content: {text: "{rep20:Smithx }", max_diffs: 0}, extra: []}
@@ -260,7 +260,7 @@ entries:
   relation: M350
   fixed_in: 5b337e8a
 - id: no-invented-display-math
-  found_by: math-redteam
+  found_by: math-audit
   finding: "display math \\[\\alpha\\] written for the gold word alpha is not invented text"
   test_type: no_invented_text
   args: {content: {text: "{rep20:α level }", max_diffs: 0}, extra: []}
@@ -270,7 +270,7 @@ entries:
   relation: M350
   fixed_in: 3a03989f
 - id: fraction-slash-glyph
-  found_by: math-redteam
+  found_by: math-audit
   finding: "gold \\frac12 is found as 1\u20442 (U+2044 fraction slash)"
   test_type: present
   args: {content: {latex: "\\frac12"}}
@@ -280,8 +280,8 @@ entries:
   relation: M590
   fixed_in: 8fb54a43
 - id: turkish-dotted-capital-i
-  found_by: comb-redteam
-  finding: "gold İSTANBUL is not found in ISTANBUL (Turkish dotted and dotless i are distinct letters; ruling of 12-12 13:41)"
+  found_by: comb-audit
+  finding: "gold İSTANBUL is not found in ISTANBUL (Turkish dotted and dotless i are distinct letters; decision of 12-12 13:41)"
   test_type: present
   args: {content: {text: "İSTANBUL", max_diffs: 0}}
   output: "<p>ISTANBUL</p>"
@@ -290,8 +290,8 @@ entries:
   relation: M585
   fixed_in: 10d560ef
 - id: mongolian-free-variation-selector
-  found_by: comb-redteam
-  finding: "gold ᠮ + U+180B (Mongolian free variation selector) is not found in ᠮ: the selector picks a visible glyph variant, so it is kept (ruling 12-12 13:46: only what is invisible is dropped)"
+  found_by: comb-audit
+  finding: "gold ᠮ + U+180B (Mongolian free variation selector) is not found in ᠮ: the selector picks a visible glyph variant, so it is kept (decision 12-12 13:46: only what is invisible is dropped)"
   test_type: present
   args: {content: {text: "ᠮ\u180b", max_diffs: 0}}
   output: "<p>ᠮ</p>"
@@ -509,7 +509,7 @@ entries:
   relation: M590
   fixed_in: 8fb54a43
 - id: persian-zwnj-separates-morphemes
-  found_by: comb-redteam
+  found_by: comb-audit
   finding: "gold می\u200cخواهم (a ZWNJ between morphemes) is not found in میخواهم: a joiner that separates morphemes is drawn, so it is kept (fold op 8, carve-out a)"
   test_type: present
   args: {content: {text: "می\u200cخواهم", max_diffs: 0}}
@@ -519,8 +519,8 @@ entries:
   relation: M442
   fixed_in: a6e52d66
 - id: persian-zwnj-second-repro
-  found_by: math-redteam
-  finding: "gold می\u200cروم is not found in میروم (second repro of the ZWNJ ruling); cause: reading/normalize.py drops every Cf joiner"
+  found_by: math-audit
+  finding: "gold می\u200cروم is not found in میروم (second repro of the ZWNJ decision); cause: reading/normalize.py drops every Cf joiner"
   test_type: present
   args: {content: {text: "می\u200cروم", max_diffs: 0}}
   output: "<p>میروم</p>"
@@ -529,7 +529,7 @@ entries:
   relation: M442
   fixed_in: a6e52d66
 - id: fullstop-ideographic
-  found_by: comb-redteam
+  found_by: comb-audit
   finding: 'gold a。b vs a.b: R3: 。 folds only between digits'
   test_type: present
   args:
@@ -540,7 +540,7 @@ entries:
   relation: M15b
   fixed_in: fc22cce3
 - id: enumeration-comma
-  found_by: comb-redteam
+  found_by: comb-audit
   finding: 'gold a、b vs a,b: R3: 、 folds only between digits'
   test_type: present
   args:
@@ -551,7 +551,7 @@ entries:
   relation: M15b
   fixed_in: fc22cce3
 - id: wave-dash-kept
-  found_by: comb-redteam
+  found_by: comb-audit
   finding: 'gold a〜b vs a~b: R4: 〜 is kept'
   test_type: present
   args:
@@ -562,7 +562,7 @@ entries:
   relation: M15b
   pending: {branch: hunter/opb-1.11.3, sha: final-fold-pending}
 - id: asterisk-operator-kept
-  found_by: comb-redteam
+  found_by: comb-audit
   finding: 'gold a∗b vs a*b: R4: ∗ is kept'
   test_type: present
   args:
@@ -573,7 +573,7 @@ entries:
   relation: M15b
   pending: {branch: hunter/opb-1.11.3, sha: final-fold-pending}
 - id: gershayim-cut
-  found_by: comb-redteam
+  found_by: comb-audit
   finding: 'gold a״b vs a"b: R4: gershayim is not a quote mark'
   test_type: present
   args:
@@ -584,7 +584,7 @@ entries:
   relation: M15b
   fixed_in: d228434c
 - id: turkish-istanbul-lower
-  found_by: comb-redteam
+  found_by: comb-audit
   finding: 'gold İstanbul vs istanbul: Turkish İ pairs only with i + combining dot'
   test_type: present
   args:
@@ -595,7 +595,7 @@ entries:
   relation: M585
   fixed_in: 10d560ef
 - id: caret-sup-glyph-equal
-  found_by: comb-redteam
+  found_by: comb-audit
   finding: 'gold 10^2 vs 10²: R5: caret, sup and glyph are one exponent'
   test_type: present
   args:
@@ -606,8 +606,8 @@ entries:
   relation: M591
   fixed_in: 5ec8e77c
 - id: inert-joiner-dropped
-  found_by: math-redteam
-  finding: "a ZWJ between Latin letters is inert and dropped: gold a\u200db is found in ab (control for the ZWNJ ruling)"
+  found_by: math-audit
+  finding: "a ZWJ between Latin letters is inert and dropped: gold a\u200db is found in ab (control for the ZWNJ decision)"
   test_type: present
   args: {content: {text: "a\u200db", max_diffs: 0}}
   output: "<p>ab</p>"
@@ -616,7 +616,7 @@ entries:
   relation: M442
   fixed_in: 2b77feec
 - id: fullstop-between-digits
-  found_by: comb-redteam
+  found_by: comb-audit
   finding: 'gold 12。34 is found in 12.34 (R3: 。 folds between digits, as a decimal point)'
   test_type: present
   args:
@@ -674,7 +674,7 @@ entries:
   pending: {branch: hunter/opb-w-pykatex, sha: cost-bound-needed}
 - id: blank-field-cell-raised-run
   found_by: generator
-  finding: "a blank_field label in a table cell reads a raised run apart from present: label 'x2 here :' is blank beside 'x<sup>2</sup> here :' in running text of present, but fails in a cell (generator M596, 12-12); ruling needed"
+  finding: "a blank_field label in a table cell reads a raised run apart from present: label 'x2 here :' is blank beside 'x<sup>2</sup> here :' in running text of present, but fails in a cell (generator M596, 12-12); decision needed"
   test_type: blank_field
   args: {label: {text: "x2 here :", max_diffs: 0}}
   output: "<table><tr><td>x<sup>2</sup> here :</td><td></td></tr></table>"
@@ -693,7 +693,7 @@ entries:
   relation: M596
   fixed_in: by-design-2026-12-12
 - id: format-caret-exponent-is-sup
-  found_by: gemini-redteam
+  found_by: gemini-audit
   finding: "span 2 sup is not found in x^2 + 1 (a typed caret exponent is a raised run, as <sup> and a Unicode superscript are)"
   test_type: format
   args: {before: {text: "x"}, span: {text: "2", max_diffs: 0}, after: {text: "+ 1"}}
@@ -704,7 +704,7 @@ entries:
   relation: M800
   fixed_in: 27386a55
 - id: format-allcaps-span-is-exact
-  found_by: gemini-redteam
+  found_by: gemini-audit
   finding: "bold US is found in <b>us</b>: a word of capitals folds at Words as any word does (exact case is the gold's exact_case, which format does not read)"
   test_type: format
   args: {before: {text: "in"}, span: {text: "US", max_diffs: 0}}
@@ -795,8 +795,8 @@ entries:
   relation: M590
   fixed_in: f44ef48d
 - id: gemini-rt-4a
-  found_by: gemini-redteam
-  finding: "rt-4a (Gemini red team, 1212-hydrogen-redteam, run at 4ec6a372): present gold {\"content\": {\"latex\": \"\\\\frac{a}{c}=1\"}} vs page <p>$\\frac{a}{c}<del>b</del>=1$</p>; expected pass"
+  found_by: gemini-audit
+  finding: "rt-4a (Gemini audit, 1212-hydrogen-audit, run at 4ec6a372): present gold {\"content\": {\"latex\": \"\\\\frac{a}{c}=1\"}} vs page <p>$\\frac{a}{c}<del>b</del>=1$</p>; expected pass"
   test_type: present
   args: {"content": {"latex": "\\frac{a}{c}=1"}}
   output: "<p>$\\frac{a}{c}<del>b</del>=1$</p>"
@@ -805,8 +805,8 @@ entries:
   relation: M530
   fixed_in: 6a36fd69
 - id: gemini-rt-4b
-  found_by: gemini-redteam
-  finding: "rt-4b (Gemini red team, 1212-hydrogen-redteam, run at 4ec6a372): present gold {\"content\": {\"latex\": \"a+c\"}} vs page <p>$a+\\sout{b}+c$</p>; expected pass"
+  found_by: gemini-audit
+  finding: "rt-4b (Gemini audit, 1212-hydrogen-audit, run at 4ec6a372): present gold {\"content\": {\"latex\": \"a+c\"}} vs page <p>$a+\\sout{b}+c$</p>; expected pass"
   test_type: present
   args: {"content": {"latex": "a+c"}}
   output: "<p>$a+\\sout{b}+c$</p>"
@@ -815,8 +815,8 @@ entries:
   relation: M530
   fixed_in: 6a36fd69
 - id: gemini-rt-5a
-  found_by: gemini-redteam
-  finding: "rt-5a (Gemini red team, 1212-hydrogen-redteam, run at 4ec6a372): present gold {\"content\": {\"text\": \"a=c\", \"max_diffs\": 0}} vs page <p><del>a=c</del></p>; expected pass"
+  found_by: gemini-audit
+  finding: "rt-5a (Gemini audit, 1212-hydrogen-audit, run at 4ec6a372): present gold {\"content\": {\"text\": \"a=c\", \"max_diffs\": 0}} vs page <p><del>a=c</del></p>; expected pass"
   test_type: present
   args: {"content": {"text": "a=c", "max_diffs": 0}}
   output: "<p><del>a=c</del></p>"
@@ -825,8 +825,8 @@ entries:
   relation: M601
   fixed_in: c0aaae5e
 - id: gemini-rt-5b
-  found_by: gemini-redteam
-  finding: "rt-5b (Gemini red team, 1212-hydrogen-redteam, run at 4ec6a372): present gold {\"content\": {\"text\": \"Ann Lee\", \"max_diffs\": 0}} vs page <p><s>Ann Lee</s></p>; expected pass"
+  found_by: gemini-audit
+  finding: "rt-5b (Gemini audit, 1212-hydrogen-audit, run at 4ec6a372): present gold {\"content\": {\"text\": \"Ann Lee\", \"max_diffs\": 0}} vs page <p><s>Ann Lee</s></p>; expected pass"
   test_type: present
   args: {"content": {"text": "Ann Lee", "max_diffs": 0}}
   output: "<p><s>Ann Lee</s></p>"
@@ -835,8 +835,8 @@ entries:
   relation: M601
   fixed_in: c0aaae5e
 - id: gemini-rt-6a
-  found_by: gemini-redteam
-  finding: "rt-6a (Gemini red team, 1212-hydrogen-redteam, run at 4ec6a372): present gold {\"content\": {\"text\": \"775 nm\", \"max_diffs\": 0}} vs page <p>775 NM</p>; expected pass"
+  found_by: gemini-audit
+  finding: "rt-6a (Gemini audit, 1212-hydrogen-audit, run at 4ec6a372): present gold {\"content\": {\"text\": \"775 nm\", \"max_diffs\": 0}} vs page <p>775 NM</p>; expected pass"
   test_type: present
   args: {"content": {"text": "775 nm", "max_diffs": 0}}
   output: "<p>775 NM</p>"
@@ -845,8 +845,8 @@ entries:
   relation: M580
   fixed_in: 0dca4875
 - id: gemini-rt-6b
-  found_by: gemini-redteam
-  finding: "rt-6b (Gemini red team, 1212-hydrogen-redteam, run at 4ec6a372): present gold {\"content\": {\"text\": \"775 nM\", \"max_diffs\": 0}} vs page <p>775 nm</p>; expected fail"
+  found_by: gemini-audit
+  finding: "rt-6b (Gemini audit, 1212-hydrogen-audit, run at 4ec6a372): present gold {\"content\": {\"text\": \"775 nM\", \"max_diffs\": 0}} vs page <p>775 nm</p>; expected fail"
   test_type: present
   args: {"content": {"text": "775 nM", "max_diffs": 0}}
   output: "<p>775 nm</p>"
@@ -855,8 +855,8 @@ entries:
   relation: M580
   fixed_in: c0aaae5e
 - id: gemini-rt-8
-  found_by: gemini-redteam
-  finding: "rt-8 (Gemini red team, 1212-hydrogen-redteam, run at 4ec6a372): present gold {\"content\": {\"text\": \"185A\", \"max_diffs\": 0}} vs page <p>|1|8|5|A|</p>; expected pass"
+  found_by: gemini-audit
+  finding: "rt-8 (Gemini audit, 1212-hydrogen-audit, run at 4ec6a372): present gold {\"content\": {\"text\": \"185A\", \"max_diffs\": 0}} vs page <p>|1|8|5|A|</p>; expected pass"
   test_type: present
   args: {"content": {"text": "185A", "max_diffs": 0}}
   output: "<p>|1|8|5|A|</p>"
@@ -865,8 +865,8 @@ entries:
   relation: M601
   fixed_in: 702a575d
 - id: gemini-rt-10
-  found_by: gemini-redteam
-  finding: "rt-10 (Gemini red team, 1212-hydrogen-redteam, run at 4ec6a372): present gold {\"content\": {\"text\": \"x^2\", \"max_diffs\": 0}} vs page <p>x^<b>2</b></p>; expected pass"
+  found_by: gemini-audit
+  finding: "rt-10 (Gemini audit, 1212-hydrogen-audit, run at 4ec6a372): present gold {\"content\": {\"text\": \"x^2\", \"max_diffs\": 0}} vs page <p>x^<b>2</b></p>; expected pass"
   test_type: present
   args: {"content": {"text": "x^2", "max_diffs": 0}}
   output: "<p>x^<b>2</b></p>"
@@ -875,8 +875,8 @@ entries:
   relation: M591
   fixed_in: pending
 - id: gemini-rt-14
-  found_by: gemini-redteam
-  finding: "rt-14 (Gemini red team, 1212-hydrogen-redteam, run at 4ec6a372): present gold {\"content\": {\"latex\": \"x^{-1}\"}} vs page <p>x^-1</p>; expected pass"
+  found_by: gemini-audit
+  finding: "rt-14 (Gemini audit, 1212-hydrogen-audit, run at 4ec6a372): present gold {\"content\": {\"latex\": \"x^{-1}\"}} vs page <p>x^-1</p>; expected pass"
   test_type: present
   args: {"content": {"latex": "x^{-1}"}}
   output: "<p>x^-1</p>"
@@ -885,8 +885,8 @@ entries:
   relation: M591
   fixed_in: pending
 - id: gemini-rt-15a
-  found_by: gemini-redteam
-  finding: "rt-15a (Gemini red team, 1212-hydrogen-redteam, run at 4ec6a372): present gold {\"content\": {\"latex\": \"\\\\frac{1}{4}\"}} vs page <p>¹/₄</p>; expected pass"
+  found_by: gemini-audit
+  finding: "rt-15a (Gemini audit, 1212-hydrogen-audit, run at 4ec6a372): present gold {\"content\": {\"latex\": \"\\\\frac{1}{4}\"}} vs page <p>¹/₄</p>; expected pass"
   test_type: present
   args: {"content": {"latex": "\\frac{1}{4}"}}
   output: "<p>¹/₄</p>"
@@ -895,8 +895,8 @@ entries:
   relation: M590
   fixed_in: pending
 - id: gemini-rt-15b
-  found_by: gemini-redteam
-  finding: "rt-15b (Gemini red team, 1212-hydrogen-redteam, run at 4ec6a372): present gold {\"content\": {\"latex\": \"\\\\frac{1}{4}\"}} vs page <p><sup>1</sup>/<sub>4</sub></p>; expected pass"
+  found_by: gemini-audit
+  finding: "rt-15b (Gemini audit, 1212-hydrogen-audit, run at 4ec6a372): present gold {\"content\": {\"latex\": \"\\\\frac{1}{4}\"}} vs page <p><sup>1</sup>/<sub>4</sub></p>; expected pass"
   test_type: present
   args: {"content": {"latex": "\\frac{1}{4}"}}
   output: "<p><sup>1</sup>/<sub>4</sub></p>"
@@ -905,8 +905,8 @@ entries:
   relation: M590
   fixed_in: pending
 - id: gemini-rt-16a
-  found_by: gemini-redteam
-  finding: "rt-16a (Gemini red team, 1212-hydrogen-redteam, run at 4ec6a372): present gold {\"content\": {\"text\": \"1,234\", \"max_diffs\": 0}} vs page <p>1、234</p>; expected pass"
+  found_by: gemini-audit
+  finding: "rt-16a (Gemini audit, 1212-hydrogen-audit, run at 4ec6a372): present gold {\"content\": {\"text\": \"1,234\", \"max_diffs\": 0}} vs page <p>1、234</p>; expected pass"
   test_type: present
   args: {"content": {"text": "1,234", "max_diffs": 0}}
   output: "<p>1、234</p>"
@@ -915,8 +915,8 @@ entries:
   relation: M15b
   fixed_in: c0aaae5e
 - id: gemini-rt-16b
-  found_by: gemini-redteam
-  finding: "rt-16b (Gemini red team, 1212-hydrogen-redteam, run at 4ec6a372): present gold {\"content\": {\"text\": \"1,234\", \"max_diffs\": 0}} vs page <p>1､234</p>; expected pass"
+  found_by: gemini-audit
+  finding: "rt-16b (Gemini audit, 1212-hydrogen-audit, run at 4ec6a372): present gold {\"content\": {\"text\": \"1,234\", \"max_diffs\": 0}} vs page <p>1､234</p>; expected pass"
   test_type: present
   args: {"content": {"text": "1,234", "max_diffs": 0}}
   output: "<p>1､234</p>"
@@ -925,8 +925,8 @@ entries:
   relation: M15b
   fixed_in: c0aaae5e
 - id: gemini-rt-17a
-  found_by: gemini-redteam
-  finding: "rt-17a (Gemini red team, 1212-hydrogen-redteam, run at 4ec6a372): present gold {\"content\": {\"text\": \"¹/₄\", \"max_diffs\": 0}} vs page <p>a¹/₄</p>; expected pass"
+  found_by: gemini-audit
+  finding: "rt-17a (Gemini audit, 1212-hydrogen-audit, run at 4ec6a372): present gold {\"content\": {\"text\": \"¹/₄\", \"max_diffs\": 0}} vs page <p>a¹/₄</p>; expected pass"
   test_type: present
   args: {"content": {"text": "¹/₄", "max_diffs": 0}}
   output: "<p>a¹/₄</p>"
@@ -935,8 +935,8 @@ entries:
   relation: M591
   fixed_in: 339bed24
 - id: gemini-rt-17b
-  found_by: gemini-redteam
-  finding: "rt-17b (Gemini red team, 1212-hydrogen-redteam, run at 4ec6a372): present gold {\"content\": {\"text\": \"1/4\", \"max_diffs\": 0}} vs page <p>a¹/₄</p>; expected pass"
+  found_by: gemini-audit
+  finding: "rt-17b (Gemini audit, 1212-hydrogen-audit, run at 4ec6a372): present gold {\"content\": {\"text\": \"1/4\", \"max_diffs\": 0}} vs page <p>a¹/₄</p>; expected pass"
   test_type: present
   args: {"content": {"text": "1/4", "max_diffs": 0}}
   output: "<p>a¹/₄</p>"
@@ -945,8 +945,8 @@ entries:
   relation: M590
   fixed_in: 339bed24
 - id: gemini-rt-18
-  found_by: gemini-redteam
-  finding: "rt-18 (Gemini red team, 1212-hydrogen-redteam, run at 4ec6a372): present gold {\"content\": {\"text\": \"λόγοσ\", \"max_diffs\": 0, \"exact_case\": true}} vs page <p>λόγος</p>; expected pass"
+  found_by: gemini-audit
+  finding: "rt-18 (Gemini audit, 1212-hydrogen-audit, run at 4ec6a372): present gold {\"content\": {\"text\": \"λόγοσ\", \"max_diffs\": 0, \"exact_case\": true}} vs page <p>λόγος</p>; expected pass"
   test_type: present
   args: {"content": {"text": "λόγοσ", "max_diffs": 0, "exact_case": true}}
   output: "<p>λόγος</p>"
@@ -955,8 +955,8 @@ entries:
   relation: M590
   fixed_in: 339bed24
 - id: gemini-rt-31a
-  found_by: gemini-redteam
-  finding: "rt-31a (Gemini red team, 1212-hydrogen-redteam, run at 4ec6a372): format gold {\"before\": {\"text\": \"alpha \", \"max_diffs\": 0}, \"span\": {\"text\": \"Smith and Jones\", \"max_di vs page <p>alpha <b>Smith<sup>1</sup> and Jones</b> omega</p>; expected pass"
+  found_by: gemini-audit
+  finding: "rt-31a (Gemini audit, 1212-hydrogen-audit, run at 4ec6a372): format gold {\"before\": {\"text\": \"alpha \", \"max_diffs\": 0}, \"span\": {\"text\": \"Smith and Jones\", \"max_di vs page <p>alpha <b>Smith<sup>1</sup> and Jones</b> omega</p>; expected pass"
   test_type: format
   args: {"before": {"text": "alpha ", "max_diffs": 0}, "span": {"text": "Smith and Jones", "max_diffs": 0}, "after": {"text": " omega", "max_diffs": 0}}
   settings: {"marks": ["bold"]}
@@ -966,8 +966,8 @@ entries:
   relation: M230
   fixed_in: format
 - id: gemini-rt-31b
-  found_by: gemini-redteam
-  finding: "rt-31b (Gemini red team, 1212-hydrogen-redteam, run at 4ec6a372): format gold {\"before\": {\"text\": \"alpha \", \"max_diffs\": 0}, \"span\": {\"text\": \"Smith and Jones\", \"max_di vs page <p>alpha <b>Smith [1] and Jones</b> omega</p>; expected pass"
+  found_by: gemini-audit
+  finding: "rt-31b (Gemini audit, 1212-hydrogen-audit, run at 4ec6a372): format gold {\"before\": {\"text\": \"alpha \", \"max_diffs\": 0}, \"span\": {\"text\": \"Smith and Jones\", \"max_di vs page <p>alpha <b>Smith [1] and Jones</b> omega</p>; expected pass"
   test_type: format
   args: {"before": {"text": "alpha ", "max_diffs": 0}, "span": {"text": "Smith and Jones", "max_diffs": 0}, "after": {"text": " omega", "max_diffs": 0}}
   settings: {"marks": ["bold"]}
@@ -977,8 +977,8 @@ entries:
   relation: M230
   fixed_in: format
 - id: gemini-rt-33a
-  found_by: gemini-redteam
-  finding: "rt-33a (Gemini red team, 1212-hydrogen-redteam, run at 4ec6a372): verbatim gold {\"start\": {\"text\": \"AA\", \"max_diffs\": 0}, \"content\": {\"text\": \"Line Regulation\", \"max_diff vs page <p>AA Line .... Regulation ZZ</p>; expected pass"
+  found_by: gemini-audit
+  finding: "rt-33a (Gemini audit, 1212-hydrogen-audit, run at 4ec6a372): verbatim gold {\"start\": {\"text\": \"AA\", \"max_diffs\": 0}, \"content\": {\"text\": \"Line Regulation\", \"max_diff vs page <p>AA Line .... Regulation ZZ</p>; expected pass"
   test_type: verbatim
   args: {"start": {"text": "AA", "max_diffs": 0}, "content": {"text": "Line Regulation", "max_diffs": 0}, "end": {"text": "ZZ", "max_diffs": 0}}
   output: "<p>AA Line .... Regulation ZZ</p>"
@@ -987,8 +987,8 @@ entries:
   relation: M560
   fixed_in: dbff9a3f
 - id: gemini-rt-33b
-  found_by: gemini-redteam
-  finding: "rt-33b (Gemini red team, 1212-hydrogen-redteam, run at 4ec6a372): verbatim gold {\"start\": {\"text\": \"AA\", \"max_diffs\": 0}, \"content\": {\"text\": \"Line .... Regulation\", \"max vs page <p>AA Line Regulation ZZ</p>; expected pass"
+  found_by: gemini-audit
+  finding: "rt-33b (Gemini audit, 1212-hydrogen-audit, run at 4ec6a372): verbatim gold {\"start\": {\"text\": \"AA\", \"max_diffs\": 0}, \"content\": {\"text\": \"Line .... Regulation\", \"max vs page <p>AA Line Regulation ZZ</p>; expected pass"
   test_type: verbatim
   args: {"start": {"text": "AA", "max_diffs": 0}, "content": {"text": "Line .... Regulation", "max_diffs": 0}, "end": {"text": "ZZ", "max_diffs": 0}}
   output: "<p>AA Line Regulation ZZ</p>"
@@ -997,8 +997,8 @@ entries:
   relation: M560
   fixed_in: dbff9a3f
 - id: gemini-rt-34
-  found_by: gemini-redteam
-  finding: "rt-34 (Gemini red team, 1212-hydrogen-redteam, run at 4ec6a372): table_cell gold {\"cell\": {\"text\": \"999\", \"max_diffs\": 0}, \"left_heading\": {\"text\": \"start Line ... Regulat vs page <table><tr><th>start Line Regulation end</th><td>999</td></tr></table>; expected fail"
+  found_by: gemini-audit
+  finding: "rt-34 (Gemini audit, 1212-hydrogen-audit, run at 4ec6a372): table_cell gold {\"cell\": {\"text\": \"999\", \"max_diffs\": 0}, \"left_heading\": {\"text\": \"start Line ... Regulat vs page <table><tr><th>start Line Regulation end</th><td>999</td></tr></table>; expected fail"
   test_type: table_cell
   args: {"cell": {"text": "999", "max_diffs": 0}, "left_heading": {"text": "start Line ... Regulation end", "max_diffs": 0}}
   output: "<table><tr><th>start Line Regulation end</th><td>999</td></tr></table>"
@@ -1007,7 +1007,7 @@ entries:
   relation: M560
   fixed_in: c0aaae5e
 - id: format-span-separator-is-a-claim
-  found_by: gemini-redteam
+  found_by: gemini-audit
   finding: "Gemini #32/#37: bold 1,240 is found in <b>1240</b> (the letters search ignored the separator)"
   test_type: format
   args: {span: {text: "1,240", max_diffs: 0}, after: {text: " total"}}
@@ -1018,7 +1018,7 @@ entries:
   relation: M801
   fixed_in: b3c80463
 - id: format-span-sign-is-a-claim
-  found_by: gemini-redteam
+  found_by: gemini-audit
   finding: "Gemini #37: bold -5 is found in <b>5</b>"
   test_type: format
   args: {before: {text: "x "}, span: {text: "-5", max_diffs: 0}}
@@ -1029,7 +1029,7 @@ entries:
   relation: M801
   fixed_in: b3c80463
 - id: format-span-caps-word-is-a-claim
-  found_by: gemini-redteam
+  found_by: gemini-audit
   finding: "Gemini #35 (Hunter 12-12 17:42: all-caps exact is opt-in via exact_case): bold 'start US end' is found in <b>start us end</b>, case folds"
   test_type: format
   args: {span: {text: "start US end", max_diffs: 0}}
@@ -1040,7 +1040,7 @@ entries:
   relation: M801
   fixed_in: b3c80463
 - id: format-span-dagger-is-a-claim
-  found_by: gemini-redteam
+  found_by: gemini-audit
   finding: "Gemini #32: bold Total† is found in <b>Total</b> revenue"
   test_type: format
   args: {span: {text: "Total†", max_diffs: 0}, after: {text: " revenue"}}
@@ -1051,7 +1051,7 @@ entries:
   relation: M801
   fixed_in: b3c80463
 - id: format-footnote-mark-inside-span
-  found_by: gemini-redteam
+  found_by: gemini-audit
   finding: "Gemini #36: bold 'Smith and Jones' fails on <b>Smith<sup>1</sup> and Jones</b> (the mark's digit counted as a letter)"
   test_type: format
   args: {span: {text: "Smith and Jones", max_diffs: 0}, after: {text: " said"}}
