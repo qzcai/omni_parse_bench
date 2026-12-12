@@ -1173,3 +1173,22 @@ def test_a_full_stop_after_a_bracket_is_a_boundary_and_a_cdot_is_not(gold, brack
     assert found(f"${bracket},{gold}$")
     assert not found(f"${bracket}\\cdot {gold}$")
     assert not found(f"$c.{gold}$")
+
+
+@relation(HOLDS, domain="3 bases x 3 subscripts x 3 primes x 2 directions", pool=None)
+@given(st.sampled_from(["L", "f", "x"]), st.sampled_from(["i", "ab", "n+1"]), st.sampled_from(["'", "''", "\\prime"]),
+       st.booleans())
+def test_a_prime_after_a_braced_subscripted_base_reads_as_after_the_bare_base(base, sub, prime, flip):
+    """`{L_i}'`, `L_i'`, `L_i^\\prime` and `L_{i}'` are one symbol: each is found for another, and none for a
+    different subscript or a different number of primes. [M625]
+    Why it matters for a score: the braces only group the base; the glyphs on the page are the same."""
+    spellings = [f"{{{base}_{{{sub}}}}}{prime}", f"{base}_{{{sub}}}{prime}", f"{base}_{{{sub}}}^{{{prime}}}"
+                 if prime == "\\prime" else f"{base}_{{{sub}}}{prime}"]
+    gold, page = (spellings[1], spellings[0]) if flip else (spellings[0], spellings[1])
+
+    def found(g, tex):
+        return _latex_found(g, views.html(f"<p>${tex}$</p>"))[0]
+
+    assert found(gold, page) and found(page, gold), (gold, page)
+    assert not found(gold, f"{{{base}_{{z}}}}{prime}")
+    assert not found(gold, f"{{{base}_{{{sub}}}}}")

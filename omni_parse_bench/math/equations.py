@@ -431,6 +431,12 @@ def _walk(e: ET.Element) -> list[str]:
             return ["accent(", *_accent(base, accent), ")(", *base, ")"]
         sup = _superscript(kids[1])
         primes, sup = _split_primes(sup) if tag == "msup" else ([], sup)
+        # Note: a prime after a braced subscripted base, `{L_i}'`, is the prime of `L_i'`, both scripts on L
+        inner = kids[0]
+        while inner.tag.removeprefix(_NS) == "mrow" and len(inner) == 1: inner = inner[0]
+        if primes and not sup and inner.tag.removeprefix(_NS) == "msub" and len(inner) == 2 and (
+                subscript := _walk(inner[1])):
+            return [*_operator_base(list(inner)), "^(", *primes, ")", "_(", *subscript, ")"]
         return [*(_operator_base(kids) if sup or primes else _walk(kids[0])),
                 *(["^(", *primes, ")"] if primes else []), *(["^(", *sup, ")"] if sup else [])]
     if tag in ("msubsup", "munderover"):
