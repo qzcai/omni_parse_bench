@@ -138,13 +138,23 @@ def spanning():
         _SPANNING.reset(token)
 
 
+class _Cells(list):
+    """A cached cell sequence with lazily computed per-page metadata (never mutated)."""
+
+    _signed_exp: list[tuple[int, str]] | None = None
+    _dropped_exp: set[str] | None = None
+    _has_unit_exp: bool | None = None
+    _group_bounds: list[int] | None = None
+    _anchor_indices: dict[tuple[int, int], tuple] | None = None
+
+
 def cells(tokens, point, *, gold, rules=None, keep_marks=False, free_marks=False, lists_anywhere=False):
     page = _PAGE_RUN.get()
     if page is None:
-        return _cells(
+        return _Cells(_cells(
             tokens, point, gold=gold, rules=rules, keep_marks=keep_marks, free_marks=free_marks,
             lists_anywhere=lists_anywhere,
-        )
+        ))
     effective_rules = rules_now() if rules is None else frozenset(rules)
     key = (
         "cells", id(tokens), point, gold, effective_rules, keep_marks, free_marks, equiv.key(),
@@ -152,7 +162,7 @@ def cells(tokens, point, *, gold, rules=None, keep_marks=False, free_marks=False
     )
     cached = page.get(key)
     if cached is not None and cached[0] is tokens:
-        return list(cached[1])
+        return cached[1]
     # the same tokens in another list (a reading derived again from the page): the cells are the same
     by_content = (
         "cells_by_content", hash(tuple(tokens)), point, gold, effective_rules, keep_marks, free_marks,
@@ -161,13 +171,13 @@ def cells(tokens, point, *, gold, rules=None, keep_marks=False, free_marks=False
     for held, built in page.get(by_content, ()):
         if held == tokens:
             page[key] = (tokens, built)
-            return list(built)
-    result = _cells(
+            return built
+    result = _Cells(_cells(
         tokens, point, gold=gold, rules=effective_rules, keep_marks=keep_marks, free_marks=free_marks,
         lists_anywhere=lists_anywhere,
-    )
-    page[key] = (tokens, tuple(result))
-    page.setdefault(by_content, []).append((tokens, page[key][1]))
+    ))
+    page[key] = (tokens, result)
+    page.setdefault(by_content, []).append((tokens, result))
     return result
 
 
@@ -611,6 +621,20 @@ def _bare_origin(full: str, bare: str, deleted: list[tuple[int, int]]) -> list[i
     return origin
 
 
+def _token_starts(tokens: list[Token]) -> list[int]:
+    """Cached `[t.start for t in tokens]` within a page run."""
+    page = _PAGE_RUN.get()
+    if page is not None:
+        key = ("starts", id(tokens))
+        cached = page.get(key)
+        if cached is not None and cached[0] is tokens:
+            return cached[1]
+        starts = [t.start for t in tokens]
+        page[key] = (tokens, starts)
+        return starts
+    return [t.start for t in tokens]
+
+
 def _with_unstruck(
     found: list[Window],
     gold: list[Token],
@@ -631,13 +655,25 @@ def _with_unstruck(
     more = _with_leader_blank(more, gold, bare, point, k, whole, rules)
     if whole:
         return found or more
-    starts = [t.start for t in out]
+    if not more:
+        return found
+    starts = _token_starts(out)
     if getattr(bare, "text", ""):
-        dropped = _dropped_struck(out)
-        origin = _bare_origin(
-            getattr(out, "text", ""), bare.text,
-            [(t.start, t.end) for i, t in enumerate(out) if i in dropped],
-        )
+        page = _PAGE_RUN.get()
+        origin = None
+        if page is not None:
+            bkey = ("bare_origin", id(out), id(bare))
+            cached = page.get(bkey)
+            if cached is not None and cached[0] is out and cached[1] is bare:
+                origin = cached[2]
+        if origin is None:
+            dropped = _dropped_struck(out)
+            origin = _bare_origin(
+                getattr(out, "text", ""), bare.text,
+                [(t.start, t.end) for i, t in enumerate(out) if i in dropped],
+            )
+            if page is not None:
+                page[("bare_origin", id(out), id(bare))] = (out, bare, origin)
     else:
         origin = None
 
@@ -774,9 +810,10 @@ def _with_alts(
     if not alts:
         return found
     base_text = getattr(out, "text", "")
-    starts = [t.start for t in out]
+    starts = _token_starts(out)
     have = {(w.first, w.last) for w in found}
     placed: list[Window] = []
+    page = _PAGE_RUN.get()
     for removed, alt in alts.items():
         if point == "Text" and "nomark" in removed:
             continue      # (at Text a mark costs its characters: only from Cased on is it free)
@@ -787,11 +824,28 @@ def _with_alts(
             continue
         if not more:
             continue
-        origin = list(range(len(base_text) + 1)) if alt is out else _subsequence_origin(base_text, alt.text)
-        last = len(origin) - 1
+        if alt is out:
+            origin = None
+            last = len(base_text)
+        else:
+            origin = None
+            if page is not None:
+                skey = ("subseq_origin", id(out), id(alt))
+                cached = page.get(skey)
+                if cached is not None and cached[0] is out and cached[1] is alt:
+                    origin = cached[2]
+            if origin is None:
+                origin = _subsequence_origin(base_text, alt.text)
+                if page is not None:
+                    page[("subseq_origin", id(out), id(alt))] = (out, alt, origin)
+            last = len(origin) - 1
         for w in more:
-            a = max(bisect.bisect_right(starts, origin[min(alt[w.first].start, last)]) - 1, 0)
-            b = max(bisect.bisect_right(starts, origin[min(max(alt[w.last].end - 1, 0), last)]) - 1, 0)
+            o_first = min(alt[w.first].start, last)
+            o_last = min(max(alt[w.last].end - 1, 0), last)
+            if origin is not None:
+                o_first, o_last = origin[o_first], origin[o_last]
+            a = max(bisect.bisect_right(starts, o_first) - 1, 0)
+            b = max(bisect.bisect_right(starts, o_last) - 1, 0)
             if (a, b) not in have:
                 have.add((a, b))
                 placed.append(Window(a, b, w.cost, w.lo, w.hi))
@@ -1237,6 +1291,8 @@ _SIGN_CELLS = frozenset("-\u2212\u207b")
 def _signed_exponents(cs: list[Cell]) -> list[tuple[int, str]]:
     """(index of the sign cell, digits) of each signed unit exponent a side reads as a sign cell followed by
     a number cell `-d` (`L<sup>-1</sup>`, `L\u207b\u00b9`, `mol L-1`)."""
+    if isinstance(cs, _Cells) and cs._signed_exp is not None:
+        return cs._signed_exp
     found = []
     for x in range(len(cs) - 1):
         sign, num = cs[x], cs[x + 1]
@@ -1245,12 +1301,16 @@ def _signed_exponents(cs: list[Cell]) -> list[tuple[int, str]]:
             and num.sym[:1] == "-" and num.sym[1:].isdigit()
         ):
             found.append((x, num.sym[1:]))
+    if isinstance(cs, _Cells):
+        cs._signed_exp = found
     return found
 
 
 def _dropped_exponent_digits(cs: list[Cell]) -> set[str]:
     """The digit runs a side reads after a sign that is no exponent's (`g L-1`: two listed units joined by a
     blank, `W K-1`, a code): the sign cell, then the digits as plain number cells."""
+    if isinstance(cs, _Cells) and cs._dropped_exp is not None:
+        return cs._dropped_exp
     found = set()
     for x in range(len(cs) - 1):
         if not (cs[x].kind == "c" and cs[x].sym in _SIGN_CELLS and cs[x + 1].kind == "n"):
@@ -1263,6 +1323,8 @@ def _dropped_exponent_digits(cs: list[Cell]) -> set[str]:
             run += c.sym
         if run:
             found.add(run)
+    if isinstance(cs, _Cells):
+        cs._dropped_exp = found
     return found
 
 
@@ -1275,14 +1337,22 @@ def _has_unit_exponent(cs: list[Cell]) -> bool:
     """A side that holds a chain of signed unit exponents: a unit followed by its exponent cell (`s-1` after
     another exponent: the gold reads `1 s-1` as one quantity with a unit chain), or two signed exponent cells
     (`M-1s-1`, `M<sup>-1</sup> s<sup>-1</sup>`)."""
+    if isinstance(cs, _Cells) and cs._has_unit_exp is not None:
+        return cs._has_unit_exp
     signed = 0
+    res = False
     for x in range(1, len(cs)):
         c, p = cs[x], cs[x - 1]
         if c.kind == "q" and _SIGNED_Q.fullmatch(c.sym):
             if p.kind == "u" and p.tok == c.tok:
-                return True
+                res = True
+                break
             signed += p.sym in _SIGN_CELLS and p.kind in ("n", "c")
-    return signed > 1
+    else:
+        res = signed > 1
+    if isinstance(cs, _Cells):
+        cs._has_unit_exp = res
+    return res
 
 
 def _digit_cells(num: Cell, digits: str) -> list[Cell]:

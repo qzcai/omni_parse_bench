@@ -9,7 +9,6 @@ each identity. `chain._windows` decides what to search and filters the result.
 from __future__ import annotations
 
 import bisect
-import itertools
 import re
 from collections.abc import Callable, Iterator
 
@@ -257,7 +256,41 @@ def _anchor_runs(a: list[Cell], k: int) -> list[tuple[int, int]]:
 _ANCHOR_MIN = 2
 
 
-def _anchor_slices(a: list[Cell], b: list[Cell], k: int) -> list[tuple[int, int]] | None:
+def _build_anchor_index(b: list[Cell]) -> tuple[list[int], str, list[int], frozenset[str]]:
+    """Precompute per-group anchor search structures once for a cell group `b`:
+    - `nf`: prefix sums of non-free cells (`nf[i]` = held cells in `b[:i]`);
+    - `nonfree_chars`: lowercase single-char symbols of non-free cells (others as `\\x00`);
+    - `nonfree_pos`: index in `b` of each character in `nonfree_chars`;
+    - `free_letters`: set of lowercase single-char symbols present on free cells of `b`."""
+    nf = [0]
+    chars: list[str] = []
+    pos: list[int] = []
+    free_letters: set[str] = set()
+    acc = 0
+    for i, c in enumerate(b):
+        sym = c.sym
+        if c.free:
+            nf.append(acc)
+            if type(sym) is str:
+                low = sym.lower()
+                if len(low) == 1:
+                    free_letters.add(low)
+        else:
+            acc += 1
+            nf.append(acc)
+            if type(sym) is str:
+                low = sym.lower()
+                chars.append(low if len(low) == 1 else "\x00")
+            else:
+                chars.append("\x00")
+            pos.append(i)
+    return nf, "".join(chars), pos, frozenset(free_letters)
+
+
+def _anchor_slices(
+    a: list[Cell], b: list[Cell], k: int,
+    index: tuple[list[int], str, list[int], frozenset[str]] | None = None,
+) -> list[tuple[int, int]] | None:
     """The cell ranges of `b` that hold every window `_search(a, b, k)` returns, or None when the gold has too
     few anchors to tell (the group is then searched whole).
 
@@ -279,26 +312,39 @@ def _anchor_slices(a: list[Cell], b: list[Cell], k: int) -> list[tuple[int, int]
     runs = _anchor_runs(a, k)
     if len(runs) <= k:
         return None
-    letters = sorted({a[i].sym.lower() for p, n in runs for i in range(p, p + n)})
-    code = {ch: i for i, ch in enumerate(letters)}
-    # the held key of each distinct symbol once (a page repeats its symbols), then one pass over the cells
-    keys: dict = {}
-    other = (_OTHER, _FREE_OTHER)
-    for sym in {c.sym for c in b}:
-        n = code.get(sym.lower() if type(sym) is str else None)
-        keys[sym] = other if n is None else (chr(_KEY_BASE + n), chr(_FREE_KEY_BASE + n))
-    held = [keys[c.sym][c.free] for c in b]
-    nf = [0, *itertools.accumulate(not c.free for c in b)]     # held cells in b[:i]
-    text = "".join(held)
-    gap = f"[{_FREE_OTHER}{chr(_FREE_KEY_BASE)}-{chr(_FREE_KEY_BASE + len(letters) - 1)}]*"
+    if index is None:
+        index = _build_anchor_index(b)
+    nf, nonfree_chars, nonfree_pos, free_letters = index
     found = []      # (where each anchor could match untouched, its start, its length)
+    fallback_runs: list[tuple[int, int]] = []
     for p, n in runs:
-        pattern = gap.join(
-            f"[{chr(_KEY_BASE + code[a[i].sym.lower()])}{chr(_FREE_KEY_BASE + code[a[i].sym.lower()])}]"
-            for i in range(p, p + n)
-        )
-        hits = [h.start() for h in re.finditer(f"(?=(?:{pattern}))", text)]
-        found.append((hits, p, n))
+        word = "".join(a[i].sym.lower() for i in range(p, p + n))
+        if free_letters.isdisjoint(word):
+            hits: list[int] = []
+            at = nonfree_chars.find(word)
+            while at >= 0:
+                hits.append(nonfree_pos[at])
+                at = nonfree_chars.find(word, at + 1)
+            found.append((hits, p, n))
+        else:
+            fallback_runs.append((p, n))
+    if fallback_runs:
+        letters = sorted({a[i].sym.lower() for p, n in fallback_runs for i in range(p, p + n)})
+        code = {ch: i for i, ch in enumerate(letters)}
+        keys: dict = {}
+        other = (_OTHER, _FREE_OTHER)
+        for sym in {c.sym for c in b}:
+            num = code.get(sym.lower() if type(sym) is str else None)
+            keys[sym] = other if num is None else (chr(_KEY_BASE + num), chr(_FREE_KEY_BASE + num))
+        text = "".join(keys[c.sym][c.free] for c in b)
+        gap = f"[{_FREE_OTHER}{chr(_FREE_KEY_BASE)}-{chr(_FREE_KEY_BASE + len(letters) - 1)}]*"
+        for p, n in fallback_runs:
+            pattern = gap.join(
+                f"[{chr(_KEY_BASE + code[a[i].sym.lower()])}{chr(_FREE_KEY_BASE + code[a[i].sym.lower()])}]"
+                for i in range(p, p + n)
+            )
+            hits = [h.start() for h in re.finditer(f"(?=(?:{pattern}))", text)]
+            found.append((hits, p, n))
     spans: list[tuple[int, int]] = []
     for hits, p, _ in sorted(found, key=lambda f: (len(f[0]), -f[2], f[1]))[: k + 1]:
         before, after = p + k, m - p + k
@@ -318,11 +364,12 @@ def _anchor_slices(a: list[Cell], b: list[Cell], k: int) -> list[tuple[int, int]
 
 def _group_triples(
     a: list[Cell], b: list[Cell], k: int, osa: bool, rules: frozenset[str],
+    index: tuple[list[int], str, list[int], frozenset[str]] | None = None,
 ) -> tuple[list[tuple[int, int, int]], bool]:
     """`_search(a, b, k)` of one cell group, and whether it was read in slices (`_anchor_slices`): the same
     windows and costs, in slice order rather than the order of the whole search."""
     if ANCHOR_SLICES and len(b) >= _SLICE_MIN_CELLS and equiv.current() is None:
-        slices = _anchor_slices(a, b, k)
+        slices = _anchor_slices(a, b, k, index=index)
         if slices is not None and sum(hi - lo for lo, hi in slices) <= _SLICE_MAX_SHARE * len(b):
             triples = []
             for lo, hi in slices:
@@ -363,13 +410,27 @@ def _collect_windows(
     holds that window, and the windows found before it."""
     found: dict[tuple[int, int], Window] = {}
     osa = "osa" in rules
-    bounds = [0]
-    for x in range(1, len(b)):
-        if b[x].group != b[x - 1].group:
-            bounds.append(x)
-    bounds.append(len(b))
+    bounds = getattr(b, "_group_bounds", None)
+    if bounds is None:
+        bounds = [0]
+        for x in range(1, len(b)):
+            if b[x].group != b[x - 1].group:
+                bounds.append(x)
+        bounds.append(len(b))
+        if hasattr(b, "_group_bounds"):
+            b._group_bounds = bounds
+    has_idx = hasattr(b, "_anchor_indices")
     for lo, hi in zip(bounds, bounds[1:], strict=False):
-        triples, sliced = _group_triples(a, b[lo:hi], k, osa, rules)
+        group = b if (lo == 0 and hi == len(b)) else b[lo:hi]
+        idx = None
+        if has_idx and ANCHOR_SLICES and len(group) >= _SLICE_MIN_CELLS and equiv.current() is None:
+            cache = b._anchor_indices
+            if cache is None:
+                cache = b._anchor_indices = {}
+            idx = cache.get((lo, hi))
+            if idx is None:
+                idx = cache[(lo, hi)] = _build_anchor_index(group)
+        triples, sliced = _group_triples(a, group, k, osa, rules, index=idx)
         if ok is not None and not sliced:
             for key, w in _place_iter(triples, lo, b, out):
                 old = found.get(key)
@@ -380,7 +441,7 @@ def _collect_windows(
             continue
         placed = _place(triples, lo, b, out)
         if sliced and _ties(placed):
-            placed = _place(_search(a, b[lo:hi], k, whole=False, osa=osa, rules=rules), lo, b, out)
+            placed = _place(_search(a, group, k, whole=False, osa=osa, rules=rules), lo, b, out)
         for key, w in placed:
             old = found.get(key)
             if old is None or w.cost < old.cost:
