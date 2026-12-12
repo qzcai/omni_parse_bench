@@ -17,7 +17,6 @@ import collections
 import hashlib
 import importlib
 import inspect
-import json
 import os
 import re
 import shutil
@@ -28,12 +27,12 @@ from pathlib import Path
 
 import pytest
 
-from metamorphic.common import HOLDS, LIVE, TESTS, every_real_test, more_evidence, pool_shard, relation, sharded
+from metamorphic.common import HOLDS, TESTS, every_real_test, pool_shard, relation, sharded
 from omni_parse_bench import chain
 from omni_parse_bench.reading import views
 from omni_parse_bench.scorers import unit_tests as scorer
 from omni_parse_bench.scorers.unit_tests import (
-    blank_fields, quantifiers, repeat, runners, schema, text_claims, verbatim,
+    quantifiers, repeat, runners, schema, text_claims, verbatim,
 )
 from omni_parse_bench.scorers.unit_tests import tests as _tests
 from support.answers import answer

@@ -1,3 +1,4 @@
+# ruff: noqa: E501
 """The red-team ledger (redteam_ledger.yaml): each defect a red team found is a test, so it cannot regress unseen.
 
 An entry with `fixed_in` must pass now. An entry with `pending` is a strict xfail naming the branch that fixes it: when the
