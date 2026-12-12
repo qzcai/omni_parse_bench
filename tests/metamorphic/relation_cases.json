@@ -87,10 +87,6 @@
  "M525": [
   "fm-wrong-letter"
  ],
- "M57b": [
-  "fm-class",
-  "fm-hyphen-break"
- ],
  "M550": [
   "text-gershayim-kept"
  ],
@@ -101,5 +97,16 @@
  "M552": [
   "fold-cjk",
   "fold-cjk-ideographic"
+ ],
+ "M57b": [
+  "fm-class",
+  "fm-hyphen-break"
+ ],
+ "M601": [
+  "fm-caret-sup",
+  "fm-edge-symbols",
+  "fm-across-math",
+  "fm-caps-exact",
+  "fm-caret-plain"
  ]
 }

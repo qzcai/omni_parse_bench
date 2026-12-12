@@ -1029,6 +1029,9 @@ fm-struck-after	pass
 fm-fn-raised	pass
 fm-fn-tex	pass
 fm-fn-absent-inline	pass
+fm-caret-sup	pass
+fm-edge-symbols	pass
+fm-across-math	pass
 fm-sup	pass
 fm-sub	pass
 fm-markdown	pass
@@ -1078,6 +1081,8 @@ fm-font-shorthand	pass
 fm-weight-650	pass
 fm-underline-none	pass
 fm-baseline	pass
+fm-caps-exact	fail	the context is not in the output
+fm-caret-plain	fail	the span lacks ['sup']
 fm-fn-inline	fail	the span lacks ['sup']
 fm-fn-star-inline	fail	the span lacks ['sup']
 fm-fn-absent-raised	fail	the span carries ['sup']

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import bisect
+import re
 from collections.abc import Sequence
 from typing import NamedTuple
 
@@ -96,15 +97,36 @@ def format_mark(p: Format, v: views.Html) -> Mark:
 # the most letters one reader may hold that the other does not, at one place, when the two are aligned
 # (a list number, an alt text, an input value): the cost is linear, len * (2 * BAND + 1) at most
 ALIGN_BAND = 64
+# a stretch the two readers hold differently (maths: the chain reads what it renders, the marks reader the
+# LaTeX it is written in) is crossed by the next run of WIDE_GRAM letters they share within WIDE_SPAN letters;
+# at most WIDE_STEPS such crossings are tried in a page, so the cost stays linear
+WIDE_SPAN, WIDE_GRAM, WIDE_STEPS = 1500, 8, 2000
+
+
+def _cross(a: Sequence[str], b: Sequence[str], i: int, j: int) -> tuple[int, int] | None:
+    """The nearest (di, dj) after which `a` and `b` agree for WIDE_GRAM letters, both within WIDE_SPAN."""
+    grams: dict[tuple, int] = {}
+    for dj in range(min(WIDE_SPAN, len(b) - j - WIDE_GRAM + 1) - 1, -1, -1):
+        grams[tuple(b[j + dj : j + dj + WIDE_GRAM])] = dj
+    best = None
+    for di in range(min(WIDE_SPAN, len(a) - i - WIDE_GRAM + 1)):
+        dj = grams.get(tuple(a[i + di : i + di + WIDE_GRAM]))
+        if dj is not None and (best is None or di + dj < sum(best)):
+            best = (di, dj)
+        if best is not None and di >= sum(best):
+            break
+    return best
 
 
 def _align(a: Sequence[str], b: Sequence[str]) -> dict[int, int]:
     """Map each index of `a` to the index of `b` holding the same letter, walking both in step: where they
     differ, the nearest next agreement within ALIGN_BAND letters on either side is taken (the extra letters
-    of one reader are skipped); with none, a folded letter (one for one) maps. Linear: each step looks at
-    most 2 * ALIGN_BAND + 1 letters ahead."""
+    of one reader are skipped); failing that, a stretch the readers hold differently is crossed (`_cross`);
+    with none, a folded letter (one for one) maps. Linear: each step looks at most 2 * ALIGN_BAND + 1
+    letters ahead, and at most WIDE_STEPS steps look WIDE_SPAN."""
     out: dict[int, int] = {}
     i = j = 0
+    wide = WIDE_STEPS
     while i < len(a) and j < len(b):
         if a[i] == b[j]:
             out[i] = j
@@ -118,6 +140,11 @@ def _align(a: Sequence[str], b: Sequence[str]) -> dict[int, int]:
                 i += d    # letters only the chain holds
                 break
         else:
+            if wide > 0 and (step := _cross(a, b, i, j)) is not None:
+                wide -= 1
+                i, j = i + step[0], j + step[1]
+                continue
+            wide -= 1
             out[i] = j    # a folded letter: one for one
             i, j = i + 1, j + 1
     return out
@@ -179,11 +206,45 @@ def _places(p: Format, html: str, flat: marks.Marked) -> list[tuple[int, int, in
                 found[place[0], place[3]] = place
     if not found:    # no word-level window: the context by its letters (a span edge may fall inside a word)
         want = "".join(_letters(x or "") for x in (p.before, p.span, p.after))
-        for _, pp in readings:
+        for toks, pp in readings:
             found = _by_letters(pp, "".join(flat.text[k] for k in pp), (lb, ls, la), want)
+            found = _caps_exact(found, toks, pp, flat, p)
             if found:
                 break
-    return sorted(found.values())
+    return _exact_edges(sorted(found.values()), p, flat)
+
+
+def _caps_exact(found: dict, toks: list, pp: list[int], flat: marks.Marked, p: Format) -> dict:
+    """The places by letters, kept where the page's all-caps words are exact as present reads them: a context
+    word the test writes in capitals (`US`) is found in capitals only (the letters are searched in lower
+    case, the page's own case is checked here, on the letters of the chain's tokens)."""
+    written = "".join(c for x in (p.before, p.span, p.after) for c in (x or "") if c.isalnum())
+    caps = [(m.start(), m.end()) for m in re.finditer(r"[^\W\d_]{2,}", written) if m[0].isupper()]
+    if not caps or not found:
+        return found
+    page = [c for t in toks for c in (t.canon if t.cls == "Math" else t.text) if c.isalnum()]
+    if len(page) != len(pp):    # the readers hold different letters here: the case cannot be told
+        return found
+    return {k: v for k, v in found.items()
+            if all("".join(page[k[0] + x:k[0] + y]) == written[x:y] for x, y in caps)}
+
+
+def _exact_edges(places: list[tuple[int, int, int, int]], p: Format, flat: marks.Marked,
+                 ) -> list[tuple[int, int, int, int]]:
+    """Of the places the context has by its letters, those that also hold the context's own edge symbols
+    (`-distinguishing)` is found where the page writes `-distinguishing)`, not at every `distinguishing`),
+    when there are any; else all of them. Present's word edges leave a symbol at the edge free, a test's
+    context is there to tell one place from another."""
+    context = "".join(x or "" for x in (p.before, p.span, p.after))
+    text = "".join(marks.fold(c) for c in context if not c.isspace())
+    lead = text[:len(text) - len(text.lstrip("".join(c for c in text if not c.isalnum())))]
+    trail = text[len(text.rstrip("".join(c for c in text if not c.isalnum()))):]
+    if not (lead or trail):
+        return places
+    kept = [x for x in places
+            if flat.text[max(0, x[0] - len(lead)):x[0]].lower() == lead.lower()
+            and flat.text[x[3]:x[3] + len(trail)].lower() == trail.lower()]
+    return kept or places
 
 
 def _letters(text: str) -> str:

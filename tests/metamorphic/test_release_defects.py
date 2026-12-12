@@ -982,3 +982,41 @@ def test_format_marks_in_one_dict_pass_when_every_true_mark_is_on_the_span_and_e
     if off:
         fb = _tests.parse("p", {"tests": [_t("format", {**ctx, "forbidden": {"value": off}})]})[0]
         assert fb.params.absent == tuple(off) and {h.rule for h in lint.lint([pg], [fb], strict=True)} == {"legacy-form"}
+
+
+# ------------------------------------------------------------------------------ M601: format reads what present reads
+
+# a display formula, then an italic stretch with maths in it (from a real page): the two readers hold the formulas
+# differently (the chain what they render, the marks reader the LaTeX they are written in)
+_MATHY = ("<p><b>Lemma 3.4.2.</b> <i>Let <math>\\mathbf{m} = \\mathbf{m}_1 + \\dots + \\mathbf{m}_k \\in \\mathcal{Mult}_{R, \\square}</math> as above. Then</i></p>"
+          "<p><math display=\"block\">\\mathcal{W}(\\mathcal{S}_{gen}(\\mathbf{m})) \\cong \\mathcal{S}_{gen}(\\mathbf{m}_1) "
+          "\\times \\dots \\times \\mathcal{S}_{gen}(\\mathbf{m}_k)</math></p>"
+          "<p><i>and hence for <math>\\mathbf{m}' \\in \\mathcal{Mult}_{R, \\square}</math> a second multisegment</i></p>")
+_FORMAT_PAGES = [
+    # name, before, span, after, marks, absent, page, expected
+    ("caret-sup", "x", "2", "+ 1", ("sup",), (), "<p>x^2 + 1</p>", True),
+    ("caret-sup-tag", "x", "2", "+ 1", ("sup",), (), "<p>x<sup>2</sup> + 1</p>", True),
+    ("caret-sup-glyph", "x", "2", "+ 1", ("sup",), (), "<p>x\u00b2 + 1</p>", True),
+    ("caret-not-absent", "x", "2", "+ 1", (), ("sup",), "<p>x^2 + 1</p>", False),
+    ("plain-not-sup", "x", "2", "+ 1", ("sup",), (), "<p>x2 + 1</p>", False),
+    ("caps-exact", None, "US", None, ("bold",), (), "<p>in <b>US</b></p>", True),
+    ("caps-case-differs", None, "US", None, ("bold",), (), "<p>in <b>us</b></p>", False),
+    ("edge-symbols", "-", "distinguishing", ")", (), ("italic",),
+     "<p><i>future distinguishing</i> and a d-distinguishing) one</p>", True),
+    ("edge-symbols-other", "-", "distinguishing", ")", (), ("italic",),
+     "<p>a d-distinguishing) one and <i>future distinguishing</i></p>", True),
+    ("across-math", None, "a second multisegment", None, ("italic",), (), _MATHY, True),
+    ("across-math-absent", None, "a second multisegment", None, (), ("italic",), _MATHY, False),
+]
+
+
+@relation(HOLDS, domain="11 pages: a typed caret exponent, a raised tag and a raised glyph as `sup` (and a plain digit not), an all-caps span in its case and not, a context with edge symbols placed where it is written, a span after 6 maths spans")
+@given(st.sampled_from(_FORMAT_PAGES))
+def test_format_reads_a_caret_a_case_edge_symbols_and_a_math_stretch_as_present_does(row):
+    """`format` reads a typed caret exponent as a raised run (as `<sup>` and a Unicode superscript are), finds an all-caps span in capitals only, places a context with edge symbols (`-distinguishing)`) where the page writes them, and keeps its place after a stretch the two readers hold differently (maths). [M601]
+    Why it matters for a score: the one reading of the page (reader.md, law `caret-is-superscript`; present's all-caps exactness, one place for a context); a format test that places its span elsewhere than present does passes or fails the wrong text."""
+    from omni_parse_bench.scorers.unit_tests import layout_format
+
+    name, before, span, after, on, off, page, expected = row
+    got = layout_format.format_mark(layout_format.Format(before, span, after, 0, on, off), views.html(page))[0]
+    assert got is expected, (name, got)

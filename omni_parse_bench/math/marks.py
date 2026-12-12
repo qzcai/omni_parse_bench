@@ -290,6 +290,18 @@ class _Reader(HTMLParser):
         if not data:
             return
         marks = self.stack[-1][3] if self.stack else frozenset()
+        if "^" in data and not self.inert and not marks & {"sup", "sub", "code"}:
+            # a typed caret exponent is a raised run (rule `caret_exponent`, one place: `reader.carets`)
+            from omni_parse_bench.reading.reader.carets import raise_carets
+
+            pieces = raise_carets([(data, marks)], lambda m: False)
+            if pieces != [(data, marks)]:
+                for text, mk in pieces:
+                    if mk == marks and not text.isascii():
+                        self.handle_data(text)
+                    else:
+                        self._add(text, mk)
+                return
         if not self.inert and not data.isascii():
             # Note: one form: a script glyph, a styled letter and an overlay (a combining stroke or low line)
             # carry the mark their element or LaTeX command does, on a run of their own
