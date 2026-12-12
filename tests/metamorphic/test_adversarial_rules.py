@@ -298,7 +298,7 @@ def test_the_case_of_a_greek_word_that_ends_in_sigma_changes_no_verdict_at_words
 
 @relation(HOLDS, domain="Greek words with a final sigma, written with `ς` or with `σ`, claim and page, at Cased (case kept) and Words, and at Text, with an `exact_case` claim", pool=None)
 def test_a_final_sigma_is_the_sigma_from_cased_on_and_not_at_text():
-    """`λόγοσ` is found in `λόγος` and `λόγος` in `λόγοσ` at Cased (a claim that keeps its case, `exact_case`, too) and at Words, with `final_sigma` on; at Text they are two letters; the capital `ΛΌΓΟΣ` is still not the lower case `λόγος` where the case is kept, and a different letter is a different word. [M590]
+    """`λόγοσ` is found in `λόγος` and `λόγος` in `λόγοσ` at Cased (a claim that keeps its case, `exact_case`, too) and at Words, with `final_sigma` on; at Text they are two letters; the capital `ΛΌΓΟΣ` is still not the lower case `λόγος` where the case is kept, and a different letter is a different word. [M603]
     Why it matters for a score: `ς` is the form of the lower-case sigma at the end of a word, not another case of it."""
     for gold, html in [("λόγοσ", "λόγος"), ("λόγος", "λόγοσ"), ("ο κοσμος", "ο κοσμοσ"), ("ο κοσμοσ", "ο κοσμος")]:
         assert found(gold, html, 0, chain.CASED) and found(gold, html), (gold, html)
