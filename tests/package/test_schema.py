@@ -161,3 +161,11 @@ def test_the_reasons_are_the_agreed_exceptions():
     assert by[schema.MATH] == {"present.latex"} and by[schema.REVERSE] == {"no_invented_text"}
     assert by[schema.STRUCTURE] == {"layout_kind", "layout_absent", "max_tables", "empty_cell_ratio",
                                     "no_block_in_cell", "min_alt_images"}
+
+
+def test_a_row_that_falls_back_off_the_chain_names_the_reason():
+    """`format` locates on the chain and, where the chain has no window (a span inside a word), finds its context
+    as written: a named reason, with its cases, never a hidden second reader."""
+    assert schema.ALSO_OFF_CHAIN == {"format": schema.SUBWORD}
+    assert schema.ALSO_OFF_CHAIN["format"] in schema.REASONS
+    assert set(schema.ALSO_OFF_CHAIN) <= {r.name for r in schema.ROWS}

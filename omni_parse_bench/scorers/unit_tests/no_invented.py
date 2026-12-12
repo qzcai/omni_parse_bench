@@ -34,19 +34,26 @@ BREAK = " "
 _FIGURE = re.compile(r"<figure\b.*?</figure\s*>", re.S | re.I)
 _FIGCAP = re.compile(r"<figcaption\b.*?</figcaption\s*>", re.S | re.I)
 _COMMAND = re.compile(r"\\[A-Za-z]+")
-_MATH_SPAN = re.compile(r"\$\$(.+?)\$\$|\$([^$\n]+?)\$|\\\((.+?)\\\)", re.S)
 
 
-def _math_letters(m: re.Match) -> str:
-    """A math span as the letters it renders (`$\\alpha$` is α, `$\\mathrm{kg}$` is kg), as `present` reads
-    math as text; a span that does not render is left as written (its commands are dropped below)."""
-    from omni_parse_bench.math import equations
+def _math_letters(plain: str) -> str:
+    """The text with each math span the reader finds (`$`, `$$`, `\\(..\\)`, `\\[..\\]`) as its letters
+    (`$\\alpha$` is α, `$\\mathrm{kg}$` is kg), as `present` reads math; a span that does not render is left
+    as written (its commands are dropped below)."""
+    from omni_parse_bench.math import equations, mathread
 
-    tex = next(g for g in m.groups() if g is not None)
-    syms = equations.symbols(tex)
-    if syms is None:
-        return m[0]
-    return " " + "".join(c for x in syms if len(c := x.split(":")[-1]) == 1 and c.isalpha()) + " "
+    out, pos = [], 0
+    for a, b in mathread.spans(plain):
+        if a < pos:
+            continue
+        span = plain[a:b]
+        tex = span[2:-2] if span[:2] in ("$$", "\\(", "\\[") else span[1:-1]
+        syms = equations.symbols(tex)
+        out.append(plain[pos:a])
+        out.append(span if syms is None else " " + "".join(
+            c for x in syms if len(c := x.split(":")[-1]) == 1 and c.isalpha()) + " ")
+        pos = b
+    return "".join(out) + plain[pos:]
 
 
 class NoInventedText(NamedTuple):
@@ -58,7 +65,7 @@ def letters(text: str) -> str:
     """The letter stream of `text`: LaTeX commands removed, the reader's Text fold (the one every text claim
     reads: NFKC, Arabic yeh and kaf, chillus, invisible characters ...), case folded, only letters and marks
     kept. Digits, spaces and punctuation are not in it."""
-    s = fold.fold_gap(_COMMAND.sub(" ", _MATH_SPAN.sub(_math_letters, text))).casefold()
+    s = fold.fold_gap(_COMMAND.sub(" ", _math_letters(text))).casefold()
     return "".join(c for c in s if c.isalpha() or unicodedata.category(c)[0] == "M")
 
 

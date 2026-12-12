@@ -860,6 +860,9 @@ ni-struck-either	pass
 ni-math-alpha	pass
 ni-math-delta	pass
 ni-math-unit	pass
+ni-math-display	pass
+ni-math-paren	pass
+ni-math-bracket	pass
 ni-faithful	pass
 ni-reordered	pass
 ni-markup	pass
@@ -1122,7 +1125,11 @@ lm-wrap-marker	pass
 lm-wrap-u2010	pass
 lm-wrap-u2011	pass
 lm-wrap-endash	pass
-lm-wrap-shy	pass
+lm-wrap-u2012	pass
+lm-wrap-emdash	pass
+lm-wrap-fe63	pass
+lm-wrap-ff0d	pass
+lm-wrap-minus	fail	item 1 'Introduction' is not on a line after the previous item's
 lm-footnote-mark	pass
 lm-ol	pass
 lm-dot	pass

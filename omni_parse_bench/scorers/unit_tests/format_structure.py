@@ -151,22 +151,29 @@ def _lines_html(html: str) -> list[tuple[str | None, str, str]]:
     return _unwrapped(out)
 
 
-# the hyphens a line may end in that `present` reads as a wrap: U+002D, U+2010, U+2011, U+2013, U+00AD
-_WRAP_DASHES = frozenset("-\u2010\u2011\u2013\u00ad")
+def _wraps(prev: str, text: str) -> bool:
+    """Whether the chain reads `prev`, a `<br>`, then `text` as a word wrapped at the break: the word whole
+    (no dash) is found in that page by the text claim, whatever dash the chain accepts; the next line opens
+    with a lowercase letter."""
+    from omni_parse_bench.reading import views
+    from omni_parse_bench.scorers.unit_tests.text_claims import Text, found
+
+    if not (len(prev) > 1 and not prev[-1].isalnum() and prev[-2].isalpha() and text[:1].islower()):
+        return False
+    last, first = prev.split()[-1], text.split()[0]
+    page = views.html(f"<p>{last}<br>{first}</p>")
+    return found(Text(last[:-1] + first, 0), page)[0] and not found(Text(last[:-1] + " " + first, 0), page)[0]
 
 
 def _unwrapped(lines: list[tuple[str | None, str, str]]) -> list[tuple[str | None, str, str]]:
-    """A hyphen after a letter at a line end, and a lowercase letter that opens the next line of the same
-    item, is a word wrapped at the break, read as `present` reads it (the same hyphens, the chain's case
-    rule): the two lines are one, the break kept for the chain to read. A line that opens an item, starts
-    with a marker or a capital is a new line."""
-    from omni_parse_bench.reading.reader.linescan import _is_letter
-
+    """A line that ends in a wrap the chain reads (`_wraps`), and the lowercase word that opens the next
+    line of the same item, are one word wrapped at the break, read as `present` reads it: the two lines are
+    one, the break kept for the chain to read. A line that opens an item or starts with a marker or a capital
+    is new."""
     out: list[tuple[str | None, str, str]] = []
     for kind, text, h in lines:
         prev = out[-1][1] if out else ""
-        if kind is None and prev[-1:] in _WRAP_DASHES and len(prev) > 1 and _is_letter(prev[-2]) \
-                and _is_letter(text[:1]) and text[:1].islower():
+        if kind is None and _wraps(prev, text):
             pk, pt, ph = out[-1]
             out[-1] = (pk, pt + " " + text, ph + "<br>" + h)    # the page's own break, read by the chain
         else:

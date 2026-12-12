@@ -66,7 +66,11 @@ What the test ignores:
 | I | a wrap at a `<br>` after U+2010 is one item, as `present` reads it | `Introduction`, `Next` | `<ol><li>Introduc‐<br>tion</li><li>Next</li></ol>` | pass | `lm-wrap-u2010` |
 | I | a wrap at a `<br>` after U+2011 is one item, as `present` reads it | `Introduction`, `Next` | `<ol><li>Introduc‑<br>tion</li><li>Next</li></ol>` | pass | `lm-wrap-u2011` |
 | I | a wrap at a `<br>` after an en dash is one item, as `present` reads it | `Introduction`, `Next` | `<ol><li>Introduc–<br>tion</li><li>Next</li></ol>` | pass | `lm-wrap-endash` |
-| I | a wrap at a `<br>` after a soft hyphen is one item, as `present` reads it | `Introduction`, `Next` | `<ol><li>Introduc­<br>tion</li><li>Next</li></ol>` | pass | `lm-wrap-shy` |
+| I | a wrap at a `<br>` after U+2012 is one item, as `present` reads it | `Introduction`, `Next` | `<ol><li>Introduc‒<br>tion</li><li>Next</li></ol>` | pass | `lm-wrap-u2012` |
+| I | a wrap at a `<br>` after an em dash is one item, as `present` reads it | `Introduction`, `Next` | `<ol><li>Introduc—<br>tion</li><li>Next</li></ol>` | pass | `lm-wrap-emdash` |
+| I | a wrap at a `<br>` after U+FE63 is one item, as `present` reads it | `Introduction`, `Next` | `<ol><li>Introduc﹣<br>tion</li><li>Next</li></ol>` | pass | `lm-wrap-fe63` |
+| I | a wrap at a `<br>` after U+FF0D is one item, as `present` reads it | `Introduction`, `Next` | `<ol><li>Introduc－<br>tion</li><li>Next</li></ol>` | pass | `lm-wrap-ff0d` |
+| P | a minus sign at a `<br>` is no wrap, as for `present` | `Introduction` | `<ol><li>Introduc−<br>tion</li></ol>` | fail | `lm-wrap-minus` |
 | I | a footnote mark inside an item is no text | `alpha one`, `beta two` | `<ol><li>alpha<sup>1</sup> one</li><li>beta two</li></ol>` | pass | `lm-footnote-mark` |
 | I | an ordered list | `alpha one`, `beta two`, `gamma three` | `<ol><li>alpha one</li><li>beta two</li><li>gamma three</li></ol>` | pass | `lm-ol` |
 | I | items that start `1.` | `alpha one`, `beta two`, `gamma three` | `<p>1. alpha one</p><p>2. beta two</p><p>3. gamma three</p>` | pass | `lm-dot` |
@@ -131,7 +135,7 @@ Each reason is the text a failed test records, with `{x}` for text from the page
 | reason | rule | cases |
 |---|---|---|
 | `item {n} {x} is {how}, not numbered` | [How it reads](#how-it-reads) | `lm-ul`, `lm-bullet-glyph`, `lm-dash`, `lm-dash-newlines`, `lm-unmarked-newlines` (+3 more) |
-| `item {n} {x} is not on a line after the previous item's` | [How it reads](#how-it-reads) | `lm-missing`, `lm-order`, `lm-prefix-word` |
+| `item {n} {x} is not on a line after the previous item's` | [How it reads](#how-it-reads) | `lm-wrap-minus`, `lm-missing`, `lm-order`, `lm-prefix-word` |
 <!-- /why -->
 
 ## See also
