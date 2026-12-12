@@ -87,7 +87,7 @@ def test_p3_an_enclosed_numeral_is_what_it_prints(gold, out):
     assert ok(gold, f"<p>{out}</p>", "Words", 0) and ok(out, f"<p>{gold}</p>", "Words", 0), (gold, out)
 
 
-@pytest.mark.parametrize("gold, out", [("see ⑴", "see 1"), ("⑴ here", "1 here"), ("see ①", "see ②"), ("see ①", "see 1"), ("see 1", "see ①")])
+@pytest.mark.parametrize("gold, out", [("see ⑴", "see 1"), ("⑴ here", "1 here"), ("see ①", "see ②"), ("see ①", "see 1"), ("see 1", "see ①")])  # noqa: E501
 def test_n3_a_different_number_or_the_bare_digit_for_brackets_is_an_edit(gold, out):
     assert not ok(gold, f"<p>{out}</p>", "Words", 0), (gold, out)
 

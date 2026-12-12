@@ -164,7 +164,7 @@ def test_whole_mode_compares_the_whole_unit_and_refuses_one_across_cells():
 
 def test_a_circled_digit_is_not_the_digit_nor_another_circled_digit():
     # a circled digit is its own symbol, not its number; it meets itself
-    assert not ok("1", "<p>①</p>") and not ok("①", "<p>1</p>") and not ok("10", "<p>⑩</p>") and not ok("⑩", "<p>10</p>")
+    assert not ok("1", "<p>①</p>") and not ok("①", "<p>1</p>") and not ok("10", "<p>⑩</p>") and not ok("⑩", "<p>10</p>")  # noqa: E501
     assert ok("①", "<p>①</p>") and ok("⑩", "<p>⑩</p>")
     assert not ok("①", "<p>②</p>") and not ok("11", "<p>⑫</p>")
     # N3: no budget substitutes an enclosed numeral by another number (chain.md "Circled digits")
@@ -500,7 +500,7 @@ def test_a_capital_cyrillic_dimension_operator_is_the_operator_at_words(gold, ou
 def test_a_unit_after_the_second_number_of_a_range_binds_by_its_unique_fold(gold, out):
     assert ok(gold, f"<p>{out}</p>", "Words")
     # (the other way round a gold word of capitals keeps its case: `WEEK` is not `week`)
-    assert ok(out, f"<p>{gold}</p>", "Words") or re.search(r"\b[A-Z]{2,}\b", out.replace("KG", "").replace("LB", ""))
+    assert ok(out, f"<p>{gold}</p>", "Words") or re.search(r"\b[A-Z]{2,}\b", out.replace("KG", "").replace("LB", ""))  # noqa: E501
     assert not ok(gold, f"<p>{re.sub(r'[0-9]', '9', out, count=1)}</p>", "Words")
 
 

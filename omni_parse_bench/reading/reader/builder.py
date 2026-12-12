@@ -58,7 +58,7 @@ _CODE_TEXT = CODE_TEXT
 
 
 _TAGS_NOT_MARKUP = frozenset({_SOFT, _MATH_SEG, _MATH_FOLD, _CODE_TEXT})
-_OWN_MEANING = frozenset({"sup", "sub", _MATH_SEG})  # markup that has a meaning of its own: no comb crosses it
+_OWN_MEANING = frozenset({"sup", "sub", _MATH_SEG})  # markup that has a meaning of its own: no comb crosses it  # noqa: E501
 
 
 _SCAN_CHARACTERS = (SUP_OPEN, SUP_CLOSE, SOFT_BREAK)

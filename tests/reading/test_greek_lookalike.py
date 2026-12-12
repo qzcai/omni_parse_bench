@@ -18,7 +18,7 @@ def test_kappa_reads_as_latin_both_ways(gold, page):
     assert found(page, gold)
 
 
-OTHERS = list(zip("ονρι", "kovpi"[1:], strict=True)) + list(zip("ΑΒΕΖΗΙΚΜΝΟΡΤΥΧ", "ABEZHIKMNOPTYX", strict=True))
+OTHERS = list(zip("ονρι", "kovpi"[1:], strict=True)) + list(zip("ΑΒΕΖΗΙΚΜΝΟΡΤΥΧ", "ABEZHIKMNOPTYX", strict=True))  # noqa: E501
 
 
 @pytest.mark.parametrize("letter, latin", OTHERS)

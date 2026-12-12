@@ -125,7 +125,8 @@ What the test ignores:
 |---|---|---|---|---|---|
 | I | the cell as printed | `1,240` | A | pass | `cell-match` |
 | I | a short struck run written as an inline `line-through` style is optional in a cell, as `<del>` is | `1,240` | `<table><tr><td>1,240<span style="text-decoration:line-through">x</span></td><td>2</td></tr></table>` | pass | `cell-struck-css` |
-| I | letter case | `TOTAL` | A | pass | `cell-case` |
+| I | letter case of a gold word that is not all capitals | `total` | A | pass | `cell-case` |
+| P | a gold word of capitals keeps its case | `TOTAL` | A | fail: `no cell matching 'TOTAL' in any table` | `cell-caps-exact` |
 | I | bold tags | `1,240` | A[`1,240` → `<b>1,240</b>`] | pass | `cell-bold` |
 | I | an image description beside the text | `1,240` | A[`1,240` → `1,240<img alt='icon'>`] | pass | `cell-alt-beside` |
 | I | one line of a cell (`<br>`) | `2024-01` | `<table><tr><td>2024-01<br>2024-02</td></tr></table>` | pass | `cell-line` |
@@ -194,25 +195,25 @@ What it penalizes:
 | P | markdown stars printed in html | `1,240` | A[`1,240` → `**1,240**`] | fail | `cell-stars` |
 | P | a different digit in a math span | `90.8` | `<table><tr><td>$9 1 . 8$</td></tr></table>` | fail | `cell-math-digit` |
 | P | a text that is none of the list's lines | `Medical (7)` | `<table><tr><td><ul><li>Medical assistant (7)</li><li>Medical technician (1)</li></ul></td></tr></table>` | fail | `cell-list-line-other` |
-| P | a wrong right heading | `1,240`, right_heading `Total` | `<table><tr><td>1,240</td><th>Sum</th></tr></table>` | fail: `cells matching '1,240' found, but: right_heading 'sum' doesn't match 'total' (0.00)` | `cell-right-heading-wrong` |
-| P | a right-to-left row copied in page order | `1,240`, left_heading `المجموع` | `<table><tr><td>٣</td><td>1,240</td><th>المجموع</th></tr></table>` | fail: `cells matching '1,240' found, but: left_heading '٣' doesn't match 'المجموع' (0.00)` | `cell-rtl-page-order` |
+| P | a wrong right heading | `1,240`, right_heading `Total` | `<table><tr><td>1,240</td><th>Sum</th></tr></table>` | fail: `cells matching '1,240' found, but: right_heading 'sum' doesn't match 'total' (5 edits, 0 allowed)` | `cell-right-heading-wrong` |
+| P | a right-to-left row copied in page order | `1,240`, left_heading `المجموع` | `<table><tr><td>٣</td><td>1,240</td><th>المجموع</th></tr></table>` | fail: `cells matching '1,240' found, but: left_heading '٣' doesn't match 'المجموع' (over 8 edits)` | `cell-rtl-page-order` |
 | I | a heading cell with no other heading on its walk reads the cell at the edge | `Male`, right_heading `5` | `<table><tr><th>Male</th><td>5</td></tr></table>` | pass | `cell-heading-self` |
 | P | the last cell of a row is not its own right heading | `5`, right_heading `5` | `<table><tr><td>a</td><td>5</td></tr></table>` | fail: `cells matching '5' found, but: no right_heading cell` | `cell-edge-self` |
 | I | a walk stays in the rows of its cell, past a cell that spans rows | `5`, right_heading `z` | `<table><tr><td>a</td><td rowspan=2>m</td><th>H</th></tr><tr><td>5</td><td>z</td></tr></table>` | pass | `cell-heading-own-row` |
-| P | a heading in another row is not the cell's heading | `5`, right_heading `H` | `<table><tr><td>a</td><td rowspan=2>m</td><th>H</th></tr><tr><td>5</td><td>z</td></tr></table>` | fail: `cells matching '5' found, but: right_heading 'z' doesn't match 'h' (0.00)` | `cell-heading-other-row` |
+| P | a heading in another row is not the cell's heading | `5`, right_heading `H` | `<table><tr><td>a</td><td rowspan=2>m</td><th>H</th></tr><tr><td>5</td><td>z</td></tr></table>` | fail: `cells matching '5' found, but: right_heading 'z' doesn't match 'h' (1 edits, 0 allowed)` | `cell-heading-other-row` |
 | I | a neighbor matches by one of its lines (`<br>`) | `1.8`, up `50` | `<table><tr><td>5<br>50</td></tr><tr><td>1.8</td></tr></table>` | pass | `cell-neighbour-line` |
-| P | a neighbor whose line break is lost | `1.8`, up `50` | `<table><tr><td>5 50</td></tr><tr><td>1.8</td></tr></table>` | fail: `cells matching '1.8' found, but: up '5 50' doesn't match '50' (0.67)` | `cell-neighbour-line-lost` |
+| P | a neighbor whose line break is lost | `1.8`, up `50` | `<table><tr><td>5 50</td></tr><tr><td>1.8</td></tr></table>` | fail: `cells matching '1.8' found, but: up '5 50' doesn't match '50' (over 8 edits)` | `cell-neighbour-line-lost` |
 | I | a multi-line cell reads the neighbor's line beside it | `A`, right `5` | `<table><tr><td>A<br>B</td><td>5<br>50</td></tr></table>` | pass | `cell-neighbour-line-aligned` |
 | P | a multi-line cell's line beside another line of its neighbor | `A`, right `50` | `<table><tr><td>A<br>B</td><td>5<br>50</td></tr></table>` | fail | `cell-neighbour-line-misaligned` |
 | I | a multi-line cell's last line reads the first line below it | `B`, down `5` | `<table><tr><td>A<br>B</td></tr><tr><td>5<br>50</td></tr></table>` | pass | `cell-neighbour-line-touching` |
 | P | a single line two lines away from the cell | `1.8`, up `5` | `<table><tr><td>5<br>50</td></tr><tr><td>1.8</td></tr></table>` | fail | `cell-neighbour-line-two-away` |
 | P | a neighbor's line has other numbers | `1.8`, up `5` | `<table><tr><td>50<br>500</td></tr><tr><td>1.8</td></tr></table>` | fail | `cell-neighbour-line-number` |
-| P | a wrong neighbor | `1,300`, up `9` | A | fail: `cells matching '1,300' found, but: up '1,240' doesn't match '9' (0.00)` | `cell-up-wrong` |
-| P | a wrong heading | `1,240`, top_heading `Year` | A | fail: `cells matching '1,240' found, but: top_heading 'total' doesn't match 'year' (0.22)` | `cell-top-heading-wrong` |
+| P | a wrong neighbor | `1,300`, up `9` | A | fail: `cells matching '1,300' found, but: up '1,240' doesn't match '9' (over 8 edits)` | `cell-up-wrong` |
+| P | a wrong heading | `1,240`, top_heading `Year` | A | fail: `cells matching '1,240' found, but: top_heading 'total' doesn't match 'year' (4 edits, 0 allowed)` | `cell-top-heading-wrong` |
 | P | headings in the wrong order | `5`, headings `A` > `Group` | B | fail: `cells matching '5' found, but: not under the headings 'A > Group'` | `cell-headings-swapped` |
 | P | with an edit to spend, a changed digit | `1,240` (md 1) | A[`1,240` → `1,241`] | fail | `cell-digit` |
 | P | digits transposed | `1,240` (md 2) | A[`1,240` → `1,420`] | fail | `cell-digit-moved` |
-| P | a changed digit in a neighbor | `1,300` (md 1), up `1,240` | A[`1,240` → `1,241`] | fail: `cells matching '1,300' found, but: up '1,241' has other numbers than '1,240'` | `cell-digit-neighbor` |
+| P | a changed digit in a neighbor | `1,300` (md 1), up `1,240` | A[`1,240` → `1,241`] | fail: `cells matching '1,300' found, but: up '1,241' doesn't match '1,240' (over 8 edits)` | `cell-digit-neighbor` |
 | P | a lost minus sign | `-4.8` (md 1) | `<table><tr><td>4.8</td></tr></table>` | fail | `cell-sign-lost` |
 | P | a minus sign added | `4.8` (md 1) | `<table><tr><td>-4.8</td></tr></table>` | fail | `cell-sign-added` |
 | B | brackets round a number are no sign: a budget pays for the pair | `(1,234)` (md 2) | `<table><tr><td>1,234</td></tr></table>` | pass | `cell-accounting-brackets` |
@@ -229,7 +230,7 @@ What it penalizes:
 | P | a short gold: two extra characters are two edits (law: N1) | `ab` (md 1) | `<table><tr><td>abcd</td></tr></table>` | fail | `cell-short` |
 | P | a relation text with a changed letter: only blanks are free | `5`, headings `P value` | `<table><tr><td>R value</td></tr><tr><td>5</td></tr></table>` | fail: `cells matching '5' found, but: not under the headings 'P value'` | `cell-locator-letter` |
 | P | a raised digit that is another digit than the gold's heading digit fails | `5`, headings `Alleles (bp) 1` | `<table><tr><th>Alleles (bp)<sup>2</sup></th></tr><tr><td>5</td></tr></table>` | fail: `cells matching '5' found, but: not under the headings 'Alleles (bp) 1'` | `cell-locator-raised-other-digit` (M472, M473) |
-| P | two dots ending a relation text still cost an edit | `5`, left_heading `Hettinger` | `<table><tr><td>Hettinger..</td><td>5</td></tr></table>` | fail: `cells matching '5' found, but: left_heading 'hettinger..' doesn't match 'hettinger' (0.90)` | `cell-locator-two-dots` (M472, M473) |
+| P | two dots ending a relation text still cost an edit | `5`, left_heading `Hettinger` | `<table><tr><td>Hettinger..</td><td>5</td></tr></table>` | fail: `cells matching '5' found, but: left_heading 'hettinger..' doesn't match 'hettinger' (2 edits, 0 allowed)` | `cell-locator-two-dots` (M472, M473) |
 | P | a blank between two digits of a relation text stays exact (law: digit_runs) | `5`, headings `10 20` | `<table><tr><td>1020</td></tr><tr><td>5</td></tr></table>` | fail: `cells matching '5' found, but: not under the headings '10 20'` | `cell-locator-digit-gap` |
 | I | a blank between a number and its letters of a relation text is free too: `10 y` is `10y` | `5`, headings `Stage 1 Pre-Op` | `<table><tr><td>Stage 1Pre-Op</td></tr><tr><td>5</td></tr></table>` | pass | `cell-locator-digit-letter` |
 | I | a blank between a number and its letters added to a relation text | `5`, up `10y` | `<table><tr><td>10 y</td></tr><tr><td>5</td></tr></table>` | pass | `cell-locator-digit-letter-added` |
@@ -358,7 +359,7 @@ Each reason is the text a failed test records, with `{x}` for text from the page
 | reason | rule | cases |
 |---|---|---|
 | `no tables found` | [How it reads](#how-it-reads) | `cell-no-table` |
-| `no cell matching {x} in any table` | [How it reads](#how-it-reads) | `cell-content-leader`, `cell-content-ellipsis-th`, `cell-changed`, `cell-format`, `cell-extra-text` (+16 more) |
+| `no cell matching {x} in any table` | [How it reads](#how-it-reads) | `cell-caps-exact`, `cell-content-leader`, `cell-content-ellipsis-th`, `cell-changed`, `cell-format` (+17 more) |
 | `cells matching {x} found, but: not under the headings {x}` | [How it reads](#how-it-reads) | `cell-span-lines-other-column`, `cell-span-lines-too-many`, `cell-headings-swapped`, `cell-locator-letter`, `cell-locator-raised-other-digit` (+1 more) |
 | `cells matching {x} found, but: {relation} {x} doesn't match {x} ({n})` | [How it reads](#how-it-reads) | `cell-right-heading-wrong`, `cell-rtl-page-order`, `cell-heading-other-row`, `cell-neighbour-line-lost`, `cell-neighbour-line-misaligned` (+5 more) |
 | `cells matching {x} found, but: no {relation} cell` | [Empty cells and the end of a table](#empty-cells-and-the-end-of-a-table) | `cell-edge-self`, `cell-empty-copy`, `cell-empty-shifted`, `cell-empty-colspan`, `cell-empty-edge` (+1 more) |

@@ -1277,8 +1277,8 @@ cell-locator-blanks	pass
 cell-locator-blanks-added	pass
 cell-locator-raised-digit	pass
 cell-locator-leader	pass
-cell-locator-ellipsis	fail	cells matching '5' found, but: left_heading 'hettinger' has other numbers than 'hettinger'
-cell-locator-ellipsis-th	fail	cells matching '5' found, but: left_heading 'hettinger' has other numbers than 'hettinger'
+cell-locator-ellipsis	fail	cells matching '5' found, but: left_heading 'hettinger' doesn't match 'hettinger' (3 edits, 0 allowed)
+cell-locator-ellipsis-th	fail	cells matching '5' found, but: left_heading 'hettinger' doesn't match 'hettinger' (3 edits, 0 allowed)
 cell-content-leader	fail	no cell matching 'Hettinger' in any table
 cell-content-ellipsis-th	fail	no cell matching 'Hettinger' in any table
 cell-content-leader-four	pass

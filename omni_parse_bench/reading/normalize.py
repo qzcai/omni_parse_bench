@@ -420,8 +420,8 @@ _SYMBOL_ALIASES = str.maketrans({"∼": "~", "♢": "◊", "≦": "≤", "≧": 
                                  "⟺": "⇔", "⟷": "↔", "⌅": "⊼"})
 
 
-# Note: the one Greek letter that is read as a Latin one is the kappa of a biochemical name, inside a word where
-# ASCII Latin letters are at least half of the letters (`NFκB` is `NFkB`); a mostly Greek word keeps its letters.
+# Note: the one Greek letter that is read as a Latin one is the kappa of a biochemical name, inside a word where  # noqa: E501
+# ASCII Latin letters are at least half of the letters (`NFκB` is `NFkB`); a mostly Greek word keeps its letters.  # noqa: E501
 # Every other Greek letter is Greek, whatever it looks like (`ρ` is not `p`, a Greek capital Nu is not `N`):
 # a page that writes one in a Latin word has changed the word.
 _GREEK_LOOKALIKE = str.maketrans({"κ": "k"})
