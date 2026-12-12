@@ -15,7 +15,7 @@ class Digits(NamedTuple):
 NUMBER = re.compile(
     r"^(?P<open>\()?(?P<sign>[-−–])?(?P<cur>[$€£¥])?"
     r"(?P<body>\d{1,3}(?:[,.\u202f ]\d{3})*(?:[.,]\d+)?|\d+(?:[.,]\d+)?)"
-    r"(?P<pct>%)?(?P<close>\))?[.,;:]?$", re.ASCII)      # ASCII digits only: `int("٣")` is 3, a digit-script equivalence (P11)
+    r"(?P<pct>%)?(?P<close>\))?[.,;:]?$", re.ASCII)      # ASCII digits only: int("٣") is 3 (P11)
 
 
 def number(text: str) -> Digits | None:
