@@ -717,7 +717,7 @@ entries:
   output: "<p><sup>b</sup>One man</p>"
   expect: pass
   principle: P23
-  relation: M601
+  relation: M594
   pending: {branch: hunter/opb-w-pykatex, sha: a1a7fda2}
 - id: mark-glued-by-gold-bone
   found_by: pykatex
@@ -727,7 +727,7 @@ entries:
   output: "<p><sup>b</sup>One man</p>"
   expect: pass
   principle: P23
-  relation: M601
+  relation: M594
   pending: {branch: hunter/opb-w-pykatex, sha: a1a7fda2}
 - id: mark-glued-by-gold-aone-man
   found_by: pykatex
@@ -737,7 +737,7 @@ entries:
   output: "<p><sup>a</sup>One man</p>"
   expect: pass
   principle: P23
-  relation: M601
+  relation: M594
   pending: {branch: hunter/opb-w-pykatex, sha: a1a7fda2}
 - id: mark-spaced-by-gold-b-one-man
   found_by: pykatex
@@ -747,7 +747,7 @@ entries:
   output: "<p><sup>b</sup>One man</p>"
   expect: pass
   principle: P23
-  relation: M601
+  relation: M594
   fixed_in: 4ec6a372
 - id: exponent-not-a-longer-word-glyph
   found_by: pykatex
@@ -757,7 +757,7 @@ entries:
   output: "<p>x²y</p>"
   expect: fail
   principle: P23
-  relation: M601
+  relation: M594
   fixed_in: 4ec6a372
 - id: exponent-not-a-longer-word-sup
   found_by: pykatex
@@ -767,7 +767,7 @@ entries:
   output: "<p>x<sup>2</sup>y</p>"
   expect: fail
   principle: P23
-  relation: M601
+  relation: M594
   fixed_in: 4ec6a372
 - id: exponent-hidden-not-dropped
   found_by: pykatex
@@ -777,5 +777,15 @@ entries:
   output: "<p>x<sup>2</sup>y</p>"
   expect: fail
   principle: P23
-  relation: M601
+  relation: M594
   fixed_in: 4ec6a372
+- id: case-fraction-two-digit-numerator
+  found_by: unif
+  finding: "v1.2: 10/10 is not found in a¹⁰/₁₀ (a two-digit raised numerator glued to a word is read as its footnote/exponent run before the case fraction); 1/4 in a¹/₄ is found. unif's strict xfail tests/chain/test_case_fraction_two_digit_numerator.py"
+  test_type: present
+  args: {content: {text: "10/10", max_diffs: 0}}
+  output: "<p>a¹⁰/₁₀</p>"
+  expect: pass
+  principle: P16
+  relation: M590
+  pending: {branch: hunter/opb-w-unif2, sha: f44ef48d}
