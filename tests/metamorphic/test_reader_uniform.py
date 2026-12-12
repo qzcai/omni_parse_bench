@@ -628,3 +628,21 @@ def test_a_raised_run_is_one_atom_in_all_its_forms(base, gold_exp, page_exp):
         for page in forms(page_exp):
             assert found(gold, page) == (gold_exp == page_exp), (gold, page)
     assert not found(f"{base}{gold_exp.translate(glyphs)}", f"{base}^{gold_exp}x")
+
+
+@relation(HOLDS, domain="3 words x 3 bases x 3 forms of a raised digit, a letter right after or after a blank", pool=None)
+@given(st.sampled_from(["x", "m", "kg/m"]), st.sampled_from(["2", "3", "-1"]), st.sampled_from(["y", "s", "xy"]))
+def test_a_raised_run_is_a_letter_at_a_word_edge(base, exp, tail):
+    """A raised run (caret, `<sup>` or Unicode superscripts) behaves as a letter at a word edge: where a gold
+    word is not found in the page's longer word (`cat` in `cats`), a gold `base^exp` is not found in the same
+    power with a letter glued after it (`x²y`), and is found with a blank or a full stop after it. [M594]
+    Why it matters for a score: one rule for word edges, whatever the characters at the edge."""
+    glyphs = str.maketrans("0123456789-", "\u2070\u00b9\u00b2\u00b3\u2074\u2075\u2076\u2077\u2078\u2079\u207b")
+    assert not text_claims.found(text_claims.Text("cat", 0), views.html("<p>cats</p>"))[0]
+    gold = f"{base}{exp.translate(glyphs)}"
+    for form in (f"{base}^{exp}", f"{base}<sup>{exp}</sup>", gold):
+        def found(page):
+            return text_claims.found(text_claims.Text(gold, 0), views.html(f"<p>{page}</p>"))[0]
+
+        assert not found(form + tail), (gold, form, tail)
+        assert found(f"{form} {tail}") and found(f"{form}."), (gold, form, tail)

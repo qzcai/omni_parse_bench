@@ -342,3 +342,20 @@ def raised_run_tails(out: list[Cell], tokens: list[Token], gold: bool) -> None:
         glyphs = p.kind == "d" and c.kind == "d" and p.up and c.up and not c.start
         if same_mark or glyphs:
             out[x] = c._replace(tail=True)
+
+
+def raised_word_edges(out: list[Cell], tokens: list[Token], gold: bool) -> None:
+    """A raised run is a letter at a word edge (law `raised-run-whole`): `cat` is not found in `cats`. A
+    raised glyph or `<sup>` run that a word continues with no blank (`x²y`) ends no window, and the cell
+    that continues it starts none, so a gold `x²` is not found in `x²y`."""
+    if gold: return
+    for x in range(len(out) - 1):
+        c, n = out[x], out[x + 1]
+        if not c.end or n.tok <= c.tok or n.tok >= len(tokens) or c.tok >= len(tokens): continue
+        t, u = tokens[c.tok], tokens[n.tok]
+        raised = t.cls == MARK or "sup" in t.markup or (
+            t.cls in (SYM, QTY) and t.text and all(ch in _SUPERSCRIPTS or ch == "\u207b" for ch in t.text)
+        )
+        if raised and u.cls == WORD and u.start == t.end and n.sym[:1].isalpha():
+            out[x] = c._replace(end=False)
+            out[x + 1] = n._replace(start=False)

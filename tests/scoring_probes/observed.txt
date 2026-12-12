@@ -32,6 +32,9 @@ text-raised-longer-sup	fail	[chain] 'x²' not found within 0 edits at Words
 text-raised-letter-caret	fail	[word_edges] 'x²' not found within 0 edits at Words
 text-raised-shorter-caret	fail	[chain] 'x^23' not found within 0 edits at Words
 text-raised-shorter-sup	fail	[chain] 'x²³' not found within 0 edits at Words
+text-raised-word-edge	fail	[chain] 'x²' not found within 0 edits at Words
+text-raised-word-edge-sup	fail	[chain] 'x²' not found within 0 edits at Words
+text-raised-word-edge-caret	fail	[word_edges] 'x^2' not found within 0 edits at Words
 text-caret-spaced	fail	[chain] 'a ^ b' not found within 0 edits at Words
 text-caret-alone	fail	[chain] '^2' not found within 0 edits at Words
 text-caret-other	fail	[chain] 'x^4' not found within 0 edits at Words
