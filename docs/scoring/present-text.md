@@ -400,6 +400,10 @@ What it penalizes:
 | P | with `exact_case`, an uppercase gold on text that only looks uppercase (`text-transform`) | `NASA` (exact case) | `<p><span style='text-transform:uppercase'>nasa</span></p>` | fail | `text-exact-case-css-upper` |
 | P | with `exact_case`, a capital on text in small caps written in lower case | `Nasa` (exact case) | `<p><span style='font-variant:small-caps'>nasa</span></p>` | fail | `text-exact-case-small-caps` |
 | P | a case change that changes letters | `straße` | `STRASSE` | fail | `text-case-mapping` |
+| I | a blank beside `=` between a word and a number is free (law: space_charged_words, operator_blanks): `n=22464` is `n = 22464` | `Cannabis (n=22464)` | `<p>Cannabis (n = 22464)</p>` | pass | `text-op-blank-eq` |
+| I | and the other way round | `Cannabis (n = 22464)` | `<p>Cannabis (n=22464)</p>` | pass | `text-op-blank-eq-reverse` |
+| I | a blank beside `+` between a number and a number is free | `60+ 5432` | `<p>60 + 5432</p>` | pass | `text-op-blank-plus` |
+| I | and the other way round | `60 + 5432` | `<p>60+5432</p>` | pass | `text-op-blank-plus-reverse` |
 | P | a space dropped between two letters costs an edit (law: space_charged_words) | `Total Due` | `TotalDue` | fail | `text-spacing` |
 | P | with `exact_case`, the string only in an image description: alt text is not page text (law: alt_text_out) | `Total` (exact case) | `<img alt='Total'>` | fail | `text-exact-case-alt` |
 | P | a wrong digit inside the math fails | `(n = 15)` | `<p>($ n=16 $)</p>` | fail | `text-math-plain-wrong-digit` |

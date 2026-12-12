@@ -1299,3 +1299,20 @@ def test_an_equation_in_alt_text_is_read_as_one_in_a_caption(pair):
     ft = lambda t, page: FG.figure_text(FG.FigureText(TC.Latex(tex)), views.html(page))[0]
     for t, verdict in ((same, True), (other, False)):
         assert ft(t, f'<img alt="{t}">') is ft(t, f"<figure><img><figcaption>{t}</figcaption></figure>") is ft(t, f"<p>{t}</p>") is verdict
+
+
+OPERATOR_PAIRS = [("Cannabis (n=22464)", "Cannabis (n = 22464)"), ("n=5", "n = 5"), ("a=5", "a = 5"), ("60+ 5432", "60 + 5432"), ("60+5432", "60 + 5432"), ("x<3", "x < 3"), ("kg=40", "kg = 40")]
+
+
+@relation(HOLDS, domain="7 gold and page pairs that differ only in the blanks around `=`, `+` or `<` between a word or a number and a number, in both directions, read by `present` and by a `table_cell` value; and a blank between a word and a number, which is charged", pool=None)
+@given(st.sampled_from(OPERATOR_PAIRS), st.booleans())
+def test_a_blank_beside_an_operator_before_a_number_is_free_in_present_and_in_a_cell(pair, reverse):
+    """`n=22464` is found in `n = 22464` and the reverse, `60+ 5432` in `60 + 5432`, in `present` and in a `table_cell` value; the blank between a word and a number (`Total 40`, `Total40`) is not free. [M613]
+    Why it matters for a score: a blank beside an operator sign is typography (laws `space_charged_words`, `operator_blanks`); a page that spaces its equals sign is the same text."""
+    gold, page = pair[::-1] if reverse else pair
+    for kind, params, shell in (("present", parse("present", {"content": a(gold)}), "<p>{}</p>"),
+                                ("table_cell", parse("table_cell", {"cell": a(gold)}), "<table><tr><td>{}</td></tr></table>")):
+        assert runners.run(kind, params, views.html(shell.format(page)))[0], (kind, gold, page)
+    for kind, params, shell in (("present", parse("present", {"content": a("Total 40")}), "<p>{}</p>"),
+                                ("table_cell", parse("table_cell", {"cell": a("Total 40")}), "<table><tr><td>{}</td></tr></table>")):
+        assert not runners.run(kind, params, views.html(shell.format("Total40")))[0], kind

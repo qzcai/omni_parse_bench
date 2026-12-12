@@ -348,6 +348,10 @@ text-exact-case-line-hyphen-wrong	fail	[chain] 'Developers' not found within 0 e
 text-exact-case-css-upper	fail	[chain] 'NASA' not found within 0 edits at Cased
 text-exact-case-small-caps	fail	[chain] 'Nasa' not found within 0 edits at Cased
 text-case-mapping	fail	[chain] 'straße' not found within 0 edits at Words
+text-op-blank-eq	pass
+text-op-blank-eq-reverse	pass
+text-op-blank-plus	pass
+text-op-blank-plus-reverse	pass
 text-spacing	fail	[chain] 'Total Due' not found within 0 edits at Words
 text-exact-case-alt	fail	[chain] 'Total' not found within 0 edits at Cased
 text-math-plain-wrong-digit	fail	[chain] '(n = 15)' not found within 0 edits at Words
@@ -1504,6 +1508,9 @@ ma-text-only	fail	0 images carry alt text, fewer than 1
 cell-match	pass
 cell-struck-css	pass
 cell-case	pass
+cell-op-blank-eq	pass
+cell-op-blank-plus	pass
+cell-op-blank-letters	fail	no cell matching 'Total 40' in any table
 cell-caps-fold	pass
 cell-bold	pass
 cell-alt-beside	pass
