@@ -1,13 +1,14 @@
 # ruff: noqa: E501
 """Generated relations over the registries of the reader (M547 to M549 and M596): one witness per fold operation (`reading.fold.FOLD`) and
 """Generated relations over the registries of the reader (M547 to M551): one witness per fold operation (`reading.fold.FOLD`) and
+"""Generated relations over the registries of the reader (M596 to M600): one witness per fold operation (`reading.fold.FOLD`) and
 per reader rule (`reading.reader.records.RULES`), each run through every text-reading test type, so a new operation or rule is
-either covered or the lint (M549) fails.
+either covered or the lint (M598) fails.
 
-    M547  every fold op and reader rule: the 7 text-reading types agree with `present` on its witness, bar the documented exceptions
-    M548  both directions: a witness written as text reads the same with gold and page swapped, bar the documented one-way rules
-    M549  the generators cover every op and every rule of the registries
-    M550  a window does not cross a row or a cell; M551  the gate-1 suite is marked by row and counted"""
+    M596  every fold op and reader rule: the 7 text-reading types agree with `present` on its witness, bar the documented exceptions
+    M597  both directions: a witness written as text reads the same with gold and page swapped, bar the documented one-way rules
+    M598  the generators cover every op and every rule of the registries
+    M599  a window does not cross a row or a cell; M600  the gate-1 suite is marked by row and counted"""
 from __future__ import annotations
 
 import pytest
@@ -106,7 +107,7 @@ def present(gold: str, page: str) -> bool:
 @pytest.mark.parametrize("key", sorted(ALL))
 @relation(HOLDS, domain="one witness per fold op and reader rule x 7 text-reading types (present, no_invented_text, heading_levels, list_markers, a blank_field label in a cell, a table_cell section, verbatim)", pool=None)
 def test_every_op_and_rule_is_read_alike_by_every_text_type(key):
-    """For the witness pair of every fold operation of `reading.fold.FOLD` and every rule of `reading.reader.records.RULES`, the types that read text (`no_invented_text`, `heading_levels`, `list_markers`, a `blank_field` label in a cell, a `table_cell` section and `verbatim`) give the verdict `present` gives, bar a listed exception (each with its reason, and three of them open). [M547]
+    """For the witness pair of every fold operation of `reading.fold.FOLD` and every rule of `reading.reader.records.RULES`, the types that read text (`no_invented_text`, `heading_levels`, `list_markers`, a `blank_field` label in a cell, a `table_cell` section and `verbatim`) give the verdict `present` gives, bar a listed exception (each with its reason, and three of them open). [M596]
     Why it matters for a score: a fold or rule that one type does not apply scores one page two ways; the generator covers every op and rule of the registries, so a new one cannot be added unread."""
     gold, page, found = ALL[key]
     got = verdicts(gold, page)
@@ -119,7 +120,7 @@ def test_every_op_and_rule_is_read_alike_by_every_text_type(key):
 @pytest.mark.parametrize("key", sorted(k for k, (g, p, f) in ALL.items() if not any(c in p for c in "<$&")))
 @relation(HOLDS, domain="every fold op and reader rule whose witness is plain text, with gold and page swapped", pool=None)
 def test_a_witness_written_as_text_reads_the_same_with_gold_and_page_swapped(key):
-    """A witness pair written as plain text gives the same verdict with the gold and the page swapped, bar the rules whose relation is directed by design (listed with the reason). [M548]
+    """A witness pair written as plain text gives the same verdict with the gold and the page swapped, bar the rules whose relation is directed by design (listed with the reason). [M597]
     Why it matters for a score: the paper's claim is directed (a mark only the page carries is free); the generator shows which rules are one-way instead of leaving 95% of the fold rows one-sided."""
     gold, page, found = ALL[key]
     assert present(page, gold) is found or key.split(":")[1] in ONE_WAY, key
@@ -128,6 +129,7 @@ def test_a_witness_written_as_text_reads_the_same_with_gold_and_page_swapped(key
 @relation(HOLDS, domain="the structure rules: a window does not cross a row or a cell", pool=None)
 def test_a_window_does_not_cross_a_row_or_a_cell():
     """`present` does not find the gold `a b` across two table rows, or from text into a cell (`row_windows`, `cell_windows`). [M596]
+    """`present` does not find the gold `a b` across two table rows, or from text into a cell (`row_windows`, `cell_windows`). [M599]
     Why it matters for a score: the structure rules are witnessed in the generator as the spelling rules are."""
     for name, (gold, page, found) in STRUCTURE.items():
         assert present(gold, page) is found, name
@@ -139,7 +141,7 @@ ONE_WAY = {"bullets"}     # a gold bullet is layout at a line start; a page's `-
 
 @relation(HOLDS, domain="the registries FOLD (17 ops) and RULES (26 rules)", pool=None)
 def test_the_generators_cover_every_fold_op_and_every_reader_rule():
-    """A fold op or reader rule with no witness fails here: a new one is covered by adding its pair, never skipped. [M549]
+    """A fold op or reader rule with no witness fails here: a new one is covered by adding its pair, never skipped. [M598]
     Why it matters for a score: the coverage of the reader's rules is a property of the registry, not of whoever remembers to write a row."""
     assert {o.name for o in FOLD} <= set(OPS), {o.name for o in FOLD} - set(OPS)
     missing = set(RULES) - COVERED
@@ -147,7 +149,7 @@ def test_the_generators_cover_every_fold_op_and_every_reader_rule():
     assert set(OPS) <= {o.name for o in FOLD} and COVERED <= set(RULES), "a witness for an op or rule that is gone"
 
 
-# ================================================================== M551: the gate-1 suite is a named part of the certificate
+# ================================================================== M600: the gate-1 suite is a named part of the certificate
 
 GATE1_FILES, GATE1_FUNCTIONS = 26, 302      # tests/metamorphic/test_gate1_*.py: files, and test functions (5,247 parametrized cases)
 
@@ -156,7 +158,7 @@ GATE1_FILES, GATE1_FUNCTIONS = 26, 302      # tests/metamorphic/test_gate1_*.py:
 def test_the_gate_1_suite_is_marked_by_row_and_counted():
     """Every test file of the gate-1 suite (`tests/metamorphic/test_gate1_*.py`) marks its tests with the row of the gate it checks
     (`pytest.mark.row`), and the suite holds 26 files and 302 test functions: a gate-1 test is a named part of the certificate, so a
-    file or a test that goes missing changes this count. [M551]
+    file or a test that goes missing changes this count. [M600]
     Why it matters for a score: the gate-1 verdicts were guaranteed by the old scorer; the certificate states that they still hold,
     with the count, not by silence."""
     import ast
