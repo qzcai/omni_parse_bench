@@ -13,8 +13,9 @@ reading. Text the page hides is not read; what a reader draws on screen is: `ari
     alt text   is not text; a figure contributes its caption
     cells      a table cell is its own block, tagged (table, row, column); a window never crosses one
 
-This is the Id reading: the Text fold (compatibility forms, typography) is a later stage between the
-quantity scan and word tokenization, so a Word here is not yet a Text token.
+The tokens are already read at the Text fold: it runs between the quantity scan and word tokenization (rule
+`text_fold`), so a token is fixed once per output. The chain's scoring points (docs/scoring/chain.md)
+differ only in the edits they make free; a footnote mark is free at every point unless `marks_free` is off.
 
 Tokens (classes below) are fixed for an output: no later step splits or joins one. Text is cut into grapheme
 clusters (UAX #29, at the Unicode version of the pinned `regex`), and each cluster takes its script's class:
