@@ -368,9 +368,12 @@ def fold_numerals_mapped(s: str, signs: bool = True, forms: bool = False) -> tup
 
 
 _FORMS = (0x2474, 0x249B)  # the parenthesized and full-stop numerals, which NFKC folds
+_FORMS_RE = re.compile(r"[\u2474-\u249b]")
 
 
 def has_numeral(s: str, forms: bool = False) -> bool:
+    if not _NUMERALS:
+        return bool(forms and not s.isascii() and _FORMS_RE.search(s))
     return any(ord(c) in _NUMERALS or (forms and _FORMS[0] <= ord(c) <= _FORMS[1]) for c in s)
 
 
@@ -406,6 +409,11 @@ def _capital_ligatures(s: str) -> str:
     return re.sub(r"[^\W\d_]+", word, s)
 
 
+_ENCLOSED_OR_PSILI_RE = re.compile(
+    r"[\u2460-\u2473\u249c-\u24ff\u2776-\u2793\u3251-\u32bf" + re.escape(_PSILI) + "]"
+)
+
+
 def nfkc(s: str) -> str:
     """NFKC, except the enclosed alphanumerics U+2460-24FF, U+2776-2793 and
     U+3251-32BF, which keep their glyph: `⑴` is not `(1)` and `⒈` is not `1.` (the one reading
@@ -415,7 +423,7 @@ def nfkc(s: str) -> str:
     s = s.replace(_KORONIS, _PSILI)  # one glyph, two code points: the elision mark of Ancient Greek
     if not s.isascii() and any("\ufb00" <= c <= "\ufb06" for c in s):
         s = _capital_ligatures(s)
-    if not any(enclosed(c) or c == _PSILI for c in s):
+    if not _ENCLOSED_OR_PSILI_RE.search(s):
         return unicodedata.normalize("NFKC", s)
     out: list[str] = []
     run: list[str] = []

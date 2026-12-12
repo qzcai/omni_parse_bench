@@ -9,6 +9,7 @@ import re
 import unicodedata
 
 from ... import work
+from ..normalize import enclosed as _norm_enclosed
 from .records import QTY, SPACE, SYM, WORD
 from .charscripts import _WRAP_HYPHEN
 from .qtyscan import SOFT_BREAK, SUP_CLOSE, SUP_OPEN, _SUP_DIGITS, _SUP_GLYPH_CHARS, _SUP_MINUS
@@ -19,9 +20,9 @@ def _enclosed(c: str) -> bool:
     """ enclosed alphanumerics (U+2460-24FF, U+3200-32FF) are excluded from the NFKC fold."""
     # (+ the ideographic comma stays a list separator; / superscript and
     # subscript digits)
-    from ..normalize import enclosed
-
-    return enclosed(c) or 0x2080 <= ord(c) <= 0x2089 or c == "\u3001"
+    if c.isascii():
+        return False
+    return _norm_enclosed(c) or 0x2080 <= ord(c) <= 0x2089 or c == "\u3001"
 
 
 def _exponent_base(prev: str, c: str) -> bool:
@@ -51,6 +52,8 @@ def _digit_run_start(raw: str, k: int) -> int:
 
 def _held(raw: str, k: int, before: str = "", frac: bool = False, run: bool = False) -> bool:
     c = raw[k]
+    if c.isascii():
+        return False
     prev = raw[k - 1] if k > 0 else before
     if run and c in _SUP_DIGITS and prev in _SUP_DIGITS:
         b = _digit_run_start(raw, k - 1)
@@ -142,15 +145,23 @@ def _fold_records(
             "".join("\n" if u[x] == SOFT_BREAK else u[x] for x in at) if "space_charged" in rules
             and SOFT_BREAK in u[lo:hi] else raw
         )
-        roots = _root_held(raw, u[hi : hi + 2])
-        at_start = i == 0 and "bullet_free" not in rules  # a bullet that starts a line is text 
+        at_start = i == 0 and "bullet_free" not in rules  # a bullet that starts a line is text
         before = u[lo - 1] if lo > 0 and u[lo - 1] not in (SUP_OPEN, SUP_CLOSE, SOFT_BREAK) else ""
-        flags = [
-            (spec and _held(raw, k, before, "window_edges" in rules, "space_charged" in rules)) or k in roots
-            or at[k] in math_slots for k in range(len(raw))
-        ]
+        if raw.isascii():
+            has_flags = bool(math_slots) and any(x in math_slots for x in at)
+            flags = [x in math_slots for x in at] if has_flags else None
+        else:
+            roots = _root_held(raw, u[hi : hi + 2])
+            win_edges = "window_edges" in rules
+            sp_chg = "space_charged" in rules
+            flags = [
+                (spec and _held(raw, k, before, win_edges, sp_chg)) or k in roots
+                or at[k] in math_slots for k in range(len(raw))
+            ]
+            has_flags = any(flags)
         span = None
-        if any(flags):
+        if has_flags:
+            assert flags is not None
             # enclosed alphanumerics, subscripts and the superscript digit of a letter
             # keep their glyph
             folded, span = _fold_around(
