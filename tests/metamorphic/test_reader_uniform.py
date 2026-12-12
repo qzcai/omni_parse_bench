@@ -1332,7 +1332,7 @@ def test_prose_and_a_wide_space_are_term_boundaries_and_a_thin_space_is_not(gold
 
     prose = f"\\text{{{text}}}"
     assert found(f"{prose} {gold}" if side == "before" else f"{gold}, {prose}")
-    assert found(f"(4){wide} {gold}, {wide} w=3")    # in a longer span: no piece of its own
+    assert found(f"2(4){wide} {gold}, {wide} w=3")    # in a longer span: no piece of its own
     assert not found(f"2(4){thin}{gold}"), thin
     assert _latex_found("a=b(c)·x", views.html("<p>$a=b(c)\\,.\\,x$</p>"))[0]
 
