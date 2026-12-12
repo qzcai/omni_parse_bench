@@ -88,13 +88,50 @@ class Format(NamedTuple):
     absent: tuple[str, ...]
 
 
+def _format_page(html: str):
+    """Per-page marks reading and chain-to-marks letter alignment, cached across format tests of one page."""
+    from omni_parse_bench import chain
+
+    page = chain._PAGE_RUN.get()
+    key = ("format_page", html, chain.reader_rules())
+    if page is not None and (cached := page.get(key)) is not None:
+        return cached
+    flat = marks.read(html)
+    pos = [k for k, c in enumerate(flat.text) if c.isalnum()]
+    # (a comment never closed hides nothing, as the marks reader reads it: the chain reads it without)
+    out = chain.tokens_of_output(_UNCLOSED_COMMENT.sub("", html))
+    # the page as printed, and without its struck text (a struck run is optional, whatever its length): the
+    # context is placed on each, the struck letters left out of the second
+    readings = [(out, pos)]
+    if (bare := chain.unstruck(out)) is not None:
+        readings.append((bare, [k for k in pos if "strike" not in flat.marks[k]]))
+    prepared = []
+    for toks, pp in readings:
+        # the chain's letters and digits, each with the token it is in
+        # math as the text it renders
+        shown = [marks.fold(t.canon if t.cls == "Math" else t.text) for t in toks]
+        cs = [c for x in shown for c in x if c.isalnum()]
+        owner = [i for i, x in enumerate(shown) for c in x if c.isalnum()]
+        first_of: dict[int, int] = {}
+        for n, i in enumerate(owner):
+            first_of.setdefault(i, n)
+        ms = [flat.text[k] for k in pp]
+        low = [c.lower() for c in cs]    # the marks reader reads in lower case
+        to_m = None if low == ms else _align(low, ms)
+        prepared.append((toks, pp, low, owner, first_of, to_m, "".join(ms), "".join(low)))
+    result = (flat, prepared)
+    if page is not None:
+        page[key] = result
+    return result
+
+
 def format_mark(p: Format, v: views.Html) -> Mark:
     """Whether the span carries the marks the page prints on it (`marks`), and not the words around it, or
     none of the marks in `absent`. Reads the output's markup (`marks.read`), never the text view. See
     docs/scoring/format.md."""
-    flat = marks.read(v.html)
+    flat, prepared = _format_page(v.html)
     return marks.check(flat, p.before or "", p.span, p.after or "", p.marks, p.absent,
-                       _places(p, v.html, flat))
+                       _places(p, flat, prepared))
 
 # the most letters one reader may hold that the other does not, at one place, when the two are aligned
 # (a list number, an alt text, an input value): the cost is linear, len * (2 * BAND + 1) at most
@@ -152,7 +189,7 @@ def _align(a: Sequence[str], b: Sequence[str]) -> dict[int, int]:
     return out
 
 
-def _places(p: Format, html: str, flat: marks.Marked) -> list[tuple[int, int, int, int]] | None:
+def _places(p: Format, flat: marks.Marked, prepared: list) -> list[tuple[int, int, int, int]] | None:
     """Where the context (before + span + after) stands in the marks reader's text, as `present` finds it:
     the chain's windows at Words on the output's tokens (a wrapped word, a folded letter, math are read as
     everywhere), each mapped to the marks reader's characters through the letters and digits both readers
@@ -167,65 +204,46 @@ def _places(p: Format, html: str, flat: marks.Marked) -> list[tuple[int, int, in
     lb, ls, la = (marks.letters(x or "") for x in (p.before, p.span, p.after))
     if not ls:
         return None
-    pos = [k for k, c in enumerate(flat.text) if c.isalnum()]
-    # (a comment never closed hides nothing, as the marks reader reads it: the chain reads it without)
-    out = chain.tokens_of_output(_UNCLOSED_COMMENT.sub("", html))
-    # the page as printed, and without its struck text (a struck run is optional, whatever its length): the
-    # context is placed on each, the struck letters left out of the second
-    readings = [(out, pos)]
-    if (bare := chain.unstruck(out)) is not None:
-        readings.append((bare, [k for k in pos if "strike" not in flat.marks[k]]))
     found: dict[tuple[int, int], tuple[int, int, int, int]] = {}
     # whether the span's text is on the page with its word edges relaxed, and nothing else (the context
     # around it only locates it)
     with chain.slash_bounds(p.span or ""):
         span_gold = chain.tokens_of_gold(p.span or "")
     span_rules = text_claims.claim_rules(p.span or "") - EDGE_RULES
-    relaxed = any(chain.windows(span_gold, toks, chain.WORDS, 0, rules=span_rules) for toks, _ in readings)
-    tiers: list = []
+    relaxed = any(chain.windows(span_gold, entry[0], chain.WORDS, 0, rules=span_rules) for entry in prepared)
     gb, gs, ga = (len(_gold_letters(x)) for x in (p.before, p.span, p.after))
     want_gold = "".join(_gold_letters(x) for x in (p.before, p.span, p.after))
-    for toks, pp in readings:
-        # the chain's letters and digits, each with the token it is in
-        # math as the text it renders
-        shown = [marks.fold(t.canon if t.cls == "Math" else t.text) for t in toks]
-        cs = [c for x in shown for c in x if c.isalnum()]
-        owner = [i for i, x in enumerate(shown) for c in x if c.isalnum()]
-        first_of: dict[int, int] = {}
-        for n, i in enumerate(owner):
-            first_of.setdefault(i, n)
-        ms = [flat.text[k] for k in pp]
-        low = [c.lower() for c in cs]    # the marks reader reads in lower case
-        to_m = None if low == ms else _align(low, ms)
-
-        def at(n: int, to_m=to_m) -> int | None:
-            return n if to_m is None else to_m.get(n)
-
-        tiers.append((low, at, pp))
-
-        for sep in ("", " "):
-            context = sep.join(x for x in (p.before, p.span, p.after) if x)
-            with chain.slash_bounds(context):
-                gold = chain.tokens_of_gold(context)
-            rules = text_claims.claim_rules(context)
-            for w in chain.windows(gold, toks, chain.WORDS, 0, rules=rules):
-                start = first_of.get(w.first, len(cs))
+    parts = [x for x in (p.before, p.span, p.after) if x]
+    contexts = (parts[0],) if len(parts) == 1 else tuple(dict.fromkeys(sep.join(parts) for sep in ("", " ")))
+    gold_contexts = []
+    for context in contexts:
+        with chain.slash_bounds(context):
+            gold_contexts.append((chain.tokens_of_gold(context), text_claims.claim_rules(context)))
+    for toks, pp, low, owner, first_of, to_m, _letters_str, _low_str in prepared:
+        cs_len = len(low)
+        for gold, crules in gold_contexts:
+            for w in chain.windows(gold, toks, chain.WORDS, 0, rules=crules):
+                start = first_of.get(w.first, cs_len)
                 end = bisect.bisect_right(owner, w.last)
                 if (idx := _subsequence(low, start, end, want_gold)) is None or gs == 0:
                     continue    # (letters the gold has not, a footnote mark in the span, are skipped)
-                mapped = [at(n) for n in (idx[0], idx[gb] if gb else idx[0], idx[gb + gs - 1], idx[-1])]
-                if None in mapped:
-                    continue
-                place = (pp[mapped[0]], pp[mapped[1]] if gb else pp[mapped[0]],
-                         _past_accents(flat.text, pp[mapped[2]] + 1), pp[mapped[3]] + 1)
+                e0, e1, e2, e3 = idx[0], idx[gb] if gb else idx[0], idx[gb + gs - 1], idx[-1]
+                if to_m is None:
+                    m0, m1, m2, m3 = e0, e1, e2, e3
+                else:
+                    m0, m1, m2, m3 = to_m.get(e0), to_m.get(e1), to_m.get(e2), to_m.get(e3)
+                    if m0 is None or m1 is None or m2 is None or m3 is None:
+                        continue
+                place = (pp[m0], pp[m1] if gb else pp[m0],
+                         _past_accents(flat.text, pp[m2] + 1), pp[m3] + 1)
                 found[place[0], place[3]] = place
     # no word-level window: the context by its letters, where a span edge falls inside a word of the page.
     # The span's text is a claim (signs, digits, separators, currency, case, its blanks between digits): the
     # letters place it only when the page holds the context with its word edges relaxed and nothing else
     if not found:
         want = "".join(_letters(x or "") for x in (p.before, p.span, p.after))
-        for _, pp in readings:
-            found = _by_letters(pp, "".join(flat.text[k] for k in pp), (lb, ls, la), want)
+        for _toks, pp, _low, _owner, _first_of, _to_m, letters_str, _low_str in prepared:
+            found = _by_letters(pp, letters_str, (lb, ls, la), want)
             if not relaxed:    # (a raised or lowered figure is a script: its digits are the claim)
                 found = {k: v for k, v in found.items() if _script(flat, v[1], v[2])}
             if found:
@@ -234,8 +252,11 @@ def _places(p: Format, html: str, flat: marks.Marked) -> list[tuple[int, int, in
         # the context as the chain's letters, where the page holds digits of marks between them (the context
         # only locates the span): the same placing, on the readers' own letters
         pat = re.compile(r"\d*".join(re.escape(c) for c in want_gold))
-        for low, at, pp in tiers:
-            for m in itertools.islice(pat.finditer("".join(low)), MAX_LETTER_PLACES):
+        for _toks, pp, low, _owner, _first_of, to_m, _letters_str, low_str in prepared:
+            def at(n: int, to_m=to_m) -> int | None:
+                return n if to_m is None else to_m.get(n)
+
+            for m in itertools.islice(pat.finditer(low_str), MAX_LETTER_PLACES):
                 idx = _subsequence(low, m.start(), m.end(), want_gold)
                 if not idx or any(not _mark_digit(flat, pp, at, n) for n in range(idx[0], idx[-1])
                                   if n not in set(idx)):
@@ -247,8 +268,6 @@ def _places(p: Format, html: str, flat: marks.Marked) -> list[tuple[int, int, in
                 place = (pp[mapped[0]], pp[mapped[1]] if gb else pp[mapped[0]],
                          pp[mapped[2]] + 1, pp[mapped[3]] + 1)
                 found[place[0], place[3]] = place
-            if found:
-                break
     return _exact_edges(sorted(found.values()), p, flat)
 
 
