@@ -75,6 +75,8 @@ What the test ignores:
 | I | a lowered digit after a closing bracket reads as one after a letter (law: group count) | `Mg(OH)₂ x` | `<p>Mg(OH)2 x</p>` | pass | `text-subscript-bracket` (M333) |
 | P | another digit is another count | `Mg(OH)₂ x` | `<p>Mg(OH)3 x</p>` | fail | `text-subscript-bracket-other` |
 | I | one to three of `† ‡ * § ¶` glued to a word is a footnote mark, free like a raised one | `Total revenue` | `Total† revenue` | pass | `text-glued-footnote` |
+| I | a raised `#` is a footnote mark, free like a raised `*` | `Smith and Jones` | `<p>Smith<sup>#</sup> and Jones</p>` | pass | `text-raised-hash-mark` |
+| P | a `#` glued to a word is text (`C#`), not a footnote mark: only a raised one is | `Smith and Jones` | `<p>Smith# and Jones</p>` | fail | `text-glued-hash-is-text` |
 | P | an asterisk between operands is text | `5 3` | `5*3` | fail | `text-glued-footnote-between` |
 | I | inside a number `’` and `'` are one grouping separator | `CHF 1'250.00` | `CHF 1’250.00` | pass | `text-number-apostrophe` |
 | P | a space grouping is another spelling | `CHF 1'250.00` | `CHF 1 250.00` | fail | `text-number-space-grouping` |

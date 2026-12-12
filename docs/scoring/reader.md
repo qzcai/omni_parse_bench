@@ -47,7 +47,7 @@ Tokens are fixed for an output: no later step splits or joins one.
 | `Sym` | any other visible character; a hyphen or apostrophe between two letters is not one: it stays in the word | `:`, `(`, `☒` |
 | `Space` | the gap between two tokens on a line | |
 | `Break` | the boundary between two lines or blocks | |
-| `Mark` | a footnote marker: a `<sup>` of 1 to 3 digits or `* † ‡ § ¶ #`, or `[n]` and `[^n]`, not right after a digit | `¹` in `Smith¹` |
+| `Mark` | a footnote marker: a `<sup>` of 1 to 3 digits or `* † ‡ § ¶ #`, or `[n]` and `[^n]`, not right after a digit; glued on the line only `† ‡ * § ¶` (a `#` glued to a word is text: `C#`) | `¹` in `Smith¹` |
 | `Wrap` | in an output only: a hyphen at the end of a line, directly after a letter, before a lowercase letter; the line break is part of it | `self-⏎aware` |
 | `Math` | a `<math>` element, with its TeX source | |
 

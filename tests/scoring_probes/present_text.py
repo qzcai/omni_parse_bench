@@ -42,6 +42,8 @@ TABLES = [
         text("text-subscript-bracket", "I", "a lowered digit after a closing bracket reads as one after a letter (law: group count)", "Mg(OH)\u2082 x", "<p>Mg(OH)2 x</p>"),
         text("text-subscript-bracket-other", "P", "another digit is another count", "Mg(OH)\u2082 x", "<p>Mg(OH)3 x</p>"),
         text("text-glued-footnote", "I", "one to three of `† ‡ * § ¶` glued to a word is a footnote mark, free like a raised one", "Total revenue", "Total† revenue"),
+        text("text-raised-hash-mark", "I", "a raised `#` is a footnote mark, free like a raised `*`", "Smith and Jones", "<p>Smith<sup>#</sup> and Jones</p>"),
+        text("text-glued-hash-is-text", "P", "a `#` glued to a word is text (`C#`), not a footnote mark: only a raised one is", "Smith and Jones", "<p>Smith# and Jones</p>"),
         text("text-glued-footnote-between", "P", "an asterisk between operands is text", "5 3", "5*3"),
         text("text-number-apostrophe", "I", "inside a number `’` and `'` are one grouping separator", "CHF 1'250.00", "CHF 1’250.00"),
         text("text-number-space-grouping", "P", "a space grouping is another spelling", "CHF 1'250.00", "CHF 1 250.00"),

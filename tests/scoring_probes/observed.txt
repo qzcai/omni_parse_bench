@@ -39,6 +39,8 @@ text-tilde-other	fail	[chain] 'pressures ~ 1 bar.' not found within 0 edits at W
 text-subscript-bracket	pass
 text-subscript-bracket-other	fail	[chain] 'Mg(OH)₂ x' not found within 0 edits at Words
 text-glued-footnote	pass
+text-raised-hash-mark	pass
+text-glued-hash-is-text	fail	[chain] 'Smith and Jones' not found within 0 edits at Words
 text-glued-footnote-between	fail	[chain] '5 3' not found within 0 edits at Words
 text-number-apostrophe	pass
 text-number-space-grouping	fail	[chain] "CHF 1'250.00" not found within 0 edits at Words
