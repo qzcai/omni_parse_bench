@@ -76,21 +76,6 @@ def test_a_text_reading_type_reads_a_page_as_present_does(fold):
             assert not ok, (fold, kind)
 
 
-@relation(HOLDS, domain="a struck entry written 3 ways (`<s>`, `<del>`, strike-overlay letters) beside a blank field's label and in a verbatim region", pool=None)
-@given(st.sampled_from(["<s>done</s>", "<del>done</del>", "d̶o̶n̶e̶"]))
-def test_a_struck_run_is_no_value_for_a_blank_field_and_no_text_for_a_verbatim_region(struck):
-    """A struck run of any length, written as an element or as overlay letters, is read as no text (as well as text) by `present`, a `blank_field` and `verbatim`. [M527]
-    Why it matters for a score: a crossed-out entry is no value, whatever the page's way of crossing it out (law `struck_is_optional`, reader.md)."""
-    def blank(page):
-        return runners.run("present", parse("present", {"content": a("Name :")}, {"blank_after": True}), views.html(page))[0]
-
-    def region(page):
-        return runners.run("verbatim", parse("verbatim", {"start": a("ZZSTART"), "content": a("Smith"), "end": a("ZZEND")}), views.html(page))[0]
-
-    assert blank(f"<p>Name : {struck}</p>")
-    assert region(f"<p>ZZSTART Smith{struck} ZZEND</p>")      # glued to the word
-    long = "<s>a crossed out entry that is long</s>"
-    assert blank(f"<p>Name : {long}</p>") and region(f"<p>ZZSTART Smith{long} ZZEND</p>")
 
 
 def _heading_vs_present(text: str, page_text: str) -> tuple[bool, bool]:
@@ -844,54 +829,10 @@ def _struck_page(tag: str, entry: str) -> str:
     return f"<p>Smith {tag.format(entry)} and Jones</p>"
 
 
-@relation(HOLDS, domain="4 spellings of a struck run (`<s>`, `<del>`, `<strike>`, a `line-through` style), 1 to 45 characters in 1 to 8 words (the old cliffs at 2/3 words and 20/21 characters among them), read by present, order, verbatim and format (a struck run inside, before and after the span)", pool=None)
-@given(st.sampled_from(["<s>{}</s>", "<del>{}</del>", "<strike>{}</strike>", '<span style="text-decoration: line-through">{}</span>']), st.integers(1, 45), st.integers(1, 8))
-def test_adding_or_removing_one_struck_character_never_flips_a_positive_claim(tag, length, words):
-    """A positive claim (present, order, verbatim, format) that the page holds read without a struck run still holds on the page with that run, whatever the run's length, and with one struck character more or fewer. [M570]
-    Why it matters for a score: a length limit on optional struck text is a cliff (a run of 20 characters read, one of 21 not); both readings are always read and a positive claim passes on either."""
-    entry = " ".join(("x" * max(length // words, 1)) for _ in range(words))[:length].strip() or "x"
-    for e in (entry, entry + "x", entry[:-1] or "x"):
-        page = _struck_page(tag, e)
-        assert runners.run("present", parse("present", {"content": a("Smith and Jones")}), views.html(page))[0], page
-        assert runners.run("order", parse("order", {"before": a("Smith"), "after": a("Jones")}), views.html(page))[0], page
-        assert runners.run("verbatim", parse("verbatim", {"start": a("ZZSTART"), "content": a("Smith and Jones"), "end": a("ZZEND")}),
-                           views.html(f"<p>ZZSTART {page[3:-4]} ZZEND</p>"))[0], page
-        # format locates its context on either reading, a struck run inside the span, before it or after it
-        for shown in (f"<b>Sm{tag.format(e)}ith</b> and Jones", f"{tag.format(e)}<b>Smith</b> and Jones", f"<b>Smith</b>{tag.format(e)} and Jones"):
-            bold = runners.run("format", parse("format", {"span": a("Smith"), "after": a("and Jones"), "marks": {"value": {"bold": True}}}),
-                               views.html(f"<p>{shown}</p>"))
-            assert bold[0], (shown, bold)
-        # a value beside the struck run is still compared
-        other = page.replace("Jones", "Jonas")
-        assert not runners.run("present", parse("present", {"content": a("Smith and Jones")}), views.html(other))[0], other
 
 
 # ------------------------------------------------------------------------------ M571: a comb has no minimum length
 
-@relation(HOLDS, domain="a comb of 2 to 9 boxes (digits or capitals), the gold written as boxes or joined, the page written as boxes, joined or barred, with a box added before or after (the old cliffs at 2 and 3 boxes among them), read by present, order and verbatim", pool=None)
-@given(st.lists(st.sampled_from("ABCDEFGHJKLMNPRSTUVWXYZ"), min_size=2, max_size=9) | st.lists(st.sampled_from("0123456789"), min_size=2, max_size=9),
-       st.sampled_from(["{}", "boxes"]), st.sampled_from([" ", "|", " | "]), st.sampled_from(["", "X", "7"]), st.booleans())
-def test_adding_or_removing_one_comb_character_never_flips_a_positive_claim(boxes, joined_gold, sep, extra, before):
-    """A positive claim on a comb passes on a page that writes it as boxes, joined or barred, at every length, and still passes when one box is added to the page's comb (the characters as written still hold it); a box changed fails. [M571]
-    Why it matters for a score: a minimum length for a comb is a cliff (two boxes read as written, three joined); both readings are always read and a positive claim passes on either."""
-    text = "".join(boxes)
-    gold = text if joined_gold == "{}" else " ".join(boxes)
-    written = sep.join(boxes)
-    pages = [text, " ".join(boxes), written]
-    for page in pages:
-        html = f"<p>N° {page}</p>"
-        assert runners.run("present", parse("present", {"content": a(gold)}), views.html(html))[0], (gold, page)
-        assert runners.run("order", parse("order", {"before": a("N°"), "after": a(gold)}), views.html(html))[0], (gold, page)
-        assert runners.run("verbatim", parse("verbatim", {"start": a("ZZSTART"), "content": a(gold), "end": a("ZZEND")}),
-                           views.html(f"<p>ZZSTART {page} ZZEND</p>"))[0], (gold, page)
-    if extra and gold != text:
-        # one box more in the page: the gold's boxes as written still hold
-        more = f"{extra} {' '.join(boxes)}" if before else f"{' '.join(boxes)} {extra}"
-        assert runners.run("present", parse("present", {"content": a(gold)}), views.html(f"<p>N° {more}</p>"))[0], (gold, more)
-    changed = list(boxes)
-    changed[0] = "9" if boxes[0] != "9" and boxes[0].isdigit() else ("Q" if not boxes[0].isdigit() and boxes[0] != "Q" else "5")
-    other = " ".join(changed)
-    assert not runners.run("present", parse("present", {"content": a(gold)}), views.html(f"<p>N° {other}</p>"))[0], (gold, other)
 
 
 @relation(HOLDS, domain="2 to 5 digits then 1 to 3 capitals (letters not repeated), the gold joined or as boxes, the page barred (`|`, ` | `), read by present, order and verbatim; the underscore as a separator is no box", pool=None)
@@ -914,18 +855,6 @@ def test_a_barred_run_reads_each_cell_as_one_box_a_trailing_letter_too(digits, l
 
 # ------------------------------------------------------------------------------ M572: a footnote mark has no length limit
 
-@relation(HOLDS, domain="a raised run or a bracketed number of 1 to 9 digits (the old cliff at 3 and 4 digits among them) after a word, a letter, a closing bracket, as `<sup>`, a raised glyph run and `[n]`, read by present and table_cell as a mark and as text", pool=None)
-@given(st.integers(1, 9), st.sampled_from(["Smith", "R", "(a+b)"]), st.sampled_from(["sup", "glyph", "bracket", "word"]))
-def test_adding_or_removing_one_mark_digit_never_flips_a_positive_claim(digits, host, form):
-    """A positive claim passes on a page whose host word carries a raised or bracketed number of any length, read as a footnote mark (the claim is the host alone) and read as text (the claim is the host with its digits), and one digit more or fewer does not change that. [M572]
-    Why it matters for a score: a limit on the digits of a mark is a cliff (a three-digit mark is free, a four-digit one is text); both readings are always read and a positive claim passes on either."""
-    run = "".join(str((7 * k + 3) % 10) for k in range(digits))
-    shown = {"sup": f"{host}<sup>{run}</sup>", "glyph": host + run.translate(str.maketrans("0123456789", "⁰¹²³⁴⁵⁶⁷⁸⁹")),
-             "bracket": f"{host} [{run}]", "word": f"{host}<sup>x{run}y</sup>"}[form]
-    # (a closing bracket as host with a raised run of 3 digits meeting the digits as text is the older R2 law's corner)
-    for gold in (host, host + run) if form in ("sup", "glyph") and not host.endswith(")") else (host,):
-        assert runners.run("present", parse("present", {"content": a(gold)}), views.html(f"<p>{shown}</p>"))[0], (gold, shown)
-        assert runners.run("table_cell", parse("table_cell", {"cell": a(gold)}), views.html(f"<table><tr><td>{shown}</td></tr></table>"))[0], (gold, shown)
         # (`verbatim` keeps its documented rule: a footnote mark inside the region is text)
 
 

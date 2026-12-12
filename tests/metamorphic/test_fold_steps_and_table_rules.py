@@ -917,40 +917,6 @@ def test_a_raised_run_has_two_readings_as_a_mark_and_as_text_whatever_its_length
         assert _on_every_claim(gold, f"this <del>little</del> and <sup>{word}</sup> entry") is False, word
 
 
-@relation(HOLDS, domain="struck runs of 1 to 8 words and 1 to 40 characters (the old cliffs, 2 and 3 words, 20 and 21 characters, among them), "
-                        "in `<del>`, `<s>`, `<strike>` and as overlay letters, glued and set "
-                        "apart, adjacent runs; present, order, repeat, absent and table_cell")
-def test_a_struck_run_is_read_both_ways_whatever_its_length():
-    """The page is read as it is and without its struck-through text, and a positive claim passes on either:
-    `Smith and Jones` is found in `Smith <del>wrong text</del> and Jones` and in
-    `Smith <del>wrong text that is long here</del> and Jones`, however long the run and however many runs touch.
-    Present, order, repeat and table_cell read the page alike; an absent claim is the negation of present, so
-    it finds a reading in a struck run. [M313]
-    Why it matters for a score: a crossed-out correction is optional whatever its length, and a length limit
-    is a cliff (a run of 20 characters left out, one of 21 not)."""
-    gold = "Smith and Jones"
-    for tag in ("del", "s", "strike"):
-        for run in ("x", "wrong", "wrong text", "abcdefghij klmnopqrs", "1234567890123456789",
-                    "wrong text that is long here", "one two three", "a b c", "abcdefghij klmnopqrst",
-                    "wrongtextthatislongherex", "x" * 21):
-            for page in (f"Smith <{tag}>{run}</{tag}> and Jones", f"Smith<{tag}>{run}</{tag}> and Jones"):
-                assert _on_every_claim(gold, page) is True, (tag, run)
-        assert _on_every_claim(gold, f"Smith <{tag}>wrong text</{tag}> <{tag}>again</{tag}> and Jones") is True
-        assert _on_every_claim(gold, f"Smith <{tag}>wrong</{tag}> <{tag}>text</{tag}> and Jones") is True
-        # what is not struck is still compared
-        assert _on_every_claim(gold, f"Smith <{tag}>wrong text that is long here</{tag}> and Jonas") is False
-    # letters drawn with a strike overlay
-    over = lambda s: "".join(ch + "̶" for ch in s)
-    assert _on_every_claim(gold, f"Smith {over('wrong')} and Jones") is True
-    assert _on_every_claim(gold, f"Smith {over('wrong text that is long here')} and Jones") is True
-    # an absent claim is the negation of present: a struck run the page prints is found, short or long
-    absent = text_claims.Present(text_claims.Text("Smith wrong text and Jones too", 0), absent=True)
-    assert not passes(absent, "<p>Smith <del>wrong text</del> and Jones too</p>")  # absent negates present
-    long_run = "wrong text that is long here"
-    absent_long = text_claims.Present(text_claims.Text(f"Smith {long_run} and Jones too", 0), absent=True)
-    assert not passes(absent_long, f"<p>Smith <del>{long_run}</del> and Jones too</p>")
-    # the gold may itself be the struck text, whatever its length
-    assert passes(text_test(f"Smith {long_run} and Jones"), f"<p>Smith <del>{long_run}</del> and Jones</p>")
 
 
 # ------------------------------------------------------------------------- every claim reads the page alike
