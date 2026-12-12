@@ -148,6 +148,8 @@ former code test type is this mark; no published test used it.
 | I | `<u>` is underlined | underline on `total`, context `the total due` | `the <u>total</u> due` | pass | `fm-underline` |
 | I | `<del>` is struck through | strike on `total`, context `the total due` | `the <del>total</del> due` | pass | `fm-strike` |
 | I | a struck letter inside the span is optional: the context is found on the page read without it (a struck run of any length) | bold on `total`, context `the total due` | `the <b>to<del>wrong text that is long here</del>tal</b> due` | pass | `fm-struck-inside` |
+| I | one struck letter inside the span, as `present` reads it | bold on `total`, context `the total due` | `the <b>to<del>x</del>tal</b> due` | pass | `fm-struck-inside-one` |
+| I | a `line-through` style is a strike too | bold on `total`, context `the total due` | `the <b>to<span style="text-decoration: line-through">x</span>tal</b> due` | pass | `fm-struck-inside-css` |
 | I | a struck run just before the span is optional text, as `present` reads it | bold on `total`, context `the total due` | `the <del>x</del><b>total</b> due` | pass | `fm-struck-before` |
 | I | a struck run just after the span is optional text, as `present` reads it | bold on `total`, context `the total due` | `the <b>total</b><del>x</del> due` | pass | `fm-struck-after` |
 | I | a footnote symbol as a superscript | sup on `†`, context `Total† due` | `Total<sup>†</sup> due` | pass | `fm-fn-raised` |

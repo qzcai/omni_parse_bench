@@ -16,6 +16,8 @@ TABLES = [
         fmt("fm-underline", "I", "`<u>` is underlined", T, B_, A, ["underline"], "the <u>total</u> due"),
         fmt("fm-strike", "I", "`<del>` is struck through", T, B_, A, ["strike"], "the <del>total</del> due"),
         fmt("fm-struck-inside", "I", "a struck letter inside the span is optional: the context is found on the page read without it (a struck run of any length)", T, B_, A, ["bold"], "the <b>to<del>wrong text that is long here</del>tal</b> due"),
+        fmt("fm-struck-inside-one", "I", "one struck letter inside the span, as `present` reads it", T, B_, A, ["bold"], "the <b>to<del>x</del>tal</b> due"),
+        fmt("fm-struck-inside-css", "I", "a `line-through` style is a strike too", T, B_, A, ["bold"], 'the <b>to<span style="text-decoration: line-through">x</span>tal</b> due'),
         fmt("fm-struck-before", "I", "a struck run just before the span is optional text, as `present` reads it", T, B_, A, ["bold"], "the <del>x</del><b>total</b> due"),
         fmt("fm-struck-after", "I", "a struck run just after the span is optional text, as `present` reads it", T, B_, A, ["bold"], "the <b>total</b><del>x</del> due"),
         fmt("fm-fn-raised", "I", "a footnote symbol as a superscript", "Total", "†", " due", ["sup"], "Total<sup>†</sup> due"),

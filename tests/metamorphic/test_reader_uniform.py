@@ -758,8 +758,8 @@ def _struck_page(tag: str, entry: str) -> str:
     return f"<p>Smith {tag.format(entry)} and Jones</p>"
 
 
-@relation(HOLDS, domain="3 spellings of a struck run (`<s>`, `<del>`, `<strike>`), 1 to 45 characters in 1 to 8 words (the old cliffs at 2/3 words and 20/21 characters among them), read by present, order, verbatim and format (a struck run inside, before and after the span)", pool=None)
-@given(st.sampled_from(["<s>{}</s>", "<del>{}</del>", "<strike>{}</strike>"]), st.integers(1, 45), st.integers(1, 8))
+@relation(HOLDS, domain="4 spellings of a struck run (`<s>`, `<del>`, `<strike>`, a `line-through` style), 1 to 45 characters in 1 to 8 words (the old cliffs at 2/3 words and 20/21 characters among them), read by present, order, verbatim and format (a struck run inside, before and after the span)", pool=None)
+@given(st.sampled_from(["<s>{}</s>", "<del>{}</del>", "<strike>{}</strike>", '<span style="text-decoration: line-through">{}</span>']), st.integers(1, 45), st.integers(1, 8))
 def test_adding_or_removing_one_struck_character_never_flips_a_positive_claim(tag, length, words):
     """A positive claim (present, order, verbatim, format) that the page holds read without a struck run still holds on the page with that run, whatever the run's length, and with one struck character more or fewer. [M570]
     Why it matters for a score: a length limit on optional struck text is a cliff (a run of 20 characters read, one of 21 not); both readings are always read and a positive claim passes on either."""
@@ -806,3 +806,21 @@ def test_adding_or_removing_one_comb_character_never_flips_a_positive_claim(boxe
     changed[0] = "9" if boxes[0] != "9" and boxes[0].isdigit() else ("Q" if not boxes[0].isdigit() and boxes[0] != "Q" else "5")
     other = " ".join(changed)
     assert not runners.run("present", parse("present", {"content": a(gold)}), views.html(f"<p>N° {other}</p>"))[0], (gold, other)
+
+
+@relation(HOLDS, domain="2 to 5 digits then 1 to 3 capitals (letters not repeated), the gold joined or as boxes, the page barred (`|`, ` | `), read by present, order and verbatim; the underscore as a separator is no box", pool=None)
+@given(st.lists(st.sampled_from("0123456789"), min_size=2, max_size=5), st.lists(st.sampled_from("ABCDEFGH"), min_size=1, max_size=3),
+       st.sampled_from(["|", " | "]), st.sampled_from(["{}", "boxes"]))
+def test_a_barred_run_reads_each_cell_as_one_box_a_trailing_letter_too(digits, letters, sep, joined_gold):
+    """In a run of boxes separated by `|` every cell is one box, a capital after the digits included: gold `12A` is found on the page `1|2|A` and `1 | 2 | A`, by `present`, `order` and `verbatim`; a run of blanks keeps its unit-letter exception (`0.005 8 8 S`, in `combs.py`), and an underscore is no separator (`1_2_3` is not `123`). [M589]
+    Why it matters for a score: a bar is a drawn box, so what it holds is a character of the field."""
+    boxes = [*digits, *letters]
+    text = "".join(boxes)
+    gold = text if joined_gold == "{}" else sep.join(boxes)
+    page = sep.join(boxes)
+    html = f"<p>N° {page}</p>"
+    assert runners.run("present", parse("present", {"content": a(gold)}), views.html(html))[0], (gold, page)
+    assert runners.run("order", parse("order", {"before": a("N°"), "after": a(gold)}), views.html(html))[0], (gold, page)
+    assert runners.run("verbatim", parse("verbatim", {"start": a("ZZSTART"), "content": a(gold), "end": a("ZZEND")}),
+                       views.html(f"<p>ZZSTART {page} ZZEND</p>"))[0], (gold, page)
+    assert not runners.run("present", parse("present", {"content": a(text)}), views.html(f"<p>N° {'_'.join(boxes)}</p>"))[0]

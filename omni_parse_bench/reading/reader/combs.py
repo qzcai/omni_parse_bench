@@ -76,8 +76,9 @@ def join_combs(s: str, decimal: bool = True) -> str:
     def join(m: re.Match) -> str:
         run, tail = m["run"], ""
         boxes = re.findall(_ONE, run)
-        if boxes[-1].isupper() and boxes[-2].isdigit() and not boxes[-1].isdigit():
-            # a unit or label letter after the digits (`0.005 8 8 S`) is no box: it keeps its blank
+        if "|" not in run and boxes[-1].isupper() and boxes[-2].isdigit() and not boxes[-1].isdigit():
+            # a unit or label letter after the digits of a run of blanks (`0.005 8 8 S`) is no box: it keeps its
+            # blank. A `|` draws a box, so in a barred run (`1|2|A`) every cell is one: no exception
             cut = run.rindex(boxes[-1])
             run, tail = run[:cut].rstrip(" |"), run[len(run[:cut].rstrip(" |")):]
             if len(boxes) < 3:
