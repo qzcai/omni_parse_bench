@@ -330,6 +330,12 @@ def _chain_cell_under(want: str, got: str, k: int, markup: str, rules: frozenset
                       content: bool = False) -> bool:
     from omni_parse_bench import chain
 
+    if (
+        k == 0 and content and not markup and want.isascii() and want.isalpha()
+        and got.isascii() and got.isalnum() and got.lower() != want.lower()
+        and chain.equiv.current() is None
+    ):
+        return False
     if markup and "<math" in markup:
         # (6): a cell's MathML is read as the cell text view reads it (`$\\pm$`), also beside a <br/>
         markup = views._MATH.sub(views._math, markup)
