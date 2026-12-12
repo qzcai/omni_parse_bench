@@ -549,6 +549,11 @@ tex-text-middot	pass
 tex-plain-text	pass
 tex-fraction-text	pass
 tex-fraction-parenthesized	pass
+tex-fraction-glyph	pass
+tex-fraction-glyph-in	pass
+tex-fraction-glyph-bare	pass
+tex-fraction-plain	pass
+tex-fraction-plain-parenthesized	pass
 tex-fraction-stacked	pass
 tex-unicode-root	pass
 tex-unicode-sum	pass
@@ -580,6 +585,8 @@ tex-case-counts	fail	equation not found (4 symbols; the output's math has 4)
 tex-case	fail	equation not found (4 symbols; the output's math has 4)
 tex-too-deep	fail	no math in the output
 tex-too-big	fail	no math in the output
+tex-fraction-glyph-other	fail	equation not found (3 symbols; the output's math has 3)
+tex-fraction-plain-unparenthesized	fail	no math in the output
 tex-symbol	fail	equation not found (4 symbols; the output's math has 4)
 tex-prime-count	fail	equation not found (7 symbols; the output's math has 8)
 tex-nested-exponent	fail	equation not found (7 symbols; the output's math has 5)

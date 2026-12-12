@@ -95,6 +95,7 @@ bars compare as a double bar, so `||x||` and `\lVert x\rVert` match. This also f
 - Top-level `\\` in display math marks a row, as in an aligned or gathered environment. Empty superscripts
   and subscripts are dropped. If the row-aware match fails, the matcher also tries the earlier reading that
   ignored top-level row breaks; similarly, it can retry the earlier reading of a TeX percent comment.
+- **A vulgar-fraction glyph is the fraction it stands for** (law `vulgar-fraction-glyph`): ½ ⅓ ⅔ ¼ ¾ ⅕ ⅖ ⅗ ⅘ ⅙ ⅚ ⅐ ⅛ ⅜ ⅝ ⅞ ⅑ ⅒ ↉ read as `1/2`, ..., `0/3`, so `\frac{1}{2}`, `\tfrac12` and `\dfrac{1}{2}` are found in `½`, in `$½$`, in `$x=½y$` (cases tex-fraction-glyph, tex-fraction-glyph-in), and on a line of its own outside `$` (case tex-fraction-glyph-bare); another fraction's glyph is not found (case tex-fraction-glyph-other). A glyph reads as the slash form below, so it also finds `1/2`. A fraction written as plain text outside `$` is its slash form too: `<p>1/2</p>` and `<p>(a+b)/c</p>` hold `\frac{1}{2}` and `\frac{a+b}{c}` (cases tex-fraction-plain, tex-fraction-plain-parenthesized), and `a+b/c` does not (case tex-fraction-plain-unparenthesized); the plain-text reading applies to the output's text as it does to other symbols, so a fraction inside a sentence is found.
 - A stacked fraction equals its slash form: `\frac{X}{Y}` is `X/Y` when X and Y are each one
   atom (a symbol, a number, or a group written in its own parentheses) and `(X)/(Y)` otherwise, each non-atom part
   in parentheses: `\frac{a}{b}` is `a/b`, `\frac{a+b}{c}` is `(a+b)/c` and not `a+b/c`. Either may be the gold
@@ -207,6 +208,11 @@ What the test ignores:
 | I | plain text for a plain equation | `\alpha=0.05` | `α = 0.05` | pass | `tex-plain-text` |
 | I | a fraction written with a slash | `\frac{a}{b}` | `$a/b$` | pass | `tex-fraction-text` |
 | I | a slash fraction with its parentheses | `\frac{a+b}{c}` | `$(a+b)/c$` | pass | `tex-fraction-parenthesized` |
+| I | a vulgar-fraction glyph for a typeset fraction | `\frac{1}{2}` | `$½$` | pass | `tex-fraction-glyph` |
+| I | a glyph inside an equation | `x=\frac{1}{2}y` | `$x=½y$` | pass | `tex-fraction-glyph-in` |
+| I | a glyph on a line of its own, outside `$` | `\dfrac{1}{2}` | `<p>½</p>` | pass | `tex-fraction-glyph-bare` |
+| I | a fraction written as plain text, in its slash form | `\frac{1}{2}` | `<p>1/2</p>` | pass | `tex-fraction-plain` |
+| I | a plain-text fraction with parentheses on its sum | `\frac{a+b}{c}` | `<p>(a+b)/c</p>` | pass | `tex-fraction-plain-parenthesized` |
 | I | a stacked fraction for a slash form | `(a+b)/c` | `$\frac{a+b}{c}$` | pass | `tex-fraction-stacked` |
 | I | a root sign in plain text | `\sqrt{x}` | `<p>√x</p>` | pass | `tex-unicode-root` |
 | I | a summation sign with Unicode scripts in plain text | `\sum_{i=1}^n x_i` | `<p>∑ᵢ₌₁ⁿ xᵢ</p>` | pass | `tex-unicode-sum` |
@@ -250,6 +256,8 @@ What it penalizes:
 | P | letter case | `x^2` | `$X^2$` | fail: `equation not found (4 symbols; the output's math has 4)` | `tex-case` |
 | P | math nested more than 64 groups deep is not read | `x` | `$\frac{1}{\frac{1}{…x…}}$`, 65 levels | fail | `tex-too-deep` |
 | P | a span of five million characters is cut off by the time or memory limit and not read | `x` | `$x+x+…$`, 5 million characters | fail | `tex-too-big` |
+| P | another fraction's glyph | `\frac{1}{2}` | `$⅓$` | fail | `tex-fraction-glyph-other` |
+| P | a plain-text slash without the parentheses is another fraction | `\frac{a+b}{c}` | `<p>a+b/c</p>` | fail | `tex-fraction-plain-unparenthesized` |
 | P | a different exponent | `x^2` | `$x^3$` | fail | `tex-symbol` |
 | P | another number of primes before an exponent | `{p'}^2` | `$p''^2$` | fail | `tex-prime-count` |
 | P | a nested exponent for a joined one | `{p^a}^b` | `$p^{ab}$` | fail | `tex-nested-exponent` |
@@ -323,8 +331,8 @@ Each reason is the text a failed test records, with `{x}` for text from the page
 <!-- why:latex -->
 | reason | rule | cases |
 |---|---|---|
-| `equation not found ({n} symbols; the output's math has {n})` | [How it reads](#how-it-reads) | `tex-added-plus`, `tex-added-minus`, `tex-added-quotient`, `tex-added-product`, `tex-prefix-plus` (+39 more) |
-| `no math in the output` | [How it reads](#how-it-reads) | `tex-too-deep`, `tex-too-big`, `tex-unicode-fence-parens`, `tex-unknown-five`, `tex-no-math` (+3 more) |
+| `equation not found ({n} symbols; the output's math has {n})` | [How it reads](#how-it-reads) | `tex-added-plus`, `tex-added-minus`, `tex-added-quotient`, `tex-added-product`, `tex-prefix-plus` (+40 more) |
+| `no math in the output` | [How it reads](#how-it-reads) | `tex-too-deep`, `tex-too-big`, `tex-fraction-plain-unparenthesized`, `tex-unicode-fence-parens`, `tex-unknown-five` (+4 more) |
 <!-- /why -->
 
 ## See also

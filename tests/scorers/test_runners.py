@@ -393,7 +393,7 @@ def test_every_registered_type_has_parameters_and_a_runner():
 
 @pytest.mark.parametrize("latex, plain", [
     ("3\\sigma", True), ("\\alpha = 0.05", True), ("x^2 + y^2", True), ("H_2O", True),
-    ("\\frac{a}{b}", False), ("2\\sqrt{\\alpha\\beta}", False), ("e^{-Knt_0}", False), ("\\hat{Y}_t", False),
+    ("\\frac{a}{b}", True), ("2\\sqrt{\\alpha\\beta}", False), ("e^{-Knt_0}", False), ("\\hat{Y}_t", False),
     ("n", False),
 ])
 def test_plain_is_equations_text_writes_without_loss(latex, plain):
@@ -402,7 +402,9 @@ def test_plain_is_equations_text_writes_without_loss(latex, plain):
 
 def test_latex_accepts_the_plain_text_of_a_plain_equation():
     assert text_claims.found(text_claims.Latex("\\alpha = 0.05"), views.html("<p>p at α = 0.05</p>"))[0]
-    assert not text_claims.found(text_claims.Latex("\\frac{a}{b}"), views.html("<p>a/b</p>"))[0]
+    # a fraction is its slash form (Hunter 12-12): a/b holds it, and a+b/c does not hold (a+b)/c
+    assert text_claims.found(text_claims.Latex("\\frac{a}{b}"), views.html("<p>a/b</p>"))[0]
+    assert not text_claims.found(text_claims.Latex("\\frac{a+b}{c}"), views.html("<p>a+b/c</p>"))[0]
 
 
 def test_a_section_label_may_be_written_as_the_rows_first_cell():

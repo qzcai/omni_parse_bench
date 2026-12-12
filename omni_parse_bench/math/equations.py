@@ -63,7 +63,11 @@ _BLOCK = re.compile(r"(?=</?(?:table|thead|tbody|tfoot|tr|td|th|p|div|li|ul|ol|d
                     r"article|figure|figcaption|blockquote|pre|caption)(?=(?:\s[^<>]*)?/?>))", re.I)
 _UNTAG = re.compile(r"\\(?:tag\*?|label)\s*\{|\\(?:notag|nonumber)(?![A-Za-z])")
 _UNDEFINED = re.compile(r"Undefined control sequence: (\\[A-Za-z]+)")
-_LATEX = re.compile(r"\\[A-Za-z]|[\^_]")
+# Note: a Unicode vulgar-fraction glyph (½ ⅓ ¾ ⅒ ↉) is the typeset fraction it stands for (law
+# `vulgar-fraction-glyph`): `_leaf` reads it as 1, /, 2 as `\\frac{1}{2}` reads, in math and, as a line of its
+# own, outside it.
+_VULGAR = re.compile("[\u00bc-\u00be\u2150-\u215e\u2189]")
+_LATEX = re.compile(r"\\[A-Za-z]|[\^_]|" + _VULGAR.pattern)
 _WORD = re.compile(r"(?<![\\\w])[^\W\d_]{3,}")
 _BRACED = re.compile(r"\{[^{}]*\}")
 _MAX_UNDEFINED = 5
@@ -549,6 +553,7 @@ def _leaf(tag: str, text: str, e: ET.Element) -> list[str]:
     if tag == "mo" and e.get("fence") == "true": text = {"<": "⟨", ">": "⟩"}.get(text, text)
     text = "".join(ch for ch in text if ch not in _INVISIBLE and not ch.isspace()).translate(_ALIASES)
     text = text.translate(_MATH_ALIASES)
+    text = _VULGAR.sub(lambda m: unicodedata.normalize("NFKD", m[0]).replace("\u2044", "/"), text)
     text = text.replace("″", "''").replace("‴", "'''").replace("∬", "∫∫").replace("∭", "∫∫∫")
     # Note: a point is a raised dot, whether it is a decimal point, multiplies or ends a sentence.
     text = text.replace(".", "·")

@@ -392,3 +392,30 @@ def test_a_blank_field_label_is_found_as_present_finds_it_whatever_the_cjk_spaci
     blank = runners.run("present", parse("present", {"content": a(gold + " :")}, {"blank_after": True}), views.html(page))[0]
     present = runners.run("present", parse("present", {"content": a(gold + " :")}), views.html(page))[0]
     assert blank == present, (gold, written, in_cell, blank, present)
+GLYPHS = {"½": (1, 2), "⅓": (1, 3), "⅔": (2, 3), "¼": (1, 4), "¾": (3, 4), "⅕": (1, 5), "⅖": (2, 5), "⅗": (3, 5),
+          "⅘": (4, 5), "⅙": (1, 6), "⅚": (5, 6), "⅐": (1, 7), "⅛": (1, 8), "⅜": (3, 8), "⅝": (5, 8), "⅞": (7, 8),
+          "⅑": (1, 9), "⅒": (1, 10), "↉": (0, 3)}
+
+
+@relation(HOLDS, domain=f"{len(GLYPHS)} digit fractions x 3 fraction commands x 3 contexts, in 3 forms on either side", pool=None)
+@given(st.sampled_from(sorted(GLYPHS)), st.sampled_from(["\\frac", "\\tfrac", "\\dfrac"]),
+       st.sampled_from(["{}", "x={}y", "a+{}"]))
+def test_a_digit_fraction_is_one_fraction_stacked_slashed_or_as_a_glyph(glyph, command, context):
+    """Writing a digit fraction as `\\frac{n}{d}` (or `\\tfrac`, `\\dfrac`), as `n/d` or as its Unicode glyph never
+    flips `present.latex`: in a context, each form as the gold is found in each form as the output (in `$..$`),
+    a typeset gold is also found in the slash form or the glyph written as plain text outside `$`, and another
+    fraction is not found. [M539]
+    Why it matters for a score: 1/2, \\frac{1}{2} and \u00bd are one fraction to a reader (law `vulgar-fraction-glyph`)."""
+    n, d = GLYPHS[glyph]
+    forms = [f"{command}{{{n}}}{{{d}}}", f"{n}/{d}", glyph]
+    other = next(g for g in sorted(GLYPHS) if GLYPHS[g] != (n, d))
+
+    def found(gold, tex):
+        return _latex_found(gold, views.html(f"<p>{tex}</p>"))[0]
+
+    for gold in forms:
+        for out in forms:
+            assert found(context.format(gold), f"${context.format(out)}$"), (gold, out)
+        assert not found(context.format(gold), f"${context.format(other)}$"), (gold, other)
+    for out in forms[1:]:
+        assert found(context.format(forms[0]), context.format(out)), (forms[0], out)

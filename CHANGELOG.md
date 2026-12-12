@@ -11,6 +11,7 @@ regrade of saved predictions. Each PR used its own set of systems, so the counts
 
 ## [Unreleased]
 
+- `present.latex`: a Unicode vulgar-fraction glyph (½ ⅓ ¾ ... ↉) is the typeset fraction it stands for, in math and on a line of its own: `\frac{1}{2}`, `\tfrac12` and `\dfrac{1}{2}` are found in `½` and `x=\frac{1}{2}y` in `x=½y`; a fraction written as plain text (`1/2`, `(a+b)/c`) outside `$` is its slash form, so it too is found, and `a+b/c` for `\frac{a+b}{c}` is not (cases tex-fraction-glyph*, tex-fraction-plain*, relation M539).
 - KaTeX runs in QuickJS (`quickjs-ng>=0.18.0,<0.19`, through the pykatex runtime vendored in `omni_parse_bench/math/_pykatex/`, commit 0d2de839) instead of an embedded V8 (`mini-racer`, no longer a dependency); the MathML of all 6,367 gold `present.latex` equations is byte-identical. One context per thread, no global lock. Each call is limited to 1024 KB of stack, 256 MB of memory and 5 seconds, and a call cut off reads as no math (`present-latex.md`, case tex-too-big, relation M537).
 - Reader alignment: `no_invented_text` letters, `heading_levels`/`list_markers` text, `blank_field` cell labels and struck entries, `table_cell` section rows and `verbatim` regions (short struck runs) read as `present` does (M526, M527); docs/scoring/reader.md "Who reads how".
 

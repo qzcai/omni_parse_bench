@@ -205,7 +205,8 @@ def _latex_found(latex: str, v: views.Html) -> Mark:
 
     ok, why = equations.appears(latex, v.html)
     # Note: "3σ" and "α = 0.05" are faithful transcriptions of $3\sigma$ and $\alpha = 0.05$, as a text
-    # test already accepts $3\sigma$ for "3σ"; a fraction or a root written as text loses its structure.
+    # test already accepts $3\sigma$ for "3σ"; a root written as text loses its structure. A fraction is its
+# slash form, as equations reads it (law `fraction-slash`): `1/2` and `(a+b)/c`, not `a+b/c`.
     if ok or not plain(latex): return ok, why
     return (True, "") if equations.in_text(latex, v.html) else (False, why)
 
@@ -218,6 +219,7 @@ _PLAIN_COMMANDS = frozenset("""
     pm mp times cdot div ast star circ bullet le leq ge geq neq ne approx sim simeq equiv propto ll gg
     in notin subset subseteq supset supseteq cup cap infty partial nabla prime degree ldots cdots dots
     to rightarrow leftarrow leftrightarrow Rightarrow Leftarrow mid
+    frac tfrac dfrac
     left right big Big bigl bigr Bigl Bigr quad qquad mathrm text textrm operatorname
     int iint iiint oint sum prod bigcup bigcap bigoplus bigotimes bigodot bigvee bigwedge bigsqcup
     langle rangle lfloor rfloor lceil rceil vert lvert rvert Vert lVert rVert
