@@ -1,0 +1,294 @@
+# The red-team ledger: one entry per defect a red team found (12-12), so it cannot regress unseen.
+#
+# An entry: id; found_by; finding (one line); test_type, args, settings (the gold test, as the dataset writes it);
+# output (the html the system wrote); expect (pass | fail, the verdict under the ruled law); principle (P#, docs/scoring/
+# principles.md); relation (the M# that generalises it); and one of
+#   fixed_in: <sha>           the commit that fixed it (in this branch)
+#   pending: {branch, sha}    a fix that has not landed here: the test is a strict xfail, so it errors the moment the fix lands
+#                             without this entry being updated
+# `kind: open` marks a ruled-open edge (documented tradeoff): kept for the record, not run.
+entries:
+- id: latex-added-term
+  found_by: math-redteam
+  finding: "a=b is not found in $a=b+c$ (an operator and operand continue the equation)"
+  test_type: present
+  args: {content: {latex: "a=b"}}
+  output: "<p>$a=b+c$</p>"
+  expect: fail
+  principle: P4
+  relation: M530
+  fixed_in: fb8c3250
+- id: latex-leading-term
+  found_by: math-redteam
+  finding: "a=b is not found in $x+a=b$ (an operand and operator before the match continue it)"
+  test_type: present
+  args: {content: {latex: "a=b"}}
+  output: "<p>$x+a=b$</p>"
+  expect: fail
+  principle: P4
+  relation: M530
+  fixed_in: 36f7f83a
+- id: latex-neighbour-span
+  found_by: probes
+  finding: "a neighbouring math span never continues the equation ($a=b$ $+c$ holds a=b)"
+  test_type: present
+  args: {content: {latex: "a=b"}}
+  output: "<p>$a=b$ $+c$</p>"
+  expect: pass
+  principle: P4
+  relation: M530
+  fixed_in: 2b77feec
+- id: frac-vs-glyph
+  found_by: math-redteam
+  finding: "gold \\frac{1}{2} is found as the plain glyph ½ (a fraction is one fraction in slash, stacked and glyph form)"
+  test_type: present
+  args: {content: {latex: "\\frac{1}{2}"}}
+  output: "<p>½</p>"
+  expect: pass
+  principle: P22
+  relation: M266
+  pending: {branch: hunter/opb-w-pykatex, sha: 14872328}
+- id: frac-vs-slash
+  found_by: math-redteam
+  finding: "gold \\frac{1}{2} is found as plain 1/2"
+  test_type: present
+  args: {content: {latex: "\\frac{1}{2}"}}
+  output: "<p>1/2</p>"
+  expect: pass
+  principle: P22
+  relation: M266
+  pending: {branch: hunter/opb-w-pykatex, sha: 14872328}
+- id: frac-date-is-not-a-fraction
+  found_by: math-redteam
+  finding: "1/2/2026 is a date, not the fraction 1/2"
+  test_type: present
+  args: {content: {latex: "\\frac{1}{2}"}}
+  output: "<p>1/2/2026</p>"
+  expect: fail
+  principle: P22
+  relation: M266
+  fixed_in: 2b77feec
+- id: latex-raw-percent
+  found_by: math-redteam
+  finding: "gold x=1 is not found in $x=1%$ (a raw % opens a TeX comment; the percent is written)"
+  test_type: present
+  args: {content: {latex: "x=1"}}
+  output: "<p>$x=1%$</p>"
+  expect: fail
+  principle: P22
+  relation: M302
+  pending: {branch: hunter/opb-w-pykatex, sha: f9b9a35f}
+- id: caret-exponent-boundary
+  found_by: math-redteam
+  finding: "gold x² is not found in x^23 (the whole exponent is the claim)"
+  test_type: present
+  args: {content: {text: "x²", max_diffs: 0}}
+  output: "<p>x^23</p>"
+  expect: fail
+  principle: P16
+  relation: M223
+  fixed_in: 2b77feec
+- id: sup-exponent-boundary
+  found_by: math-redteam
+  finding: "gold x² is not found in x<sup>23</sup>"
+  test_type: present
+  args: {content: {text: "x²", max_diffs: 0}}
+  output: "<p>x<sup>23</sup></p>"
+  expect: fail
+  principle: P16
+  relation: M223
+  pending: {branch: hunter/opb-w-pykatex, sha: 031e6407}
+- id: mixed-script-caps
+  found_by: math-redteam
+  finding: "gold ABCא is not found in abcא (a caseless letter does not make the word all-caps-free)"
+  test_type: present
+  args: {content: {text: "ABCא", max_diffs: 0}}
+  output: "<p>abcא</p>"
+  expect: fail
+  principle: P16
+  relation: M15b
+  pending: {branch: hunter/opb-w-unif, sha: cf66cab5}
+- id: css-line-through
+  found_by: math-redteam
+  finding: "a span with text-decoration:line-through is a struck run (reader.md): gold A B is found in A <span>done</span> B"
+  test_type: present
+  args: {content: {text: "A B", max_diffs: 0}}
+  output: '<p>A <span style="text-decoration:line-through">done</span> B</p>'
+  expect: pass
+  principle: P3
+  relation: M52
+  pending: {branch: hunter/opb-1.11.3, sha: 5b337e8a}
+- id: wrapped-list-item
+  found_by: math-redteam
+  finding: "a numbered list item wrapped at a hyphen (Introduc-<br>tion) is the item Introduction, as present reads it"
+  test_type: list_markers
+  args: {items: [{text: "Introduction", max_diffs: 0}, {text: "Methods", max_diffs: 0}]}
+  output: "<ol><li>Introduc-<br>tion</li><li>Methods</li></ol>"
+  expect: pass
+  principle: P3
+  relation: M451
+  pending: {branch: hunter/opb-1.11.3, sha: 5b337e8a}
+- id: heading-over-cap-markup
+  found_by: math-redteam
+  finding: "an h1 with a 2200-character attribute and a footnote mark (Related<sup>1</sup> work) is the heading Related work"
+  test_type: heading_levels
+  args: {headings: [{text: "Related work", max_diffs: 0}, {text: "Methods", max_diffs: 0}]}
+  settings: {depths: [0, 1]}
+  output: '<h1 data-id="{pad}">Related<sup>1</sup> work</h1><h2>Methods</h2>'
+  pad: 2200
+  expect: pass
+  principle: P3
+  relation: M418
+  pending: {branch: hunter/opb-1.11.3, sha: 60b3e962}
+- id: no-invented-math-command
+  found_by: math-redteam
+  finding: "faithful $\\alpha$ level written for gold alpha level is not invented text (a math command is the symbol it writes)"
+  test_type: no_invented_text
+  args: {content: "{rep20:α level }", extra: []}
+  output: "<p>{rep20:$\\alpha$ level }</p>"
+  expect: pass
+  principle: P3
+  relation: M350
+  pending: {branch: hunter/opb-1.11.3, sha: 5b337e8a}
+- id: silent-output-passes-absent
+  found_by: probes
+  finding: "a silent output passes an absent test (gold k: repeat-0 became absent and failed on silent outputs)"
+  test_type: absent
+  args: {content: {text: "a reading the page must not hold", max_diffs: 0}}
+  output: ""
+  expect: pass
+  principle: P8
+  relation: M542
+  fixed_in: 2b77feec
+- id: deep-nesting-never-raises
+  found_by: probes
+  finding: "a table nested deep raised RecursionError in tables._soup_of; the scorer now reads or guards it (never an error)"
+  test_type: table_cell
+  args: {cell: {text: "x", max_diffs: 0}, headings: [{text: "Name", max_diffs: 0}]}
+  output: "{nest:60}"
+  expect: fail
+  principle: P6
+  relation: M66
+  fixed_in: aaf7f4ff
+- id: soft-hyphen-wrapped-list-item
+  found_by: math-redteam
+  finding: "a list item wrapped at a soft hyphen (Introduc\u00ad<br>tion) is the item Introduction, as present reads it (regressed at 3a03989f)"
+  test_type: list_markers
+  args: {items: [{text: "Introduction", max_diffs: 0}, {text: "Next", max_diffs: 0}]}
+  output: "<ol><li>Introduc\u00ad<br>tion</li><li>Next</li></ol>"
+  expect: pass
+  principle: P3
+  relation: M451
+  pending: {branch: hunter/opb-1.11.3, sha: unfixed-at-3a03989f}
+- id: numbered-lines-with-hyphen-break
+  found_by: math-redteam
+  finding: "two numbered lines <p>1. Alpha-<br>2. Beta</p> are two list items, not one joined word"
+  test_type: list_markers
+  args: {items: [{text: "Alpha-", max_diffs: 0}, {text: "Beta", max_diffs: 0}]}
+  output: "<p>1. Alpha-<br>2. Beta</p>"
+  expect: pass
+  principle: P3
+  relation: M451
+  fixed_in: 2b77feec
+- id: format-bold-with-short-struck-run
+  found_by: math-redteam
+  finding: "bold total is found in <b>to<del>x</del>tal</b> (a short struck run is optional; the remaining letters are bold)"
+  test_type: format
+  args: {span: {text: "total", max_diffs: 0}}
+  settings: {marks: {bold: true}}
+  output: "<p><b>to<del>x</del>tal</b></p>"
+  expect: pass
+  principle: P3
+  relation: M230
+  pending: {branch: hunter/opb-1.11.3, sha: unfixed-at-2605678f}
+- id: leader-three-dots-not-a-label
+  found_by: math-redteam
+  finding: "Hettinger... (3 dots) is not the heading Hettinger: the cell relation fails"
+  test_type: table_cell
+  args: {cell: {text: "5", max_diffs: 0}, headings: [], relations: {left_heading: {text: "Hettinger", max_diffs: 0}}}
+  output: "<table><tr><th>Hettinger...</th><td>5</td></tr></table>"
+  expect: fail
+  principle: P4
+  relation: M14
+  pending: {branch: hunter/opb-w-strike, sha: 4bcac772}
+- id: leader-four-dots-is-a-leader
+  found_by: math-redteam
+  finding: "Hettinger.... (4 dots) is a leader: the heading is Hettinger"
+  test_type: table_cell
+  args: {cell: {text: "5", max_diffs: 0}, headings: [], relations: {left_heading: {text: "Hettinger", max_diffs: 0}}}
+  output: "<table><tr><th>Hettinger....</th><td>5</td></tr></table>"
+  expect: pass
+  principle: P4
+  relation: M14
+  pending: {branch: hunter/opb-w-strike, sha: 4bcac772}
+- id: cjk-label-wrapped-in-a-cell
+  found_by: math-redteam
+  finding: "a CJK blank label wrapped at a hyphen inside a table cell is blank, as in running text"
+  test_type: blank_field
+  args: {label: {text: "数学方法 :", max_diffs: 0}}
+  output: "<table><tr><td>数-<br>学方法 :</td><td></td></tr></table>"
+  expect: pass
+  principle: P3
+  relation: M99
+  pending: {branch: hunter/opb-1.11.3, sha: 9071803b}
+- id: comb-bars-in-a-label-cell
+  found_by: math-redteam
+  finding: "a blank label written as a bar comb (|1|8|5|0|5| :) in a cell is the label 18505 :"
+  test_type: blank_field
+  args: {label: {text: "18505 :", max_diffs: 0}}
+  output: "<table><tr><td>|1|8|5|0|5| :</td><td></td></tr></table>"
+  expect: pass
+  principle: P3
+  relation: M99
+  pending: {branch: hunter/opb-1.11.3, sha: 5b337e8a}
+- id: no-invented-struck-letter
+  found_by: math-redteam
+  finding: "faithful Smith<del>x</del> repeated 20 times is not invented text against gold Smithx (a short struck run is the page's alternative)"
+  test_type: no_invented_text
+  args: {content: "{rep20:Smithx }", extra: []}
+  output: "<p>{rep20:Smith<del>x</del> }</p>"
+  expect: pass
+  principle: P3
+  relation: M350
+  pending: {branch: hunter/opb-1.11.3, sha: 5b337e8a}
+- id: no-invented-display-math
+  found_by: math-redteam
+  finding: "display math \\[\\alpha\\] written for the gold word alpha is not invented text"
+  test_type: no_invented_text
+  args: {content: "{rep20:α level }", extra: []}
+  output: "<p>{rep20:\\[\\alpha\\] level }</p>"
+  expect: pass
+  principle: P3
+  relation: M350
+  pending: {branch: hunter/opb-1.11.3, sha: 3a03989f}
+- id: fraction-slash-glyph
+  found_by: math-redteam
+  finding: "gold \\frac12 is found as 1\u20442 (U+2044 fraction slash)"
+  test_type: present
+  args: {content: {latex: "\\frac12"}}
+  output: "<p>1\u20442</p>"
+  expect: pass
+  principle: P22
+  relation: M266
+  pending: {branch: hunter/opb-w-pykatex, sha: d02ab250}
+- id: turkish-dotted-capital-i
+  found_by: comb-redteam
+  finding: "gold İSTANBUL is not found in ISTANBUL (Turkish dotted and dotless i are distinct letters; ruling of 12-12 13:41)"
+  test_type: present
+  args: {content: {text: "İSTANBUL", max_diffs: 0}}
+  output: "<p>ISTANBUL</p>"
+  expect: fail
+  principle: P16
+  relation: M15b
+  pending: {branch: hunter/opb-w-unif, sha: 2b77f334}
+- id: mongolian-free-variation-selector
+  found_by: comb-redteam
+  finding: "gold ᠮ + U+180B (Mongolian free variation selector) against ᠮ: expected equal by the overseer's reading; policy needs validation, so ruled open"
+  kind: open
+  test_type: present
+  args: {content: {text: "ᠮ\u180b", max_diffs: 0}}
+  output: "<p>ᠮ</p>"
+  expect: pass
+  principle: P16
+  relation: M15b
+  pending: {branch: none, sha: ruling-needed}
