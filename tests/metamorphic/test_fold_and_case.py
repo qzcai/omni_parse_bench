@@ -495,14 +495,15 @@ def test_a_word_in_upper_case_passes_unless_upper_case_changes_its_letters(word)
 def test_a_letter_that_upper_case_changes_into_others_is_not_folded_back():
     """The rule as written (docs/contributors/internals.md, Fold, case fold-case: 'case is folded, but no letter is
     changed into others', `STRASSE straße` -> `strasse straße`): fold lowercases and does not casefold, so 'STRASSE' and
-    'straße' fold apart, as do 'IŞIK' and 'ışık' and the polytonic 'ΑΙ' and 'ᾳ'. [M15b]
+    'straße' fold apart, as do the polytonic 'ΑΙ' and 'ᾳ' ('IŞIK' and 'ışık' are one: the dotless ı is the lower case of I). [M15b]
     Why it matters for a score: a page in capitals fails a gold whose word has ß, dotless ı or ᾳ; full case folding
     would move no fail to a pass (measured), so the rule stays."""
     # Given the words; When the gold is lower case and the page its upper case; Then fold differs and the test fails
     assert fold("STRASSE") == "strasse" and fold("straße") == "straße"
-    for word in ("straße", "weiß", "Bahnhofstraße", "ışık", "ᾳ"):
+    for word in ("straße", "weiß", "Bahnhofstraße", "ᾳ"):
         assert case_changes_letters(word) and fold(word.upper()) != fold(word), word
         assert not passes(text_claims.Present(text_claims.Text(word, 0)), f"<p>{word.upper()}</p>"), word
+    assert passes(text_claims.Present(text_claims.Text("ışık", 0)), "<p>IŞIK</p>")  # ı is the lower case of I (M585)
 
 
 CASE_NOTE = "upper and lower case give the same verdict on every real test but those with a letter that upper case changes"

@@ -670,3 +670,26 @@ def test_a_raised_run_is_a_letter_at_a_word_edge(base, exp, tail):
 
         assert not found(form + tail), (gold, form, tail)
         assert found(f"{form} {tail}") and found(f"{form}."), (gold, form, tail)
+INERT_WORDS = ["Total revenue due", "Итого за год", "Σύνολο εσόδων", "总收入合计", "סך הכנסות", "naïve café 12 kg", "ابدور رز اد"]
+
+
+@relation(HOLDS, domain="7 texts (Latin, Cyrillic, Greek, CJK, Hebrew, digits and units, Arabic letters that join nothing after them), a ZWNJ or ZWJ inserted at any position that draws nothing, in the gold, the page or both, read by `present`, `heading_levels`, `list_markers` and a `table_cell` section", pool=None)
+@given(st.sampled_from(INERT_WORDS), st.sampled_from(["‌", "‍"]), st.data())
+def test_an_inert_joiner_inserted_anywhere_changes_no_verdict(text, joiner, data):
+    """A ZWNJ or ZWJ put into a text where it draws nothing (the edge of the text, beside a blank, between letters of a script that does not join, after an Arabic letter that joins nothing forward) never changes a verdict, by `present`, `heading_levels`, `list_markers`, a `blank_field` label and a `table_cell` section, in the gold, the page or both. [M586]
+    Why it matters for a score: an invisible joiner that draws nothing is no text (reading/joiners.py); a page that carries one has not changed the words."""
+    where = data.draw(st.integers(0, len(text)))
+    # (not between two Arabic letters that join: that one is drawn)
+    arabic = "ابدورزد"
+    if 0 < where < len(text) and text[where - 1] in arabic and text[where] in "ابدورزد":
+        where = 0
+    marked = text[:where] + joiner + text[where:]
+    for kind in CAPS_TYPES:
+        for gold, page in ((text, marked), (marked, text), (marked, marked)):
+            assert verdicts(gold, page)[kind], (kind, repr(gold), repr(page))
+    # and a joiner that does draw something is text: removing it, or adding it, changes the verdict
+    for drawn in ("می‌خواهم", "بن‌نب", "ಕ್‌ಷ"):
+        for kind in ("present",):  # (no_invented_text reads letters only; an emoji has none)
+            assert verdicts(drawn, drawn)[kind], (kind, repr(drawn))
+            assert not verdicts(drawn, drawn.replace("‌", "").replace("‍", ""))[kind], (kind, repr(drawn))
+            assert not verdicts(drawn.replace("‌", "").replace("‍", ""), drawn)[kind], (kind, repr(drawn))

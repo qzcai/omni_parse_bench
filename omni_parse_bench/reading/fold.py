@@ -40,7 +40,7 @@ def _nfkc(s: str) -> str:
 
 
 def _invisible(s: str) -> str:
-    return normalize._INVISIBLE.sub("", s)
+    return normalize.invisible(s)
 
 
 def _greek(s: str) -> str:

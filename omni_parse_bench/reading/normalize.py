@@ -17,7 +17,7 @@ import unicodedata
 import regex
 
 from omni_parse_bench.math import mathspans, texsymbols
-from omni_parse_bench.reading import views
+from omni_parse_bench.reading import joiners, views
 
 # Note: Cf is the whole invisible-formatting category, so a stray one (a zero-width space in "Ac\u200bme")
 # never splits a word; but the prepended concatenation marks are Cf and printed (the Arabic number
@@ -31,10 +31,16 @@ _OVERLAYS = "\u0332\u0335\u0336"
 _TATWEEL = "\u0640"
 _INVISIBLE = re.compile("[\ue000-\uf8ff" + _OVERLAYS + _TATWEEL + "\ufe0e\ufe0f" + "".join(
     re.escape(c) for c in map(chr, range(sys.maxunicode + 1))
-    if unicodedata.category(c) == "Cf" and c not in _VISIBLE_FORMAT) + "]")
+    if unicodedata.category(c) == "Cf" and c not in _VISIBLE_FORMAT and c not in "\u200c\u200d") + "]")
+
+
+def invisible(s: str) -> str:
+    """`s` without its invisible characters: the Cf formatting characters, private use, variation selectors,
+    overlays and the tatweel, and the joiners ZWNJ and ZWJ where they draw nothing (`joiners.drop_inert`)."""
+    return _INVISIBLE.sub("", joiners.drop_inert(s))
 # Note: in Indic scripts (Malayalam above all) a chillu is one letter however it is encoded: the atomic letter
 # (U+0D7A-U+0D7F, U+0D54-U+0D56) or its legacy sequence consonant + virama + ZWJ; both fold to the atomic
-# chillu. A ZWJ or ZWNJ is dropped everywhere as every other Cf is (a ZWNJ in Persian is still no text).
+# chillu. A ZWJ or ZWNJ is dropped where it draws nothing and kept where it does (`reading/joiners.py`).
 _CHILLU = {"\u0d23": "\u0d7a", "\u0d28": "\u0d7b", "\u0d30": "\u0d7c", "\u0d32": "\u0d7d",
            "\u0d33": "\u0d7e", "\u0d15": "\u0d7f", "\u0d2e": "\u0d54", "\u0d2f": "\u0d55",
            "\u0d34": "\u0d56"}
@@ -46,8 +52,8 @@ _LEGACY_CHILLU = re.compile("([" + "".join(_CHILLU) + "])\u0d4d\u200d")
 # and alone (two dots below, an inner mark); the alef maksura (U+0649) and the Persian yeh draw the same
 # dotless glyph at the end and alone. Each pair is one letter exactly there, written as the Arabic code
 # point (so a text in Arabic code points is left as it is); every other pair stays two letters. The
-# position follows the Arabic joining rules from the neighbouring letters of the word (a mark and a ZWNJ are
-# transparent, so a ZWNJ stays no text as everywhere else; a ZWJ joins).
+# position follows the Arabic joining rules from the neighbouring letters of the word (a mark is transparent, a
+# ZWNJ breaks the join, a ZWJ joins).
 _RIGHT_JOINING = (
     {0x0622, 0x0623, 0x0624, 0x0625, 0x0627, 0x0629, 0x062F, 0x0630, 0x0631, 0x0632, 0x0648, 0x0671, 0x0672,
      0x0673, 0x0675, 0x0676, 0x0677, 0x06C0, 0x06CD, 0x06CF, 0x06D2, 0x06D3, 0x06D5, 0x06EE, 0x06EF}
@@ -58,13 +64,13 @@ _YEH_KAF = frozenset("\u06cc\u06a9")
 
 def _joining(c: str) -> str:
     """`D` joins both sides (a letter of the Arabic script, a ZWJ, the tatweel), `R` joins the letter before
-    it only, `T` is transparent (a mark, a ZWNJ: a ZWNJ is no text, so it never moves a letter's position),
+    it only, `T` is transparent (a mark), a ZWNJ is `N`: it breaks the join,
     `N` joins nothing."""
     cp = ord(c)
     if c == "\u200d" or c == "\u0640":
         return "D"
     if c == "\u200c":
-        return "T"
+        return "N"  # a ZWNJ breaks the join: the letter before it is at the end of its word
     if unicodedata.category(c) in ("Mn", "Me") and (
         0x0600 <= cp <= 0x06FF or 0x0750 <= cp <= 0x077F or 0x08D3 <= cp <= 0x08FF
     ):
@@ -532,7 +538,7 @@ def _cased(s: str, *, preserve_dashes: bool = False, preserve_line_hyphens: bool
     # Note: NFKC writes "½" as "1⁄2", so "1½" would read "11/2"; a space keeps the whole number apart, as
     # "1 1/2" is written.
     s = _VULGAR_FRACTION.sub(r" \1", s)
-    s = _INVISIBLE.sub("", arabic_joining(chillu(nfkc(_primes(s)).translate(_WINGDINGS))))
+    s = invisible(arabic_joining(chillu(nfkc(_primes(s)).translate(_WINGDINGS))))
     s = greek_in_latin(s)
     s = boxes(s)
     # Note: a space before the marker, so "12.3%[1]" isn't read as "12.3%1"; `squeeze` still
@@ -658,6 +664,7 @@ def typography(s: str, *, preserve_dashes: bool = False) -> str:
     """`s` with its character forms unified (compatibility forms, invisibles, dashes, quotes,
     spaces, arrows) and nothing else: markup such as `**` and case are left alone."""
     s = _INVISIBLE.sub("", nfkc(_primes(s))).translate(FRACTION_SLASH)
+    s = invisible(nfkc(_primes(s))).replace("⁄", "/")
     if not preserve_dashes:
         s = _DASH.sub("-", s)
     s = s.translate(_POST_NFKC)

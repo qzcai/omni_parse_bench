@@ -71,6 +71,14 @@ text-turkish-dotted-plain-i-reverse	fail	[chain] 'the Istanbul trip is long' not
 text-turkish-dotless-capital	pass
 text-turkish-dotless-plain-i	fail	[chain] 'the ıstanbul trip' not found within 0 edits at Words
 text-turkish-latin-case	pass
+text-joiner-persian	fail	[chain] 'می\u200cخواهم' not found within 0 edits at Words
+text-joiner-persian-same	pass
+text-joiner-after-alef	pass
+text-joiner-kannada	fail	[chain] 'ಕ್\u200cಷ' not found within 0 edits at Words
+text-joiner-latin	pass
+text-joiner-edge	pass
+text-joiner-chillu	pass
+text-joiner-emoji	fail	[chain] '👨\u200d👩' not found within 0 edits at Words
 text-glued-footnote-between	fail	[chain] '5 3' not found within 0 edits at Words
 text-number-apostrophe	pass
 text-number-space-grouping	fail	[chain] "CHF 1'250.00" not found within 0 edits at Words
