@@ -115,3 +115,11 @@ def test_every_entry_is_complete_and_names_a_relation_that_exists():
         assert ("fixed_in" in e) != ("pending" in e) or e.get("kind") == "open", e["id"]
         if "pending" in e:
             assert {"branch", "sha"} <= set(e["pending"]), e["id"]
+
+
+@pytest.mark.parametrize("e", [pytest.param(e, id=e["id"]) for e in LEDGER])
+def test_every_entrys_gold_is_a_well_formed_test(e):
+    """The entry's args and settings load as a real test of its type (an xfail must fail for the pending fix, never because the
+    entry is malformed: the xfail would hide it)."""
+    _tests.parse("p", {"tests": [{"id": "a", "test_type": e["test_type"], "output_type": "html", "derivation": "authored",
+                                  "tags": [], "args": expand(e["args"]), "settings": e.get("settings") or {}}]})

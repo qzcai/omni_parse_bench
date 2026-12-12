@@ -195,7 +195,7 @@ entries:
   finding: "bold total is found in <b>to<del>x</del>tal</b> (a short struck run is optional; the remaining letters are bold)"
   test_type: format
   args: {span: {text: "total", max_diffs: 0}}
-  settings: {marks: {bold: true}}
+  settings: {marks: [bold]}
   output: "<p><b>to<del>x</del>tal</b></p>"
   expect: pass
   principle: P3
