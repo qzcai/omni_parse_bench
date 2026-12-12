@@ -282,17 +282,25 @@ def _soup_of(root):
 
     soup = bs4.BeautifulSoup("", "html.parser")
 
-    def build(el, parent) -> None:
+    # iterative, not recursive: a page nested past Python's recursion limit (a thousand open elements) is
+    # read like any other
+    stack = [(root, soup, False)]
+    while stack:
+        el, parent, closing = stack.pop()
+        if closing:                     # the element's tail follows its subtree
+            if el.tail:
+                parent.append(bs4.NavigableString(el.tail))
+            continue
         if not isinstance(el.tag, str):   # a comment or processing instruction
             if el.tag is ET.Comment:
                 parent.append(Comment(el.text or ""))
-        else:
-            tag = soup.new_tag(el.tag, attrs=dict(el.attrib))
-            parent.append(tag)
-            if el.text: tag.append(bs4.NavigableString(el.text))
-            for child in el:
-                build(child, tag)
-        if el.tail: parent.append(bs4.NavigableString(el.tail))
-
-    build(root, soup)
+            if el.tail:
+                parent.append(bs4.NavigableString(el.tail))
+            continue
+        tag = soup.new_tag(el.tag, attrs=dict(el.attrib))
+        parent.append(tag)
+        if el.text:
+            tag.append(bs4.NavigableString(el.text))
+        stack.append((el, parent, True))
+        stack.extend((child, tag, False) for child in reversed(list(el)))
     return soup
