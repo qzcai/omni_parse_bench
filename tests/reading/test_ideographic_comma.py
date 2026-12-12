@@ -1,7 +1,7 @@
 # ruff: noqa: E501
 """U+3001 '、' and U+3002 '。' are marks of their own (principle P16): the fold makes them `,` and `.` only between
 two digits (a decimal point or a separator), never elsewhere; the full-width compatibility forms (U+FF0C) are the
-ASCII marks as NFKC says. The roles are unchanged: '、' never joins digits."""
+ASCII marks as NFKC says. Between two digits (R3) both are the ASCII mark: `1、234` = `1,234`, `12。34` = `12.34`."""
 
 import pytest
 
@@ -36,5 +36,6 @@ def test_the_ideographic_comma_and_full_stop_are_their_own_marks_outside_digits(
 
 
 @pytest.mark.parametrize("point", ["Text", "Cased", "Words"])
-def test_the_ideographic_comma_never_joins_digits(point):
-    assert least("1、234", "1,234", point) is None
+@pytest.mark.parametrize("gold, out", [("1、234", "1,234"), ("1,234", "1、234"), ("12。34", "12.34"), ("12.34", "12。34")])
+def test_the_ideographic_comma_and_full_stop_between_two_digits_are_the_ascii_marks(gold, out, point):
+    assert least(gold, out, point) == 0

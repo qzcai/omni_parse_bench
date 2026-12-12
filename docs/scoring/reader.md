@@ -145,7 +145,7 @@ A comma that stands before four digits or more is punctuation, not a separator o
 
 ### Full-width marks between digits (rule `fullwidth_marks`)
 
-An ideographic or half-width full stop between two digits (`12。34`) is a decimal point, and an ideographic, full-width or half-width comma or enumeration comma before exactly three digits (`1，234`, `1､234`) is a thousands separator: the number reads as `12.34`, `1,234`, in the gold and in the output. A full-width comma that does not stand before three digits is a list comma (`1。13，3。99`) and is not part of the number. Left open: a list comma against `, ` (a space the output adds costs one edit).
+An ideographic or half-width full stop between two digits (`12。34`) is a decimal point, and an ideographic, full-width or half-width comma or enumeration comma between two digits (`1，234`, `1、234`, `1､234`) is the ASCII comma: the number reads as `12.34`, `1,234`, in the gold and in the output (decision R3: an ideographic mark folds only between two digits, so `a、b` is not `a,b`). A full-width comma that does not stand between two digits is a list comma that the fold spaces (`1。13，3。99`) and is no part of the number. Left open: a list comma against `, ` (a space the output adds costs one edit).
 
 A full-width comma between digits inside an open bracket of the line is the ASCII list comma (any number of digits
 after it), so `(1。13，3。99)` is `(1.13,3.99)`.

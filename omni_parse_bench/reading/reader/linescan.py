@@ -72,8 +72,9 @@ _JOINERS = frozenset("\u200c\u200d")  # ZWNJ and ZWJ: part of the word they sit 
 _FULLWIDTH_MARKS = {"。": ".", "｡": ".", "，": ",", "､": ",", "、": ","}
 
 
-# U+FF0C folds to `,`; U+3001 and U+3002 never join digits
-_FULLWIDTH_COMMA = re.compile(r"(?<=\d)，(?=\d)")
+# R3: U+FF0C, and U+3001 between two digits, fold to `,`; U+3002 between two digits to `.`
+_FULLWIDTH_COMMA = re.compile(r"(?<=\d)[，、](?=\d)")
+_FULLWIDTH_STOP = re.compile(r"(?<=\d)[。｡](?=\d)")
 
 
 # a full stop between digits is a decimal point; a comma between digits is a thousands separator only before
@@ -111,7 +112,7 @@ class _LineScan:
             u = u.translate(_DASH_FOLD)  # one character for one: the stretches of `u` stay where they are
         if "fullwidth_marks" in rules:
             if "quantity_spec" in rules:
-                u = _FULLWIDTH_COMMA.sub(",", u)  # one character for one
+                u = _FULLWIDTH_STOP.sub(".", _FULLWIDTH_COMMA.sub(",", u))  # one character for one
             else:
                 u = _FULLWIDTH_BETWEEN_DIGITS.sub(lambda m: _FULLWIDTH_MARKS[m[0]], u)
         self.u, self.emit, self.output, self.rules = u, emit, output, rules
