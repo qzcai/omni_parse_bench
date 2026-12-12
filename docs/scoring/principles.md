@@ -189,9 +189,12 @@ pages, and [tests/metamorphic/README.md](../../tests/metamorphic/README.md) (the
   `tests/chain/test_struck_optional.py::test_a_gold_that_holds_the_struck_text_passes_the_page_with_it`,
   `tests/metamorphic/test_struck_text.py::test_inserting_struck_text_anywhere_never_turns_a_text_pass_into_a_fail`,
   `lint:predicate-home`.
-  MISSING: relations for the either-reading rule (long runs, `absent`, `no_invented_text`, math), owned by
-  1212-sonnet-quant; the old cliff tests (`test_a_struck_run_is_dropped_only_up_to_two_words_and_twenty_characters`,
-  M313, M527) describe the replaced rule and change with it. 1212-sonnet-strike owns the predicate.
+  MISSING at this tip: the either-reading relations, owned by 1212-sonnet-quant. Candidate: M570 (a positive claim the
+  page holds without a struck run still holds on the page with that run, whatever its length, and with one struck
+  character more or fewer; on `hunter/opb-w-quant-marks`, not picked yet), with the relations for `absent`,
+  `no_invented_text` and math still to come. The old cliff tests
+  (`test_a_struck_run_is_dropped_only_up_to_two_words_and_twenty_characters`, M313, M527) describe the replaced rule and
+  change with it. 1212-sonnet-strike owns the predicate.
 
 ### P11. No digit-script equivalence
 
@@ -415,7 +418,10 @@ pages, and [tests/metamorphic/README.md](../../tests/metamorphic/README.md) (the
   `tests/metamorphic/test_format_and_style.py::test_a_footnote_mark_after_the_answer_does_not_change_a_present_verdict`,
   `lint:predicate-home`.
   `M581` (inline markup on a comb box changes no verdict).
-  MISSING: the either-reading relations for combs and footnote marks, owned by 1212-sonnet-quant.
+  MISSING at this tip: the either-reading relations for combs and footnote marks, owned by 1212-sonnet-quant.
+  Candidate: M571 (a positive claim on a comb passes on a page that writes it as boxes, joined or barred, and still
+  passes with one box more; on `hunter/opb-w-quant-marks`, not picked yet), and the generated relation of the proofs
+  series for the registry.
 
 ### P24. Locators anchor, claims grade
 
@@ -452,12 +458,12 @@ cliff relations `M313`, `M527`, `M534` and `M535` describe the replaced two-word
 
 | Principle | Relations at this tip |
 |---|---|
-| P10 struck text is optional on either reading | none yet (strict xfail) |
+| P10 struck text is optional on either reading | none at this tip (strict xfail); candidate M570 |
 | P12 case | `M580` (a gold word of capitals keeps its case), `M587` (`blank_field` agrees with `present`), `M15a` (exact case) |
 | P15 edit budget | `M23a`, and for math `M530` |
 | P16 the fold | `M550`, `M551`, `M552` (gershayim, raised dot, ideographic marks), `M442` (joiners), `M585` (Turkish), `M591`, `M594` (caret and exponent boundary), `M130` (full-width marks, R3), `M1a`, `M1b` |
 | P22 page fidelity | `M583` (Greek other than kappa), `M584` (enclosed numerals), `M590` (fractions), `M587`, `M12c`, `M438`, `M439` |
-| P23 combs and marks | `M581` (inline markup on a comb); the either-reading relations are not written yet (strict xfail) |
+| P23 combs and marks | `M581` (inline markup on a comb); candidate M571 for the either-reading rule (strict xfail until it is picked) |
 | P24 locators anchor, claims grade | `M472`, `M473`, `tests/tables/test_relation_locators.py` |
 
 ## Not yet principles
