@@ -649,7 +649,7 @@ entries:
   expect: pass
   principle: P6
   relation: M66
-  pending: {branch: hunter/opb-w-pykatex, sha: cost-bound-needed}
+  fixed_in: page-guard-probes-11655
 - id: cost-nested-table-150
   found_by: strike
   finding: "a table nested 150 deep took 17.6 s at the runner (60 deep: 1.7 s; below the 200-depth guard cap); expected linear (2x size at most 2.8x time), at most 20 s and 0.44 GB at the caps"
@@ -660,7 +660,7 @@ entries:
   expect: fail
   principle: P6
   relation: M562
-  pending: {branch: hunter/opb-w-strike, sha: cost-bound-needed}
+  fixed_in: measured-0.85s-71MB-strike-2026-12-12
 - id: cost-glued-word-split-quadratic
   found_by: probes
   finding: "gold 'a b' against 'ab ' repeated 22,000 times took 183 s (the glued-word split is quadratic); expected linear (2x size at most 2.8x time), at most 20 s at the caps"
@@ -671,7 +671,7 @@ entries:
   expect: pass
   principle: P6
   relation: M66
-  pending: {branch: hunter/opb-w-pykatex, sha: cost-bound-needed}
+  fixed_in: measured-exponent-1.1-probes
 - id: blank-field-cell-raised-run
   found_by: generator
   finding: "a blank_field label in a table cell reads a raised run apart from present: label 'x2 here :' is blank beside 'x<sup>2</sup> here :' in running text of present, but fails in a cell (generator M596, 12-12); decision needed"

@@ -48,14 +48,23 @@ def verdict(e) -> bool:
     return runners.run(t.test_type, t.params, views.html(expand(e["output"])))[0]
 
 
+def scored(e) -> str:
+    """The verdict of the public scoring path (`compare.score`, the page guards included) on the entry's output: a cost
+    entry is bounded on it, as a user's page is."""
+    from omni_parse_bench.scorers.unit_tests import compare
+    t = _tests.parse("p", {"tests": [{"id": "a", "test_type": e["test_type"], "output_type": "html", "derivation": "authored",
+                                      "tags": [], "args": expand(e["args"]), "settings": e.get("settings") or {}}]})[0]
+    return compare.score({"html": expand(e["output"])}, [t])[0].result
+
+
 CHILD = """
 import os, sys, time
 sys.path.insert(0, {tests!r}); sys.path.insert(0, {root!r})
-from regressions.test_found_defects import LEDGER, verdict
+from regressions.test_found_defects import LEDGER, scored
 e = next(x for x in LEDGER if x["id"] == {id!r})
 sys.stdout.write("ready\\n"); sys.stdout.flush()
 t = time.monotonic()
-v = verdict(e)
+v = scored(e)
 sys.stdout.write("done %f\\n" % (time.monotonic() - t)); sys.stdout.flush()
 """
 
