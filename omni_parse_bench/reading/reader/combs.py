@@ -18,9 +18,9 @@ _SEP = r"(?: ?\| ?| )"
 # are no comb; a possessive `’s` after the run is no letter of it (`8 1 0’s` is `810’s`). A `|` just outside
 # the run goes with it when the run has a `|` inside.
 _RUN = re.compile(
-    rf"(?<![\w\p{{N}}.,'’/%+\-−])(?P<open>(?:\| ?|\( )?)(?P<run>{_ONE}(?:{_SEP}{_ONE}){{1,}})"
+    rf"(?<![\w\p{{N}}.,'’/\u2044%+\-−])(?P<open>(?:\| ?|\( )?)(?P<run>{_ONE}(?:{_SEP}{_ONE}){{1,}})"
     rf"(?P<close>(?: ?\||\ \))?)"
-    rf"(?![\w\p{{N}}%]|(?!['’]s(?!\w))[.,'’/\-]\w)"
+    rf"(?![\w\p{{N}}%]|(?!['’]s(?!\w))[.,'’/\u2044\-]\w)"
 )
 
 
@@ -28,10 +28,12 @@ _RUN = re.compile(
 # (`12 / 03 / 1980`, `1 2 / 0 3`, `1 250 , 00`, `1 2 3 - 4 5 6 7`).
 _PIECE = r"\d++(?: \d++)*+"
 _FIELD = re.compile(
-    rf"(?<![\w.,'’/%+\-−])(?P<f>{_PIECE}(?: ?[/\-.,] ?{_PIECE})+)(?![\w%]|[.,'’/\-]\w)"
+    rf"(?<![\w.,'’/\u2044%+\-−])(?P<f>{_PIECE}(?: ?[/\u2044\-.,] ?{_PIECE})+)"
+    rf"(?![\w%]|[.,'’/\u2044\-]\w)"
 )
-_SPACED_SEPARATOR = re.compile(r"\d [/\-.,]|[/\-.,] \d")    # a quick test: a field has a spaced separator
-_PARTS = re.compile(r"( ?[/\-.,] ?)")
+# a quick test: a field has a spaced separator
+_SPACED_SEPARATOR = re.compile(r"\d [/\u2044\-.,]|[/\u2044\-.,] \d")
+_PARTS = re.compile(r"( ?[/\u2044\-.,] ?)")
 _SINGLES = re.compile(r"(?<!\d)\d(?: \d)+(?!\d)")    # two or more single digits, one space apart
 
 
@@ -51,7 +53,8 @@ def _join_field(m: re.Match, decimal: bool = True) -> str:
         else:
             # a spaced slash or hyphen between two plain numbers is no fraction or range and stays
             # (`6351 / 409`, `10 - 20`); a date has two spaced slashes, a box field a comb on both sides
-            keep.append(spaced and (seps.count(sep) > 1 or (combed[k] and combed[k + 1])))
+            same = [x.replace("\u2044", "/") for x in seps]    # (the fraction slash is the stroke)
+            keep.append(spaced and (same.count(same[k]) > 1 or (combed[k] and combed[k + 1])))
     if not any(keep):
         return m["f"]
     out = []
