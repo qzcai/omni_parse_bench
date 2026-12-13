@@ -1088,23 +1088,6 @@ def test_a_case_fraction_and_a_typed_signed_exponent_are_what_they_spell(a, b, n
         assert not found(exp, other), (exp, other)
 
 
-@relation(HOLDS, domain="3 equations x 5 factors before x 4 things after; and 4 term boundaries (comma, space command, relation, another span)", pool=None)
-@given(st.sampled_from(["x=1", "a=b", "y=2z"]), st.sampled_from(["2", "\\sin ", "w", "(c)", "\\alpha "]),
-       st.sampled_from(["y", "!", " (a)", "q"]), st.sampled_from(["{g}, {f}", "{g}\\quad {f}", "{f}={g}", "{g}$ ${f}"]))
-def test_an_equation_is_found_at_a_term_boundary_and_not_inside_a_product(gold, before, after, boundary):
-    """An equation of the test is found where it begins and ends at a term boundary (a span edge, a comma, a space
-    command, a relation, another span) and not as a factor of an implicit product, a function applied to it, a
-    factorial or a term it multiplies: `x=1` is in `$a, x=1$` and not in `$2x=1$`, `$\\sin x=1$`, `$x=1y$` or
-    `$x=1!$`. [M623]
-    Why it matters for a score: the match is a whole expression (P9, value, P22); `2x=1` is another equation."""
-    def found(tex):
-        return _latex_found(gold, views.html(f"<p>{tex}</p>"))[0]
-
-    assert found(f"${gold}$")
-    assert not found(f"${before}{gold}$"), before
-    assert not found(f"${gold}{after}$"), after
-    other = "u" if before != "u" else "v"
-    assert found("$" + boundary.format(g=gold, f=other) + "$"), boundary
 
 
 @relation(HOLDS, domain="3 words before the fraction (and none), 3 case fractions (`¹/₄`, `³/₄`, `<sup>1</sup>/<sub>4</sub>`), against the same value as a vulgar glyph or plain `1/4`; `x²/y` and `m<sup>2</sup>/s` stay exponents", pool=None)
@@ -1157,21 +1140,6 @@ def test_the_case_of_a_tag_name_never_changes_a_verdict(page):
             assert other == base, (gold, page, case("x"), {k: (base[k], other[k]) for k in base if base[k] != other[k]})
 
 
-@relation(HOLDS, domain="3 equations x 3 closing brackets x 2 full stops", pool=None)
-@given(st.sampled_from(["x=1", "a=b", "y=2z"]), st.sampled_from(["(c)", "[c]", "\\left(c\\right)"]),
-       st.sampled_from([".", ". "]))
-def test_a_full_stop_after_a_bracket_is_a_boundary_and_a_cdot_is_not(gold, bracket, stop):
-    """A bare `.` after a closing bracket and before a letter ends a sentence: the equation after it is found
-    (`$(0,2).x=1$` holds `x=1`), as after a comma; `\\cdot` is a multiplication, which continues the term
-    (`$(c)\\cdot x=1$` does not), and a point between single letters stays a product. [M624]
-    Why it matters for a score: a model that glues two equations with a full stop must still be credited for each."""
-    def found(tex):
-        return _latex_found(gold, views.html(f"<p>{tex}</p>"))[0]
-
-    assert found(f"${bracket}{stop}{gold}$"), (bracket, stop)
-    assert found(f"${bracket},{gold}$")
-    assert not found(f"${bracket}\\cdot {gold}$")
-    assert not found(f"$c.{gold}$")
 
 
 @relation(HOLDS, domain="3 bases x 3 subscripts x 3 primes x 2 directions", pool=None)
@@ -1318,23 +1286,6 @@ def test_a_blank_beside_an_operator_before_a_number_is_free_in_present_and_in_a_
         assert not runners.run(kind, params, views.html(shell.format("Total40")))[0], kind
 
 
-@relation(HOLDS, domain="3 equations x 3 prose texts x 2 sides x 2 wide spaces; 3 thin spaces", pool=None)
-@given(st.sampled_from(["x=1", "a=b", "y=2z"]), st.sampled_from(["we get", " we get ", "see"]),
-       st.sampled_from(["before", "after"]), st.sampled_from(["\\quad", "\\qquad", "\\hspace{2em}"]),
-       st.sampled_from(["\\,", "\\;", "\\ "]))
-def test_prose_and_a_wide_space_are_term_boundaries_and_a_thin_space_is_not(gold, text, side, wide, thin):
-    """A `\\text{..}` beside the equation, or a space of an em or more (`\\quad`, `\\qquad`), sets it apart
-    from its neighbour: `(4)\\qquad x=1` and `\\text{ we get } x=1` hold `x=1`, where `(4)\\,x=1` does not;
-    a point spaced by a thin space is a multiplication dot, one after a script a dot too. [M626]
-    Why it matters for a score: prose and an equation number are not factors of the equation."""
-    def found(tex):
-        return _latex_found(gold, views.html(f"<p>${tex}$</p>"))[0]
-
-    prose = f"\\text{{{text}}}"
-    assert found(f"{prose} {gold}" if side == "before" else f"{gold}, {prose}")
-    assert found(f"2(4){wide} {gold}, {wide} w=3")    # in a longer span: no piece of its own
-    assert not found(f"2(4){thin}{gold}"), thin
-    assert _latex_found("a=b(c)·x", views.html("<p>$a=b(c)\\,.\\,x$</p>"))[0]
 
 
 @relation(HOLDS, domain="4 typed carets x 3 cut points of a `$` span", pool=None)
@@ -1349,24 +1300,6 @@ def test_a_claim_cut_inside_a_dollar_span_reads_its_caret_as_the_pages_span_does
     assert text_claims.found(text_claims.Text(quote, 0, (), False), views.html(page))[0], quote
 
 
-@relation(HOLDS, domain="3 equations x 3 array environments x 3 label forms; aligned and letter labels as negatives", pool=None)
-@given(st.sampled_from(["x=1", "a_{n-2}", "y=2z"]), st.sampled_from(["array{ccc}", "pmatrix", "cases"]),
-       st.sampled_from(["(3)", "(12)", "(2a)"]))
-def test_a_cell_and_an_equation_number_are_term_boundaries(gold, env, label):
-    """An equation of the test that is one cell of an `array`, `pmatrix` or `cases` row is found there (the cells
-    are terms), and so after the number its span opens with (`(3) x=1`); not in `aligned`, whose `&` aligns, and
-    not after a parenthesised letter, a factor. [M628]
-    Why it matters for a score: cells and numbers are not factors of the equation (dickson p026, 2503.06354)."""
-    def found(tex):
-        return _latex_found(gold, views.html(f"<p>${tex}$</p>"))[0]
-
-    name = env.split("{")[0]
-    spec = "{ccc}" if env == "array{ccc}" else ""
-    assert found(f"\\begin{{{name}}}{spec} p & {gold} & q \\end{{{name}}}"), env
-    assert found(f"{label} \\ {gold}"), label
-    assert not found(f"(a) {gold}")
-    # a gold's own full stop after a bracket is the multiplication dot of an old print, which the page types \\cdot
-    assert _latex_found("[a].c=1", views.html("<p>$[a]\\cdot c=1$</p>"))[0]
 
 
 CELL_ROWS = [(("Total", "60 +", "5432", "32.0", "818"), "Total 60+ 5432 32.0 818"), (("a", "372", "221"), "a 372 221"), (("n", "3.0", "818", "4"), "n 3.0 818 4"),

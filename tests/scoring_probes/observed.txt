@@ -746,14 +746,14 @@ tex-unicode-sum	pass
 tex-plain-sup	pass
 tex-plain-sub	pass
 ## latex-blind
-tex-letter-beside	fail	equation not found (2 symbols; the output's math has 3)
+tex-letter-beside	pass
 tex-prefix	pass
 tex-unknown-macro	pass
 tex-unknown-four	pass
 tex-dot	pass
 tex-adjacent-bars	pass
 tex-outside-span	pass
-tex-bare-line	fail	equation not found (4 symbols; the output's math has 5)
+tex-bare-line	pass
 tex-split-cells	pass
 tex-cancel	pass
 tex-bcancel	pass
@@ -791,38 +791,14 @@ tex-percent-gold-printed	pass
 tex-prime-braced-base	pass
 tex-prime-braced-gold	pass
 tex-prime-braced-other	fail	equation not found (7 symbols; the output's math has 8)
-tex-boundary-text-before	pass
-tex-boundary-text-after	pass
-tex-boundary-qquad	pass
-tex-thin-space-not-boundary	fail	equation not found (3 symbols; the output's math has 7)
-tex-stop-spaced-dot	pass
-tex-stop-after-script	pass
-tex-boundary-array-cell	pass
-tex-boundary-aligned-cell	fail	equation not found (1 symbols; the output's math has 2)
-tex-boundary-number-label	pass
-tex-boundary-letter-label	fail	equation not found (3 symbols; the output's math has 6)
-tex-stop-gold-dot	pass
-tex-stop-after-bracket	pass
-tex-stop-cdot	fail	equation not found (3 symbols; the output's math has 7)
-tex-stop-between-letters	fail	equation not found (3 symbols; the output's math has 5)
-tex-product-before	fail	equation not found (3 symbols; the output's math has 4)
-tex-product-function	fail	equation not found (3 symbols; the output's math has 6)
-tex-product-fraction	fail	equation not found (3 symbols; the output's math has 6)
-tex-product-after	fail	equation not found (3 symbols; the output's math has 4)
-tex-product-bracket-after	fail	equation not found (3 symbols; the output's math has 6)
-tex-product-factorial	fail	equation not found (3 symbols; the output's math has 4)
-tex-product-list	pass
-tex-product-chain	pass
-tex-product-two-spans	pass
-tex-product-quad	pass
 tex-percent-raw	fail	equation not found (3 symbols; the output's math has 4)
 tex-symbol	fail	equation not found (4 symbols; the output's math has 4)
 tex-prime-count	fail	equation not found (7 symbols; the output's math has 8)
 tex-nested-exponent	fail	equation not found (7 symbols; the output's math has 5)
 tex-stack-underset-rows	fail	equation not found (5 symbols; the output's math has 5)
 tex-stack-underset-flat	fail	equation not found (5 symbols; the output's math has 4)
-tex-display-gap	fail	equation not found (7 symbols; the output's math has 12)
-tex-display-matrix-cell	pass
+tex-display-gap	fail	equation not found (6 symbols; the output's math has 10)
+tex-display-matrix-cell	fail	equation not found (3 symbols; the output's math has 10)
 tex-surd-run	fail	equation not found (4 symbols; the output's math has 3)
 tex-ring-product	fail	equation not found (6 symbols; the output's math has 6)
 tex-stack-flat	fail	equation not found (14 symbols; the output's math has 12)

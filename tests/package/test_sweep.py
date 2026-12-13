@@ -23,6 +23,8 @@ OPEN: dict[str, str] = {
     "c05_tc_locators_unit_case": "quant (fixed 2a48705b)",
     "c24_ufe58_neg_num": "quant",
     "c19_tc_empty_vs_bf_dagger": "principles (container law)",
+    # the equation term-boundary rule (pykatex 58947b08 and follow-ups) moved to v1.2 (overseer 12-12 19:05)
+    "c13_latex_p9_implicit_mul": "pykatex (v1.2)",
 }
 RESULTS = sweep.check_known_42()
 

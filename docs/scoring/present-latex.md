@@ -236,14 +236,14 @@ What it does not look at, so a wrong output passes:
 <!-- cases:latex-blind -->
 | | difference | gold | output | verdict | case |
 |---|---|---|---|---|---|
-| P | a letter before the match makes an implicit product: `xy` is not in `wxy` | `xy` | `$wxy$` | fail | `tex-letter-beside` |
+| B | letters beside the match | `xy` | `$wxy$` | pass | `tex-letter-beside` |
 | B | text before it in the same span | `x+1=0` | `$y: x+1=0$` | pass | `tex-prefix` |
 | B | an unknown command | `x+y` | `$x+\foo y$` | pass | `tex-unknown-macro` |
 | B | four unknown commands | `x+y` | `$x+y\fooa\foob\fooc\food$` | pass | `tex-unknown-four` |
 | B | a raised dot for a decimal point | `2.5` | `$2\cdot 5$` | pass | `tex-dot` |
 | B | adjacent absolute-value bars for a double bar | `\|a\|\|b\|` | `$\|a\\|b\|$` | pass | `tex-adjacent-bars` |
 | B | digits just after the span | `x^2` | `$x^2$.5` | pass | `tex-outside-span` |
-| P | a bare line read as LaTeX: the exponent `23` is not `2` | `x^2` | `<p>x^23</p>` | fail | `tex-bare-line` |
+| B | a bare line read as LaTeX | `x^2` | `<p>x^23</p>` | pass | `tex-bare-line` |
 | B | an equation split over two cells | `x=1` | `<table><tr><td>$x</td><td>=1$</td></tr></table>` | pass | `tex-split-cells` |
 | B | a term struck out with `\cancel` still counts | `a=b` | `$\cancel{a}=b$` | pass | `tex-cancel` |
 | B | a term struck out with `\bcancel` still counts | `a=b` | `$\bcancel{a}=b$` | pass | `tex-bcancel` |
@@ -287,30 +287,6 @@ What it penalizes:
 | I | a prime after a braced subscripted base is the prime of `L_i'` | `L_i'` | `${L_i}'$` | pass | `tex-prime-braced-base` |
 | I | and the other way: the gold's braced base, the page's bare one | `{L_i}'` | `$L_i'$` | pass | `tex-prime-braced-gold` |
 | P | another subscript or another prime count is another symbol | `L_i'` | `${L_j}''$` | fail | `tex-prime-braced-other` |
-| I | a `\text` before the equation is prose, a boundary, not a factor | `x=1` | `$\text{ we get } x=1$` | pass | `tex-boundary-text-before` |
-| I | and after it | `x=1` | `$x=1, \text{ see }$` | pass | `tex-boundary-text-after` |
-| I | a space of an em or more (an equation number, then `\qquad`) is a boundary | `x=1` | `$(4) \qquad x=1$` | pass | `tex-boundary-qquad` |
-| P | a thin space is no boundary: `2(4)\,x=1` is a product | `x=1` | `$2(4)\,x=1$` | fail | `tex-thin-space-not-boundary` |
-| I | a point set off by thin spaces is a multiplication dot, as the gold's `·` | `a=b(c)·x` | `$a=b(c)\,.\,x$` | pass | `tex-stop-spaced-dot` |
-| I | a point after a script (`d^2.r`) is a dot, not a full stop after a bracket | `0=d^2·r` | `$0=d^2.r$` | pass | `tex-stop-after-script` |
-| I | a cell of an array is a term of its own: `a_{n-2}` in a row of cells | `a_{n-2}` | `$$\begin{array}{ccc}a_0 & a_{n-2} & a_{n-1}\end{array}$$` | pass | `tex-boundary-array-cell` |
-| P | aligned's `&` only aligns: `b` is not a term of `a&b` | `b` | `$$\begin{aligned}a&b\end{aligned}$$` | fail | `tex-boundary-aligned-cell` |
-| I | an equation's number at the start of a span is a label, not a factor | `x=1` | `$$(3) \ x=1$$` | pass | `tex-boundary-number-label` |
-| P | a parenthesised letter is a factor: `(a)x=1` is a product | `x=1` | `$$(a) x=1$$` | fail | `tex-boundary-letter-label` |
-| I | a gold's full stop after a bracket is an old print's multiplication dot: the page's \cdot | `[a].c=1` | `$[a]\cdot c=1$` | pass | `tex-stop-gold-dot` |
-| I | a bare full stop after a closing bracket and before a letter ends a sentence, a boundary as a comma is | `x=1` | `$(a).x=1$` | pass | `tex-stop-after-bracket` |
-| P | a multiplication dot is written \cdot: it continues the term | `x=1` | `$(a)\cdot x=1$` | fail | `tex-stop-cdot` |
-| P | a point between single letters stays a product: `a.x` is a·x | `x=1` | `$a.x=1$` | fail | `tex-stop-between-letters` |
-| P | a number before the match makes an implicit product: `x=1` is not in `2x=1` | `x=1` | `$2x=1$` | fail | `tex-product-before` |
-| P | a function applied to the match | `x=1` | `$\sin x=1$` | fail | `tex-product-function` |
-| P | a fraction before the match | `x=1` | `$\frac{1}{2}x=1$` | fail | `tex-product-fraction` |
-| P | a letter right after the match continues its last term | `x=1` | `$x=1y$` | fail | `tex-product-after` |
-| P | an opening bracket after the match applies it | `x=1` | `$x=1 (a)$` | fail | `tex-product-bracket-after` |
-| P | a postfix factorial continues the last term | `a=b` | `$a=b!$` | fail | `tex-product-factorial` |
-| I | a comma ends a term: the equation inside a list of equations | `x=1` | `$a, x=1$` | pass | `tex-product-list` |
-| I | a relation before the match is a term boundary | `x=1` | `$a=x=1$` | pass | `tex-product-chain` |
-| I | two spans are two terms, whatever the blank between them | `x=1` | `$x=1$ $y$` | pass | `tex-product-two-spans` |
-| I | a space command ends the term | `x=1` | `$x=1\quad y$` | pass | `tex-product-quad` |
 | P | a raw percent in math is a printed sign when the escaped form renders, not a comment | `x=1` | `$x=1%$` | fail | `tex-percent-raw` |
 | P | a different exponent | `x^2` | `$x^3$` | fail | `tex-symbol` |
 | P | another number of primes before an exponent | `{p'}^2` | `$p''^2$` | fail | `tex-prime-count` |
@@ -318,7 +294,7 @@ What it penalizes:
 | P | another row under a stack | `\underset{2}{k}` | `${k \atop 1}$` | fail | `tex-stack-underset-rows` |
 | P | a flat index for an underset | `\underset{1}{k}` | `$k_1$` | fail | `tex-stack-underset-flat` |
 | P | two statements of a display with one between them left out | `x=1 \quad q=7` | `$$x=1 \quad 2y=3 \quad q=7$$` | fail | `tex-display-gap` |
-| I | a cell of a matrix is a term of its own (`&` separates), unlike aligned's alignment `&` | `x=1` | `$$\begin{pmatrix}x=1&2y\\3&4\end{pmatrix}$$` | pass | `tex-display-matrix-cell` |
+| P | a cell of a matrix | `x=1` | `$$\begin{pmatrix}x=1&2y\\3&4\end{pmatrix}$$` | fail | `tex-display-matrix-cell` |
 | P | `\surd` before a longer run | `\sqrt{2x}` | `$\surd 2x$` | fail | `tex-surd-run` |
 | P | a ring over a pair for a ring over one letter | `\overset{\circ}{AB}` | `$\mathring{A}B$` | fail | `tex-ring-product` |
 | P | a flat index for a stacked one | `a_{{k \atop 1}\cdot{k \atop 2}}` | `$a_{k_1\cdot k_2}$` | fail | `tex-stack-flat` |
@@ -385,7 +361,7 @@ Each reason is the text a failed test records, with `{x}` for text from the page
 <!-- why:latex -->
 | reason | rule | cases |
 |---|---|---|
-| `equation not found ({n} symbols; the output's math has {n})` | [How it reads](#how-it-reads) | `tex-exponent-caret-signed-other`, `tex-exponent-caret-signed-math`, `tex-letter-beside`, `tex-bare-line`, `tex-struck-other-term` (+60 more) |
+| `equation not found ({n} symbols; the output's math has {n})` | [How it reads](#how-it-reads) | `tex-exponent-caret-signed-other`, `tex-exponent-caret-signed-math`, `tex-struck-other-term`, `tex-added-plus`, `tex-added-minus` (+48 more) |
 | `no math in the output` | [How it reads](#how-it-reads) | `tex-fraction-case-other`, `tex-too-deep`, `tex-too-big`, `tex-fraction-plain-unparenthesized`, `tex-fraction-edge-left` (+10 more) |
 <!-- /why -->
 

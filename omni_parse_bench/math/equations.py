@@ -38,8 +38,7 @@ _PRIMES = str.maketrans({"′": "'", "″": "''", "‴": "'''"})
 _MATH_ALIASES = str.maketrans({"⟶": "→", "⟼": "↦", "⟵": "←", "⟹": "⇒", "⟸": "⇐", "⟺": "⇔", "⟷": "↔",
                                "⊲": "◃", "⊳": "▹", "⫋": "⊊", "⫌": "⊋", "⫅": "⊆", "⫆": "⊇"})
 _BIG_OPERATORS = {"⋃": "∪", "⋂": "∩", "⨁": "⊕", "⨂": "⊗", "⨀": "⊙", "⋁": "∨", "⋀": "∧", "⨆": "⊔"}
-_POINT = "\0."    # a bare `.` before `_points` settles it
-_DOTS, _VDOTS = {"⋯", "·", ".", _POINT}, {"⋮", "⋱", "⋰"}
+_DOTS, _VDOTS = {"⋯", "·", "."}, {"⋮", "⋱", "⋰"}
 _INVISIBLE = {"⁡", "⁢", "⁣", "⁤", "​"}
 _DROPPED = {"mspace", "mphantom", "annotation", "annotation-xml", "none", "mprescripts"}
 # Note: only the spans the text view does not write as math: MathML with no TeX in it, and an environment.
@@ -165,20 +164,12 @@ def symbols(tex: str, display: bool = False) -> tuple[str, ...] | None:
     """`_symbols` for the declaration in force: with `args.equiv` in force a letter written as a unit after
     a Number carries its role (`_Unit`, a `str` equal to its letter), which the rest of the pipeline
     ignores."""
-    got = _symbols(tex, display, equiv.current() is not None)
-    return () if got and all(t == _SOFT for t in got) else got    # a wide space alone draws nothing
+    return _symbols(tex, display, equiv.current() is not None)
 
 
 class _Unit(str):
     """A letter set as a unit (`\\mathrm`, `\\text`, `\\operatorname`) right after a Number: an ordinary
     string to every comparison, marked for `_search`, where `args.equiv` never maps it."""
-
-    __slots__ = ()
-
-
-class _TextEdge(str):
-    """The first or last token of a `\\text`: prose is a boundary between terms, never a factor of a product.
-    An ordinary string to every comparison, read as an edge by `_search` alone."""
 
     __slots__ = ()
 
@@ -293,39 +284,12 @@ def _from_mathml(mathml: str, roles: bool | None = None) -> tuple[str, ...] | No
     token = _UNIT_ROLES.set(roles)
     try:
         root = ET.fromstring(re.sub(r"^<span[^>]*>|</span>$", "", mathml.strip()))
-        got = _points(_flatten(root))
+        got = _flatten(root)
         return _unit_roles(got) if roles else got
     except (ET.ParseError, RecursionError):    # Note: or MathML nested past Python's own limit
         return None
     finally:
         _UNIT_ROLES.reset(token)
-
-
-def _points(xs: tuple[str, ...]) -> tuple[str, ...]:
-    """A bare `.` is a point, `·`, as a decimal or between single letters (`a.x`, as `a\\cdot x`); after a
-    closing bracket and before a letter it is a sentence's full stop, a boundary as a comma is (a
-    multiplication dot is written `\\cdot`): `(0,2).\\Omega_2=1` holds `\\Omega_2=1`."""
-    if _POINT not in xs: return xs
-    out = list(xs)
-    typed, stack = set(), []    # a `)` is a bracket when a typed `(` opened it, not a script or a root
-    for i, x in enumerate(xs):
-        if x.endswith("(") and x != ")(": stack.append(x == "(")
-        elif x == ")" and stack and stack.pop(): typed.add(i)
-        elif x == ")(":
-            if stack: stack.pop()
-            stack.append(False)
-        if x == _POINT:
-            k = i - 1
-            while k >= 0 and xs[k] in (_SPACE, _SOFT): k -= 1
-            after = next((t for t in xs[i + 1:] if t not in (_SPACE, _SOFT)), "")
-            closed = k in typed or k >= 0 and xs[k] in ("]", "}")
-            stop = closed and after[:1].isalpha() and not after.startswith(_GAP)
-            out[i] = _GAP + "·" if stop else "·"
-    merged: list[str] = []
-    for x in out:    # three points are an ellipsis (`_canonical`, which ran before the point was settled)
-        if x == "·" and merged[-2:] == ["·", "·"]: merged[-2:] = ["⋯"]
-        else: merged.append(x)
-    return tuple(merged)
 
 
 def _unit_roles(xs: tuple[str, ...]) -> tuple[str, ...]:
@@ -338,26 +302,7 @@ def _unit_roles(xs: tuple[str, ...]) -> tuple[str, ...]:
     return tuple(out)
 
 
-def _wide(width: str) -> bool:
-    """Whether an <mspace> width is an em or more."""
-    try:
-        return width.endswith("em") and float(width[:-2]) >= 1
-    except ValueError:
-        return False
-
-
-def _spaced_points(e: ET.Element) -> None:
-    """A `.` spaced off by `\\,` or another space on a side is a multiplication dot, not a full stop."""
-    kids = list(e)
-    for i, c in enumerate(kids):
-        if c.tag.removeprefix(_NS) == "mi" and c.text == "." and any(
-                0 <= j < len(kids) and _blank(kids[j]) for j in (i - 1, i + 1)):
-            c.text = "·"
-        _spaced_points(c)
-
-
 def _flatten(root: ET.Element) -> tuple[str, ...]:
-    _spaced_points(root)
     if root.get("display") == "block":
         def rows(e: ET.Element, in_table: bool = False) -> None:
             in_table = in_table or e.tag.removeprefix(_NS) == "mtable"
@@ -434,8 +379,6 @@ def _walk(e: ET.Element) -> list[str]:
     # (\mathbin{}^{2} is <msup> of an empty <mo> and 2).
     kids = [k for k in e if not (k.tag.removeprefix(_NS) == "mo" and not len(k) and _invisible(k.text))]
     if tag == "mspace" and e.get("data-row") == "true": return [_ROW]
-    # Note: a space of an em or more (\\quad, \\qquad) sets two terms apart: a boundary a match may skip
-    if tag == "mspace" and _wide(e.get("width", "")): return [_SOFT]
     if tag in _DROPPED: return []
     if tag == "semantics": return _walk(kids[0]) if kids else []
     if tag in ("mi", "mn", "mo", "mtext", "ms"):
@@ -450,11 +393,7 @@ def _walk(e: ET.Element) -> list[str]:
             return [s for k in kids for s in _walk(k)]
         # Note: a space in text ends a word (\\text{of } a): kept as `_SPACE`, which a match may skip.
         words = (e.text or "").split() if tag == "mtext" else [e.text or ""]
-        got = [t for i, w in enumerate(words) for t in [*([_SPACE] if i else []), *_leaf(tag, w, e)]]
-        if tag == "mtext" and got and not (isinstance(got[0], _Unit) or isinstance(got[-1], _Unit)):
-            for k in (0, -1):    # only an operand's edge matters: a sign or a postfix keeps its own code
-                if got[k][-1:].isalnum(): got[k] = _TextEdge(got[k])
-        return got
+        return [t for i, w in enumerate(words) for t in [*([_SPACE] if i else []), *_leaf(tag, w, e)]]
     if tag == "mfrac":
         num, den = (_walk(k) for k in kids[:2])
         if e.get("linethickness") in ("0", "0px", "0em"): return ["binom(", *num, ",", *den, ")"]
@@ -501,15 +440,10 @@ def _walk(e: ET.Element) -> list[str]:
         out = []
         for i, row in enumerate(kids):
             if i: out.append("\\\\")
-            parts = [part for cell in row if (part := _walk(cell))]
-            cells = [s for part in parts for s in part]
+            cells = [s for cell in row for s in _walk(cell)]
             # Note: a row of nothing but dots elides rows, whatever the dots' style or number; vertical
             # and diagonal dots are one kind, horizontal ones another.
             if cells and set(cells) <= _DOTS | _VDOTS: cells = ["⋮" if set(cells) & _VDOTS else "⋯"]
-            # Note: a cell of an array, matrix or cases is a term of its own (`a & b`), a boundary a match
-            # may skip; aligned's `&` only aligns
-            elif len(parts) > 1 and e.get("columnspacing") != "0em":
-                cells = [s for k, part in enumerate(parts) for s in ([_SOFT] if k else []) + part]
             out += cells
         return out
     return _walk_run(kids)
@@ -644,7 +578,6 @@ def _transpose(xs: list[str]) -> list[str]:
 
 
 def _leaf(tag: str, text: str, e: ET.Element) -> list[str]:
-    if text == ".": return [_POINT]
     if tag == "mo" and e.get("fence") == "true": text = {"<": "⟨", ">": "⟩"}.get(text, text)
     text = "".join(ch for ch in text if ch not in _INVISIBLE and not ch.isspace()).translate(_ALIASES)
     text = text.translate(_MATH_ALIASES)
@@ -897,7 +830,6 @@ def appears(test_tex: str, html: str) -> tuple[bool, str]:
         for tex, display, start, stop in spans_:
             if not (part := _span_symbols(tex, display, legacy)): continue
             part = _unnumber(part) if display else part
-            part = _label(part)
             hay += [*(_gap(s[end:start]) if end else []), *part, *([_DISPLAY_END] if display else [])]
             end, got = stop, got + len(part)
         return [*hay, *_gap(s[end:]), _HARD], got
@@ -919,17 +851,6 @@ def appears(test_tex: str, html: str) -> tuple[bool, str]:
             legacy_hay, _ = read(True)
             if _search(_unnumber(prior), legacy_hay): return True, ""
     return False, f"equation not found ({len(want)} symbols; the output's math has {got})"
-
-
-def _label(part: tuple[str, ...]) -> tuple[str, ...]:
-    """A span that opens with an equation's number, `(3) H^i = 0`: the number is a label, a boundary, never a
-    factor of what follows."""
-    if part[:1] != ("(",) or ")" not in part[:7]: return part
-    k = part.index(")")
-    inner = part[1:k]
-    plain = inner and inner[0].isdigit() and all(t.isalnum() or t == "·" for t in inner)
-    if not plain or k + 1 >= len(part): return part
-    return (_SOFT, *part[k + 1:])
 
 
 def _piece_run(want: tuple[str, ...], tex: str) -> bool:
@@ -964,10 +885,6 @@ def _search(want: tuple[str, ...], hay: list[str], words: bool = False, exact: b
     """Whether `hay` holds `want` as a whole expression, across soft gaps; with `words`, also not inside
     a word; with `exact`, `hay` is nothing else."""
     eq = equiv.current()
-    edge = lambda t: _GAP + "T" + t if isinstance(t, _TextEdge) else t  # noqa: E731
-    seen_edges = {str(t) for t in hay if isinstance(t, _TextEdge)}
-    hay = [edge(t) for t in hay]
-    want = tuple(t if isinstance(t, _Unit) else str(t) if isinstance(t, _TextEdge) else t for t in want)
     if eq is not None:
         # the test's own equivalent letters (one law on single letter atoms): a token is equal to the
         # tokens of its own spelling, as without the declaration, and to those of its class, unless either
@@ -985,7 +902,7 @@ def _search(want: tuple[str, ...], hay: list[str], words: bool = False, exact: b
     enc = lambda t: re.escape(code.setdefault(t, chr(0xE000 + len(code))))  # noqa: E731
 
     def one(t: str, last: bool) -> str:
-        alts = [enc(t)] + ([enc(_GAP + "T" + t)] if t in seen_edges else [])
+        alts = [enc(t)]
         if eq is not None and t[-1:].isalpha():
             alts += [enc(h) for h in sorted(seen_hay) if h != t and same(t, h)]
         # Note: a full stop outside math ends the test's equation; it never multiplies.
@@ -993,11 +910,9 @@ def _search(want: tuple[str, ...], hay: list[str], words: bool = False, exact: b
         # Note: a display formula may leave out the sentence's punctuation that ends it.
         if t in _PUNCT.values() and last: alts.append(f"(?={skip}{enc(_DISPLAY_END)})")
         if t == _ROW: alts.append(enc(_SOFT))
-        # Note: a full stop after a bracket in the test (`].cos.`) is the multiplication dot of an old print
-        if t == _GAP + "·": alts.append(enc("·"))
         return f"(?:{'|'.join(alts)})"
 
-    if not (want := tuple(t for t in want if t != _SPACE and t != _SOFT)): return True
+    if not (want := tuple(t for t in want if t != _SPACE)): return True
     skip = f"(?:{enc(_SOFT)}|{enc(_SPACE)}|{enc(_DISPLAY_END)})*"
     body = skip.join(one(t, i == len(want) - 1) for i, t in enumerate(want))
     text = "".join(enc(t) for t in hay)
@@ -1015,8 +930,6 @@ def _search(want: tuple[str, ...], hay: list[str], words: bool = False, exact: b
     points = "".join(c for t, c in code.items() if t in ("·", "."))
     binary = "".join(c for t, c in code.items() if t in _BINARY)
     percents = "".join(c for t, c in code.items() if t in _POSTFIX)
-    follows = "".join(c for t, c in code.items()
-                      if (t[:1].isalnum() and not t.startswith(_GAP)) or t in ("(", "[", "{", "!"))
     blank = f"{enc(_SPACE)}*"    # a space inside a span; the border of a span is the border of an expression
     stops = "".join(c for t, c in code.items()
                     if t in _OPS or t in (")", "]", "}", "|", "‖", _HARD, _SOFT, _SPACE, _DISPLAY_END, _ROW)
@@ -1033,27 +946,17 @@ def _search(want: tuple[str, ...], hay: list[str], words: bool = False, exact: b
             f"(?!{blank}[{binary}]{blank}[^{stops}])" if binary and _operand(want[-1]) else "",
             # a postfix percent or per mille sign continues it too, as it changes the value (`x=1` is not in
             # `x=1%`); a test that ends in one is not asked
-            f"(?!{blank}[{percents}])"
-            if percents and want[-1] not in _POSTFIX and _operand(want[-1]) else "",
-            # an operand, an opening bracket or a postfix `!` right after it (a blank inside the span is no
-            # break) continues its last term: an implicit product, a function applied or a factorial
-            # (`x=1` is not in `x=1y`, `a=b` not in `a=b!`)
-            f"(?!{blank}[{follows}])" if follows and _operand(want[-1]) and want[-1] not in _POSTFIX else "",
+            f"(?!{blank}[{percents}])" if percents and want[-1] not in _POSTFIX and _operand(want[-1]) else ""
             ]
     if exact: return re.fullmatch(enc(_HARD) + skip + body + skip + enc(_HARD), text) is not None
     pattern = re.compile("".join(edges) + body + "".join(ends))
     sign_first = want[0] in _BINARY
-    # an operand just before a match that starts with a term makes an implicit product (`x=1` not in `2x=1`,
-    # `\\sin x=1` or `\\frac{1}{2}x=1`): the match is no whole expression, so the search goes on after it
-    product = _operand_first(want) and (want[0][:1].isalnum() or want[0] in ("(", "[", "{"))
     if not binary or not (sign_first or _operand_first(want)):
-        if not product: return pattern.search(text) is not None
+        return pattern.search(text) is not None
     # a binary operator and an operand just before the match continue its first term (`a=b` is not in
     # `x+a=b`), and an operand just before a match that starts with a sign makes that sign binary
     # (`-a=b` is not in `x-a=b`): such a match is no whole expression, so the search goes on after it
     operands = {c for t, c in code.items() if _operand(t)}
-    # what a product factor ends in: not a bar (`|x|` opens as it closes)
-    factors = {c for t, c in code.items() if _operand(t) and t not in ("|", "‖")}
     blanks = {code[_SPACE]} if _SPACE in code else set()
 
     def operand_before(i: int) -> bool:
@@ -1070,7 +973,6 @@ def _search(want: tuple[str, ...], hay: list[str], words: bool = False, exact: b
             while i and text[i - 1] in blanks:
                 i -= 1
             joined = i >= 2 and text[i - 1] in binary and operand_before(i - 1)
-            joined = joined or (product and bool(i) and text[i - 1] in factors)
         if not joined:
             return True
         at = m.start() + 1

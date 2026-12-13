@@ -274,7 +274,7 @@ pages, and [tests/metamorphic/README.md](../../tests/metamorphic/README.md) (the
 - **Why.** A budget forgives the noise of a source, never the content: it grows only where the page is hard to read,
   and with the claim's length.
 - **Source.** Hunter 12-04, enforced 12-12 (stated by the OPB overseer; the gate is gatefix's work).
-- **Enforcement.** Where a math claim starts and ends on the page is read by fixed boundaries, each a relation: a sentence-ending point before an equation (`M624`), primes written four ways (`M625`), a `\text{}` or an em space that sets an equation apart (`M626`), a claim quoted up to a point inside an open `$..$` span (`M627`) and an equation that is one cell of an array, matrix or cases (`M628`). MISSING in this branch: the gold lint rule in the gold gate, owned by gatefix (not yet merged
+- **Enforcement.** Where a math claim starts and ends on the page is read by fixed boundaries, each a relation: primes written four ways (`M625`) and a claim quoted up to a point inside an open `$..$` span (`M627`); the term-boundary rule (an equation found only at a term boundary: a sentence-ending point, a `\text{}` or an em space that sets it apart, an array cell) is v1.2. MISSING in this branch: the gold lint rule in the gold gate, owned by gatefix (not yet merged
   here); this entry takes its rule name and test when it lands. Today's related behaviour: a budget counts exact edits
   (M23a); a budget that reaches the cost of the whole claim is a load error
   (`tests/package/test_degenerate_claims.py::test_a_budget_that_reaches_the_cost_of_the_whole_claim_is_a_load_error`).

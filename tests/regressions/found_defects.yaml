@@ -1167,3 +1167,63 @@ entries:
   principle: P12
   relation: M800
   fixed_in: by-design-2026-12-12
+- id: latex-product-before
+  found_by: neon-56
+  finding: 'x=1 is not found in $2x=1$ (a number before the match makes an implicit product); v1.2: the term-boundary rule, samples in tests/regressions/v12_term_boundary_samples.md'
+  test_type: present
+  args: {content: {latex: 'x=1'}}
+  output: '<p>$2x=1$</p>'
+  expect: fail
+  principle: P9
+  relation: M530
+  pending: {branch: hunter/opb-w-pykatex, sha: 3f9709f5}
+- id: latex-product-function
+  found_by: neon-56
+  finding: 'x=1 is not found in $\sin x=1$ (a function applied to the match); v1.2: the term-boundary rule, samples in tests/regressions/v12_term_boundary_samples.md'
+  test_type: present
+  args: {content: {latex: 'x=1'}}
+  output: '<p>$\sin x=1$</p>'
+  expect: fail
+  principle: P9
+  relation: M530
+  pending: {branch: hunter/opb-w-pykatex, sha: 3f9709f5}
+- id: latex-product-fraction
+  found_by: neon-56
+  finding: 'x=1 is not found in $\frac{1}{2}x=1$ (a fraction before the match); v1.2: the term-boundary rule, samples in tests/regressions/v12_term_boundary_samples.md'
+  test_type: present
+  args: {content: {latex: 'x=1'}}
+  output: '<p>$\frac{1}{2}x=1$</p>'
+  expect: fail
+  principle: P9
+  relation: M530
+  pending: {branch: hunter/opb-w-pykatex, sha: 3f9709f5}
+- id: latex-product-after
+  found_by: neon-56
+  finding: 'x=1 is not found in $x=1y$ (a letter after the match continues its last term); v1.2: the term-boundary rule, samples in tests/regressions/v12_term_boundary_samples.md'
+  test_type: present
+  args: {content: {latex: 'x=1'}}
+  output: '<p>$x=1y$</p>'
+  expect: fail
+  principle: P9
+  relation: M530
+  pending: {branch: hunter/opb-w-pykatex, sha: 3f9709f5}
+- id: latex-product-factorial
+  found_by: neon-56
+  finding: 'a=b is not found in $a=b!$ (a postfix factorial continues the last term); v1.2: the term-boundary rule, samples in tests/regressions/v12_term_boundary_samples.md'
+  test_type: present
+  args: {content: {latex: 'a=b'}}
+  output: '<p>$a=b!$</p>'
+  expect: fail
+  principle: P9
+  relation: M530
+  pending: {branch: hunter/opb-w-pykatex, sha: 3f9709f5}
+- id: latex-letter-beside
+  found_by: neon-56
+  finding: 'xy is not found in $wxy$ (letters beside the match are a longer product); v1.2: the term-boundary rule, samples in tests/regressions/v12_term_boundary_samples.md'
+  test_type: present
+  args: {content: {latex: 'xy'}}
+  output: '<p>$wxy$</p>'
+  expect: fail
+  principle: P9
+  relation: M530
+  pending: {branch: hunter/opb-w-pykatex, sha: 3f9709f5}
