@@ -3,7 +3,7 @@
 <!-- summary:layout-absent -->
 This test asks whether no block on the page has one of the listed labels; it is meant for a blank page.
 
-**Passes:** no blocks at all, on any page (cases `la-no-blocks`, `la-none`).
+**Passes:** no blocks at all, on any page (case `la-no-blocks`).
 
 **Fails:** a `heading` block with text on the same page (case `la-heading`).
 

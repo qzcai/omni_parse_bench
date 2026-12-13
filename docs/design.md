@@ -295,8 +295,8 @@ A test's text and a provider's HTML are compared on the normalizer chain: one re
 into tokens, the Id to Text fold (`reading/fold.py`) runs on both, and the claim is matched at one point of the chain
 (Text, Cased or Words) by one edit distance ([scoring/chain.md](scoring/chain.md), [scoring/reader.md](scoring/reader.md)).
 Among the rules: a LaTeX span reads as the text it renders, without the spaces math mode doesn't render
-("$$2 . 5 5$$" is 2.55, "$U$" is U); a hyphen at a line end is read by the wrap law; a leader (4 or more dots, or
-3 or more dashes, at a line end or before a number) is layout and never spans a block break; and a footnote mark is
+("$$2 . 5 5$$" is 2.55, "$U$" is U); a hyphen at a line end is read by the wrap law; a leader (4 or more dots or dashes, or
+3 or more equals signs, at a line end or before a number) is layout and never spans a block break; and a footnote mark is
 free from Cased on, for every test type that reads the chain. [The scoring reference](scoring/README.md) lists each
 rule with a case that shows it.
 
