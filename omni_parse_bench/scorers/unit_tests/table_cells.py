@@ -239,7 +239,10 @@ def _marks_gone(text: str) -> str:
     return text if m is None or m.start() == 0 else text[:m.start()]
 
 
-_TRAILING_RUN = re.compile(rf"(?:\s*[{re.escape(leaders.GLYPHS)}])+(?=\s*(?:</[^>]+>\s*)*\Z)")
+_LEADER_CHARS = re.escape(leaders.GLYPHS)
+_TRAILING_RUN = re.compile(
+    rf"(?<![\s{_LEADER_CHARS}])(?:\s*[{_LEADER_CHARS}])++(?=\s*(?:</[^>]+>\s*)*\Z)"
+)
 
 
 def _run_gone(text: str) -> str:
