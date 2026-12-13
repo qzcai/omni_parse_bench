@@ -571,7 +571,7 @@ entries:
   expect: pass
   principle: P16
   relation: M616
-  fixed_in: ASTFIX
+  fixed_in: 39ee86db
 - id: gershayim-cut
   found_by: comb-audit
   finding: 'gold a״b vs a"b: R4: gershayim is not a quote mark'
