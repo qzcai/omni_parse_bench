@@ -210,8 +210,8 @@ former code test type is this mark; no published test used it.
 | I | any mark is evidence for an absent-inserted test | not inserted on `total`, context `the total due` | `<p>the total due</p><p><b>x</b></p>` | pass | `fm-neg-inserted-evidence` |
 | I | the mark takes in the comma after the span | bold on `total`, context `the total, due` | `the <b>total,</b> due` | pass | `fm-punct-inside` |
 | I | the mark stops before the comma after the span | bold on `total`, context `the total, due` | `the <b>total</b>, due` | pass | `fm-punct-outside` |
-| I | the context locates by its letters and digits: a final period of it that the page lacks is no difference | bold on `total due`, context `the total due and a late fee applies.` | `<p>the <b>total due</b> and a late fee applies</p>` | pass | `fm-context-final-period` |
-| P | ...but a letter of the context that differs does not locate it | bold on `total due`, context `the total due and a late fee applied.` | `<p>the <b>total due</b> and a late fee applies</p>` | fail | `fm-context-other-letters` |
+| I | the context locates by its letters and digits: a final period of it that the page lacks is no difference | bold on `total due`, context `the total due and a late fee applies.` | `<p>the <b>total due</b> and a late fee applies</p>` | pass | `fm-context-final-period` (M800) |
+| P | ...but a letter of the context that differs does not locate it | bold on `total due`, context `the total due and a late fee applied.` | `<p>the <b>total due</b> and a late fee applies</p>` | fail | `fm-context-other-letters` (M800) |
 | I | a marked word two words away is not the span's neighbor | bold on `total`, context `the old total due` | `<b>the</b> old <b>total</b> due` | pass | `fm-far-neighbour` |
 | I | an end tag that crosses another mark: the first word keeps what it closes | bold on `big`, context `the big total due` | `the <b><i>big</b> total</i> due` | pass | `fm-crossed` |
 | I | an end tag that crosses another mark: the second goes on after it | italic on `total`, context `total` | `the <b><i>big</b> total</i> due` | pass | `fm-crossed-goes-on` |

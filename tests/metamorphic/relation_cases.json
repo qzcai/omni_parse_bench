@@ -106,7 +106,9 @@
   "fm-caret-sup",
   "fm-edge-symbols",
   "fm-across-math",
-  "fm-caret-plain"
+  "fm-caret-plain",
+  "fm-context-final-period",
+  "fm-context-other-letters"
  ],
  "M591": [
   "text-caret-alone",
@@ -161,5 +163,9 @@
   "ma-invisible-alt",
   "ma-pre-image",
   "ma-zwsp-alt"
+ ],
+ "M135": [
+  "cell-heading-span-not-edge",
+  "cell-heading-span-reached"
  ]
 }
