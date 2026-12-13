@@ -149,6 +149,15 @@ def test_a_count_only_rule_counts_a_planted_violation_and_never_fails_the_lint(t
     assert not [h for h in hits(tmp_path, WARNED[rule]) if h.rule.startswith("w-")]
 
 
+def test_legacy_font_reads_the_page_text_not_a_layout_kind_label(tmp_path):
+    furniture = tagged(T("a", "layout_kind", {"content": {"text": "Page 1 sur 3", "max_diffs": 0, "place": [[0, 0, 1, 1]]},
+                                              "kind": {"value": "page_furniture"}}, output="blocks"), "Khmr")
+    assert warned(tmp_path, [furniture], "multiling_finepdfs") == []
+    real = tagged(T("b", "layout_kind", {"content": {"text": "Hmwnkj Qxzyfdb", "max_diffs": 0, "place": [[0, 0, 1, 1]]},
+                                         "kind": {"value": "text"}}, output="blocks"), "Khmr")
+    assert {h.rule for h in warned(tmp_path, [real], "multiling_finepdfs")} == {"w-legacy-font"}
+
+
 def test_the_count_only_rules_leave_clean_text_alone(tmp_path):
     clean = [tagged(T("a", "present", text("किताब है")), "Deva"),
              T("b", "present", text("שלום office")), tagged(T("c", "present", text("Latin text only here")), "Latn")]

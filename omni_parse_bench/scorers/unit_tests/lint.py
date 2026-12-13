@@ -33,6 +33,19 @@ class Hit(NamedTuple):
     why: str
 
 
+def _page_texts(v: Any) -> Iterable[str]:
+    """Only the page text of a test's args: the `text` fields (a `kind` or `marks` value is a label, not printed text)."""
+    if isinstance(v, dict):
+        for k, x in v.items():
+            if k == "text" and isinstance(x, str):
+                yield x
+            elif k != "place":
+                yield from _page_texts(x)
+    elif isinstance(v, (list, tuple)):
+        for x in v:
+            yield from _page_texts(x)
+
+
 def _strings(v: Any) -> Iterable[str]:
     """The text of a test's args (a `place` is numbers)."""
     if isinstance(v, str):
@@ -365,7 +378,7 @@ def w_legacy_font(t: _tests.Test, suite: str) -> list[Hit]:
     if not _scripts(t) & _LEGACY_SCRIPTS or not suite.startswith("multiling_"):    # elsewhere a script tag marks a Latin text on a page of that language
         return []
     out = []
-    for s in _strings(t.args):
+    for s in _page_texts(t.args):    # not a `kind` label such as "page_furniture"
         letters = [c for c in s if c.isalpha()]
         if len(letters) >= 8 and sum(1 for c in letters if _LATIN_LETTER.match(c)) * 2 > len(letters):
             out.append(Hit("w-legacy-font", t.id, repr(s[:40])))
