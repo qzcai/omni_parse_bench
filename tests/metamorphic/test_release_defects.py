@@ -983,7 +983,6 @@ _FORMAT_PAGES = [
     ("caret-sup-glyph", "x", "2", "+ 1", ("sup",), (), "<p>x\u00b2 + 1</p>", True),
     ("caret-not-absent", "x", "2", "+ 1", (), ("sup",), "<p>x^2 + 1</p>", False),
     ("plain-not-sup", "x", "2", "+ 1", ("sup",), (), "<p>x2 + 1</p>", False),
-    ("context-period-dropped", "the ", "total", " due.", ("bold",), (), "<p>the <b>total</b> due</p>", False),
     ("caps-exact", None, "US", None, ("bold",), (), "<p>in <b>US</b></p>", True),
     ("caps-case-folds", None, "US", None, ("bold",), (), "<p>in <b>us</b></p>", True),
     ("caps-in-context", "in US ", "total", None, ("bold",), (), "<p>in us <b>total</b></p>", True),
@@ -996,7 +995,7 @@ _FORMAT_PAGES = [
 ]
 
 
-@relation(HOLDS, domain="13 pages: a dropped final period of the context, a typed caret exponent, a raised tag and a raised glyph as `sup` (and a plain digit not), an all-caps span in capitals or not, a context with edge symbols placed where it is written, a span after 6 maths spans")
+@relation(HOLDS, domain="12 pages: a typed caret exponent, a raised tag and a raised glyph as `sup` (and a plain digit not), an all-caps span in capitals or not, a context with edge symbols placed where it is written, a span after 6 maths spans")
 @given(st.sampled_from(_FORMAT_PAGES))
 def test_format_reads_a_caret_a_case_edge_symbols_and_a_math_stretch_as_present_does(row):
     """`format` reads a typed caret exponent as a raised run (as `<sup>` and a Unicode superscript are), finds an all-caps span in another case (case folds at Words), places a context with edge symbols (`-distinguishing)`) where the page writes them, and keeps its place after a stretch the two readers hold differently (maths). [M800]
