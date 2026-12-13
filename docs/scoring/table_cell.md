@@ -128,9 +128,9 @@ Nested tables:
 <!-- cases:cell-nested -->
 | | difference | gold | output | verdict | case |
 |---|---|---|---|---|---|
-| I | a cell of a nested table is under the headings over the cell that holds the table | `Wages`, headings `Income` | `<table><thead><tr><th>Income</th><th>Costs</th></tr></thead><tr><td><table><tr><td>Wages</td><td>$ 5</td></tr><tr><td>Rents</td><td>$ 7</td></tr></table></td><td>x</td></tr><tr><td>After</td><td>y</td></tr></table>` | pass | `cell-nested-heading` |
-| P | ...and not under the headings over another column | `Wages`, headings `Costs` | `<table><thead><tr><th>Income</th><th>Costs</th></tr></thead><tr><td><table><tr><td>Wages</td><td>$ 5</td></tr><tr><td>Rents</td><td>$ 7</td></tr></table></td><td>x</td></tr><tr><td>After</td><td>y</td></tr></table>` | fail: `cells matching 'Wages' found, but: not under the headings 'Costs'` | `cell-nested-heading-other` |
-| I | a nested table ends at its last row: nothing is below its cell (the row of the table around it is not) | `Rents`, down `end` | `<table><thead><tr><th>Income</th><th>Costs</th></tr></thead><tr><td><table><tr><td>Wages</td><td>$ 5</td></tr><tr><td>Rents</td><td>$ 7</td></tr></table></td><td>x</td></tr><tr><td>After</td><td>y</td></tr></table>` | pass | `cell-nested-down-edge` |
+| I | a cell of a nested table is under the headings over the cell that holds the table | `Wages`, headings `Income` | `<table><thead><tr><th>Income</th><th>Costs</th></tr></thead><tr><td><table><tr><td>Wages</td><td>$ 5</td></tr><tr><td>Rents</td><td>$ 7</td></tr></table></td><td>x</td></tr><tr><td>After</td><td>y</td></tr></table>` | pass | `cell-nested-heading` (M569) |
+| P | ...and not under the headings over another column | `Wages`, headings `Costs` | `<table><thead><tr><th>Income</th><th>Costs</th></tr></thead><tr><td><table><tr><td>Wages</td><td>$ 5</td></tr><tr><td>Rents</td><td>$ 7</td></tr></table></td><td>x</td></tr><tr><td>After</td><td>y</td></tr></table>` | fail: `cells matching 'Wages' found, but: not under the headings 'Costs'` | `cell-nested-heading-other` (M569) |
+| I | a nested table ends at its last row: nothing is below its cell (the row of the table around it is not) | `Rents`, down `end` | `<table><thead><tr><th>Income</th><th>Costs</th></tr></thead><tr><td><table><tr><td>Wages</td><td>$ 5</td></tr><tr><td>Rents</td><td>$ 7</td></tr></table></td><td>x</td></tr><tr><td>After</td><td>y</td></tr></table>` | pass | `cell-nested-down-edge` (M569) |
 <!-- /cases -->
 
 What the test ignores:
@@ -455,7 +455,7 @@ Each reason is the text a failed test records, with `{x}` for text from the page
 |---|---|---|
 | `no tables found` | [How it reads](#how-it-reads) | `cell-no-table` |
 | `no cell matching {x} in any table` | [How it reads](#how-it-reads) | `cell-op-blank-letters`, `cell-content-leader`, `cell-content-ellipsis-th`, `cell-leader-page-3`, `cell-leader-gold-3` (+25 more) |
-| `cells matching {x} found, but: not under the headings {x}` | [How it reads](#how-it-reads) | `cell-heading-unit-case`, `cell-struck-cell-keeps-column`, `cell-span-lines-other-column`, `cell-span-lines-too-many`, `cell-locator-headings-3` (+10 more) |
+| `cells matching {x} found, but: not under the headings {x}` | [How it reads](#how-it-reads) | `cell-nested-heading-other`, `cell-heading-unit-case`, `cell-struck-cell-keeps-column`, `cell-span-lines-other-column`, `cell-span-lines-too-many` (+11 more) |
 | `cells matching {x} found, but: {relation} {x} doesn't match {x} (over {n} edits)` | [How it reads](#how-it-reads) | `cell-left-unit-case`, `cell-rtl-page-order`, `cell-neighbour-line-lost`, `cell-neighbour-line-misaligned`, `cell-neighbour-line-two-away` (+3 more) |
 | `cells matching {x} found, but: {relation} {x} doesn't match {x} ({n} edits, {n} allowed)` | [How it reads](#how-it-reads) | `cell-locator-interior-gold-3`, `cell-locator-interior-page-3`, `cell-locator-top-heading-3`, `cell-locator-right-heading-3`, `cell-locator-left-3` (+7 more) |
 | `cells matching {x} found, but: no {relation} cell` | [Empty cells and the end of a table](#empty-cells-and-the-end-of-a-table) | `cell-edge-self`, `cell-empty-copy`, `cell-empty-shifted`, `cell-empty-colspan`, `cell-empty-edge` (+1 more) |
