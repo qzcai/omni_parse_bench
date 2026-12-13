@@ -149,11 +149,52 @@
   "text-caret-sup-gold",
   "text-caret-unit"
  ],
+ "M615": [
+  "text-wave-dash-kept",
+  "text-wave-dash-kept-reverse",
+  "text-wave-dash-same"
+ ],
+ "M616": [
+  "text-asterisk-operator-is-asterisk",
+  "text-asterisk-operator-is-asterisk-reverse"
+ ],
+ "M631": [
+  "tex-stop-after-text-word",
+  "tex-stop-before-text",
+  "tex-stop-between-letters-kept",
+  "tex-stop-spaced-dot-gold-cdot"
+ ],
+ "M644": [
+  "rep-mark-glyph-copies",
+  "rep-mark-glyph-not-three",
+  "rep-mark-glyph-number"
+ ],
+ "M645": [
+  "rep-mark-alt-places-on-text"
+ ],
+ "M646": [
+  "vb-comb-gold-cells"
+ ],
  "M660": [
   "ab-struck-only"
  ],
  "M661": [
   "ab-struck-between"
+ ],
+ "M680": [
+  "cell-indic-bengali",
+  "cell-indic-bengali-heading",
+  "cell-indic-conjunct-wrong",
+  "cell-indic-hindi",
+  "cell-indic-hindi-heading",
+  "cell-indic-malayalam",
+  "cell-indic-malayalam-heading",
+  "cell-indic-telugu",
+  "cell-indic-telugu-heading",
+  "vb-indic-bengali",
+  "vb-indic-hindi",
+  "vb-indic-malayalam",
+  "vb-indic-telugu"
  ],
  "M704": [
   "lm-br-before-unmarked-item",
@@ -190,45 +231,5 @@
   "fm-span-math",
   "fm-span-separator",
   "fm-span-sign"
- ],
- "M615": [
-  "text-wave-dash-kept",
-  "text-wave-dash-kept-reverse",
-  "text-wave-dash-same"
- ],
- "M616": [
-  "text-asterisk-operator-is-asterisk",
-  "text-asterisk-operator-is-asterisk-reverse"
- ],
- "M631": [
-  "tex-stop-after-text-word",
-  "tex-stop-before-text",
-  "tex-stop-between-letters-kept",
-  "tex-stop-spaced-dot-gold-cdot"
- ],
- "M644": [
-  "rep-mark-glyph-copies",
-  "rep-mark-glyph-not-three",
-  "rep-mark-glyph-number"
- ],
- "M645": [
-  "rep-mark-alt-places-on-text"
- ],
- "M646": [
-  "vb-comb-gold-cells"
- ],
- "M680": [
-  "cell-indic-hindi",
-  "cell-indic-bengali",
-  "cell-indic-malayalam",
-  "cell-indic-telugu",
-  "cell-indic-hindi-heading",
-  "cell-indic-bengali-heading",
-  "cell-indic-malayalam-heading",
-  "cell-indic-telugu-heading",
-  "vb-indic-hindi",
-  "vb-indic-bengali",
-  "vb-indic-malayalam",
-  "vb-indic-telugu"
  ]
 }

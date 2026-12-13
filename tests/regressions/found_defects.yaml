@@ -1257,3 +1257,13 @@ entries:
   principle: P5
   relation: M199
   kind: open
+- id: conjunct-long-cell
+  found_by: strike
+  finding: "a table_cell cell of 22 conjuncts (88 characters, over the 64 from which table_cells._too_many_letters runs) fails itself at 0 edits: the cell early exit counts the letters of a conjunct, not its grapheme cluster (chain._word_letters is the cluster count). 0 of 24,408 gold table_cell tests have such a cell (gold p2): 1.10.1"
+  test_type: table_cell
+  args: {"cell": {"text": "क्ष क्ष क्ष क्ष क्ष क्ष क्ष क्ष क्ष क्ष क्ष क्ष क्ष क्ष क्ष क्ष क्ष क्ष क्ष क्ष क्ष क्ष", "max_diffs": 0}}
+  output: "<table><tr><td>क्ष क्ष क्ष क्ष क्ष क्ष क्ष क्ष क्ष क्ष क्ष क्ष क्ष क्ष क्ष क्ष क्ष क्ष क्ष क्ष क्ष क्ष</td></tr></table>"
+  expect: pass
+  principle: P22
+  relation: M680
+  pending: {branch: hunter/opb-w-strike-J, sha: 14503301}

@@ -136,6 +136,7 @@ Indic conjuncts (a consonant, a virama and a consonant are one cluster of severa
 | I | and the same word as the heading over it is found whole (heading and cell are one chain equality each) | `ക്ലാസ്`, headings `ക്ലാസ്` | `<table><tr><th>ക്ലാസ്</th></tr><tr><td>ക്ലാസ്</td></tr></table>` | pass | `cell-indic-malayalam-heading` (M680) |
 | I | a cell of Telugu conjuncts (consonant, virama, consonant: one cluster of several letters) written out is found (the early exit counted letters, not the cluster cells) | `విద్యార్థి` | `<table><tr><th>Name</th></tr><tr><td>విద్యార్థి</td></tr></table>` | pass | `cell-indic-telugu` (M680) |
 | I | and the same word as the heading over it is found whole (heading and cell are one chain equality each) | `విద్యార్థి`, headings `విద్యార్థి` | `<table><tr><th>విద్యార్థి</th></tr><tr><td>విద్యార్థి</td></tr></table>` | pass | `cell-indic-telugu-heading` (M680) |
+| P | ...and a different letter in a conjunct cell still fails | `अर्धतशक` | `<table><tr><td>अर्धतशख</td></tr></table>` | fail: `no cell matching 'अर्धतशक' in any table` | `cell-indic-conjunct-wrong` (M680) |
 <!-- /cases -->
 
 Nested tables:
@@ -469,7 +470,7 @@ Each reason is the text a failed test records, with `{x}` for text from the page
 | reason | rule | cases |
 |---|---|---|
 | `no tables found` | [How it reads](#how-it-reads) | `cell-no-table` |
-| `no cell matching {x} in any table` | [How it reads](#how-it-reads) | `cell-op-blank-letters`, `cell-content-leader`, `cell-content-ellipsis-th`, `cell-leader-page-3`, `cell-leader-gold-3` (+25 more) |
+| `no cell matching {x} in any table` | [How it reads](#how-it-reads) | `cell-indic-conjunct-wrong`, `cell-op-blank-letters`, `cell-content-leader`, `cell-content-ellipsis-th`, `cell-leader-page-3` (+26 more) |
 | `cells matching {x} found, but: not under the headings {x}` | [How it reads](#how-it-reads) | `cell-nested-heading-other`, `cell-heading-unit-case`, `cell-struck-cell-keeps-column`, `cell-span-lines-other-column`, `cell-span-lines-too-many` (+11 more) |
 | `cells matching {x} found, but: {relation} {x} doesn't match {x} (over {n} edits)` | [How it reads](#how-it-reads) | `cell-left-unit-case`, `cell-rtl-page-order`, `cell-neighbour-line-lost`, `cell-neighbour-line-misaligned`, `cell-neighbour-line-two-away` (+3 more) |
 | `cells matching {x} found, but: {relation} {x} doesn't match {x} ({n} edits, {n} allowed)` | [How it reads](#how-it-reads) | `cell-locator-interior-gold-3`, `cell-locator-interior-page-3`, `cell-locator-top-heading-3`, `cell-locator-right-heading-3`, `cell-locator-left-3` (+7 more) |

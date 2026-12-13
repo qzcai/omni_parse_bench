@@ -42,6 +42,7 @@ TABLES = [
                 cell(f"cell-indic-{name}-heading", "I", "and the same word as the heading over it is found whole (heading and cell are one chain equality each)", word, f"<table><tr><th>{word}</th></tr><tr><td>{word}</td></tr></table>", headings=(word,)),
             )
         ],
+        cell("cell-indic-conjunct-wrong", "P", "...and a different letter in a conjunct cell still fails", "अर्धतशक", "<table><tr><td>अर्धतशख</td></tr></table>", why=True),
     ),
     table(
         "cell-nested",
