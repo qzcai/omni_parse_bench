@@ -307,6 +307,7 @@ STRAY_ROWS = [
     ("a space and a dash close a present claim", _stray("present", "Amenorrhea \u2014"), True),
     ("a negative number is the text", _stray("present", "-35\u00b0F"), False),
     ("a footnote star is the text", _stray("present", "* Frequency as calculated by reported claims"), False),
+    ("a closing point is punctuation", _stray("present", "de vaincre son courage \u00b7"), False),
     ("a minus opening a latex arg", T("a", "present", {"content": {"latex": "- 40 x = - 240"}}), False),
     ("a minus before a formula", _stray("present", "- \\sum_{z} P(z)"), False),
     ("a dash on both ends is a decoration", _stray("present", "\u2014 CONTINUED ON NEXT PAGE \u2014"), False),
@@ -328,8 +329,9 @@ def test_stray_marker_is_strict_only(tmp_path):
 # A claim of the page's text starts or ends inside a word of the page: "n by increases in" for "driven by ...".
 # The page's own text layer is the evidence (a dataset ships it in a .pdf page); a page with none is not checked.
 # The rule is strict on purpose: a lowercase edge whose every place in the text layer sits in a lowercase run
-# (a glued word of the layer, or a capital, is not a hit). Known: the claims waiting for a fix.
-MIDWORD_KNOWN = frozenset(['068682d533c39f817bd7855be4760d9a56ef_page_3.pdf_order_a745c0b0', 'olmo_arxiv_math-2503.04604_pg3-p1-rx-r0', 'olmo_arxiv_math-2503.06226_pg4-p1-rx-r1', 'olmo_arxiv_math-2503.07741_pg8-p1-rx-r1', 'olmo_long_tiny_text-20_pg42_pg1-p1-fin-1', 'olmo_long_tiny_text-20_pg46_pg1-p1-vs1', 'olmo_long_tiny_text-20_pg49_pg1-p1-rx-r1', 'olmo_long_tiny_text-20_pg58_pg1-p1-fin-8', 'olmo_long_tiny_text-20_pg58_pg1-p1-rx-r1', 'olmo_multi_column-00f6c2eea6b51fb1bf637b5f8a850588d7e2_page_8_pg1-p1-rx-r1', 'olmo_multi_column-019a8841dddeb304774ba62a9f5d8dccb43d_page_2_pg1-p1-ent-2', 'rotation_skew-rs4ae9e8c6_rot270-p1-vs1', 'synth_copies-sv51868ed1-p1-rx-r0', 'synth_copies-sv7076100a-p1-ordD0', 'synth_copies-sv7076100a-p1-ordD1', 'tables_derived-PMC2657002.1_doc-p6-vs0'])
+# (a glued word of the layer, or a capital, is not a hit). Known: claims the text layer flags that a person has not
+# ruled on (a glued word of the layer, a hyphenated line, a variable).
+MIDWORD_KNOWN = frozenset(['068682d533c39f817bd7855be4760d9a56ef_page_3.pdf_order_a745c0b0', 'olmo_arxiv_math-2503.04604_pg3-p1-rx-r0', 'olmo_long_tiny_text-20_pg42_pg1-p1-fin-1', 'olmo_long_tiny_text-20_pg46_pg1-p1-vs1', 'olmo_long_tiny_text-20_pg49_pg1-p1-rx-r1', 'olmo_long_tiny_text-20_pg58_pg1-p1-fin-8', 'olmo_long_tiny_text-20_pg58_pg1-p1-rx-r1', 'olmo_multi_column-00f6c2eea6b51fb1bf637b5f8a850588d7e2_page_8_pg1-p1-rx-r1', 'olmo_multi_column-019a8841dddeb304774ba62a9f5d8dccb43d_page_2_pg1-p1-ent-2', 'rotation_skew-rs4ae9e8c6_rot270-p1-vs1', 'synth_copies-sv51868ed1-p1-rx-r0', 'tables_derived-PMC2657002.1_doc-p6-vs0'])
 
 
 def _lower_run(a, b):

@@ -280,12 +280,12 @@ def r_budget_rule(t: _tests.Test, suite: str) -> list[Hit]:
 
 Rule = Callable[[_tests.Test, str], list[Hit]]
 # A list item's marker is not part of its text: a claim that opens with a dash or bullet and a space, or closes
-# with a space and one, took the marker from the page's list or a wrapped line. (A sign glued to a number, "-35",
+# with a space and a dash, took the marker from the page's list or a wrapped line. (A sign glued to a number, "-35",
 # and a footnote star are the text itself.)
 _STRAY_TYPES = frozenset({"present", "repeat", "order", "verbatim", "format"})
 _STRAY_MARK = re.escape(DASHES) + "\u2022\u00b7\u25aa\u25cf\u25e6\u2023"      # the reader's dashes and the bullets
 _STRAY_MARK_SET = frozenset(DASHES + "\u2022\u00b7\u25aa\u25cf\u25e6\u2023")      # a minus before a formula, or a dash on both ends ("\u2014 CONTINUED \u2014"), is not a list marker
-_STRAY_RE = re.compile(rf"^[{_STRAY_MARK}]\s+\S|\S\s+[{_STRAY_MARK}]$")
+_STRAY_RE = re.compile(rf"^[{_STRAY_MARK}]\s+\S|\S\s+[{re.escape(DASHES)}]$")      # a closing bullet or point is the page's punctuation (a medieval hand ends a line with one)
 
 
 def _text_args(v: Any) -> Iterable[str]:
