@@ -152,6 +152,7 @@ former code test type is this mark; no published test used it.
 <!-- cases:format-rules -->
 | | difference | gold | output | verdict | case |
 |---|---|---|---|---|---|
+| I | a Persian kaf or yeh in the page where the test has the Arabic one (law: arabic_joining): the context is found, as present finds it | underline on `گھر`, context `نكاح گھر دليل` | `<p>16.3 پاکستان پہلے غیر ساتھ جدوجید نکاح <u>گھر</u> دلیل سال تعالی ایک کاسا۔ اسکے ایک وطن پ</p>` | pass | `fm-persian-kaf-context` |
 | I | the span in `<b>` | bold on `total`, context `the total due` | `the <b>total</b> due` | pass | `fm-bold` |
 | I | `<strong>` is bold | bold on `total`, context `the total due` | `the <strong>total</strong> due` | pass | `fm-strong` |
 | I | an inline style is bold | bold on `total`, context `the total due` | `the <span style="font-weight: 700">total</span> due` | pass | `fm-bold-style` |

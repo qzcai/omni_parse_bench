@@ -143,7 +143,7 @@ def _chain_verbatim(t: Verbatim, v: views.Html) -> Mark:
         other = _region_check(t, chain.tokens_of_output(glyphs), at_text=True)
         if other[0]:
             return other
-    if not result[0] and _RAISED_AFTER_LETTER.search(v.html):
+    if not result[0] and not lowered and _RAISED_AFTER_LETTER.search(v.html):
         # a raised figure typed after a letter (`x^2`, `x²`) is the footnote mark or the digit of `x2` too, as
         # `present` reads it (rule `sup_digits`): the page with it written as a digit is the other reading, add-only
         page = empty_page.NOTHING.sub("", v.html).replace(WRAP, "\ufffd")

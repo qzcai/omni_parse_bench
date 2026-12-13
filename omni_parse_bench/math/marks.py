@@ -110,7 +110,7 @@ class Marked(NamedTuple):
 
 def fold(s: str) -> str:
     """What a format test compares: the typography fold, NFC, case-folded, with no whitespace."""
-    return "".join(unicodedata.normalize("NFC", normalize.typography(s)).casefold().split())
+    return "".join(unicodedata.normalize("NFC", normalize.arabic_joining(normalize.typography(s))).casefold().split())
 
 
 def footnote_symbols(s: str) -> bool:

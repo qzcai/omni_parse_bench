@@ -9,6 +9,7 @@ CODE_ = "def total(xs):\n    s = 0\n    return s"
 TABLES = [
     table(
         "format-rules",
+        fmt("fm-persian-kaf-context", "I", "a Persian kaf or yeh in the page where the test has the Arabic one (law: arabic_joining): the context is found, as present finds it", "نكاح ", "گھر", " دليل", ["underline"], "<p>16.3 پاکستان پہلے غیر ساتھ جدوجید نکاح <u>گھر</u> دلیل سال تعالی ایک کاسا۔ اسکے ایک وطن پ</p>"),
         fmt("fm-bold", "I", "the span in `<b>`", T, B_, A, ["bold"], "the <b>total</b> due"),
         fmt("fm-strong", "I", "`<strong>` is bold", T, B_, A, ["bold"], "the <strong>total</strong> due"),
         fmt("fm-bold-style", "I", "an inline style is bold", T, B_, A, ["bold"], 'the <span style="font-weight: 700">total</span> due'),

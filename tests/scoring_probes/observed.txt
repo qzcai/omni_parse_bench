@@ -1047,6 +1047,8 @@ vb-longer-label	fail	copy 2 of 2: between 'Date of birth:' and 'Place of birth:'
 vb-script-spelling	pass
 vb-glued-sup-glyph	pass
 vb-glued-sup-digit	pass
+vb-lowered-glyph-not-raised-glyph	fail	between 'A' and 'B' holds 'R²' where the gold has 'R₂' (max_diffs 0)
+vb-lowered-glyph-not-raised-element	fail	between 'A' and 'B' holds '2' where the gold has 'R₂' (max_diffs 0)
 vb-glued-sup-dropped	fail	between 'A' and 'B' holds '2' where the gold has 'R' (max_diffs 0)
 vb-footnote	fail	between 'Abstract' and 'Introduction' holds 'We study parsing.1' where the gold has 'We study parsing.' (max_diffs 0)
 vb-whole-page-extra	fail	the page holds 'Page intentionally left blank This page is empty.' where the gold has 'Page intentionally left blank' (max_diffs 0)
@@ -1178,6 +1180,7 @@ la-list	fail	a list block at [0.20, 0.40, 0.80, 0.50]: '- item'
 la-many	fail	a caption block at [0.20, 0.40, 0.80, 0.50]: 'Fig. 1' (and 1 more)
 la-tiny	fail	a code block at [0.50, 0.50, 0.51, 0.51]: ''
 ## format-rules
+fm-persian-kaf-context	pass
 fm-bold	pass
 fm-strong	pass
 fm-bold-style	pass

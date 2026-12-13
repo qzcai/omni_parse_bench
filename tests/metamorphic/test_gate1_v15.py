@@ -21,15 +21,21 @@ def test_gate1_v15_D2_a_spaced_magnitude_equals_the_glued_one_at_cased_and_words
     assert at(gold, para(out), point, 0)
 
 
-# D3: U+3001 is a list separator, never inside a number: two Numbers
-@pytest.mark.parametrize("claim", ["613", "614"])
+# D3: U+3001 is a list separator; only before exactly three digits is it the thousands comma
+# (law `num-comma-glyphs`, 12-12 17:04: `613、614` is `613,614`; the rows below keep the list reading elsewhere)
+@pytest.mark.parametrize("claim", ["613", "61"])
 def test_gate1_v15_D3_an_ideographic_comma_separates_two_numbers(claim):
-    assert present(claim, para("613、614")) and at(claim, para("613、614"), "words")
+    assert present(claim, para("613、61")) and at(claim, para("613、61"), "words")
 
 
-@pytest.mark.parametrize("gold", ["613614", "613,614"])
+@pytest.mark.parametrize("gold", ["61361", "613,61"])
 def test_gate1_v15_D3_the_pair_is_not_one_number(gold):
-    assert fails_everywhere(gold, "613、614")
+    assert fails_everywhere(gold, "613、61")
+
+
+@pytest.mark.parametrize("gold", ["613,614", "613、614"])
+def test_gate1_v15_D3_before_exactly_three_digits_it_is_the_thousands_comma(gold):
+    assert present(gold, para("613、614")) and not present("613", para("613、614"))
 
 
 # D5 a circled digit is its own symbol, not its number: the plain number never reads it
@@ -138,15 +144,19 @@ def test_gate1_v15_Q6_option1_at_text_the_raised_digit_still_costs():
     assert not at("m\u00b2", para("m2"), "text", 0)
 
 
-# U+FF64 = U+3001 (NFKC): a list separator, never inside a number
-@pytest.mark.parametrize("claim", ["1", "234"])
+# U+FF64 = U+3001 (NFKC): a list separator, the thousands comma only before exactly three digits (`num-comma-glyphs`)
+@pytest.mark.parametrize("claim", ["1", "23"])
 def test_gate1_v15_Q7_a_halfwidth_ideographic_comma_separates_two_numbers(claim):
-    assert present(claim, para("1\uff64234")) and at(claim, para("1\uff64234"), "words")
+    assert present(claim, para("1\uff6423")) and at(claim, para("1\uff6423"), "words")
 
 
-@pytest.mark.parametrize("gold", ["1,234", "1234"])
+@pytest.mark.parametrize("gold", ["1,23", "123"])
 def test_gate1_v15_Q7_it_is_not_a_grouping_comma(gold):
-    assert fails_everywhere(gold, "1\uff64234")
+    assert fails_everywhere(gold, "1\uff6423")
+
+
+def test_gate1_v15_Q7_before_exactly_three_digits_it_is_the_grouping_comma():
+    assert present("1,234", para("1\uff64234")) and not present("1", para("1\uff64234"))
 
 
 # a Cyrillic \u0445 between numbers is the dimension operator and equals `x` at Cased/Words; at Text the spelling costs 1

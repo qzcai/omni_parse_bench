@@ -100,6 +100,8 @@ TABLES = [
         verbatim("vb-script-spelling", "I", "a raised digit written as inline math, against a content that spells it as a word", "Results", "Done", "R 2 of the model", "<p>Results</p><p>R$^{2}$ of the model</p><p>Done</p>"),
         verbatim("vb-glued-sup-glyph", "I", "a raised figure glued after a letter meets the content that writes it raised (`R²`)", "A", "B", "R²", "<p>A R<sup>2</sup> B</p>"),
         verbatim("vb-glued-sup-digit", "I", "and the content that writes it as a digit (`R2`), as `present` reads it (rule sup_digits)", "A", "B", "R2", "<p>A R<sup>2</sup> B</p>"),
+        verbatim("vb-lowered-glyph-not-raised-glyph", "P", "a lowered glyph in the content (`R₂`) is not the raised glyph the page writes (`R²`): a raised figure is never a lowered one", "A", "B", "R₂", "<p>A R² B</p>"),
+        verbatim("vb-lowered-glyph-not-raised-element", "P", "nor the raised element (`<sup>2</sup>`)", "A", "B", "R₂", "<p>A R<sup>2</sup> B</p>"),
         verbatim("vb-glued-sup-dropped", "P", "a content that leaves the glued raised figure out fails: the figure is content here", "A", "B", "R", "<p>A R<sup>2</sup> B</p>"),
         verbatim("vb-footnote", "P", "a footnote marker the content does not hold", "Abstract", "Introduction", "We study parsing.", "<p>Abstract</p><p>We study parsing.<sup>1</sup></p><p>Introduction</p>"),
         verbatim("vb-whole-page-extra", "P", "no anchors: a line added to the page", None, None, "Page intentionally left blank", "<p>Page intentionally left blank</p><p>This page is empty.</p>", why=True),

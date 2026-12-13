@@ -778,8 +778,9 @@ def _holds_letters(base: list[Token], variant: list[Token]) -> bool:
     """Whether the letters and digits of the variant's tokens are, in order, among those of the base tokens it
     was placed on (the variant is the base with something left out): a window placed where the variant's text
     is not the base's (a text the alignment lost) is no place of the base."""
-    want = [c for t in variant for c in t.canon.lower() if c.isalnum()]
-    have = iter(c for t in base for c in t.canon.lower() if c.isalnum())
+    # (raised and lowered digits, fraction glyphs and fullwidth forms are the letters they fold to)
+    want = [c for t in variant for c in unicodedata.normalize("NFKC", t.canon).lower() if c.isalnum()]
+    have = iter(c for t in base for c in unicodedata.normalize("NFKC", t.canon).lower() if c.isalnum())
     return all(c in have for c in want)
 
 
