@@ -284,6 +284,7 @@ Rule = Callable[[_tests.Test, str], list[Hit]]
 # and a footnote star are the text itself.)
 _STRAY_TYPES = frozenset({"present", "repeat", "order", "verbatim", "format"})
 _STRAY_MARK = re.escape(DASHES) + "\u2022\u00b7\u25aa\u25cf\u25e6\u2023"      # the reader's dashes and the bullets
+_STRAY_MARK_SET = frozenset(DASHES + "\u2022\u00b7\u25aa\u25cf\u25e6\u2023")      # a minus before a formula, or a dash on both ends ("\u2014 CONTINUED \u2014"), is not a list marker
 _STRAY_RE = re.compile(rf"^[{_STRAY_MARK}]\s+\S|\S\s+[{_STRAY_MARK}]$")
 
 
@@ -291,7 +292,8 @@ def r_stray_marker(t: _tests.Test, suite: str) -> list[Hit]:
     """`stray-marker`: a text claim does not open or close with a list marker (a dash or bullet set off by a space)."""
     if t.test_type not in _STRAY_TYPES or t.settings.get("absent"):
         return []
-    return [Hit("stray-marker", t.id, repr(s[:40])) for s in _strings(t.args) if _STRAY_RE.search(s.strip())]
+    return [Hit("stray-marker", t.id, repr(s[:40])) for s in _strings(t.args) if _STRAY_RE.search(s.strip())
+            and "\\" not in s and not (s.strip()[0] in _STRAY_MARK_SET and s.strip()[-1] in _STRAY_MARK_SET)]
 
 
 PER_TEST: tuple[Rule, ...] = (r_ignorable, r_forbidden, r_repeat_zero, r_no_excess_source, r_heading_count,

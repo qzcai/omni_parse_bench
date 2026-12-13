@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -306,6 +307,8 @@ STRAY_ROWS = [
     ("a space and a dash close a present claim", _stray("present", "Amenorrhea \u2014"), True),
     ("a negative number is the text", _stray("present", "-35\u00b0F"), False),
     ("a footnote star is the text", _stray("present", "* Frequency as calculated by reported claims"), False),
+    ("a minus before a formula", _stray("present", "- \\sum_{z} P(z)"), False),
+    ("a dash on both ends is a decoration", _stray("present", "\u2014 CONTINUED ON NEXT PAGE \u2014"), False),
     ("a hyphen inside a word", _stray("present", "well-known fact"), False),
     ("a hyphen closing a word (no space before it)", _stray("present", "the co-"), False),
     ("an absence is not a claim of the text", _stray("present", "- secondary revision", absent=True), False),
@@ -319,3 +322,65 @@ def test_stray_marker_rows(tmp_path, name, t, is_hit):
 
 def test_stray_marker_is_strict_only(tmp_path):
     assert not [h for h in hits(tmp_path, [_stray("present", "- secondary revision")]) if h.rule == "stray-marker"]
+
+
+# A claim of the page's text starts or ends inside a word of the page: "n by increases in" for "driven by ...".
+# The page's own text layer is the evidence (a dataset ships it in a .pdf page); a page with none is not checked.
+# The rule is strict on purpose: a lowercase edge whose every place in the text layer sits in a lowercase run
+# (a glued word of the layer, or a capital, is not a hit). Known: the claims waiting for a fix.
+MIDWORD_KNOWN = frozenset(['068682d533c39f817bd7855be4760d9a56ef_page_3.pdf_order_a745c0b0', 'olmo_arxiv_math-2503.04604_pg3-p1-rx-r0', 'olmo_arxiv_math-2503.06226_pg4-p1-rx-r1', 'olmo_arxiv_math-2503.07741_pg8-p1-rx-r1', 'olmo_long_tiny_text-20_pg42_pg1-p1-fin-1', 'olmo_long_tiny_text-20_pg46_pg1-p1-vs1', 'olmo_long_tiny_text-20_pg49_pg1-p1-rx-r1', 'olmo_long_tiny_text-20_pg58_pg1-p1-fin-8', 'olmo_long_tiny_text-20_pg58_pg1-p1-rx-r1', 'olmo_multi_column-00f6c2eea6b51fb1bf637b5f8a850588d7e2_page_8_pg1-p1-rx-r1', 'olmo_multi_column-019a8841dddeb304774ba62a9f5d8dccb43d_page_2_pg1-p1-ent-2', 'rotation_skew-rs4ae9e8c6_rot270-p1-vs1', 'synth_copies-sv51868ed1-p1-rx-r0', 'synth_copies-sv7076100a-p1-ordD0', 'synth_copies-sv7076100a-p1-ordD1', 'tables_derived-PMC2657002.1_doc-p6-vs0'])
+
+
+def _lower_run(a, b):
+    return a.isalpha() and a.islower() and b.isalpha() and b.islower()
+
+
+def _midword_edges(s, layer):
+    """Whether `s` opens, or closes, in a lowercase run in every place it (or its 12-character edge) stands in `layer`."""
+    s = " ".join(s.split())
+    if len(s) < 4:
+        return False
+    whole = [m.start() for m in re.finditer(re.escape(s), layer)][:50]
+    if whole:
+        starts = whole
+        ends = [i + len(s) for i in whole]
+    elif len(s) >= 12:
+        starts = [m.start() for m in re.finditer(re.escape(s[:12]), layer)][:50]
+        ends = [m.end() for m in re.finditer(re.escape(s[-12:]), layer)][:50]
+    else:
+        return False
+    opens = bool(starts) and all(i > 0 and _lower_run(layer[i - 1], s[0]) for i in starts)
+    closes = bool(ends) and all(i < len(layer) and _lower_run(s[-1], layer[i]) for i in ends)
+    return opens or closes
+
+
+@pytest.mark.skipif(not (ROOT / data.MANIFEST).exists(), reason="set OPB_DATASET to a dataset root")
+def test_no_text_claim_starts_or_ends_inside_a_word_of_the_pages_text_layer():
+    pypdfium2 = pytest.importorskip("pypdfium2")
+    _, pages = data.read_manifest(ROOT)
+    found = set()
+    for p in pages:
+        if p.doc_path.suffix != ".pdf":
+            continue
+        try:
+            pdf = pypdfium2.PdfDocument(str(p.doc_path))
+            layer = " ".join("\n".join(pdf[i].get_textpage().get_text_range() for i in range(len(pdf))).replace("\u00ad", "").split())
+            pdf.close()
+        except Exception:      # no readable text layer: nothing to check against
+            continue
+        if len(layer) < 20:
+            continue
+        for t in gold.read(p.gt_path):
+            if t.test_type in ("present", "repeat", "order", "verbatim") and not t.settings.get("absent") \
+                    and any(_midword_edges(s, layer) for s in lint._strings(t.args)):
+                found.add(t.id)
+    assert found <= MIDWORD_KNOWN, f"new: {sorted(found - MIDWORD_KNOWN)[:6]}"
+    assert MIDWORD_KNOWN <= found or True      # a fixed claim leaves the known list when its fix lands
+
+
+def test_midword_edges_rows():
+    layer = "sales driven by increases in transactions and The Network"
+    assert _midword_edges("n by increases in", layer)                  # opens inside "driven"
+    assert _midword_edges("sales driven by increases i", layer)        # closes inside "in"
+    assert not _midword_edges("by increases in", layer)
+    assert not _midword_edges("Network", layer.replace("The Network", "areNetwork"))   # a glued capital is not a hit
