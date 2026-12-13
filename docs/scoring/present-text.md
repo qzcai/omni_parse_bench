@@ -906,11 +906,11 @@ Each reason is the text a failed test records, with `{x}` for text from the page
 | reason | rule | cases |
 |---|---|---|
 | `[chain] {x} not found within {n} edits at {point}` | [How it reads](#how-it-reads); [Numbers are exact](#numbers-are-exact); [The digit edge](#the-digit-edge) | `text-wave-dash-kept`, `text-wave-dash-kept-reverse`, `text-asterisk-operator-kept`, `text-asterisk-operator-kept-reverse`, `text-arabic-yeh-final` (+181 more) |
-| `{x} is followed by {x} to the end of the page` | [Blank fields](#blank-fields-blank_after) | `blank-checkbox-checked`, `invent-amount`, `invent-hint-word`, `invent-comb-digit`, `invent-comb-letter` (+6 more) |
+| `{x} is followed by {x} to the end of the page` | [Blank fields](#blank-fields-blank_after) | `blank-value-after-label-line`, `blank-checkbox-checked`, `invent-amount`, `invent-hint-word`, `invent-comb-digit` (+7 more) |
 | `{x} is followed by {x} before the next field` | [Blank fields](#blank-fields-blank_after) | `blank-value-far`, `invent-repeated-one-filled`, `invent-repeated-cell-paragraph`, `invent-value`, `invent-na` (+1 more) |
 | `{x} cell's value cell ({side}) holds {x}` | [Blank fields](#blank-fields-blank_after) | `invent-repeated-row`, `invent-table-right-column-below`, `invent-table-two-right`, `invent-table-below-blank-right`, `invent-table-two-down` (+8 more) |
 | `{x} is followed by {x} after its table, to the end of the page` | [Blank fields](#blank-fields-blank_after) | `invent-after-one-column`, `invent-after-table` |
-| `{x} has {x} before it` | [Blank fields](#blank-fields-blank_after) | `blank-value-line-above`, `invent-before-label`, `invent-table-before-label` |
+| `{x} has {x} before it` | [Blank fields](#blank-fields-blank_after) | `blank-value-same-line-before`, `invent-before-label`, `invent-table-before-label` |
 | `{x} is followed by {x} in its cell` | [Blank fields](#blank-fields-blank_after) | `invent-table-rest`, `invent-cell-paragraph-line`, `invent-cell-paragraph-after` |
 | `{x} not found whole, at a word edge, in one paragraph or one table cell` | [Blank fields](#blank-fields-blank_after) | `invent-split-label` |
 <!-- /why -->
