@@ -774,6 +774,15 @@ def _subsequence_origin(base: str, variant: str) -> list[int]:
     return origin
 
 
+def _holds_letters(base: list[Token], variant: list[Token]) -> bool:
+    """Whether the letters and digits of the variant's tokens are, in order, among those of the base tokens it
+    was placed on (the variant is the base with something left out): a window placed where the variant's text
+    is not the base's (a text the alignment lost) is no place of the base."""
+    want = [c for t in variant for c in t.canon.lower() if c.isalnum()]
+    have = iter(c for t in base for c in t.canon.lower() if c.isalnum())
+    return all(c in have for c in want)
+
+
 def _gold_for(gold, removed: frozenset[str]):
     """The gold read as the page is read with `removed`: its own variant for the features it has (combs as
     written, raised runs all marks), the gold as it is for the others."""
@@ -846,7 +855,7 @@ def _with_alts(
                 o_first, o_last = origin[o_first], origin[o_last]
             a = max(bisect.bisect_right(starts, o_first) - 1, 0)
             b = max(bisect.bisect_right(starts, o_last) - 1, 0)
-            if (a, b) not in have:
+            if (a, b) not in have and _holds_letters(out[a : b + 1], alt[w.first : w.last + 1]):
                 have.add((a, b))
                 placed.append(Window(a, b, w.cost, w.lo, w.hi))
     return sorted(found + placed, key=lambda w: (w.first, -w.last)) if placed else found

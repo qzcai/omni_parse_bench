@@ -875,6 +875,10 @@ rep-heading-copy	pass
 rep-struck-copy-printed	pass
 rep-struck-copy-out	pass
 rep-struck-copy-three	fail	'Ann Lee' appears 1x, not 3x
+rep-mark-glyph-copies	pass
+rep-mark-glyph-not-three	fail	'Wells score' appears 2x, not 3x
+rep-mark-glyph-number	pass
+rep-mark-alt-places-on-text	pass
 rep-pass	pass
 rep-case	pass
 rep-spacing	fail	'Total Due' appears 0x, not 1x

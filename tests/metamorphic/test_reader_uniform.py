@@ -1267,6 +1267,39 @@ def test_a_repeat_count_is_the_count_of_either_reading_of_struck_text(plain, str
     assert holds(plain) and holds(plain + struck) and not holds(plain + struck + 1)
 
 
+@relation(HOLDS, domain="a repeat claim over a page with 2 to 4 copies of a phrase, one footnote mark glyph (`∗`, `†`, `‡`, `*`) raised after a word before them, and a closing paragraph")
+@given(st.integers(2, 4), st.sampled_from(["\u2217", "\u2020", "\u2021", "*"]))
+def test_a_footnote_mark_glyph_adds_no_copy_to_a_repeat_count(copies, glyph):
+    """A repeat claim of the number of copies the page prints passes, and one more fails, whatever glyph the
+    footnote mark is written with (the reader folds `\u2217` to `*`: the page read with its marks out must place its
+    windows on the page's own tokens). [M644]
+    Why it matters for a score: a mark is free; it cannot add a copy to every count of the page."""
+    from omni_parse_bench.scorers.unit_tests import repeat as rp
+    from omni_parse_bench.scorers.unit_tests import text_claims as TC
+
+    page = views.html(f"<p>Adjusted<sup>{glyph}</sup> HR " + " and the ".join(["Wells score"] * copies) + " again.</p>")
+    holds = lambda n: rp.repeat(rp.Repeat(TC.Text("Wells score", 0), n), page)[0]
+    assert holds(copies) and not holds(copies + 1)
+
+
+@relation(HOLDS, domain="a repeat claim over a page whose paragraphs carry a subscripted math symbol (`SOA<sub>$\\beta$PIN</sub>`) and `[n]` marks, then a table cell holding a number once")
+@given(st.sampled_from(["[83]", "[21]", "[7]"]))
+def test_a_page_read_without_its_marks_places_no_window_off_the_page_text(mark):
+    """The count of a number held once in a cell is one, whatever math and marks the paragraphs before it carry
+    (a window the marks-out reading finds where its letters are not those of the page's tokens is no copy). [M645]
+    Why it matters for a score: the extra reading may only re-find copies the page has."""
+    from omni_parse_bench.scorers.unit_tests import repeat as rp
+    from omni_parse_bench.scorers.unit_tests import text_claims as TC
+
+    body = (
+        "<p>-SP ($p=0.042$) and SOA<sub>$\\beta$PIN</sub>-SP ($p=0.048$). This indicated the involvement of DNA damage as well as "
+        f"angiogenesis {mark}, as demonstrated by the secondary genotoxicity {mark}. Taken together, these findings indicate that "
+        "exposure to SP, SOA<sub>$\\beta$PIN</sub></p>"
+    )
+    page = views.html(body + "<table><tr><td>0.067</td></tr></table><p>The pathways are shown, as is the media exposed to SOA</p>")
+    assert rp.repeat(rp.Repeat(TC.Number("0.067"), 1), page)[0]
+
+
 @relation(HOLDS, domain="a 16 to 24 word passage the gold has once, written twice, a footnote mark (raised run, symbol or bracket) inside its second copy at any word")
 @given(st.integers(16, 24), st.integers(1, 15), st.sampled_from(["<sup>1</sup>", "<sup>*</sup>", "<sup>†</sup>", " [2]"]))
 def test_a_footnote_mark_inside_a_repeated_passage_does_not_hide_the_repeat(n, at, mark):
