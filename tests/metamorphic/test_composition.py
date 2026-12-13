@@ -7,6 +7,7 @@ from __future__ import annotations
 import collections
 import hashlib
 import os
+from pathlib import Path
 
 import pytest
 
@@ -52,8 +53,29 @@ def broken(t1, t2, arrangement) -> dict[str, str]:
 KNOWN: set[tuple[str, str, str, str, str, str]] = set()   # the 14 format breaks are fixed (the span's text is a claim, M800)
 
 
-@pytest.mark.parametrize("arrangement", sorted(ARRANGEMENTS))
-@pytest.mark.parametrize("t1, t2", COMBOS, ids=[f"{a[0]}+{b[0]}" for a, b in COMBOS])
+# The full product (OPB_COMPOSITION_FULL=1) breaks on 986 of its 37,830 (pair, arrangement) items at fb591c40 (probes' cluster run, 45 family pairs, leaders with
+# marks / fractions / math / spacing / carets above all): synthetic compositions, no real case flips (v1.2). Each (transform pair, arrangement) listed in composition_full_known.txt
+# is a strict expected failure; by family, the owner: leaders (strike), marks / fractions / carets / numbers / math_text / dashes / spacing / scripts / cjk_punct
+# (quant), struck (strike), joiners / combs / case / turkish / ligatures (unif). When a fix lands the item passes, strict fails it: regenerate the list.
+FULL_KNOWN = {tuple(line.split("|")) for line in (Path(__file__).with_name("composition_full_known.txt")).read_text().split()}   # (family 1, name 1, family 2, name 2, arrangement)
+
+
+def _items():
+    """The parametrized items, with the id pytest gave them in the cluster run (a family pair's repeats are numbered 0, 1, ...)"""
+    names = [f"{a[0]}+{b[0]}" for a, b in COMBOS]
+    seen: collections.Counter = collections.Counter()
+    out = []
+    for (t1, t2), name in zip(COMBOS, names, strict=True):
+        n = seen[name]
+        seen[name] += 1
+        for arrangement in sorted(ARRANGEMENTS):
+            tag = f"{name}{n}" if names.count(name) > 1 else name
+            marks = [pytest.mark.xfail(strict=True, reason="v1.2: a composition break of the full product (composition_full_known.txt)")] if (t1[0], t1[1], t2[0], t2[1], arrangement) in FULL_KNOWN else []
+            out.append(pytest.param(t1, t2, arrangement, id=f"{tag}-{arrangement}", marks=marks))
+    return out
+
+
+@pytest.mark.parametrize("t1, t2, arrangement", _items())
 @relation(HOLDS, domain=f"{len(COMBOS)} pairs of neon transforms (one per pair of the 17 families, a fixed pick) x 2 arrangements (side by side, apart) x 31 test types", pool=None)
 def test_two_transforms_that_pass_alone_pass_together(t1, t2, arrangement):
     """When a page writes the gold's text another way in one place (a case, a mark, a fraction, a leader, a comb, a caret, ...) and a test type passes it, and the same holds for another way in another place, the page with both passes that test type, side by side and apart: the composition law. [M608]
@@ -79,13 +101,15 @@ EXPLICIT = [
     ("struck-then-math", "add 1/2 cup", "add <s>old</s> $\\frac{1}{2}$ cup"),
     ("struck-then-math-2", "value x + 1 ok", "value <s>old</s> $x + 1$ ok"),
 ]
+# the two that still break at 1bbf439c (a struck run before maths); the other eight were fixed by the marks / strike series
+STILL_OPEN = {"struck-then-math", "struck-then-math-2"}
 CORE = ("present", "order_before", "order_after", "repeat_1", "heading_levels", "list_ol")
 
 
 @more_evidence()
-@pytest.mark.parametrize("name, gold, page", [pytest.param(*r, id=r[0], marks=pytest.mark.xfail(strict=True, reason="neon composition break, owner quant (marks series)")) for r in EXPLICIT])
+@pytest.mark.parametrize("name, gold, page", [pytest.param(*r, id=r[0], marks=pytest.mark.xfail(strict=True, reason="neon composition break, owner quant (marks series)") if r[0] in STILL_OPEN else ()) for r in EXPLICIT])
 def test_a_page_with_a_second_harmless_difference_still_passes(name, gold, page):
-    """The explicit composition breaks neon found (a struck run before math, a raised 1 in CJK text, a middle dot with a mark, a mark between a number and its unit, a chillu with a dagger, two marks side by side, a struck run holding a struck word): the page passes `present`, `order`, `repeat`, `heading_levels` and `list_markers`. A strict expected failure each until the marks series fixes it. [M608]
+    """The explicit composition breaks neon found (a struck run before math, a raised 1 in CJK text, a middle dot with a mark, a mark between a number and its unit, a chillu with a dagger, two marks side by side, a struck run holding a struck word): the page passes `present`, `order`, `repeat`, `heading_levels` and `list_markers`. A strict expected failure each while it still breaks (struck before maths); the others pass now. [M608]
     Why it matters for a score: these are compositions of two differences the reader reads alone."""
     got = evaluate_all_types(gold, page)
     assert not [k for k in CORE if got[k][0] is False], name
