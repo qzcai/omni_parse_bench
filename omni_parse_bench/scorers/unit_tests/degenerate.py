@@ -2,7 +2,8 @@
 
 A page's output is DEGENERATE when its raw text is over `MAX_RAW` characters, its read text (the output
 without its tags) over `MAX_TEXT`, its elements nest deeper than `MAX_DEPTH`, or it holds more than
-`MAX_ELEMENTS` elements (table cells included), its braces `{ }` nest deeper than `MAX_GROUPS` (math nested
+`MAX_ELEMENTS` elements (table cells included), it leaves more than `MAX_UNCLOSED` formatting elements unclosed (the html parser costs the square of them:
+18 s for 20,000), its braces `{ }` nest deeper than `MAX_GROUPS` (math nested
 that deep is not read; reading such a page cost tens of seconds), or a run of `REPEAT_WORDS` consecutive
 words occurs `MAX_PASSAGE` times or more in an output of at least `LOOP_TEXT` characters of text (a loop).
 The first four caps sit above every page of the published runs (the
@@ -23,6 +24,7 @@ MAX_RAW = 1_000_000
 MAX_TEXT = 200_000
 MAX_DEPTH = 200
 MAX_ELEMENTS = 50_000
+MAX_UNCLOSED = 2000    # formatting elements (`b`, `i`, `a`, ...) a page leaves unclosed: html5lib is quadratic in them
 MAX_GROUPS = 200     # brace nesting: real math nests a dozen deep; `equations.MAX_NESTING` (64) is not read
 # A passage of REPEAT_WORDS words (the words of `no_excess_repeats`: letters, digits and marks, a Han, kana
 # character a word of its own) written MAX_PASSAGE times in an output of LOOP_TEXT characters of text or more:
@@ -35,6 +37,7 @@ LOOP_TEXT = 20_000     # a loop is looked for in outputs of at least this many c
 _COMMENT = re.compile(r"<!--.*?(?:-->|\Z)", re.S)
 _TAG = re.compile(r"<(/?)([A-Za-z][A-Za-z0-9:-]*)(?:\s[^<>]*)?(/?)>")
 _BRACE = re.compile(r"\\.|[{}]", re.S)    # an escaped character (`\{`) is no group
+_FORMATTING = frozenset("a b big code em font i s small strong tt u".split())
 _VOID = frozenset(
     "area base br col embed hr img input link meta param source track wbr".split()
 )
@@ -52,12 +55,15 @@ def check(value: Any) -> str | None:
     if len(value) > MAX_RAW:
         return f"raw output over {MAX_RAW:,} characters"
     depth = deepest = elements = 0
+    unclosed: collections.Counter = collections.Counter()
     markup = sum(m.end() - m.start() for m in _COMMENT.finditer(value))    # a comment is no read text
     for m in _TAG.finditer(value):
         markup += m.end() - m.start()
         close, name, selfclose = m[1], m[2].lower(), m[3]
         if not close:
             elements += 1
+        if name in _FORMATTING and not selfclose:
+            unclosed[name] += -1 if close else 1
         if close:
             depth = max(0, depth - 1)
         elif not selfclose and name not in _VOID:
@@ -67,6 +73,8 @@ def check(value: Any) -> str | None:
         return f"text over {MAX_TEXT:,} characters"
     if deepest > MAX_DEPTH:
         return f"nesting deeper than {MAX_DEPTH} elements"
+    if max(unclosed.values(), default=0) > MAX_UNCLOSED:
+        return f"more than {MAX_UNCLOSED:,} formatting elements left unclosed"
     if "{" in value and _group_depth(value) > MAX_GROUPS:
         return f"braces nested deeper than {MAX_GROUPS} groups"
     if elements > MAX_ELEMENTS:
