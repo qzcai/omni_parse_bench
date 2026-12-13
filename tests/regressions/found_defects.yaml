@@ -1124,7 +1124,7 @@ entries:
   expect: pass
   principle: P16
   relation: M800
-  pending: {branch: v1.2, sha: v1.2}
+  fixed_in: quant-8d086718
 - id: gemini-rt-49d
   found_by: gemini-audit
   finding: "v1.2 (strike): format fails a struck run at the edge of a bold span (gold span 'Smith and Jones' vs page '<b>Smith and Jones <s>extra</s></b>'): the struck text is not part of what a reader sees"

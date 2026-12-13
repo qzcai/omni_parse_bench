@@ -215,8 +215,8 @@ What it penalizes:
 | I | a raised digit written as inline math, against a content that spells it as a word | `Results` … `Done`: `R 2 of the model` | `<p>Results</p><p>R$^{2}$ of the model</p><p>Done</p>` | pass | `vb-script-spelling` |
 | I | a raised figure glued after a letter meets the content that writes it raised (`R²`) | `A` … `B`: `R²` | `<p>A R<sup>2</sup> B</p>` | pass | `vb-glued-sup-glyph` |
 | I | and the content that writes it as a digit (`R2`), as `present` reads it (rule sup_digits) | `A` … `B`: `R2` | `<p>A R<sup>2</sup> B</p>` | pass | `vb-glued-sup-digit` |
-| P | a lowered glyph in the content (`R₂`) is not the raised glyph the page writes (`R²`): a raised figure is never a lowered one | `A` … `B`: `R₂` | `<p>A R² B</p>` | fail | `vb-lowered-glyph-not-raised-glyph` |
-| P | nor the raised element (`<sup>2</sup>`) | `A` … `B`: `R₂` | `<p>A R<sup>2</sup> B</p>` | fail | `vb-lowered-glyph-not-raised-element` |
+| P | a lowered glyph in the content (`R₂`) is not the raised glyph the page writes (`R²`): a raised figure is never a lowered one | `A` … `B`: `R₂` | `<p>A R² B</p>` | fail | `vb-lowered-glyph-not-raised-glyph` (M439) |
+| P | nor the raised element (`<sup>2</sup>`) | `A` … `B`: `R₂` | `<p>A R<sup>2</sup> B</p>` | fail | `vb-lowered-glyph-not-raised-element` (M439) |
 | P | a content that leaves the glued raised figure out fails: the figure is content here | `A` … `B`: `R` | `<p>A R<sup>2</sup> B</p>` | fail | `vb-glued-sup-dropped` |
 | P | a footnote marker the content does not hold | `Abstract` … `Introduction`: `We study parsing.` | `<p>Abstract</p><p>We study parsing.<sup>1</sup></p><p>Introduction</p>` | fail | `vb-footnote` (M438, M439) |
 | P | no anchors: a line added to the page | page start … page end: `Page intentionally left blank` | `<p>Page intentionally left blank</p><p>This page is empty.</p>` | fail: `the page holds 'Page intentionally left blank This page is empty.' where the gold has 'Page intentionally left blank' (max_diffs 0)` | `vb-whole-page-extra` |
@@ -276,7 +276,7 @@ Each reason is the text a failed test records, with `{x}` for text from the page
 <!-- why:verbatim -->
 | reason | rule | cases |
 |---|---|---|
-| `{where} holds {x} where the gold has {x} (max_diffs {n})` | [How it reads](#how-it-reads) | `vb-cells-nbsp-group`, `vb-alt-region`, `vb-filled`, `vb-filler`, `vb-dash` (+32 more) |
+| `{where} holds {x} where the gold has {x} (max_diffs {n})` | [How it reads](#how-it-reads) | `vb-cells-nbsp-group`, `vb-alt-region`, `vb-filled`, `vb-filler`, `vb-dash` (+34 more) |
 | `start {x} not found whole, at a word edge` | [How it reads](#how-it-reads) | `vb-no-start` |
 | `end {x} not found whole, at a word edge` | [How it reads](#how-it-reads) | `vb-no-end` |
 | `no end {x} after start {x}` | [How it reads](#how-it-reads) | `vb-end-first` |

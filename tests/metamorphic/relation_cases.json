@@ -57,9 +57,12 @@
   "vb-footnote"
  ],
  "M439": [
-  "vb-footnote"
+  "vb-footnote",
+  "vb-lowered-glyph-not-raised-element",
+  "vb-lowered-glyph-not-raised-glyph"
  ],
  "M442": [
+  "fm-persian-kaf-context",
   "text-arabic-yeh-initial"
  ],
  "M443": [

@@ -187,7 +187,7 @@ def test_the_generators_cover_every_fold_op_and_every_reader_rule():
 
 # ================================================================== M600: the gate-1 suite is a named part of the certificate
 
-GATE1_FILES, GATE1_FUNCTIONS = 26, 306      # tests/metamorphic/test_gate1_*.py: files, and test functions
+GATE1_FILES, GATE1_FUNCTIONS = 26, 308      # tests/metamorphic/test_gate1_*.py: files, and test functions
 
 
 @relation(HOLDS, domain="the 26 gate-1 test files (306 test functions): the verdicts the old scorer guaranteed on the rows of the reader's gate", pool=None)
