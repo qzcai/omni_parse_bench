@@ -462,3 +462,15 @@ def test_order_containment_reads_the_fold_so_a_heading_inside_its_paragraph_is_a
                              "after": {"text": "The proportion of patients was measured", "max_diffs": 0}})
     assert {h.rule for h in hits(tmp_path, [inside])} == {"order-containment"}
     assert hits(tmp_path, [apart]) == []
+
+
+def test_order_containment_is_by_whole_words_cancer_is_not_inside_cancers(tmp_path):
+    other_word = T("a", "order", {"before": {"text": "Liver cancer", "max_diffs": 0},
+                                  "after": {"text": "There were 1029 primary liver cancers diagnosed during", "max_diffs": 0}})
+    start_of_word = T("b", "order", {"before": {"text": "Pancreas can", "max_diffs": 0},
+                                     "after": {"text": "There were pancreas cancers detected", "max_diffs": 0}})
+    same_word = T("c", "order", {"before": {"text": "Liver cancer", "max_diffs": 0},
+                                 "after": {"text": "There were 1029 primary liver cancer cases diagnosed", "max_diffs": 0}})
+    cjk = T("d", "order", {"before": {"text": "肝癌", "max_diffs": 0}, "after": {"text": "原发性肝癌病例共有", "max_diffs": 0}})
+    assert hits(tmp_path, [other_word, start_of_word]) == []
+    assert {h.test_id for h in hits(tmp_path, [same_word, cjk])} == {"c", "d"}

@@ -129,13 +129,33 @@ def r_heading_count(t: _tests.Test, suite: str) -> list[Hit]:
     return []
 
 
+_SPACED_SCRIPTS = ("LATIN", "GREEK", "CYRILLIC")
+
+
+def _spaced_letter(ch: str) -> bool:
+    return ch.isalpha() and unicodedata.name(ch, "").startswith(_SPACED_SCRIPTS)
+
+
+def _inside(a: str, b: str) -> bool:
+    """`a` is in `b` as whole words: a hit that is a longer word's start or end (`cancer` in `cancers`) is a different
+    word, not a copy. In a script that does not part its words (CJK, Thai, ...) any substring counts."""
+    i = b.find(a)
+    while i >= 0 and a:
+        j = i + len(a)
+        if not ((i > 0 and _spaced_letter(a[0]) and _spaced_letter(b[i - 1]))
+                or (j < len(b) and _spaced_letter(a[-1]) and _spaced_letter(b[j]))):
+            return True
+        i = b.find(a, i + 1)
+    return False
+
+
 def r_order_containment(t: _tests.Test, suite: str) -> list[Hit]:
     """`order-containment`: the two spans of an order test are not one inside the other (order.md: such a
-    test passes on unrelated copies)."""
+    test passes on unrelated copies). Whole words: `cancer` in `cancers` is another word."""
     if t.test_type != "order":
         return []
     a, b = (normalize.fold(t.args[r]["text"]) for r in ("before", "after"))      # the fold the scorer reads: case and spacing do not part them
-    if a in b or b in a:
+    if _inside(a, b) or _inside(b, a):
         return [Hit("order-containment", t.id, "before and after: one is inside the other")]
     return []
 
