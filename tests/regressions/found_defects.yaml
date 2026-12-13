@@ -1237,6 +1237,16 @@ entries:
   principle: P5
   relation: M642
   pending: {target: "1.12.1"}
+- id: format-gold-letters-per-piece
+  found_by: dataset-run
+  finding: "format placing: layout_format._gold_letters folds a test's before, span and after one piece at a time, while the page's letters are folded in their words, so a page that writes the three with no blank between them fails the context ('the context is not in the output') where a Persian or Urdu kaf or yeh that ended a word turns medial once the next word is joined, or a number and a comma join into one quantity; the same glued Latin words pass. The 13 dataset format tests that failed their own answer were this (the answer builder glued; it now writes the words apart); a faithful page passes."
+  test_type: format
+  args: {span: {text: "درک", max_diffs: 0}, before: {text: "مراسم.", max_diffs: 0}, after: {text: "داشتن", max_diffs: 0}, marks: {value: {bold: true}}}
+  output: "<p>مراسم.<b>درک</b>داشتن</p>"
+  expect: pass
+  principle: P5
+  relation: M682
+  pending: {target: "1.12.1"}
 - id: repeat-alt-origin-drift
   found_by: dataset-run
   finding: "the marks-out alternative reading keeps a raised `∗` where the base text reads `*`, so the origin mapping of a window loses sync at that glyph and maps every later window onto the page's last token; a math span holding the claim's digits in order then passes the letters guard and the repeat count is one too high (a real page of the published dataset: '1.1' written 5 times counted 6)"

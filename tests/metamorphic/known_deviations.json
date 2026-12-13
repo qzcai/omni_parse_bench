@@ -1,1 +1,13 @@
-{}
+{
+  "M682": {
+    "status": "bug",
+    "description": "A `format` test of a bold span fails a page that writes `before`, the span and `after` with no blank between them when the glued words fold differently from the words alone (a Persian or Urdu kaf or yeh that ended a word is medial once the next word is joined; a number and a comma that join into one quantity), though the same glued Latin words pass.",
+    "counterexample": "format bold on `درک`, context `مراسم.` before and `داشتن` after, on `<p>مراسم.<b>درک</b>داشتن</p>`: the context is not in the output (with a blank between the words it passes).",
+    "why_this_status": "layout_format._gold_letters folds the test's before, span and after one piece at a time, while the page's letters are folded in their words; a bug, listed for 1.12.1 (ledger format-gold-letters-per-piece).",
+    "effect_on_scores": "small",
+    "effect_basis": "13 of the dataset's 6,991 format tests fail their own answer when it is written glued (12 Persian or Urdu synth_exact, 1 bhl with a number and a comma); a faithful page, with the words apart, passes all 6,991",
+    "how_common": "only an output that glues a bold span to a Persian or Urdu neighbouring word, or to a number and a comma, with no blank",
+    "who_is_affected": "systems that write words of those scripts or digits run together around a formatted span",
+    "enumerated_over_real_tests": false
+  }
+}
