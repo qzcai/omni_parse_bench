@@ -164,9 +164,6 @@ MUTATIONS: list[tuple[str, str, str, str]] = [
     ('M528', 'scorers/unit_tests/format_structure.py',
      '    rules = text_claims.claim_rules(gold_text)\n',
      '    rules = frozenset({"word_edges"})\n'),
-    ('M529', 'scorers/unit_tests/verbatim.py',
-     '    if not result[0] and _GLUED_SUP.search(v.html):',
-     '    if False:'),
     ('M581', 'reading/reader/builder.py',
      '            if "comb_runs" in self.rules and (markup & _OWN_MEANING or has_numeral(s, forms=True)):',
      '            if "comb_runs" in self.rules:'),
@@ -996,6 +993,12 @@ MUTATIONS: list[tuple[str, str, str, str]] = [
 # Mutants that no test can kill because the change is not observable through the scorer: listed with the reason, run by
 # no one, kept so that a reader of this file sees they were looked at.
 EQUIVALENT = [
+    ('M529', 'scorers/unit_tests/verbatim.py',
+     '    if not result[0] and _GLUED_SUP.search(v.html):',
+     '    if False:',
+     "the glyph fallback (`Mg<sup>2</sup>` as `Mg²`): same evidence as the M612 entry below: with `_GLUED_SUP` matching nothing, so this "
+     "fallback and the digit one beside it dead, no probe row, no case of 924 grids and 6000 random pages changes its verdict; the chain reads "
+     "the raised figure as the digit and as the glyph on its own (rule sup_digits)"),
     ('M526', 'scorers/unit_tests/format_structure.py',
      '            if t.cls == "Wrap":\n                continue',
      '            if False:\n                continue',
