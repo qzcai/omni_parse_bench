@@ -1267,7 +1267,7 @@ def test_a_repeat_count_is_the_count_of_either_reading_of_struck_text(plain, str
     assert holds(plain) and holds(plain + struck) and not holds(plain + struck + 1)
 
 
-@relation(HOLDS, domain="a repeat claim over a page with 2 to 4 copies of a phrase, one footnote mark glyph (`∗`, `†`, `‡`, `*`) raised after a word before them, and a closing paragraph")
+@relation(HOLDS, domain="a repeat claim over a page with 2 to 4 copies of a phrase, one footnote mark glyph (`∗`, `†`, `‡`, `*`) raised after a word before them, and a paragraph before with a subscripted math symbol and a `[n]` mark")
 @given(st.integers(2, 4), st.sampled_from(["\u2217", "\u2020", "\u2021", "*"]))
 def test_a_footnote_mark_glyph_adds_no_copy_to_a_repeat_count(copies, glyph):
     """A repeat claim of the number of copies the page prints passes, and one more fails, whatever glyph the
@@ -1277,7 +1277,9 @@ def test_a_footnote_mark_glyph_adds_no_copy_to_a_repeat_count(copies, glyph):
     from omni_parse_bench.scorers.unit_tests import repeat as rp
     from omni_parse_bench.scorers.unit_tests import text_claims as TC
 
-    page = views.html(f"<p>Adjusted<sup>{glyph}</sup> HR " + " and the ".join(["Wells score"] * copies) + " again.</p>")
+    # (a paragraph before whose marks-out reading differs from the page in glyphs: a math symbol in a subscript, a `[n]` mark)
+    before = "<p>-SP ($p=0.042$) and SOA<sub>$\\beta$PIN</sub>-SP ($p=0.048$) as shown [83], and SOA<sub>$\\beta$PIN</sub></p>"
+    page = views.html(before + f"<p>Adjusted<sup>{glyph}</sup> HR " + " and the ".join(["Wells score"] * copies) + " again.</p>")
     holds = lambda n: rp.repeat(rp.Repeat(TC.Text("Wells score", 0), n), page)[0]
     assert holds(copies) and not holds(copies + 1)
 
