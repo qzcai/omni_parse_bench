@@ -53,3 +53,17 @@ def test_the_session_hook_fails_a_whole_suite_run_with_a_relation_that_never_ran
     session = types.SimpleNamespace(config=cfg, exitstatus=0)
     conftest.pytest_sessionfinish(session, 0)
     assert session.exitstatus == pytest.ExitCode.TESTS_FAILED and label in lines[0] and files
+
+
+def test_the_results_of_several_runs_are_read_from_verbose_text_and_junit(tmp_path):
+    text = tmp_path / "pod1.log"
+    text.write_text("[gw3] [ 42%] PASSED tests/metamorphic/test_a.py::test_one[x]\n[gw1] [ 43%] SKIPPED tests/metamorphic/test_a.py::test_two\n"
+                    "tests/metamorphic/test_b.py::test_three[y] FAILED\n")
+    junit = tmp_path / "pod2.xml"
+    junit.write_text('<testsuites><testsuite><testcase classname="tests.metamorphic.test_c" name="test_four[z]"/>'
+                     '<testcase classname="tests.metamorphic.test_c" name="test_five"><skipped type="pytest.skip"/></testcase>'
+                     '<testcase classname="tests.metamorphic.test_c" name="test_six"><skipped type="pytest.xfail"/></testcase>'
+                     '</testsuite></testsuites>')
+    ran, seen = ran_check.read_results([str(text), str(junit)])
+    assert ran == {"test_one", "test_three", "test_four", "test_six"}
+    assert seen == {"tests/metamorphic/test_a.py", "tests/metamorphic/test_b.py", "tests/metamorphic/test_c.py"}
