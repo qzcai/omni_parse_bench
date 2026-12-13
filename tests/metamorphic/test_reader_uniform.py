@@ -85,16 +85,16 @@ def _heading_vs_present(text: str, page_text: str) -> tuple[bool, bool]:
     return heading, present
 
 
-@relation(HOLDS, domain="5 gold headings and 5 ways a page writes one (as is, a footnote mark after the first word, after the last, a star, a trailing figure), each with and without a line break for a blank, heading_levels and present on a page of that heading alone", pool=None)
+@relation(HOLDS, domain="5 gold headings and 6 ways a page writes one (as is, a footnote mark after the first word, after the last, a star, a trailing figure, the first blank left out), each with and without a line break for a blank, heading_levels and present on a page of that heading alone", pool=None)
 @given(st.sampled_from(["Related work here", "Introduction to methods", "Total due now", "Models of 10 kg", "Methods and results"]),
-       st.sampled_from(["{}", "{0}<sup>1</sup>{1}", "{}<sup>1</sup>", "{}<sup>*</sup>", "{}\u00b2"]))
+       st.sampled_from(["{}", "{0}<sup>1</sup>{1}", "{}<sup>1</sup>", "{}<sup>*</sup>", "{}\u00b2", "{0}{1}"]))
 def test_a_headings_text_is_found_as_present_finds_it(gold, shape):
     """On a page that holds one heading and nothing else, `heading_levels` passes the heading's text exactly where `present` finds it (both directions). [M528]
     Why it matters for a score: a heading read otherwise than the chain reads it fails a faithful page, or passes an unfaithful one (reader.md, "Who reads how")."""
     words = gold.split(" ")
     written = {"{}": gold, "{0}<sup>1</sup>{1}": f"{words[0]}<sup>1</sup> {' '.join(words[1:])}",
                "{}<sup>1</sup>": gold + "<sup>1</sup>", "{}<sup>*</sup>": gold + "<sup>*</sup>",
-               "{}\u00b2": gold + "\u00b2"}[shape]
+               "{}\u00b2": gold + "\u00b2", "{0}{1}": gold.replace(" ", "", 1)}[shape]   # (the last: a word glued to the next)
     for page_text in (written, written.replace(" ", "<br>", 1)):
         heading, present = _heading_vs_present(gold, page_text)
         assert heading == present, (gold, page_text, heading, present)
