@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import bisect
-import itertools
 import re
 import unicodedata
 from collections.abc import Sequence
@@ -251,13 +250,12 @@ def _places(p: Format, flat: marks.Marked, prepared: list) -> list[tuple[int, in
     if not found and relaxed and gs:
         # the context as the chain's letters, where the page holds digits of marks between them (the context
         # only locates the span): the same placing, on the readers' own letters
-        pat = re.compile(r"\d*".join(re.escape(c) for c in want_gold))
         for _toks, pp, low, _owner, _first_of, to_m, _letters_str, low_str in prepared:
             def at(n: int, to_m=to_m) -> int | None:
                 return n if to_m is None else to_m.get(n)
 
-            for m in itertools.islice(pat.finditer(low_str), MAX_LETTER_PLACES):
-                idx = _subsequence(low, m.start(), m.end(), want_gold)
+            for m_start, m_end in _find_with_mark_digits(want_gold, low_str, MAX_LETTER_PLACES):
+                idx = _subsequence(low, m_start, m_end, want_gold)
                 if not idx or any(not _mark_digit(flat, pp, at, n) for n in range(idx[0], idx[-1])
                                   if n not in set(idx)):
                     continue
@@ -269,6 +267,116 @@ def _places(p: Format, flat: marks.Marked, prepared: list) -> list[tuple[int, in
                          pp[mapped[2]] + 1, pp[mapped[3]] + 1)
                 found[place[0], place[3]] = place
     return _exact_edges(sorted(found.values()), p, flat)
+
+
+def _find_with_mark_digits(want: str, text: str, limit: int) -> list[tuple[int, int]]:
+    """Exact linear-time equivalent of `[(m.start(), m.end()) for m in islice(re.finditer(
+    r"\\d*".join(map(re.escape, want)), text), limit)]`, avoiding exponential regex backtracking when
+    `want` holds digits and `text` has long digit runs (table pages)."""
+    if not want or not text or limit <= 0:
+        return []
+    m, n = len(want), len(text)
+    if m == 1:
+        out: list[tuple[int, int]] = []
+        at = text.find(want)
+        while at >= 0 and len(out) < limit:
+            out.append((at, at + 1))
+            at = text.find(want, at + 1)
+        return out
+    segs: list[tuple[str, str]] = []  # (digits_before, non_digit_anchor)
+    buf: list[str] = []
+    for c in want:
+        if c.isdecimal():
+            buf.append(c)
+        else:
+            segs.append(("".join(buf), c))
+            buf.clear()
+    trail = "".join(buf)
+
+    out = []
+    c0 = want[0]
+    pos = text.find(c0)
+    while pos >= 0 and len(out) < limit:
+        if not segs:
+            # `want` is all digits (`trail == want`), text[pos] == trail[0]
+            j = pos + 1
+            while j < n and text[j].isdecimal():
+                j += 1
+            p = pos + 1
+            ok = True
+            for ch in trail[1:-1]:
+                p = text.find(ch, p, j)
+                if p < 0:
+                    ok = False
+                    break
+                p += 1
+            end = -1
+            if ok:
+                last = text.rfind(trail[-1], p, j)
+                if last < 0:
+                    ok = False
+                else:
+                    end = last + 1
+            if not ok:
+                pos = text.find(c0, j)
+                continue
+            out.append((pos, end))
+            pos = text.find(c0, end)
+            continue
+
+        cur = pos
+        ok = True
+        jump_to = pos + 1
+        for idx, (digs, anchor) in enumerate(segs):
+            if idx == 0 and not digs:
+                cur += 1
+                continue
+            p = cur + 1 if idx == 0 else cur
+            rem = digs[1:] if idx == 0 else digs
+            j = p
+            while j < n and text[j].isdecimal():
+                j += 1
+            if j >= n or text[j] != anchor:
+                if idx == 0:
+                    jump_to = j
+                ok = False
+                break
+            for ch in rem:
+                p = text.find(ch, p, j)
+                if p < 0:
+                    if idx == 0:
+                        jump_to = j
+                    ok = False
+                    break
+                p += 1
+            if not ok:
+                break
+            cur = j + 1
+
+        end = cur
+        if ok and trail:
+            j = cur
+            while j < n and text[j].isdecimal():
+                j += 1
+            p = cur
+            for ch in trail[:-1]:
+                p = text.find(ch, p, j)
+                if p < 0:
+                    ok = False
+                    break
+                p += 1
+            if ok:
+                last = text.rfind(trail[-1], p, j)
+                if last < 0:
+                    ok = False
+                else:
+                    end = last + 1
+        if ok:
+            out.append((pos, end))
+            pos = text.find(c0, end)
+        else:
+            pos = text.find(c0, jump_to)
+    return out
 
 
 _UNCLOSED_COMMENT = re.compile(r"<!--(?![\s\S]*?-->)")
