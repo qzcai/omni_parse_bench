@@ -4,6 +4,7 @@ import random
 import re
 import time
 
+from omni_parse_bench.reading import views
 from omni_parse_bench.scorers.unit_tests import layout_format
 
 
@@ -35,3 +36,22 @@ def test_find_with_mark_digits_matches_regex_and_is_linear():
     assert layout_format._find_with_mark_digits("123456789012345x", text, 1000) == []
     assert layout_format._find_with_mark_digits("123456789012345", "1" * 100_000, 1000) == []
     assert time.perf_counter() - t0 < 0.2
+
+
+def test_format_mark_on_numeric_table_page_is_bounded():
+    """Real-page shape (PMC1974777.1 p3: ~4.5 KB table of numeric pairs + digit-heavy `before` context):
+    must grade in well under 1 s (the old `\\d*`-joined regex backtracked exponentially for ~2,000 s)."""
+    rows = "".join(f"<p>136/136 136/138 120/124 118/122 140/144 row{k}</p>" for k in range(90))
+    page = f"<p><i>FCA441</i></p>{rows}"
+    t = layout_format.Format(
+        before=" 136/136 136/138 120/124 ",
+        span="FCA441",
+        after=" ATCGGTAGGTAGGTAGATATAG;",
+        max_diffs=0,
+        marks=("italic",),
+        absent=(),
+    )
+    t0 = time.perf_counter()
+    passed, _ = layout_format.format_mark(t, views.html(page))
+    assert not passed
+    assert time.perf_counter() - t0 < 1.0
