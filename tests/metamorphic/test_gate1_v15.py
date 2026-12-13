@@ -22,7 +22,7 @@ def test_gate1_v15_D2_a_spaced_magnitude_equals_the_glued_one_at_cased_and_words
 
 
 # D3: U+3001 is a list separator; only before exactly three digits is it the thousands comma
-# (law `num-comma-glyphs`, 12-12 17:04: `613、614` is `613,614`; the rows below keep the list reading elsewhere)
+# (law `num-comma-glyphs`: `613、614` is `613,614`; the rows below keep the list reading elsewhere)
 @pytest.mark.parametrize("claim", ["613", "61"])
 def test_gate1_v15_D3_an_ideographic_comma_separates_two_numbers(claim):
     assert present(claim, para("613、61")) and at(claim, para("613、61"), "words")

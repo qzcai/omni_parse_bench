@@ -1,5 +1,5 @@
 # ruff: noqa: E501
-"""Every class of number the gold uses, one table (the 12-12 number survey of gold p1; docs/scoring/present-number.md,
+"""Every class of number the gold uses, one table (a survey of the numbers in the gold; docs/scoring/present-number.md,
 "The number classes").
 
 Each row is (rule, kind, gold, page, forward, reverse): the verdict of the gold on the page, and of the page written

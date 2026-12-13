@@ -1,5 +1,5 @@
 # ruff: noqa: E501
-"""M700 to M706: the number classes that were an accident of a library before the 12-12 survey named them
+"""M700 to M706: the number classes that were an accident of a library before a survey of the dataset named them
 (docs/scoring/present-number.md, "The number classes"; the full table is tests/numbers/test_number_classes.py)."""
 from __future__ import annotations
 

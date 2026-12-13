@@ -206,7 +206,7 @@ A failed `present` test with a number arg gives the reasons of a text arg, liste
 
 ## The number classes
 
-Every class of number the gold uses (a survey of the dataset, 12-12) has one named rule. Each rule is pinned by rows of `tests/numbers/test_number_classes.py` (gold, page, verdict, both directions, a text claim and a number claim), and a row that names no rule here fails the test. A `number` argument is checked by the loader as the section on `number` arguments in [reader.md](reader.md) says; a number claim and a text claim of the same gold give one verdict; a gold the loader refuses (`1 234,56`, `1,23,456`, `5‰`, `12:30`) is a text claim.
+Every class of number the gold uses (a survey of the dataset) has one named rule. Each rule is pinned by rows of `tests/numbers/test_number_classes.py` (gold, page, verdict, both directions, a text claim and a number claim), and a row that names no rule here fails the test. A `number` argument is checked by the loader as the section on `number` arguments in [reader.md](reader.md) says; a number claim and a text claim of the same gold give one verdict; a gold the loader refuses (`1 234,56`, `1,23,456`, `5‰`, `12:30`) is a text claim.
 
 | Rule | Law | Example (gold / page) |
 |---|---|---|
