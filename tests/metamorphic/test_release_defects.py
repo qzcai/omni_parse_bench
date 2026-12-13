@@ -185,6 +185,9 @@ def test_a_claim_is_not_found_across_a_wall_of_raised_marks(first, second, mark,
     is nothing but marks; the bound is a rule, and a wall longer than it is not text the claim is found across."""
     gold = f"{first} {second}"
     assert not present(gold, f"{first}{mark * n} {second}"), (first, n)
+    if n == 100:    # (the shortest wall, which hypothesis tries first: a search with an edit to spend costs far more per page)
+        # the search that spends edits bounds its free run by the same `FREE_RUN`, in a second implementation of the bound
+        assert not passes(text_claims.Present(text_claims.Text(gold, 1)), f"<p>{first}{mark * n} {second}</p>"), (first, n, "1 edit")
 
 
 # ------------------------------------------------------------------------------ M468 to M471: text groups in a math span are prose
