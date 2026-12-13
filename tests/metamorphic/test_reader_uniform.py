@@ -1457,7 +1457,7 @@ def test_a_wave_dash_is_kept_not_folded_to_a_tilde(swap, shape):
 @given(st.booleans(), st.sampled_from(["a{}b", "p{}", "x {} y", "1.2{}{}{} (3.4)", "W/m{}K"]))
 def test_an_asterisk_operator_and_an_asterisk_are_one_glyph(swap, shape):
     """`a∗b` is found in `a*b` and the reverse, in `present`; a run `∗∗∗` is the run `***`. [M616]
-    Why it matters for a score: a gold taken from a PDF writes the asterisk operator where every page prints the asterisk (33 tables_derived tests); the two are one glyph (Hunter 12-12; the wave dash stays kept)."""
+    Why it matters for a score: a gold taken from a PDF writes the asterisk operator where every page prints the asterisk (33 tables_derived tests); the two are one glyph (the wave dash stays kept)."""
     shape = shape.replace("{}", "\0")
     gold, page = (shape.replace("\0", "\u2217"), shape.replace("\0", "*"))
     if swap:

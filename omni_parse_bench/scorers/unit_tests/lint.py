@@ -584,7 +584,7 @@ def lint(pages: Sequence[data.Page], tests: Iterable[_tests.Test],
         hits += _absent_contradiction(tests)
         for rule in (_absent_in_present, _order_cycle, _repeat_counts, _format_both_ways, _layout_kind_overlap):
             hits += rule(tests)
-    if strict:      # a judgement of the page's labels, for the release gate: Hunter rules the hits
+    if strict:      # a judgement of the page's labels, for the release gate: a person rules the hits
         hits += _blank_field_labels(tests)
     return [h for h in hits if h.test_id not in (exempt or {}).get(h.rule, ())]
 

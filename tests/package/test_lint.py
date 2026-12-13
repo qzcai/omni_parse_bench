@@ -86,7 +86,7 @@ def test_an_exempt_claim_is_not_a_hit(tmp_path):
     f = tmp_path / "p1.json"
     f.write_text(json.dumps({"tests": BROKEN["repeat-zero"]}), encoding="utf-8")
     page = SimpleNamespace(page_id="p1", suite="s")
-    assert lint.lint([page], gold.read(f), {"repeat-zero": {"a": "Hunter kept it"}}) == []
+    assert lint.lint([page], gold.read(f), {"repeat-zero": {"a": "kept"}}) == []
 
 
 ROOT = Path(os.environ.get("OPB_DATASET", "")).expanduser()

@@ -450,8 +450,8 @@ def _fold_middle_dot(m: re.Match) -> str:
     if _digit_at(s, m.start() - 1, -1) and _digit_at(s, m.end(), 1):
         return m[0]
     return "·"
-# Note: the wave dash 〜 is kept (R4: it is no tilde). The asterisk operator ∗ is the asterisk: one glyph, both ways (Hunter 12-12:
-# the golds taken from PDFs write ∗ where every page prints *), so "∗∗∗" is a leader like "***".
+# Note: the wave dash 〜 is kept (R4: it is no tilde). The asterisk operator ∗ is the asterisk: one glyph, both ways: a
+# gold taken from a PDF writes ∗ where every page prints *, so "∗∗∗" is a leader like "***".
 _PRE_NFKC = str.maketrans({"∗": "*"})
 # Note: Romanian writes ș and ț with a comma below, but a keyboard or font often gives the cedilla forms ş and
 # ţ. The Hebrew gershayim ״ is a mark of its own, not a double quote: it stays as printed (principle P16: the

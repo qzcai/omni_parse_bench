@@ -188,7 +188,7 @@ def test_raw_percent_is_read_in_multiline_display_math():
 
 
 def test_equations_previously_matched_across_comments_and_top_level_rows_still_match():
-    # a raw percent in the OUTPUT is a printed sign when its escaped form renders (Hunter 12-12), no comment
+    # a raw percent in the OUTPUT is a printed sign when its escaped form renders, no comment
     # to match across; in the TEST it has both readings, the comment the fallback (a passing gold still does)
     assert equations.appears(r"x=1% \text{.}", r"$x=1$")[0]
     assert equations.appears(r"x=1% \text{.}", r"$x=1\%\text{.}$")[0]  # and as the printed sign

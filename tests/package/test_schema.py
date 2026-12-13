@@ -130,7 +130,7 @@ def test_a_negative_format_test_is_a_locator_and_a_claim():
 # ---------------------------------------------------------------------------- the reader-uniformity law
 
 def test_every_row_reads_on_the_chain_or_says_why_not():
-    """Hunter's law (12-12): a row reads text on the chain (its point is Id, Text, Cased or Words), or it has a
+    """A rule: a row reads text on the chain (its point is Id, Text, Cased or Words), or it has a
     reason from the fixed list in `schema.OFF_CHAIN`; a row that says it is off the chain without a reason, a
     reason that is not on the list, and a reason on a row that is on the chain all fail. So a new type or a new
     text reader cannot be added without one."""

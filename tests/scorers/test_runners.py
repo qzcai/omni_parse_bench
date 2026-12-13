@@ -402,7 +402,7 @@ def test_plain_is_equations_text_writes_without_loss(latex, plain):
 
 def test_latex_accepts_the_plain_text_of_a_plain_equation():
     assert text_claims.found(text_claims.Latex("\\alpha = 0.05"), views.html("<p>p at α = 0.05</p>"))[0]
-    # a fraction is its slash form (Hunter 12-12): a/b holds it, and a+b/c does not hold (a+b)/c
+    # a fraction is its slash form: a/b holds it, and a+b/c does not hold (a+b)/c
     assert text_claims.found(text_claims.Latex("\\frac{a}{b}"), views.html("<p>a/b</p>"))[0]
     assert not text_claims.found(text_claims.Latex("\\frac{a+b}{c}"), views.html("<p>a+b/c</p>"))[0]
 
