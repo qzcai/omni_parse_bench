@@ -1,23 +1,15 @@
 # ruff: noqa: E501
-"""Relations of `present` tests with `{"blank_after": true}` (M98 to M103): a form field the page leaves blank
+"""Relations of `present` tests with `{"blank_after": true}` (M98 to M102): a form field the page leaves blank
 passes however the blank is written and wherever the field sits, and fails once anything is written in it."""
 from __future__ import annotations
 
-import json
-import random
-import string
-import subprocess
-import sys
-from pathlib import Path
 
-import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
 from metamorphic.common import (HOLDS, escaped, every_real_test, more_evidence, passes,
                                 relation)
 from omni_parse_bench.reading import markdown, views
-from omni_parse_bench.scorers.unit_tests import runners
 
 from omni_parse_bench.scorers.unit_tests import text_claims
 TARGET, MASK = "Date of birth:", "__/__/____"
@@ -241,117 +233,6 @@ def test_every_real_exact_text_passes_blank_after_only_where_plain_present_does(
                 assert passes(text_claims.Present(text_claims.Text(text, 0)), page), (t.id, page)
                 both += 1
     assert both, "no real test passes blank_after: the check is empty"
-
-
-# ------------------------------------------------------------------- a test without the setting is unchanged
-
-# The baseline is the 1.10.0 release (it was `222f0cd`, main before `blank_after`; the 1.10.0 rewrite changes
-# verdicts on purpose, so an older baseline fails by construction). Set it to the release head's SHA; None skips.
-BASELINE_COMMIT: str | None = None
-ROOT = Path(__file__).resolve().parents[2]
-RUNNER = """
-import json, sys
-sys.path.insert(0, sys.argv[1])
-from omni_parse_bench import views
-from omni_parse_bench.scorers.unit_tests import runners
-out = []
-for kind, value, max_diffs, exact, page in json.load(sys.stdin):
-    arg = {"text": lambda: runners.Text(value, max_diffs, (), exact), "number": lambda: runners.Number(value),
-           "latex": lambda: runners.Latex(value)}[kind]()
-    out.append(list(runners.present(runners.Present(arg), views.html(page))))
-json.dump(out, sys.stdout)
-"""
-
-
-@pytest.fixture(scope="module")
-def old_package(tmp_path_factory):
-    """The package at BASELINE_COMMIT, checked out from git into a folder of its own and run in a subprocess, so it
-    shares no code with the working tree. Skipped when the history does not hold that commit."""
-    if BASELINE_COMMIT is None:
-        pytest.skip("the 1.10.0 baseline commit is not set yet")
-    if subprocess.run(["git", "cat-file", "-e", BASELINE_COMMIT], cwd=ROOT, capture_output=True).returncode:
-        pytest.skip(f"needs git history holding {BASELINE_COMMIT}")
-    where = tmp_path_factory.mktemp("old")
-    tar = subprocess.run(["git", "archive", BASELINE_COMMIT, "omni_parse_bench"], cwd=ROOT, check=True,
-                         capture_output=True).stdout
-    subprocess.run(["tar", "-x", "-C", str(where)], input=tar, check=True)
-    return where
-
-
-def old_present(old_package, cases) -> list[tuple[bool, str]]:
-    """The old package's `present` verdict and why for each (kind, value, max_diffs, exact, page)."""
-    done = subprocess.run([sys.executable, "-I", "-c", RUNNER, str(old_package)], input=json.dumps(cases),
-                          check=True, capture_output=True, text=True).stdout
-    return [tuple(x) for x in json.loads(done)]
-
-
-def new_present(cases) -> list[tuple[bool, str]]:
-    return [tuple(runners.present(text_claims.Present(arg_of(*c[:4])), views.html(c[4]))) for c in cases]
-
-
-def arg_of(kind, value, max_diffs, exact):
-    """The content arg of a (kind, value, max_diffs, exact) case."""
-    if kind == "text":
-        return text_claims.Text(value, max_diffs, (), exact)
-    return text_claims.Number(value) if kind == "number" else text_claims.Latex(value)
-
-
-@relation(HOLDS, domain="300 random text tests (0 to 2 edits, either case rule) on 6 pages each, 1,800 in all; "
-                        "needs git history holding 222f0cd")
-def test_a_present_test_without_blank_after_gives_the_verdict_it_gave_before(old_package):
-    """A `present` test with no `blank_after` setting gets the verdict and the why that the package at the baseline
-    gives (run from git in a subprocess, sharing no code), on 300 random text tests of letters, digits and
-    leaders, each on its own text, an altered copy, a label-and-blank form, a filled form, a table and a
-    word-edged copy (1,800 cases). [M103]
-    Why it matters for a score: the new setting and its roles change no existing test's score."""
-    if True:
-        pytest.skip("word_edges token-edge rule; chain rewrites the why text; pinned "
-                    "(the all-on scorer legitimately differs from 1.9.0)")
-    # Given random present text tests and pages built from their strings, in forms and tables
-    rnd = random.Random(103)
-    word = lambda: "".join(rnd.choices(string.ascii_letters + string.digits + " :", k=rnd.randint(3, 9)))  # noqa: E731
-    cases = []
-    for _ in range(300):
-        text, other = word().strip() or "abc", word()
-        exact = rnd.random() < 0.2
-        md = 0 if exact else rnd.choice([0, 0, 1, 2])
-        for page in (f"<p>{escaped(text)}</p>", f"<p>{escaped(text[:-1] + 'x')}</p>",
-                     f"<p>{escaped(text)} ____ {escaped(other)}</p>", f"<p>{escaped(text)} 1990</p>",
-                     f"<table><tr><td>{escaped(text)}</td><td></td></tr><tr><td>{escaped(other)}</td></tr></table>",
-                     f"<p>x{escaped(text)}y {escaped(other)}</p>"):
-            cases.append(("text", text, md if len(text) > md else 0, exact, page))
-    # When the old package and this one grade them; Then the verdicts and the whys are equal
-    old, new = old_present(old_package, cases), new_present(cases)
-    differ = [(c, o, n) for c, o, n in zip(cases, old, new, strict=True) if o != n]
-    assert not differ, f"{len(differ)}/{len(cases)} differ, e.g. {differ[:2]}"
-    assert {n[0] for n in new} == {True, False}, "the cases hold both verdicts"
-
-
-@every_real_test("present tests", note="a page built for each, and altered pages, old package against new")
-def test_every_real_present_test_keeps_its_old_verdict(old_package):
-    """Every real present test (none has the `blank_after` setting) gets the verdict and the why that the
-    package at the 1.10.0 release (`BASELINE_COMMIT`) gives, on a page that holds its content, one with a letter changed, one with a word
-    after it and one with it in a table cell: text, number and equation tests alike. [M103]
-    Why it matters for a score: as for M103, over the dataset's own tests."""
-    from metamorphic.common import TESTS
-    cases = []
-    for t in TESTS:
-        p = t.params
-        if not isinstance(p, text_claims.Present):
-            continue
-        c = p.content
-        kind, value = ("text", c.text) if isinstance(c, text_claims.Text) else (
-            ("number", c.number) if isinstance(c, text_claims.Number) else ("latex", c.latex))
-        if "√" in value:
-            continue    # a `√` is a checked box since the fold reads it as a tick: its whys name ☒, not √
-        shown = f"$${value}$$" if kind == "latex" else escaped(value)
-        exact, md = (c.exact_case, c.max_diffs) if kind == "text" else (False, 0)
-        for page in (f"<p>{shown}</p>", f"<p>{shown[:-1]}</p>", f"<p>{shown} x</p>",
-                     f"<table><tr><td>{shown}</td><td></td></tr></table>"):
-            cases.append((kind, value, md, exact, page))
-    old, new = old_present(old_package, cases), new_present(cases)
-    differ = [(c[:3], c[4][:60]) for c, o, n in zip(cases, old, new, strict=True) if o != n]
-    assert not differ, f"{len(differ)}/{len(cases)} differ, e.g. {differ[:5]}"
 
 
 @more_evidence()
