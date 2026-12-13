@@ -126,7 +126,7 @@ def test_a_reading_written_anywhere_visible_fails_and_left_out_passes():
     string, as `present` finds it: a page that does not is the generator's error, reported apart. [M171]
     Why it matters for a score: the wrong reading is faulted wherever the output shows it, and the page around
     it costs nothing."""
-    xs, bad, unfaithful = strings(), [], []
+    xs, bad, unfaithful = pool_shard(strings()), [], []
     for x in xs:
         for place in PLACES:
             if place in ("inline", "table cell") and LEADING_SIGN.match(x):
@@ -178,7 +178,7 @@ def test_a_copy_with_a_number_changed_passes_at_any_budget():
     cap: numbers are exact, as in `present`. [M173]
     Why it matters for a score: a page that prints a different number than the wrong reading does not hold the
     reading, so a faithful output there is never faulted."""
-    xs, n, bad = [x for x in strings() if re.search(r"\d", x)], 0, []
+    xs, n, bad = pool_shard([x for x in strings() if re.search(r"\d", x)]), 0, []
     for x in xs:
         for m in re.finditer(r"\d+", x):
             j = m.end() - 1
