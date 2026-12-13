@@ -187,9 +187,13 @@ def test_gate1_M1_a_bare_gold_number_is_found_when_the_page_adds_a_unit_percent_
 
 
 # ---- M2 / U1 (spec v1): exact distinct unit IDs never merge, at any point; Words folds a spelling only when it is
-# not itself an exact unit and its fold names exactly one unit (`KG` -> `kg`; `NM` -> `nm` no longer, nM joined the table; not `gb`: GB and Gb; not `MM`: mm and Mm)
+# not itself an exact unit and its fold names exactly one unit (`KG` -> `kg`; not `gb`: GB and Gb). Later signed rule (chain.md,
+# all-caps unit carries no case): an all-caps page unit is read as each member of its case-fold set, so the gold `mm` is found in the
+# page `MM` (and `nm` in `NM`); the gold `MM` is not found in the page `mm`
 UNIT_DISTINCT = [("70μA", "70μF"), ("5mV", "5MV"), ("3Mb", "3mb"), ("2pF", "2PF"), ("5 mV", "5 MV"), ("3 Mb", "3 mb"), ("2 pF", "2 PF"),
-                 ("8GB", "8gb"), ("8 GB", "8 gb"), ("4.8 mm", "4.8 MM"), ("4.8 MB", "4.8 mb"), ("4.8 ms", "4.8 Ms")]
+                 ("8GB", "8gb"), ("8 GB", "8 gb"), ("4.8 MB", "4.8 mb"), ("4.8 ms", "4.8 Ms")]
+# the all-caps page unit carries no case (chain.md): one direction passes, the other keeps the case
+UNIT_CAPS_PAGE = [("4.8 mm", "4.8 MM"), ("775 nm", "775 NM"), ("775 nM", "775 NM")]
 UNIT_FOLDS = [("10 kg", "10 KG"), ("4.8 kg", "4.8 Kg"), ("4.8kg", "4.8KG")]
 
 
@@ -233,7 +237,7 @@ def test_gate1_M2_a_changed_unit_letter_fails_at_every_budget_and_point(gold, ou
 
 @pytest.mark.row("M2")
 @pytest.mark.parametrize("reading, page, passes", [
-    ("Peak emission wavelength 775 nm", "Peak emission wavelength 775 NM", True),     # NM/nm is an ambiguous fold (nM), so no Words match is inferred: not printed
+    ("Peak emission wavelength 775 nm", "Peak emission wavelength 775 NM", False),    # an all-caps page unit carries no case (chain.md): read as nm and as nM, so printed
     ("Peak emission wavelength 775 nm", "Peak emission wavelength 775 nm", False),
     ("Peak emission wavelength 775 nm", "Peak emission wavelength 776 NM", True),
     ("Peak emission wavelength 775 nm", "Peak emission wavelength 775 mm", True),
@@ -316,3 +320,12 @@ def test_gate1_R15_an_x_between_numbers_is_an_operator_so_a_sign_after_it_is_a_s
         assert not present(signed, para(gold), k), signed
         assert not order("alpha", gold, f"<p>alpha</p>{para(signed)}", k)
     assert not present("series 3.2×1.5×0.8 mm", para("series 3.2×−1.5×0.8 mm"), k)
+
+
+@pytest.mark.row("M2")
+@pytest.mark.parametrize("gold, out", UNIT_CAPS_PAGE)
+def test_gate1_M2_an_all_caps_page_unit_carries_no_case_but_the_gold_in_capitals_keeps_it(gold, out):
+    """The signed rule of the all-caps unit (chain.md, cases text-unit-caps-lower/-molar, M573): the gold `mm` is found in the page `MM`, not the gold `MM` in the page `mm`."""
+    for point in ("words",):
+        assert at(gold, para(out), point, 0)
+        assert not at(out, para(gold), point, 0)

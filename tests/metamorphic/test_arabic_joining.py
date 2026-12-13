@@ -52,9 +52,11 @@ def test_letters_that_draw_one_glyph_at_a_position_are_one_letter_there(before, 
     for gold, page in ((a, b), (b, a)) if swap else ((a, b),):
         assert verdicts(gold, f"x {page} y")[:2] == [True, True], (gold, page)
         assert verdicts(gold, page)[2], (gold, page)
-    # a ZWNJ is no text: it never moves the position, so Persian text reads the same with and without it
-    assert verdicts(before + YEH + "\u200c" + after, before + YEH + after)[0]
-    assert verdicts(before + ARABIC_YEH + "\u200c" + after, before + YEH + after)[0]
+    # a ZWNJ between joining letters is drawn (the inert-only joiner rule, M330/M127): it is not equal to the text
+    # without it, and it ends the join, so the yeh before it is a final one, where the two yehs are two letters
+    assert not verdicts(before + YEH + "\u200c" + after, before + YEH + after)[0]
+    assert verdicts(before + YEH + "\u200c" + after, before + YEH + "\u200c" + after)[0]
+    assert not verdicts(before + ARABIC_YEH + "\u200c" + after, before + YEH + "\u200c" + after)[0]
     # initial: nothing joins before it
     ini = ARABIC_YEH + after
     assert verdicts(ini, YEH + after)[0] and verdicts(YEH + after, ini)[0]
