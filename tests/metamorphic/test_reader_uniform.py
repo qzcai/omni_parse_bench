@@ -1076,9 +1076,11 @@ def test_the_cost_of_caret_constructs_grows_in_proportion_to_the_page():
         return least_cpu(lambda: text_claims.found(text_claims.Text("a b", 0), page), **how)
 
     for unit in CARET_CONSTRUCTS:
-        small = took(500, enough=0.1)    # (below 0.1 s the limit is the floor)
+        small = took(500, enough=0.1, repeat=5)    # (below 0.1 s the limit is the floor)
         limit = 2.8 * max(small, 0.1)
-        large = took(1000, enough=limit, far=10 * limit)
+        # (up to nine runs, the sampling ends at the first one under the limit: a loaded machine adds time to a run,
+        # never takes it away, so the least run is the one nearest the cost; a path that rescans costs over the limit in all)
+        large = took(1000, enough=limit, far=10 * limit, repeat=9)
         assert large < limit, (unit, small, large)
     # the read of math spans across the markup of a line: n spans over n segments, not n spans times n segments
     from omni_parse_bench.math import mathread
@@ -1089,9 +1091,9 @@ def test_the_cost_of_caret_constructs_grows_in_proportion_to_the_page():
         found = [(4 * i, 4 * i + 3) for i in range(n)]
         return least_cpu(lambda: mathread.across(segs, plain, found), **how)
 
-    small = across(5000, enough=0.01)   # (below 0.01 s the limit is the floor)
+    small = across(5000, enough=0.01, repeat=5)   # (below 0.01 s the limit is the floor)
     limit = 2.8 * max(small, 0.01)
-    assert across(10000, enough=limit, far=10 * limit) < limit, "mathread.across"
+    assert across(10000, enough=limit, far=10 * limit, repeat=9) < limit, "mathread.across"
 
 
 @relation(HOLDS, domain="digits 1-9 x numerator/denominator pairs written as `a/b`, `<sup>a</sup>/<sub>b</sub>` and glyphs; "

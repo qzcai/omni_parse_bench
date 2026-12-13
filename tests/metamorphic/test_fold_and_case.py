@@ -11,7 +11,7 @@ from hypothesis import HealthCheck, assume, example, given, settings
 from hypothesis import strategies as st
 from support.answers import TESTS
 
-from metamorphic.common import (CELL, HOLDS, ORDER, REPEAT, TEXT, answer_page,
+from metamorphic.common import (CELL, HOLDS, LIMITATION, deviation, ORDER, REPEAT, TEXT, answer_page,
                                 escaped, every_real_test, exact_case_tests,
                                 more_evidence, passes, pool_shard, sharded,
                                 comb_case_is_open, iso_suffix_case_is_open, relation, text_strings,
@@ -539,6 +539,9 @@ def test_every_real_text_test_passes_on_its_answer_in_another_case():
     # three or more single letters one space apart are a comb field in capitals and words otherwise (`A x E`,
     # `comb_runs`)
     changed |= {t.id for t in tests if any(map(comb_case_is_open, text_strings(t.params)))}
+    # an enclosed letter (`Ⓒ`, U+24B6 to U+24E9) is a symbol the chain reads without a case: `Ⓒ` is not `ⓒ`, as `fold`
+    # (which lowercases it) says otherwise (M686, known_deviations.json)
+    changed |= {t.id for t in tests if any(ENCLOSED_LETTER.search(x) for x in text_strings(t.params))}
     upper, swapped, lower = ({t.id for t in tests
                               if passes(t.params, answer_page(with_strings_changed(t.params, outside_math(f))))}
                              for f in (str.upper, str.swapcase, str.lower))
@@ -568,6 +571,9 @@ def flipped(s: str, i: int) -> str:
         return s
     k = spots[i % len(spots)]
     return s[:k] + s[k].swapcase() + s[k + 1:]
+
+
+ENCLOSED_LETTER = re.compile("[\u24b6-\u24e9]")
 
 
 def _makes_caps_unit(text: str, swapped: str) -> bool:
@@ -763,3 +769,18 @@ def test_a_word_broken_at_a_line_end_keeps_its_case_under_exact_case(first, rest
     assert not passes(exact(word), page, exact=True), page
     # (with the letter before the hyphen swapped, the two letters differ in case: no wrap, and the hyphen stays)
     assert passes(text_claims.Present(text_claims.Text(word, 0)), page) == wraps("".join(letters)), page
+
+
+@deviation("M686")
+@relation(LIMITATION, domain="the 26 enclosed capital letters (U+24B6 to U+24CF) and their small forms, read by the text fold and by a `present` test", pool=None)
+def test_the_text_fold_and_the_chain_read_an_enclosed_letter_alike():
+    """An enclosed letter (`Ⓒ`) is one thing to the text fold and to a `present` test: where the fold reads `Ⓒ` and
+    `ⓒ` as one text, the test finds the one in the other, and where it does not, it does not. [M686]
+    Why it matters for a score: the chain reads an enclosed letter as a symbol, which has no case (`Ⓒ` is not `ⓒ`), but
+    the fold lowercases it (`Ⓒ` and `ⓒ` fold to the same text); no verdict moves today (every verdict path reads it as the
+    chain does; the fold's reading is used only in lengths and in a letter count that skips symbols), but the two
+    readings of one character should be one."""
+    for cap in map(chr, range(0x24B6, 0x24D0)):
+        small = chr(ord(cap) + 26)
+        same_fold = fold(cap) == fold(small)
+        assert passes(text_claims.Present(text_claims.Text(cap, 0)), f"<p>{small}</p>") is same_fold, (cap, small)

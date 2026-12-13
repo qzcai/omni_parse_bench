@@ -9,5 +9,16 @@
     "how_common": "only an output that glues a bold span to a Persian or Urdu neighbouring word, or to a number and a comma, with no blank",
     "who_is_affected": "systems that write words of those scripts or digits run together around a formatted span",
     "enumerated_over_real_tests": false
+  },
+  "M686": {
+    "status": "known limitation",
+    "description": "An enclosed letter (U+24B6 to U+24E9, `Ⓒ`) is lowercased by the text fold (`Ⓒ` and `ⓒ` fold to one text) but read by the chain as a symbol with no case: a `present` test of `Ⓒ` does not find `ⓒ`.",
+    "counterexample": "`fold('Ⓒ') == fold('ⓒ')` while present text `Ⓒ` on `<p>ⓒ</p>` fails.",
+    "why_this_status": "the verdict paths read an enclosed letter as the chain does (present, absent, order, table_cell, blank_after, figure_text all say Ⓒ is not ⓒ); the fold's lowercase is used in lengths and where symbols are skipped; the law (enclosed letters are symbols without case) is stated for 1.12.1 (ledger note enclosed-letter-case in the relation).",
+    "effect_on_scores": "none seen",
+    "effect_basis": "probed present, absent, order, table_cell cell and heading, blank_after (paragraph and cell), figure_text, no_invented_text: none moves; one real table_cell (tiny_plans-caltrans_sp2026_p564-p1_pair2, left heading `Ⓒ—`) carries one",
+    "how_common": "one real test in the dataset has an enclosed letter",
+    "who_is_affected": "none today",
+    "enumerated_over_real_tests": false
   }
 }
