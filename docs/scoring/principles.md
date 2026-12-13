@@ -213,9 +213,10 @@ pages, and [tests/metamorphic/README.md](../../tests/metamorphic/README.md) (the
 
 - **Statement.** Case at Words is folded for every word, a word of capitals included (`US` meets `us`): the scorer never
   decides that a case matters. A gold that wants its case read sets `exact_case` (Cased, no budget, exact everywhere
-  the claim reads); the gold sets it for claims of three words or fewer whose case is exact by construction
-  (`derivation` `text_layer`, `publisher_markup`, JATS, `source_transcription`, `authored`), and the gold lint
-  refuses a short claim of another derivation that sets it, or an exact-by-construction one that leaves it out.
+  the claim reads); a short claim (three words or fewer) may set it only if its
+  `derivation` verifies the case: by construction (`text_layer`, `publisher_markup`, JATS, `source_transcription`,
+  `authored`), by agreement (`model_panel`, `extractor_agreement`) or by a human (`human_review`); the gold lint
+  refuses `exact_case` on a short claim of any other derivation.
   Whether an all-caps word (a heading, an acronym, a small-caps run the source printed in capitals) should be exact
   is a decision about the gold, made there.
 - **Scope.** `present`, `order`, `repeat`, `table_cell`, `verbatim` text claims; the setting of the flag is a rule of the gold.
