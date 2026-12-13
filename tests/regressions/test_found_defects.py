@@ -57,20 +57,25 @@ def scored(e) -> str:
     return compare.score({"html": expand(e["output"])}, [t])[0].result
 
 
+# a run that has not finished after this many times its CPU bound in wall time is a hang, not load
+HANG_FACTOR = 6
+
 CHILD = """
 import os, resource, sys, time
 sys.path.insert(0, {tests!r}); sys.path.insert(0, {root!r})
 from regressions.test_found_defects import LEDGER, scored
 e = next(x for x in LEDGER if x["id"] == {id!r})
 sys.stdout.write("ready\\n"); sys.stdout.flush()
-t = time.monotonic()
+t = time.process_time()
 v = scored(e)
-sys.stdout.write("done %f %d\\n" % (time.monotonic() - t, resource.getrusage(resource.RUSAGE_SELF).ru_maxrss)); sys.stdout.flush()
+sys.stdout.write("done %f %d\\n" % (time.process_time() - t, resource.getrusage(resource.RUSAGE_SELF).ru_maxrss)); sys.stdout.flush()
 """
 
 
 def run_cost_child(e, n, seconds):
-    """(seconds taken or None if killed at the bound, peak MB) of one run of the entry at size n ({N} in its strings)."""
+    """(CPU seconds taken or None if it had not finished after `HANG_FACTOR` times the bound in wall time, peak MB) of one run
+    of the entry at size n ({N} in its strings). The bound is CPU time, so that a loaded machine (the suite runs four
+    processes at once) is no stall; the wall-time limit only ends a run that hangs."""
     import os
     import select
     import subprocess
@@ -80,7 +85,7 @@ def run_cost_child(e, n, seconds):
                              env={**os.environ, "PYTHONPATH": str(root), "LEDGER_N": str(n)})
     try:
         assert child.stdout.readline().strip() == "ready"
-        ready, _, _ = select.select([child.stdout], [], [], seconds)
+        ready, _, _ = select.select([child.stdout], [], [], HANG_FACTOR * seconds)
         if not ready:
             return None, 0.0
         _, took, rss = child.stdout.readline().split()
@@ -96,13 +101,14 @@ def run_cost_child(e, n, seconds):
 
 def completes_within(e) -> bool:
     """A cost entry `cost: {seconds, mb, sizes, ratio}`: at each size ({N} in the entry) the verdict arrives within `seconds`
-    (the worst case at the caps) and below `mb` of peak memory; and the larger size takes at most `ratio` times the smaller
-    (linear: doubling the size at most 2.8x the time), unless the smaller takes under 0.3 s. A child past `seconds` is killed."""
+    (the worst case at the caps, in CPU time) and below `mb` of peak memory; and the larger size takes at most `ratio` times
+    the smaller (linear: doubling the size at most 2.8x the time), unless the smaller takes under 0.3 s. A run that has not
+    finished after `HANG_FACTOR` times `seconds` of wall time is killed."""
     c = e["cost"]
     times = []
     for n in c.get("sizes", [0]):
         took, peak = run_cost_child(e, n, c["seconds"])
-        if took is None or peak > c["mb"]:
+        if took is None or took > c["seconds"] or peak > c["mb"]:
             return False
         times.append(took)
     return len(times) < 2 or times[0] < 0.3 or times[-1] <= c["ratio"] * times[0]
@@ -177,3 +183,25 @@ def test_every_generalised_relation_and_its_generator_exist():
     _import_all_relations()
     pairs = yaml.safe_load((Path(__file__).with_name("found_defects.yaml")).read_text())["generalised_by"]
     assert not [m for m in list(pairs) + list(pairs.values()) if m not in RELATIONS], "a generalised or generating relation is not registered"
+
+
+def test_a_cost_bound_is_on_cpu_time_and_a_slowdown_fails_it(monkeypatch):
+    """`completes_within` fails a run over its CPU bound, over its memory bound, a larger size over `ratio` times the smaller,
+    and a run that never finished; it passes the same entry within them, however long the wall clock took.
+    Why it matters for a score: the cost ledger guards the scorer against a page that stalls a grading run; a bound on CPU time holds
+    on a loaded machine and still fails a scorer that got slower."""
+    e = {"id": "x", "cost": {"seconds": 20, "mb": 450, "sizes": [1, 2], "ratio": 2.8}}
+
+    cases = [  # (CPU seconds at each size, peak MB, completes within its bound)
+        ([5.0, 11.0], 100.0, True),
+        ([5.0, 20.5], 100.0, False),            # over the CPU bound
+        ([5.0, 14.5], 100.0, False),            # more than 2.8x for twice the size
+        ([5.0, 11.0], 500.0, False),            # over the memory bound
+        ([None, 11.0], 100.0, False),           # never finished
+        ([5.0 * 1.6, 11.0 * 1.6], 100.0, True),   # a machine 1.6x slower is within the bound
+        ([5.0 * 2.2, 11.0 * 2.2], 100.0, False),  # a scorer 2.2x slower is not
+    ]
+    for times, peak, ok in cases:
+        it = iter(times)
+        monkeypatch.setattr(sys.modules[__name__], "run_cost_child", lambda e, n, s, it=it, peak=peak: (next(it), peak))
+        assert completes_within(e) is ok, (times, peak)
