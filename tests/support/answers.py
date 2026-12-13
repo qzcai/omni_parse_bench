@@ -22,6 +22,8 @@ from omni_parse_bench.scorers.unit_tests import verbatim
 
 FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "invariants"
 DATASET = Path(os.environ.get("OPB_DATASET", "")).expanduser()
+JOIN_BEFORE = frozenset("'\u2019-\u2010([\"\u201c\u2018/@#$&_")
+JOIN_AFTER = frozenset(",.;:!?)]'\u2019\"\u201d-\u2010/%")
 TAG = {"bold": "b", "italic": "i", "underline": "u", "strike": "s", "sup": "sup", "sub": "sub",
        "inserted": "ins"}
 
@@ -52,15 +54,13 @@ def answer(t: gold.Test) -> dict[str, Any]:
             span = e(p.span)
             for kind in p.marks:
                 span = f"<{TAG[kind]}>{span}</{TAG[kind]}>"
-            html = f"<p>{e(p.before or '')}{span}{e(p.after or '')}</p>"
-            # Note: the context is written glued (a span may start inside a word); where the glued page is
-            # not the text the test names (Persian, Urdu: a word-final kaf joins the next word and folds as
-            # a medial one; a number and a comma glued make one quantity) the words are written apart
-            from omni_parse_bench.reading import views
-            from omni_parse_bench.scorers.unit_tests import runners
-            glued = html + ("" if p.marks else "<p><b>note</b></p>")
-            if p.before and p.after and not runners.run("format", p, views.html(glued))[0]:
-                html = f"<p>{e(p.before)} {span} {e(p.after)}</p>"
+            # Note: before, span and after are separate words unless the gold's own characters join them: a
+            # blank between them, none after a before that ends in an opening or joining mark (`l'`, `(`) and
+            # none before an after that starts with a closing or separating one (`,` `.` `)` `%`). The rule
+            # reads the gold alone, never what the scorer says of the page
+            gap_before = " " if p.before and p.before[-1] not in JOIN_BEFORE else ""
+            gap_after = " " if p.after and p.after[0] not in JOIN_AFTER else ""
+            html = f"<p>{e(p.before or '')}{gap_before}{span}{gap_after}{e(p.after or '')}</p>"
             # Note: a negative test is only scored on an output that has a mark somewhere
             html += "" if p.marks else "<p><b>note</b></p>"
         case figure.FigureText(content=text_claims.Text(text=x) | text_claims.Number(number=x)):

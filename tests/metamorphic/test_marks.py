@@ -912,3 +912,31 @@ def test_the_format_loader_takes_a_span_of_footnote_symbols_and_no_other_span_wi
 
     assert load(sym, word) and load(sym * 2, word) and not load(sym, None)
     assert not load(punct, word) and not load(sym + punct, word) and not load(punct, None)
+
+
+GLUED = [("abc.", "def", "ghi"), ("مراسم.", "درک", "داشتن"), ("اپنے", "سرکاری", "والا"),
+         (". . 130,", "131, 215", "Chauviniana Cystoseira .")]
+
+
+@relation(HOLDS, domain="4 contexts written with no blank between before, span and after: Latin words, Persian and Urdu words "
+                        "whose kaf or yeh turns medial when joined, a number and a comma that join into one quantity", pool=None)
+def test_a_span_written_glued_to_its_context_passes_whatever_the_script():
+    """A `format` test of a bold span passes the page that writes `before`, the bold span and `after` with no blank between them,
+    for Latin words as for Persian and Urdu words (where the kaf or yeh that ended a word is medial once the next word is
+    joined) and for a number and a comma that join into one quantity. [M682]
+    Why it matters for a score: the script of a context is no reason for a glued page to pass or fail (ledger
+    `format-gold-letters-per-piece`: the placing folds the test's before, span and after one piece at a time, the page in its
+    words; known, 1.12.1, a strict xfail until it is fixed)."""
+    import pytest
+
+    from omni_parse_bench.scorers.unit_tests import layout_format as lf
+
+    def passes_glued(before, span, after):
+        p = lf.Format(before=before, span=span, after=after, max_diffs=0, marks=("bold",), absent=())
+        return passes(p, f"<p>{escaped(before)}<b>{escaped(span)}</b>{escaped(after)}</p>")
+
+    results = {c: passes_glued(*c) for c in GLUED}
+    assert results[GLUED[0]], "the Latin words, glued, are found"
+    if all(results.values()):
+        pytest.fail("the per-piece fold of the format context (ledger format-gold-letters-per-piece) is fixed: remove this xfail")
+    pytest.xfail(f"ledger format-gold-letters-per-piece: {[c for c, ok in results.items() if not ok]} fail glued")
