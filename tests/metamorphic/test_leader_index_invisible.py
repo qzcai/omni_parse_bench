@@ -8,7 +8,7 @@ import re
 from hypothesis import given
 from hypothesis import strategies as st
 
-from metamorphic.common import HOLDS, every_real_test, passes, relation
+from metamorphic.common import HOLDS, every_real_test, passes, pool_shard, relation
 from omni_parse_bench.scorers.unit_tests import text_claims
 
 WORD = st.sampled_from(["Alpha", "Cl", "Section", "Total", "Revenue", "Notes", "Index", "Smith", "12", "2016"])
@@ -63,7 +63,7 @@ def test_every_real_text_ending_in_a_full_stop_is_met_before_a_leader():
     Why it matters for a score: as above, over the dataset's own strings."""
     from metamorphic.test_fold_and_case import EXACT
     bad, n = [], 0
-    for t in EXACT:
+    for t in pool_shard(EXACT):
         text = t.params.content.text
         if not isinstance(t.params, text_claims.Present) or "\n" in text or not text.endswith(".") or text.endswith("..") or text[-2:-1].isspace():
             continue
@@ -117,7 +117,7 @@ def test_every_real_code_ignores_an_invisible_character_inside_it():
     Why it matters for a score: as above, over the dataset's own strings."""
     from metamorphic.test_fold_and_case import EXACT
     bad, n = [], 0
-    for t in EXACT:
+    for t in pool_shard(EXACT):
         text = t.params.content.text
         m = re.search(r"(?<=[A-Za-z])(?=\d)|(?<=\d)(?=[A-Za-z])", text)
         if not isinstance(t.params, text_claims.Present) or not m or not present(text, text):

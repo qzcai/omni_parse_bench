@@ -7,8 +7,8 @@ from __future__ import annotations
 from hypothesis import given
 from hypothesis import strategies as st
 
-from metamorphic.common import (HOLDS, escaped, every_real_test, more_evidence, passes,
-                                relation)
+from metamorphic.common import (HOLDS, escaped, every_real_test, more_evidence, passes, pool_shard,
+                                relation, sharded)
 from omni_parse_bench.reading import markdown, views
 
 from omni_parse_bench.scorers.unit_tests import text_claims
@@ -222,7 +222,7 @@ def test_every_real_exact_text_passes_blank_after_only_where_plain_present_does(
     Why it matters for a score: as for M102, over the dataset's own strings."""
     from metamorphic.test_fold_and_case import EXACT
     both = 0
-    for t in EXACT:
+    for t in pool_shard(EXACT):
         text = t.params.content.text
         pages = [f"<p>{escaped(text)}</p>", f"<p>{escaped(text)} x</p>",
                  f"<table><tr><td>{escaped(text)}</td><td></td></tr></table>",
@@ -232,7 +232,7 @@ def test_every_real_exact_text_passes_blank_after_only_where_plain_present_does(
             if passes(blank, page):
                 assert passes(text_claims.Present(text_claims.Text(text, 0)), page), (t.id, page)
                 both += 1
-    assert both, "no real test passes blank_after: the check is empty"
+    assert both or sharded(), "no real test passes blank_after: the check is empty"
 
 
 @more_evidence()

@@ -7,7 +7,7 @@ from __future__ import annotations
 from hypothesis import given
 from hypothesis import strategies as st
 
-from metamorphic.common import HOLDS, escaped, every_real_test, relation
+from metamorphic.common import HOLDS, escaped, every_real_test, pool_shard, relation
 from omni_parse_bench.reading import views
 from omni_parse_bench.scorers.unit_tests import blank_fields, text_claims
 
@@ -53,7 +53,7 @@ def test_every_real_label_ignores_a_field_number_and_reads_a_value():
     Why it matters for a score: as above, over the dataset's own strings."""
     from metamorphic.test_fold_and_case import EXACT
     bad, n = [], 0
-    for t in EXACT:
+    for t in pool_shard(EXACT):
         text = t.params.content.text
         if "\n" in text or len(text) > 60:
             continue

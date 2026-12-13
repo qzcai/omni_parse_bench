@@ -72,10 +72,10 @@ def test_every_real_word_digit_pair_meets_each_spelling_of_a_raised_digit():
     Why it matters for a score: as above, over the dataset's own strings."""
     import re
 
-    from metamorphic.common import TESTS, text_strings
+    from metamorphic.common import TESTS, pool_shard, text_strings
     pattern = re.compile(r"(?<=[A-Za-z]) (\d)(?= |$)")
     bad, n = [], 0
-    for t in TESTS:
+    for t in pool_shard(TESTS):
         for x in text_strings(t.params):
             m = pattern.search(x)
             if not m or "\n" in x or any(c in x for c in "$<>&\\") or len(x) > 80:

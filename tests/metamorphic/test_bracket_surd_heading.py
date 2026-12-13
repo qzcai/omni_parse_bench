@@ -64,7 +64,7 @@ def test_every_real_text_with_a_number_list_ignores_a_bracket_closed_after_it():
     from metamorphic.test_fold_and_case import EXACT
     bad, n = [], 0
     pattern = re.compile(r"\d+, \d+$")
-    for t in EXACT:
+    for t in pool_shard(EXACT):
         text = t.params.content.text
         if not isinstance(t.params, text_claims.Present) or "(" in text or ")" in text or "\n" in text or not pattern.search(text):
             continue
