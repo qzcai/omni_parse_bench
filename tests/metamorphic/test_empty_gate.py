@@ -91,6 +91,12 @@ def test_an_empty_output_passes_a_negative_test_on_a_blank_page(x, kind, html, l
     strings, the repeat check or the blocks check of that page."""
     assume(loadable(kind, x))
     assert verdict(kind, x, empty_pred(html, kind), blank=True, limit=limit)[0], (kind, html, limit)
+    # the gate itself: a page that errored in its blocks output only (none given, html written) reads as no blocks on a blank page,
+    # whatever the limit, and fails its blocks test on any other page (a failed page has no blocks, not none written)
+    if kind == "layout_absent":
+        no_blocks = {"html": html, "blocks": None}
+        assert verdict(kind, x, no_blocks, blank=True, limit=limit)[0], (kind, html, limit)
+        assert not verdict(kind, x, no_blocks)[0], (kind, html)
 
 
 @relation(HOLDS, domain="every loaded text string of 20+ folded characters x 3 negative tests x 5 outputs (the "
