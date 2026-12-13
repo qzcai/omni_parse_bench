@@ -383,7 +383,9 @@ def _cut_quantities_at_anchors(out: list, anchors: list[str]) -> list:
                 tok, cls=chain.WORD, text=unit, canon=unit, start=e + len(blank), end=tok.end, script="",
             )
         )
-    return res
+    # a page nothing was cut in is the page as read, with its other readings (a leading raised mark read away,
+    # a struck run, a comb as written): a new list would lose them
+    return res if len(res) != len(out) else out
 
 
 def _where(t: Verbatim) -> str:
