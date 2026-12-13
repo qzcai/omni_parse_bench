@@ -273,7 +273,7 @@ def skip_without_reason(sources: Mapping[str, str]) -> list[Hit]:
 DEBT: dict[tuple[str, str, str], int] = {
     ('normalizer-home', 'scorers/unit_tests/blank_fields.py', ''): 3,
     ('normalizer-home', 'scorers/unit_tests/degenerate.py', ''): 1,
-    ('normalizer-home', 'scorers/unit_tests/layout_format.py', ''): 5,
+    ('normalizer-home', 'scorers/unit_tests/layout_format.py', ''): 6,    # +1: a tag name lowered to count open formatting tags (not text; quant 9612a6da)
     ('normalizer-home', 'scorers/unit_tests/lint.py', ''): 2,
     ('normalizer-home', 'scorers/unit_tests/no_invented.py', ''): 1,
     ('normalizer-home', 'scorers/unit_tests/table_cells.py', ''): 11,
