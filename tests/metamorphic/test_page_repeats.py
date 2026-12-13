@@ -181,7 +181,8 @@ def test_compounds_and_text_lookalikes_keep_the_verdict(n, how, data):
         for w, j in zip(words[1:], joins, strict=True):
             gold_text += ("-" if j else " ") + w
             out_text += (sep if j else " ") + w
-        for before in ["", *HTML_LOOKALIKES]:
+        # (and a copy of the words in a comment: no text, so it is no copy)
+        for before in ["", *HTML_LOOKALIKES, f"<!-- {out_text} -->"]:
             for state, times, gold_times, ok in (("as printed", 1, 1, True), ("printed twice", 2, 2, True),
                                                  ("written twice", 2, 1, False)):
                 out = before + f"<p>{out_text}</p>" * times
