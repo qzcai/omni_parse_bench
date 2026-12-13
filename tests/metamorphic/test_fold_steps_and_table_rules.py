@@ -62,6 +62,13 @@ def test_a_superscript_digit_after_a_digit_is_set_apart_from_it():
             # superseded by the raised-digit rule (a raised digit is the plain digit at Cased/Words): the
             # glued page did not meet the superscript test -> it does for a plain digit run (see above)
             assert reads(page, f"{n}{digit}") == n.isdigit(), (n, sup)
+    # And the page's words are counted so: a figure and its raised digit are two words (`5²` is `5 2`), as the fold sets them apart. A
+    # sentence of 14 words and `5²` written twice holds the 16-word run twice, as it does with `5 2`, and not as `55` (one word)
+    from omni_parse_bench.scorers.unit_tests import no_excess
+    lead = " ".join(f"w{i}x" for i in range(14))
+    loop = no_excess.NoExcessRepeats(f"{lead} 5 2")
+    for written, fails in ((f"{lead} 5\u00b2", True), (f"{lead} 5 2", True), (f"{lead} 55", False)):
+        assert passes(loop, f"<p>{written}</p><p>{written}</p>") is not fails, written
 
 
 WRITTEN = ["​", "‍", "­", "⁠", "‎", "‪", "⁦", "﻿", "", ""]
