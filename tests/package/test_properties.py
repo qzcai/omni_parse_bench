@@ -53,8 +53,7 @@ PARAGRAPH = TOKENS.map(" ".join)
 # A "%" joins too: after a number it makes a Percent Quantity, which is no copy of the Number (qty_atomic,
 # docs/scoring/chain.md), so `1,240.00 %` is not `1,240.00`.
 JOINING = {"$5.00", "$1,000", "US$5", "____", "_", "...", "—", "-", "e.g.", "%"}
-APART = st.lists(st.one_of(WORD, st.sampled_from([m for m in MARKS if m not in JOINING])),
-                 max_size=12).map(" ".join)
+DISTINCT_APART = st.lists(st.one_of(WORD, st.sampled_from([m for m in MARKS if m not in JOINING])), max_size=24, unique=True)
 
 
 @given(st.sampled_from(["", "(", "-", "+", "$", "£"]), st.sampled_from(["·", "∙"]),
@@ -141,14 +140,29 @@ def paragraphs(xs: list[str]) -> str:
     return "".join(f"<p>{_html.escape(x, quote=False)}</p>" for x in xs)
 
 
-@given(st.sampled_from(SURROUNDABLE), st.lists(PARAGRAPH, max_size=3), st.lists(PARAGRAPH, max_size=3))
-def test_an_answer_passes_with_paragraphs_around_it(t, before, after):
+# Note: the filler must not repeat a word or a line (a `no_excess_repeats` answer rightly fails a page whose filler
+# is the excess: `lorem lorem ...` around it), so the paragraphs around an answer are drawn from one list of
+# distinct tokens and cut in two.
+DISTINCT = st.lists(st.one_of(WORD, MARK), max_size=24, unique=True)
+
+
+def around(tokens: list[str], cut: int) -> tuple[list[str], list[str]]:
+    """The distinct tokens cut in a paragraph before and one after (a token of its own for each four)."""
+    cut = min(cut, len(tokens))
+    group = lambda xs: [" ".join(xs[i:i + 4]) for i in range(0, len(xs), 4)]  # noqa: E731
+    return group(tokens[:cut]), group(tokens[cut:])
+
+
+@given(st.sampled_from(SURROUNDABLE), DISTINCT, st.integers(0, 24))
+def test_an_answer_passes_with_paragraphs_around_it(t, tokens, cut):
+    before, after = around(tokens, cut)
     [v] = scorer.score({"html": paragraphs(before) + answer(t)["html"] + paragraphs(after)}, [t])
     assert v.result == "pass", v.why
 
 
-@given(st.sampled_from(INLINE_TESTS), APART, APART)
-def test_an_answer_passes_with_text_around_it_in_its_paragraph(t, before, after):
+@given(st.sampled_from(INLINE_TESTS), DISTINCT_APART, st.integers(0, 24))
+def test_an_answer_passes_with_text_around_it_in_its_paragraph(t, tokens, cut):
+    before, after = (" ".join(x) for x in (tokens[:cut], tokens[cut:]))    # (distinct words, as above)
     h = answer(t)["html"]
     head, tail = h[:-len("</p>")].replace("<p>", f"<p>{_html.escape(before, quote=False)} ", 1), "</p>"
     [v] = scorer.score({"html": f"{head} {_html.escape(after, quote=False)}{tail}"}, [t])
