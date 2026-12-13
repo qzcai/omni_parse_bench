@@ -1,6 +1,5 @@
 # ruff: noqa
-"""The test types a text page is graded by, run on one (gold, page text) pair: vendored from the neon sweep (1212-neon-sweep/sweep_v1.py,
-wave 1, 12-12) so the identity and container relations (test_identity_container.py) run the same 31 harnesses the sweep ran."""
+"""The test types a text page is graded by, run on one (gold, page text) pair: from the sweep so the identity and container relations (test_identity_container.py) run the same 31 harnesses the sweep ran."""
 from __future__ import annotations
 
 import html as _html

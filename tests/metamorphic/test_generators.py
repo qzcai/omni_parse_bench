@@ -81,12 +81,12 @@ EXCEPT = {
     ("quantity_spec", "no_invented_text"): "same",
     ("fullwidth_marks", "no_invented_text"): "same",
     ("space_charged", "no_invented_text"): "same, letters but not words: a space between letters is not read",
-    ("space_charged", "table_cell"): "BY DESIGN (overseer, kept): locators (section, headings, neighbours) only anchor which cell is graded and are read blanks-free; the cell's own text keeps its blanks (docs/scoring/table_cell.md rows cell-locator-digit-letter (I), cell-pivot-blank (P); v1.10.0 notes line 73; table_cells.py _chain_cell_cached)",
-    ("caret_exponent", "blank_field"): "OPEN: a blank_field label in a cell reads 10^2 apart from 10², unlike present (found by the generator, 12-12; pending the caret decision R5)",
-    ("math_across_markup", "blank_field"): "OPEN: a blank_field label in a cell reads a raised run apart from present (found by the generator, 12-12)",
+    ("space_charged", "table_cell"): "BY DESIGN: locators (section, headings, neighbours) only anchor which cell is graded and are read blanks-free; the cell's own text keeps its blanks (docs/scoring/table_cell.md rows cell-locator-digit-letter (I), cell-pivot-blank (P); v1.10.0 notes line 73; table_cells.py _chain_cell_cached)",
+    ("caret_exponent", "blank_field"): "OPEN: a blank_field label in a cell reads 10^2 apart from 10², unlike present",
+    ("math_across_markup", "blank_field"): "OPEN: a blank_field label in a cell reads a raised run apart from present",
     ("math_across_markup", "verbatim"): "verbatim reads a raised run as text (verbatim.md, The comparison)",
     ("unit_exponent_dash", "blank_field"): "OPEN: as qty_suffix_across_sup",
-    ("qty_suffix_across_sup", "blank_field"): "OPEN: a blank_field label in a cell reads a unit exponent in <sup> apart from present (found by the generator, 12-12)",
+    ("qty_suffix_across_sup", "blank_field"): "OPEN: a blank_field label in a cell reads a unit exponent in <sup> apart from present",
 }
 ALL = {**{f"op:{k}": v for k, v in OPS.items()}, **{f"rule:{k}": v for k, v in RULE_WITNESSES.items()}}
 COVERED = set(RULE_WITNESSES) | set(STRUCTURE)

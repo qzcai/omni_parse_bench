@@ -1,6 +1,6 @@
 # ruff: noqa: E501
-"""Relation ids are unique and reserved per owner (the lint the overseer asked for, 12-12): across the test files (read from their source, so a
-duplicate is named even when importing them would fail), the certificate and the ledger; and an id of M601 or more lies in its owner's range."""
+"""Relation ids are unique and reserved per area: across the test files (read from their source, so a
+duplicate is named even when importing them would fail), the certificate and the ledger; and an id of M601 or more lies in a reserved range."""
 from __future__ import annotations
 
 import ast
@@ -48,20 +48,20 @@ def test_the_certificate_has_one_row_per_relation_id():
 
 
 def test_the_reserved_ranges_do_not_overlap():
-    spans = sorted((lo, hi, owner) for owner, rs in RANGES["ranges"].items() for lo, hi in rs)
+    spans = sorted((lo, hi, area) for area, rs in RANGES["ranges"].items() for lo, hi in rs)
     for (lo1, hi1, o1), (lo2, hi2, o2) in zip(spans, spans[1:], strict=False):
         assert hi1 < lo2, f"{o1} {lo1}-{hi1} overlaps {o2} {lo2}-{hi2}"
     assert all(lo <= hi for lo, hi, _ in spans)
 
 
-def test_a_relation_numbered_601_or_more_is_in_its_owners_range_or_grandfathered():
+def test_a_relation_numbered_601_or_more_is_in_a_reserved_range_or_grandfathered():
     spans = [(lo, hi) for rs in RANGES["ranges"].values() for lo, hi in rs]
     stray = []
     for label, file in RELATION_LABELS:
         n = int(re.match(r"M(\d+)", label)[1])
         if n >= 601 and not any(lo <= n <= hi for lo, hi in spans) and label not in RANGES["grandfathered"]:
             stray.append(f"{label} ({file})")
-    assert not stray, f"relation ids outside every reserved range (take one from your owner's range, relation_ranges.yaml): {stray}"
+    assert not stray, f"relation ids outside every reserved range (take one from its reserved range, relation_ranges.yaml): {stray}"
 
 
 def test_a_ledger_relation_exists():

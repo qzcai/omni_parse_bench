@@ -1,5 +1,5 @@
 # ruff: noqa
-"""The 261 plain-text strings of the neon sweep corpus (1212-neon-sweep, wave 1, 12-12): (family, text). Every one is a string a page may print:
+"""The 261 plain-text strings of the sweep corpus: (family, text). Every one is a string a page may print:
 the identity law (test_identity_container.py) says a page that prints exactly a string passes a test whose gold is that string."""
 STRINGS = [
     ('case', 'in US law'),

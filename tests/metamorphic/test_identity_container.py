@@ -1,5 +1,5 @@
 # ruff: noqa: E501
-"""M605 and M606: two laws the neon sweep (wave 1, 12-12) found broken, as generated relations.
+"""M605 and M606: two laws a sweep found broken, as generated relations.
 
     M605  IDENTITY: a page that prints exactly the gold passes, in every test type that reads text (31 harnesses of the sweep), for each of the
           261 strings of the sweep corpus (cases, Turkish, sigma, joiners, leaders, combs, marks, carets, fractions, ...).
@@ -16,18 +16,18 @@ from metamorphic.common import HOLDS, more_evidence, relation
 from metamorphic.sweep_strings import STRINGS
 from metamorphic.sweep_types import _arg, _run, evaluate_all_types
 
-# (string, type) -> why the identity fails today (neon sweep wave 1: self-consistency fails): rt-40 (content x^2) and rt-41 (start anchors); owner: unif
-_START = "verbatim: the start anchor swallows its own text and part of the region (an anchor that carries a fraction, comb, mark or leader); neon sweep wave 1"
+# (string, type) -> why the identity fails today
+_START = "verbatim: the start anchor swallows its own text and part of the region (an anchor that carries a fraction, comb, mark or leader)"
 KNOWN: dict[tuple[str, str], str] = {
-    ("Line Regulation ....", "verbatim_content"): "verbatim: a trailing leader of the content is read as text where the page prints it (neon sweep wave 1)",
+    ("Line Regulation ....", "verbatim_content"): "verbatim: a trailing leader of the content is read as text where the page prints it",
 }
 # (gold, page, family) pairs on which the verdict depends on the container today: all `blank_field` (a label in a cell reads a comb, a caret,
-# a unit exponent, a final sigma, a mark, a fill line or math apart from the same label in a paragraph); owner: principles (rt-46, rt-47, neon sweep wave 1)
-KNOWN_CONTAINER: set[tuple[str, str, str]] = set()   # all 19 blank_field pairs agree since principles' c301c7f5
+# a unit exponent, a final sigma, a mark, a fill line or math apart from the same label in a paragraph)
+KNOWN_CONTAINER: set[tuple[str, str, str]] = set()   # all 19 blank_field pairs agree
 
 
 @pytest.mark.parametrize("family, s", STRINGS, ids=[f"{f}:{i}" for i, (f, _) in enumerate(STRINGS)])
-@relation(HOLDS, domain=f"{len(STRINGS)} strings of the neon sweep corpus x 31 test types (present, exact_case, absent, order, repeat, table_cell and its locators, verbatim, format, heading_levels, list_markers, blank_field, figure, no_invented_text)", pool=None)
+@relation(HOLDS, domain=f"{len(STRINGS)} strings of the sweep corpus x 31 test types (present, exact_case, absent, order, repeat, table_cell and its locators, verbatim, format, heading_levels, list_markers, blank_field, figure, no_invented_text)", pool=None)
 def test_a_page_that_prints_exactly_the_gold_passes_every_text_type(family, s):
     """A page whose text is exactly the gold string passes the gold test, in every test type that reads text, for every string of the sweep corpus: the identity law (the reader never fails a page that prints what the gold says). [M605]
     Why it matters for a score: a page that is the answer must score as the answer; a scorer that fails identical text fails every faithful system on that string."""
@@ -58,7 +58,7 @@ def test_a_known_identity_failure_still_fails(s, kind):
 
 
 ALL_PAIRS = [(a, b) for (_, a), (_, b) in zip(STRINGS[::2], STRINGS[1::2], strict=False)] + [(b, a) for (_, a), (_, b) in zip(STRINGS[::2], STRINGS[1::2], strict=False)]
-# a value on a `<br>` line above the label: the field is not blank in a paragraph, and must not be in a cell (principles, c301c7f5)
+# a value on a `<br>` line above the label: the field is not blank in a paragraph, and must not be in a cell
 ALL_PAIRS += [("Name", "Vu<br>Name"), ("Name", "Vu <br> Name")]
 PAIRS = ALL_PAIRS
 
@@ -111,7 +111,7 @@ def families(gold: str, out: str) -> dict[str, dict[str, bool | None]]:
 
 
 @pytest.mark.parametrize("gold, page", PAIRS, ids=[f"pair{i}" for i in range(len(PAIRS))])
-@relation(HOLDS, domain=f"{len(PAIRS)} (gold, page) pairs of the neon corpus (both directions) x the claims present, present exact_case, order, repeat, verbatim, blank_field, table_cell (the cell and every locator), list_markers, heading_levels and format x the elements that hold the text (p, td, th, li, h2, figcaption, ol/written)", pool=None)
+@relation(HOLDS, domain=f"{len(PAIRS)} (gold, page) pairs of the sweep corpus (both directions) x the claims present, present exact_case, order, repeat, verbatim, blank_field, table_cell (the cell and every locator), list_markers, heading_levels and format x the elements that hold the text (p, td, th, li, h2, figcaption, ol/written)", pool=None)
 def test_a_claims_verdict_does_not_depend_on_the_element_that_holds_the_text(gold, page):
     """For the same gold and page text, `present`, `present` with exact_case, `order`, `repeat`, `verbatim`, a `blank_field` label, a `table_cell` (cell and each locator), `list_markers`, `heading_levels` and `format` give the same verdict whether the text sits in a paragraph, a table cell (td or th), a list item, a heading or a figure caption, or an ordered list item against a written number, or in a table or list nested in a cell or a list item: the container law. [M606]
     Why it matters for a score: where the model puts the text is a layout choice, not a reading of it.
@@ -128,7 +128,7 @@ def test_a_claims_verdict_does_not_depend_on_the_element_that_holds_the_text(gol
 @pytest.mark.parametrize("gold, page, fam", sorted(KNOWN_CONTAINER), ids=[f"kc{i}" for i in range(len(KNOWN_CONTAINER))])
 def test_a_known_container_split_still_splits(gold, page, fam):
     """Each KNOWN_CONTAINER pair is a strict expected failure: when its fix lands the verdicts agree, this test fails and the pair is removed. [M606]
-    Why it matters for a score: an open split between containers is listed with its owner, never silent."""
+    Why it matters for a score: an open split between containers is listed, never silent."""
     per = families(gold, page)[fam]
     assert len({v for v in per.values() if v is not None}) > 1, f"{gold!r} {page!r} {fam}: no longer splits: remove it from KNOWN_CONTAINER"
 

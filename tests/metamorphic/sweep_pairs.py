@@ -1,5 +1,5 @@
 # ruff: noqa
-"""The 194 (family, name, gold, page) transforms of the neon sweep (1212-neon-sweep, wave 1, 12-12): a page writes `page` where the gold has `gold`."""
+"""The 194 (family, name, gold, page) transforms of the sweep: a page writes `page` where the gold has `gold`."""
 PAIRS = [
     ('case', 'allcaps_word_vs_lower', 'in US law', 'in us law'),
     ('case', 'allcaps_word_vs_title', 'in US law', 'in Us law'),

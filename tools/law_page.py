@@ -318,7 +318,7 @@ def main() -> None:
             else:
                 st = chip("implemented")
             foot = f'{e["id"]} &middot; {esc(e.get("relation",""))} &middot; ' + (
-                f'fixed in {esc(e["fixed_in"])}' if "fixed_in" in e else f'pending: {esc(e.get("pending"))}')
+                f'fixed in {esc(e["fixed"])}' if "fixed" in e else f'pending: {esc(e.get("pending"))}')
             out.append(f'<div class="led">{st} {md_inline(e["finding"])}<div class="foot">{foot}</div></div>')
         return "".join(out)
 

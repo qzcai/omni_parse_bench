@@ -2,7 +2,7 @@
 # ruff: noqa: E501
 """Cross-type, directional, monotonicity, and code-guided consistency sweep for the OPB scorer.
 
-Runs all 11 sweep waves plus a 42-cluster named regression checklist in a single process.
+Runs the sweep waves plus a named regression checklist in a single process.
 Usage:
     nice -n 10 uv run python tools/sweep.py --out baseline.json
     nice -n 10 uv run python tools/sweep.py --compare baseline.json --out current.json
@@ -128,7 +128,7 @@ def eval_fast(gold: str, out: str) -> dict[str, bool | None]:
 
 
 def check_known_42() -> dict[str, dict[str, Any]]:
-    """Direct regression probes for all 42 clusters found at c0aaae5e.
+    """Direct regression probes for all 42 clusters found.
 
     Each entry reports `ok: True` when the expected (fixed) behaviour holds,
     and `ok: False` when the bug is still present.
@@ -323,10 +323,10 @@ def check_known_42() -> dict[str, dict[str, Any]]:
     return {k: {"ok": ok, "detail": detail} for k, (ok, detail) in checks.items()}
 
 
-# --------------------------------------------------------------------------- Pair tables (Waves 1, 5, 6, 7, 10, 11)
+# --------------------------------------------------------------------------- Pair tables 
 
 
-WAVE1_PAIRS: list[tuple[str, str, str, str, bool]] = [
+PAIRS_A: list[tuple[str, str, str, str, bool]] = [
     ("case", "allcaps_word_vs_lower", "in US law", "in us law", True),
     ("case", "allcaps_word_vs_title", "in US law", "in Us law", True),
     ("case", "allcaps_multiword_partial", "UNITED STATES court", "United STATES court", True),
@@ -563,7 +563,7 @@ def main() -> None:
     flags.update(f_comp)
 
     if not args.fast:
-        e_mat, f_mat = run_core_matrix(WAVE1_PAIRS)
+        e_mat, f_mat = run_core_matrix(PAIRS_A)
         evals += e_mat
         flags.update(f_mat)
 

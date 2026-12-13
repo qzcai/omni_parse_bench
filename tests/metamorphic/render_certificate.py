@@ -130,7 +130,8 @@ def evidence(label: str) -> str:
     if cased := json.loads((Path(__file__).parent / "relation_cases.json").read_text()).get(label):
         parts.append("documented cases " + ", ".join(cased))
     if killers := sum(m[0] == label for m in MUTATIONS):
-        parts.append(f"fails on each of {killers} mutations of the scorer's rule (mutation_check.py)")
+        noun = "mutation" if killers == 1 else "mutations"
+        parts.append(f"fails on each of {killers} {noun} of the scorer's rule (mutation_check.py)")
     return "; ".join(dict.fromkeys(parts))
 
 

@@ -713,7 +713,7 @@ def test_a_relation_text_meets_a_raised_digit_and_a_trailing_leader():
     output that sets that digit raised, glued to its word or after a blank (`Alleles (bp)<sup>1</sup>`); another
     digit fails, and a gold without the mark is free of it. A run of four or more dots (`…` counts three), with or without
     blanks between, ending the output's text is layout and free (`Hettinger....` for `Hettinger`); and in a locator a
-    trailing run of dots or `…` is free at any length, one included (`Hettinger.`: Hunter's rule A of 12-12, M565;
+    trailing run of dots or `…` is free at any length, one included (`Hettinger.`: rule M565;
     a content claim keeps four, M560). [M304]
     Why it matters for a score: a heading or a row group is a locator; the footnote digit a table prints after
     it is the digit the gold writes, and a row of leader dots is the page's layout, not its text."""

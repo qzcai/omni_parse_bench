@@ -277,7 +277,7 @@ def test_a_bracketed_footnote_mark_after_a_space_reads_as_the_one_glued_to_its_w
 
 
 @more_evidence()
-def test_the_forms_hunter_listed_are_boxes_and_the_state_of_each_is_one():
+def test_the_listed_forms_are_boxes_and_the_state_of_each_is_one():
     """Every form of the approved lists reads as a box: the glyphs (✓ ✔ ✗ ✘ ✕ ✖ ☓ ❌ ✅ 🗹 ☑ ☒ ■ ◼ ⬛ ▣ ● ◉ checked,
     ☐ □ ▢ ◻ ❏ ❑ ❒ ⬜ ▫ ◽ ⬚ 🔲 ○ ◯ unchecked), the brackets (`[x] [X] [v] [V] [*] [ x ]`, `[ ] [] [_]`, a bracketed
     glyph), `\\boxtimes`, `\\blacksquare`, `\\boxed{\\times}`, `\\square`, `\\Box`, inputs and elements with `aria-checked`,

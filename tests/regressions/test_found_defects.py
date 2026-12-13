@@ -1,8 +1,8 @@
 # ruff: noqa: E501
-"""The audit ledger (found_defects.yaml): each defect a audit found is a test, so it cannot regress unseen.
+"""The defect ledger (found_defects.yaml): each defect found is a test, so it cannot regress unseen.
 
-An entry with `fixed_in` must pass now. An entry with `pending` is a strict xfail naming the branch that fixes it: when the
-fix lands the test XPASSes, which strict turns into an error, and the entry must then move to `fixed_in`."""
+An entry with `fixed` must pass now. An entry with `pending` is a strict xfail naming the release that fixes it: when the
+fix lands the test XPASSes, which strict turns into an error, and the entry must then move to `fixed`."""
 from __future__ import annotations
 
 import os
@@ -21,7 +21,7 @@ from omni_parse_bench.scorers.unit_tests import tests as _tests  # noqa: E402
 
 LEDGER = yaml.safe_load((Path(__file__).with_name("found_defects.yaml")).read_text())["entries"]
 FIELDS = {"id", "found_by", "finding", "test_type", "args", "settings", "output", "expect", "principle", "relation",
-          "fixed_in", "pending", "pad", "kind", "cost"}
+          "fixed", "pending", "pad", "kind", "cost"}
 
 
 def expand(x):
@@ -111,7 +111,7 @@ def completes_within(e) -> bool:
 def case(e):
     marks = []
     if "pending" in e:
-        marks.append(pytest.mark.xfail(strict=True, reason=f"fix pending: {e['pending']['sha']} on {e['pending']['branch']}"))
+        marks.append(pytest.mark.xfail(strict=True, reason=f"fix pending: {e['pending']['target']}"))
     return pytest.param(e, id=e["id"], marks=marks)
 
 
@@ -125,7 +125,7 @@ def test_a_found_defect_stays_fixed(e):
 
 
 def test_every_entry_is_complete_and_names_a_relation_that_exists():
-    """Each entry has its fields, a unique id, a principle P#, one of `fixed_in` or `pending` (or is `kind: open`), and a
+    """Each entry has its fields, a unique id, a principle P#, one of `fixed` or `pending` (or is `kind: open`), and a
     relation M# that the certificate's registry holds."""
     sys.path.insert(0, str(Path(__file__).parents[1]))
     from metamorphic.render_certificate import load_every_test_file
@@ -139,9 +139,10 @@ def test_every_entry_is_complete_and_names_a_relation_that_exists():
             assert k in e and e[k] is not None, (e["id"], k)
         assert e["expect"] in ("pass", "fail") and re.fullmatch(r"P\d+", e["principle"]), e["id"]
         assert e["relation"] in RELATIONS, f"{e['id']}: relation {e['relation']} is not in the registry"
-        assert ("fixed_in" in e) != ("pending" in e) or e.get("kind") == "open", e["id"]
+        assert ("fixed" in e) != ("pending" in e) or e.get("kind") == "open", e["id"]
         if "pending" in e:
-            assert {"branch", "sha"} <= set(e["pending"]), e["id"]
+            assert set(e["pending"]) == {"target"} and re.fullmatch(r"\d+\.\d+\.\d+", e["pending"]["target"]), e["id"]
+        assert e["found_by"] in {"audit", "fuzz", "dataset-run", "review"}, e["id"]
 
 
 @pytest.mark.parametrize("e", [pytest.param(e, id=e["id"]) for e in LEDGER])
@@ -156,7 +157,7 @@ ALIASES = yaml.safe_load((Path(__file__).with_name("found_defects.yaml")).read_t
 
 
 def test_every_relation_alias_names_a_relation_that_exists_and_no_retired_one_is_alive():
-    """A collapsed relation (audit pass 3) stays an alias in the ledger: its target is in the registry, and the old id is not (it was retired, not left behind)."""
+    """A collapsed relation  stays an alias in the ledger: its target is in the registry, and the old id is not (it was retired, not left behind)."""
     from metamorphic.common import RELATIONS
     _import_all_relations()
     assert not [t for t in set(ALIASES.values()) if t not in RELATIONS], "alias target missing"
@@ -171,7 +172,7 @@ def _import_all_relations():
 
 
 def test_every_generalised_relation_and_its_generator_exist():
-    """A relation whose rows are instances of a generated one (audit pass 4) is named in `generalised_by`: both ids are in the registry."""
+    """A relation whose rows are instances of a generated one  is named in `generalised_by`: both ids are in the registry."""
     from metamorphic.common import RELATIONS
     _import_all_relations()
     pairs = yaml.safe_load((Path(__file__).with_name("found_defects.yaml")).read_text())["generalised_by"]
