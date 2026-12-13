@@ -107,8 +107,8 @@
   "text-gershayim-kept"
  ],
  "M551": [
-  "fold-middot-leading",
-  "fold-middot"
+  "fold-middot",
+  "fold-middot-leading"
  ],
  "M552": [
   "fold-cjk",
@@ -164,23 +164,23 @@
   "ma-zwsp-alt"
  ],
  "M800": [
-  "fm-caret-sup",
-  "fm-edge-symbols",
   "fm-across-math",
   "fm-caret-plain",
+  "fm-caret-sup",
   "fm-context-final-period",
-  "fm-context-other-letters"
+  "fm-context-other-letters",
+  "fm-edge-symbols"
  ],
  "M801": [
-  "fm-span-sign",
-  "fm-span-separator",
   "fm-span-blank-digits",
   "fm-span-caps-words",
   "fm-span-dagger",
+  "fm-span-fn-bracket",
+  "fm-span-fn-sup",
   "fm-span-kaf",
   "fm-span-math",
-  "fm-span-fn-sup",
-  "fm-span-fn-bracket"
+  "fm-span-separator",
+  "fm-span-sign"
  ],
  "M615": [
   "text-asterisk-operator-kept",
@@ -188,5 +188,10 @@
   "text-wave-dash-kept",
   "text-wave-dash-kept-reverse",
   "text-wave-dash-same"
+ ],
+ "M631": [
+  "tex-stop-after-text-word",
+  "tex-stop-before-text",
+  "tex-stop-between-letters-kept"
  ]
 }

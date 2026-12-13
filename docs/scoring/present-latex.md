@@ -284,6 +284,9 @@ What it penalizes:
 | P | a per mille sign continues it too | `x=1` | `$x=1‰$` | fail | `tex-permille-after` |
 | I | a gold's own raw percent has the comment as its fallback reading: `x=1% \text{.}` passes `$x=1$` | `x=1% \text{.}` | `$x=1$` | pass | `tex-percent-gold-comment` |
 | I | and its printed reading: the same gold passes `$x=1\%\text{.}$` | `x=1% \text{.}` | `$x=1\%\text{.}$` | pass | `tex-percent-gold-printed` |
+| I | a full stop before a text group ends a sentence: the word after it is no factor | `x=0` | `$$x = 0. \text{ In conclusion}$$` | pass | `tex-stop-before-text` (M631) |
+| I | the full stop that ends a text word (`d. i.`) is no multiplication dot before the equation | `N(1+\Omega)\equiv 1` | `$\text{d. i.}\quad N(1+\Omega) \equiv 1$` | pass | `tex-stop-after-text-word` (M631) |
+| P | a point between single letters stays a product (a.x is not x) | `x=1` | `$a.x=1$` | fail | `tex-stop-between-letters-kept` (M631) |
 | I | a prime after a braced subscripted base is the prime of `L_i'` | `L_i'` | `${L_i}'$` | pass | `tex-prime-braced-base` |
 | I | and the other way: the gold's braced base, the page's bare one | `{L_i}'` | `$L_i'$` | pass | `tex-prime-braced-gold` |
 | P | another subscript or another prime count is another symbol | `L_i'` | `${L_j}''$` | fail | `tex-prime-braced-other` |
@@ -361,7 +364,7 @@ Each reason is the text a failed test records, with `{x}` for text from the page
 <!-- why:latex -->
 | reason | rule | cases |
 |---|---|---|
-| `equation not found ({n} symbols; the output's math has {n})` | [How it reads](#how-it-reads) | `tex-exponent-caret-signed-other`, `tex-exponent-caret-signed-math`, `tex-struck-other-term`, `tex-added-plus`, `tex-added-minus` (+48 more) |
+| `equation not found ({n} symbols; the output's math has {n})` | [How it reads](#how-it-reads) | `tex-exponent-caret-signed-other`, `tex-exponent-caret-signed-math`, `tex-struck-other-term`, `tex-added-plus`, `tex-added-minus` (+49 more) |
 | `no math in the output` | [How it reads](#how-it-reads) | `tex-fraction-case-other`, `tex-too-deep`, `tex-too-big`, `tex-fraction-plain-unparenthesized`, `tex-fraction-edge-left` (+10 more) |
 <!-- /why -->
 

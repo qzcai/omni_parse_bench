@@ -1330,6 +1330,19 @@ def test_a_claim_cut_inside_a_dollar_span_reads_its_caret_as_the_pages_span_does
 
 
 
+@relation(HOLDS, domain="3 words ending in a full stop x 3 equations x the quad or a blank after the word, and 3 equations x a stop before a text group", pool=None)
+@given(st.sampled_from(["d. i.", "i.e.", "etc."]), st.sampled_from(["x=1", "N(1+\\Omega)\\equiv 1", "a_1+b_2=c"]), st.booleans())
+def test_the_full_stop_of_a_text_word_and_before_a_text_group_multiplies_nothing(word, gold, quad):
+    """An equation is found after a text word that ends in a full stop (`\\text{d. i.}\\quad x=1`) and before a text group set after a full stop (`x=1. \\text{ In}`): the point ends a sentence,
+    it is no multiplication dot (`d. i.` is no factor `i\\cdot x`). [M631]
+    Why it matters for a score: an equation after a text label and one before a sentence are what a page writes; the sentence's point joins no term."""
+    after = f"$\\text{{{word}}}{'\\quad ' if quad else ' '}{gold}$"
+    before = f"$${gold}. \\text{{ In conclusion}}$$"
+    for page in (after, before):
+        assert text_claims.found(text_claims.Latex(gold), views.html(f"<p>{page}</p>"))[0], page
+
+
+
 CELL_ROWS = [(("Total", "60 +", "5432", "32.0", "818"), "Total 60+ 5432 32.0 818"), (("a", "372", "221"), "a 372 221"), (("n", "3.0", "818", "4"), "n 3.0 818 4"),
              (("Cannabis (n = 22464)", "Opiates (n = 9632)"), "Cannabis (n=22464) Opiates (n=9632)"), (("x", "54", "818"), "x 54 818")]
 

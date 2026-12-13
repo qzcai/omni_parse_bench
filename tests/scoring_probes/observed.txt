@@ -794,6 +794,9 @@ tex-percent-after-plain	fail	no math in the output
 tex-permille-after	fail	equation not found (3 symbols; the output's math has 4)
 tex-percent-gold-comment	pass
 tex-percent-gold-printed	pass
+tex-stop-before-text	pass
+tex-stop-after-text-word	pass
+tex-stop-between-letters-kept	fail	equation not found (3 symbols; the output's math has 5)
 tex-prime-braced-base	pass
 tex-prime-braced-gold	pass
 tex-prime-braced-other	fail	equation not found (7 symbols; the output's math has 8)
