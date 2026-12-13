@@ -49,10 +49,6 @@ def broken(t1, t2, arrangement) -> dict[str, str]:
     return {k: "" for k, ok in both.items() if ok is False and first.get(k) is True and second.get(k) is True}
 
 
-# (family 1, name 1, family 2, name 2, arrangement, harness) on which both transforms pass alone and the composition fails
-KNOWN: set[tuple[str, str, str, str, str, str]] = set()   # the 14 format breaks are fixed (the span's text is a claim, M800)
-
-
 # The full product (OPB_COMPOSITION_FULL=1) breaks on a known set of its 37,830 (pair, arrangement) items: synthetic compositions, no real verdict
 # moves. Each (transform pair, arrangement) listed in composition_full_known.txt is a strict expected failure; when a fix lands the item passes,
 # strict fails it: regenerate the list.
@@ -79,19 +75,8 @@ def _items():
 def test_two_transforms_that_pass_alone_pass_together(t1, t2, arrangement):
     """When a page writes the gold's text another way in one place (a case, a mark, a fraction, a leader, a comb, a caret, ...) and a test type passes it, and the same holds for another way in another place, the page with both passes that test type, side by side and apart: the composition law. [M608]
     Why it matters for a score: a page with two harmless differences must not fail; the reader's rules must not interact."""
-    got = {k for k in broken(t1, t2, arrangement) if (t1[0], t1[1], t2[0], t2[1], arrangement, k) not in KNOWN}
+    got = {k for k in broken(t1, t2, arrangement)}
     assert not got, (t1[:2], t2[:2], arrangement, sorted(got))
-
-
-@more_evidence()
-@pytest.mark.parametrize("known", sorted(KNOWN), ids=[f"kn{i}" for i in range(len(KNOWN))])
-def test_a_known_composition_break_still_breaks(known):
-    """Each KNOWN composition break is a strict expected failure: when its fix lands it passes, this test fails and the entry is removed. [M608]
-    Why it matters for a score: an open interaction between two rules is listed, never silent."""
-    f1, n1, f2, n2, arrangement, harness = known
-    t1 = next(t for t in TRANSFORMS if t[:2] == (f1, n1))
-    t2 = next(t for t in TRANSFORMS if t[:2] == (f2, n2))
-    assert harness in broken(t1, t2, arrangement), "no longer breaks: remove it from KNOWN"
 
 
 # Present-type composition breaks: a page that adds a harmless difference to a text the reader

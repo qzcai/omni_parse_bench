@@ -57,7 +57,7 @@ def test_every_test_is_registered_and_says_why_it_matters():
 
 
 @pytest.mark.skipif(LIVE or os.environ.get("HYPOTHESIS_PROFILE", "ci") != "ci",
-                    reason="RUN_IN_CI counts the CI profile's examples on the fixtures")
+                    reason="needs the fixtures (no dataset) and the ci profile")
 def test_the_certificate_counts_the_examples_it_says_ran_in_ci():
     """Each test listed in RUN_IN_CI draws exactly that many examples per item in CI."""
     load_every_test_file()

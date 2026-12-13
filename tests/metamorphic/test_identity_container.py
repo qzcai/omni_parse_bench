@@ -23,7 +23,6 @@ KNOWN: dict[tuple[str, str], str] = {
 }
 
 
-
 @pytest.mark.parametrize("family, s", STRINGS, ids=[f"{f}:{i}" for i, (f, _) in enumerate(STRINGS)])
 @relation(HOLDS, domain=f"{len(STRINGS)} strings of the sweep corpus x 31 test types (present, exact_case, absent, order, repeat, table_cell and its locators, verbatim, format, heading_levels, list_markers, blank_field, figure, no_invented_text)", pool=None)
 def test_a_page_that_prints_exactly_the_gold_passes_every_text_type(family, s):

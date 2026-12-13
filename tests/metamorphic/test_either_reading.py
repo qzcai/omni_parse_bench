@@ -123,13 +123,11 @@ def format_struck(n):
     return bad
 
 
-@pytest.mark.parametrize("feature, kind", [(f, k) for f in FEATURES for k in TYPES] + [("struck", "blank_field"), ("struck", "format")])
+@pytest.mark.parametrize("feature, kind", [(f, k) for f in FEATURES for k in TYPES if (f, k) not in EXCEPT] + [("struck", "blank_field"), ("struck", "format")])
 @relation(HOLDS, domain="3 features (struck run in 4 spellings, comb of 2 to 46 boxes in 3 separators, raised run or bracketed number in 3 forms) x 7 positive test types x 12 lengths (the old cliffs at 2, 3, 4, 12, 13, 20 and 21 among them), glued and spaced", pool=None)
 def test_a_positive_claim_passes_on_either_reading_at_any_length(feature, kind):
     """A feature a page may or may not print (a struck run, a comb of boxes, a raised or bracketed footnote mark) gives the page two readings, as printed and with the feature out; a positive claim (`present`, `order`, `verbatim`, `repeat`, `table_cell`, `heading_levels`, `list_markers`, a `blank_field` beside a struck entry, and `format` around one) passes on either, at every length of the feature; a changed value fails. [M601]
     Why it matters for a score: a limit on the feature's length is a cliff (a run of 20 characters read, one of 21 not); the law is one: both readings are read and a claim passes on either."""
-    if (feature, kind) in EXCEPT:
-        pytest.skip(EXCEPT[(feature, kind)])
     bad = []
     if kind in ("blank_field", "format"):
         for n in LENGTHS:

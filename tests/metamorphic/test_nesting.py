@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 
 from metamorphic import sweep_types
-from metamorphic.common import HOLDS, more_evidence, relation
+from metamorphic.common import HOLDS, relation
 from metamorphic.sweep_strings import STRINGS
 
 PAIRS = [(a, b) for (_, a), (_, b) in zip(STRINGS[::2], STRINGS[1::2], strict=False)]
@@ -28,22 +28,12 @@ def nested(gold: str, out: str) -> dict[str, tuple[bool, bool]]:
     return {k: (exact[k][0], plain[k][0]) for k in exact if k in plain and exact[k][0] is True and plain[k][0] is not None}
 
 
-# (gold, page, harness) on which exact_case passes and the plain claim fails today: marks after fractions
-KNOWN: set[tuple[str, str, str]] = set()   # the 11 breaks of a mark after a case fraction (a footnote or bracket after a vulgar fraction) are fixed
-
-
 @pytest.mark.parametrize("gold, out", PAIRS, ids=[f"pair{i}" for i in range(len(PAIRS))])
 @relation(HOLDS, domain=f"{len(PAIRS)} (gold, page) pairs of the sweep corpus (both directions) x 31 harnesses with exact_case on the gold's text args", pool=None)
 def test_a_claim_that_passes_at_cased_passes_at_words(gold, out):
     """A claim that passes with `exact_case` (the Cased point: case kept) also passes without it (the Words point), whatever the test type: the chain nests, Cased is a stricter reading of Words and never a different one. [M607]
     Why it matters for a score: a stricter claim cannot pass where the looser one fails, or the case rule would reorder pages instead of ranking them."""
-    broken = {k: v for k, v in nested(gold, out).items() if v[1] is False and (gold, out, k) not in KNOWN}
+    broken = {k: v for k, v in nested(gold, out).items() if v[1] is False}
     assert not broken, (gold, out, broken)
 
 
-@more_evidence()
-@pytest.mark.parametrize("gold, out, harness", sorted(KNOWN), ids=[f"kn{i}" for i in range(len(KNOWN))])
-def test_a_known_nesting_break_still_breaks(gold, out, harness):
-    """Each KNOWN nesting break is a strict expected failure: when its fix lands the nesting holds, this test fails and the entry is removed. [M607]
-    Why it matters for a score: an open break of the nesting is listed, never silent."""
-    assert nested(gold, out).get(harness, (True, True))[1] is False, "no longer breaks: remove it from KNOWN"

@@ -69,12 +69,9 @@ def test_gate1_C10_U2_a_bare_number_is_not_found_after_a_sign_with_no_left_opera
 
 
 @pytest.mark.parametrize("gold, out", [("net 5", "net − 5"), ("x = 5", "x = − 5")])
-@pytest.mark.parametrize("point", ["cased", "words"])
-@pytest.mark.parametrize("k", [0, 1, 2, 3])
+@pytest.mark.parametrize("point, k", [(p, k) for p in ("cased", "words") for k in range(4) if not (p == "cased" and k)])   # Cased is k=0
 def test_gate1_C10_D25_an_inserted_sign_changes_the_number_so_it_fails_at_every_budget(gold, out, point, k):
     # SS1 supersedes D25's two edits: a sign with no left operand is a Sign of the number (a lost or added Sign fails at every k)
-    if point == "cased" and k:
-        pytest.skip("Cased is k=0")
     assert not at(gold, para(out), point, k)
 
 

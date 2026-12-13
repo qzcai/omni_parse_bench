@@ -126,7 +126,7 @@ def test_a_formulas_tex_annotation_is_read_as_its_latex_and_the_rest_of_the_html
 
 
 @pytest.mark.skipif(not all(importlib.util.find_spec(m) for m in ("docling_core", "fastapi")),
-                    reason="docling and fastapi are the server's, not opb's")
+                    reason="docling_core or fastapi not installed (optional)")
 def test_the_server_reads_a_documents_boxes_from_the_top_left_and_its_tables_cells(monkeypatch):
     from docling_core.types.doc import (BoundingBox, CoordOrigin, ContentLayer, DocItemLabel, DoclingDocument,
                                         ProvenanceItem, Size, TableCell, TableData)
@@ -163,7 +163,7 @@ def test_the_server_reads_a_documents_boxes_from_the_top_left_and_its_tables_cel
 
 
 @pytest.mark.skipif(not all(importlib.util.find_spec(m) for m in ("docling_core", "fastapi")),
-                    reason="docling and fastapi are the server's, not opb's")
+                    reason="docling_core or fastapi not installed (optional)")
 @pytest.mark.parametrize(("status", "errors", "pages", "raise_export"), [
     ("partial_success", [{"stage": "ocr", "error": "failed"}], {}, False),
     ("success", [], {1: object()}, True),
@@ -261,7 +261,7 @@ def test_the_servers_converter_is_on_doclings_default_device_auto(monkeypatch):
 
 
 @pytest.mark.skipif(not all(importlib.util.find_spec(m) for m in ("docling_core", "fastapi")),
-                    reason="docling and fastapi are the server's, not opb's")
+                    reason="docling_core or fastapi not installed (optional)")
 def test_the_server_makes_one_converter_per_mode_when_a_request_first_asks_for_it(monkeypatch):
     from fastapi.testclient import TestClient
     import sys

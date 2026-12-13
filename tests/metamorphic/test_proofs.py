@@ -436,7 +436,7 @@ def test_the_verdict_files_are_the_same_bytes_in_every_process_and_interpreter()
             except (AssertionError, subprocess.TimeoutExpired, OSError) as e:
                 if name.endswith("(this)"):
                     raise
-                pytest.skip(f"{name} cannot run the scorer here: {str(e)[-200:]}")
+                pytest.skip(f"another interpreter on this platform cannot run the scorer here ({name}): {str(e)[-200:]}")
             digests[(name, seed)] = hashlib.sha256(out).hexdigest()
             assert out.count(b"\n") >= 100, (name, seed)
     assert len(set(digests.values())) == 1, digests

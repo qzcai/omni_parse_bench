@@ -371,27 +371,7 @@ def test_the_helpers_build_the_regions_they_say():
 
 # ------------------------------------------------------------------- other test types are unchanged
 
-ROOT = Path(__file__).resolve().parents[2]
-
-
 BASELINE = Path(__file__).parent / "verbatim_old_verdicts.json"
-
-
-def _cases(tests) -> list[tuple[dict, str]]:
-    """Each loaded html test as its gold dict, on its own answer, the answer with its last character dropped,
-    the answer with a word after it, and an empty page."""
-    from support.answers import answer
-    out = []
-    for t in tests:
-        got = answer(t)
-        if "html" not in got:
-            continue
-        test = {"id": t.id, "test_type": t.test_type, "output_type": t.output_type, "derivation": t.derivation,
-                "tags": list(t.tags), "args": t.args, "settings": t.settings}
-        page = got["html"]
-        for html in (page, page[:-5] + page[-4:] if page.endswith("</p>") else page[:-1], page + "<p>x</p>", ""):
-            out.append((test, html))
-    return out
 
 
 @relation(HOLDS, domain="136 frozen cases: the 34 html tests of tests/fixtures/invariants/ at 39dc6db x 4 pages "
@@ -406,12 +386,13 @@ def test_every_frozen_case_of_another_type_keeps_its_verdict():
     rows = json.loads(BASELINE.read_text())
     # Note: the 7 `format` cases on the answer with its final period dropped passed in the package at 39dc6db only
     # when the locator context matched its punctuation; the context only locates the span now (letters, blanks and
-    # marks as a locator: Hunter's decision (c) of 12-12 16:13), so their frozen verdict is the new pass.
-    # Recorded by running `_cases` over the fixtures in the package at 39dc6db; frozen so that
-    # a type added later never reaches the old package, which could not read it
+    # marks as a locator), so their frozen verdict is the new pass.
+    # Recorded once from the old package over the fixtures; frozen so that a type added later never reaches it
     assert len(rows) == 136 and {r["result"] for r in rows} == {"pass", "fail"}
     assert not {r["test"]["test_type"] for r in rows} - {"present", "format", "repeat", "table_cell", "order",
                                                           "page_near_empty", "layout_kind"}
     differ = [(r["test"]["id"], r["html"][:60], (r["result"], r["why"]), (v.result, v.why)) for r in rows
               for v in score({"html": r["html"]}, [gold.test("p", r["test"])]) if (v.result, v.why) != (r["result"], r["why"])]
     assert not differ, f"{len(differ)}/{len(rows)} differ, e.g. {differ[:3]}"
+
+

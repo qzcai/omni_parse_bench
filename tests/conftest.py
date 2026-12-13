@@ -72,3 +72,29 @@ def _expected_flips() -> dict[str, str]:
             node, _, why = line.partition("#")
             out[node.strip()] = why.strip() or "listed in tests/expected_flips.txt"
     return out
+
+
+def pytest_sessionfinish(session, exitstatus):
+    """A whole-suite run fails when a certificate relation has no test that ran."""
+    cfg = session.config
+    narrowed = cfg.option.keyword or cfg.option.markexpr or cfg.option.collectonly
+    if narrowed or os.environ.get("OPB_NO_RAN_CHECK"):
+        return
+    reporter = cfg.pluginmanager.get_plugin("terminalreporter")
+    if reporter is None:
+        return
+    from metamorphic import ran_check
+    ran, seen = set(), set()
+    for kind in ("passed", "failed", "xfailed", "xpassed", "skipped", "error"):
+        for rep in reporter.stats.get(kind, []):
+            path, _, rest = rep.nodeid.partition("::")
+            seen.add(path)
+            if kind not in ("skipped", "error") and rest:
+                ran.add(rest.split("[")[0].split("::")[-1])
+    if not ran_check.whole_suite(seen):
+        return
+    holes = ran_check.unbacked(ran)
+    if holes:
+        reporter.write_sep("=", "relations with no test that ran")
+        reporter.write_line("every test of these relations was skipped or deselected: " + ", ".join(holes))
+        session.exitstatus = pytest.ExitCode.TESTS_FAILED

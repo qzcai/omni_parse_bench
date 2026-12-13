@@ -717,8 +717,6 @@ def test_a_unit_exponent_written_as_a_glyph_or_a_dash_is_the_same_unit():
     ],
 )
 def test_deleting_the_space_that_merges_a_word_into_a_currency_or_code_fails(gold, out, point, k):
-    if point == "Cased" and k:
-        pytest.skip("Cased is k=0")
     assert not found(gold, out, point, k)
 
 
@@ -2341,11 +2339,9 @@ SS1B_PAIRS = [
 ]
 
 
-@pytest.mark.parametrize("gold, out", SS1B_PAIRS)
-@pytest.mark.parametrize("cell", [False, True])
+# (a bare '- 5' at the start of a block is a list marker, so that pair is a cell case only)
+@pytest.mark.parametrize("gold, out, cell", [(g, o, c) for g, o in SS1B_PAIRS for c in (False, True) if c or g != "-5"])
 def test_ss1bc_a_spaced_sign_after_or_before_a_currency_costs_one_blank_both_ways(gold, out, cell):
-    if not cell and gold == "-5":
-        pytest.skip("a bare '- 5' at the start of a block is a list marker")
     for a, b in ((gold, out), (out, gold)):
         assert not _p(a, b, 0, cell=cell) and _p(a, b, 1, cell=cell), (a, b, cell)
 

@@ -496,11 +496,11 @@ def test_primes_before_a_script_read_alike_braced_or_not(left, right):
 
 @pytest.mark.parametrize("left, right", [
     (r"{p'}^2", r"p'^3"), (r"{p'}^2", r"p''^2"), (r"{p'}^2", r"p^2"), (r"{p'}^2", r"{p'}^{22}"),
-    (r"{p'}_n", r"p'_m"), (r"{p'}_n", r"p_n"), (r"p'^2", r"p^{'2}_{}'"),
+    (r"{p'}_n", r"p'_m"), (r"{p'}_n", r"p_n"),
     (r"{p^a}^b", r"p^{ab}"), (r"{p^a}^b", r"p^a b"), (r"p'", "p''"),
 ])
 def test_primes_before_a_script_keep_other_differences(left, right):
-    if equations.symbols(right) is None: pytest.skip("does not render")
+    assert equations.symbols(right) is not None, "the right side renders"
     assert equations.symbols(left) != equations.symbols(right)
     assert not equations.appears(left, f"${right}$")[0]
 
