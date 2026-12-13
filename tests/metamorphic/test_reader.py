@@ -10,7 +10,7 @@ import unicodedata
 from hypothesis import assume, given
 from hypothesis import strategies as st
 
-from metamorphic.common import HOLDS, TESTS, escaped, every_real_test, relation, text_strings
+from metamorphic.common import HOLDS, TESTS, escaped, every_real_test, pool_shard, relation, sharded, text_strings
 from omni_parse_bench.reading import normalize, reader
 from omni_parse_bench import score
 from omni_parse_bench.math import quantity
@@ -222,7 +222,7 @@ def test_every_real_text_string_is_hidden_by_markup_and_is_covered_by_its_tokens
     tokenized, it is covered by its tokens. [M199, M203]
     Why it matters for a score: as for M199 and M203, over the dataset's own strings."""
     n, bad = 0, []
-    for x in sorted({x for t in TESTS for x in text_strings(t.params)}):
+    for x in pool_shard(sorted({x for t in TESTS for x in text_strings(t.params)})):
         if not x.strip() or RESERVED.search(x): continue
         if x in TOKENIZER_KNOWN: continue
         toks = reader.tokenize(x, rules=KEEPS_THE_TEXT)
@@ -237,5 +237,5 @@ def test_every_real_text_string_is_hidden_by_markup_and_is_covered_by_its_tokens
             if not (not passes("present", x, hidden) and passes("absent", x, hidden)):
                 bad.append((x, "hidden"))
             n += 1
-    assert n, "no real string: the check is empty"
+    assert n or sharded(), "no real string: the check is empty"
     assert not bad, f"{len(bad)} of {n} strings break, e.g. {bad[:5]}"

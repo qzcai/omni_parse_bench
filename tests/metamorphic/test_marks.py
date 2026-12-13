@@ -17,7 +17,7 @@ from support.answers import answer, fixture_tests
 from support.answers import TESTS
 from support.strategies import MARK, WORD
 
-from metamorphic.common import (HOLDS, TEXT, escaped, every_real_test, is_exact, passes, relation,
+from metamorphic.common import (HOLDS, TEXT, escaped, every_real_test, is_exact, passes, pool_shard, relation, sharded,
                                 text_strings)
 from omni_parse_bench.reading import markdown, views
 from omni_parse_bench.math import marks
@@ -349,7 +349,7 @@ def test_every_real_text_string_as_a_bold_span_passes_when_bold_and_fails_when_p
     generated ones."""
     # Given every real text string with a letter or digit left after folding
     bad, n = [], 0
-    for t in TESTS:
+    for t in pool_shard(TESTS):
         for x in text_strings(t.params):
             # a script inside `$..$` is the sub/sup mark on that text with the base plain (format.md:83-90), so `<b>$L^1$</b>`
             # is not a bold `$L^1$`: such a string is outside the promise
@@ -361,7 +361,7 @@ def test_every_real_text_string_as_a_bold_span_passes_when_bold_and_fails_when_p
             if not (passes(p, f"<p><b>{escaped(x)}</b></p>") and not passes(p, f"<p>{escaped(x)}</p>")
                     and (x.rstrip()[-1:] in ":;" or passes(p._replace(marks=(), absent=("bold",)), f"<p>{escaped(x)}</p>" + elsewhere("bold")))):
                 bad.append(x[:40])
-    assert n and not bad, f"{len(bad)}/{n} real strings: {bad[:6]}"
+    assert (n or sharded()) and not bad, f"{len(bad)}/{n} real strings: {bad[:6]}"
 
 
 def _tree(depth: int):
