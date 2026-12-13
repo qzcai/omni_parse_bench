@@ -212,9 +212,6 @@ MUTATIONS: list[tuple[str, str, str, str]] = [
     ('M611', 'reading/normalize.py',
      '        s = _capital_ligatures(s)',
      '        pass'),
-    ('M612', 'scorers/unit_tests/verbatim.py',
-     '_GLUED_SUP = re.compile(r"(?<=[^\\W\\d_])<sup>(\\d{1,3})</sup>", re.I)',
-     '_GLUED_SUP = re.compile(r"(?<=[^\\W\\d_])<sup>(\\d{1,3})</sup>")'),
     ('M613', 'chain/cell_build/spacing.py',
      '    return (last.isalnum() or unicodedata.category(last) in ("Mn", "Mc", "Me")) and (\n        first.isalnum() or unicodedata.category(first) in ("Mn", "Mc", "Me")\n    )',
      '    return True'),
@@ -1005,6 +1002,14 @@ MUTATIONS: list[tuple[str, str, str, str]] = [
 # Mutants that no test can kill because the change is not observable through the scorer: listed with the reason, run by
 # no one, kept so that a reader of this file sees they were looked at.
 EQUIVALENT = [
+    ('M612', 'scorers/unit_tests/verbatim.py',
+     '_GLUED_SUP = re.compile(r"(?<=[^\\W\\d_])<sup>(\\d{1,3})</sup>", re.I)',
+     '_GLUED_SUP = re.compile(r"(?<=[^\\W\\d_])<sup>(\\d{1,3})</sup>")'),
+     "no input found that tells them apart, and none that needs the two fallbacks `_GLUED_SUP` opens in verbatim._region_check at all: "
+     "with the pattern matching nothing (both fallbacks dead), render.py --write gives every probe row the same verdict, and 924 "
+     "gold/page/anchor grids (R2, R², R23, Mg2+ ... against `<SUP>`, `<sup>` pages, three anchor settings) and 6000 random pages "
+     "agree with the original: the chain already reads a raised figure glued after a letter as the digit and as the glyph (rule sup_digits), "
+     "so the case of the tag name is read by the first reading (vb-tag-upper-case), not by these fallbacks"),
     ('M130', 'reading/normalize.py',
      '.translate(_CJK_PUNCT)',
      '',
