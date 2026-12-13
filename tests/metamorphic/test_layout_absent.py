@@ -172,15 +172,15 @@ def test_a_layout_absent_test_stands_alone_on_its_page_and_fails_only_a_forbidde
 @relation(HOLDS, domain="an output with no blocks (html empty or not) x a page with a layout_absent test alone, or "
                         "with a page_near_empty test of any limit 0 to 500 added")
 @given(st.sampled_from(["", "<p>x</p>"]), st.integers(0, 500))
-def test_an_output_with_no_blocks_passes_layout_absent_only_on_a_page_with_a_page_near_empty_test(html, limit):
-    """On a page whose gold holds only a `layout_absent` test, an output with no blocks fails it (no output); on
-    a page that also holds a `page_near_empty` test, the same output passes it. [M274]
-    Why it matters for a score: silence is right only where the gold says the page is blank, and nothing else
-    on the page changes that."""
+def test_an_output_with_no_blocks_passes_layout_absent_with_or_without_a_page_near_empty_test(html, limit):
+    """An output with no blocks passes a `layout_absent` test: silence is the right answer to a test that no block
+    carries a label, on a page of that test alone and on a page that also holds a `page_near_empty` test of any
+    limit (a negative test passes silence; it used to fail an empty output unless the page was blank). [M274]
+    Why it matters for a score: a model that draws no block cannot have drawn the forbidden one, and the other
+    tests of the page do not change that."""
     alone = _page_gold([_LA])
     paired = _page_gold([_LA, _NEAR | {"settings": {"max_chars": limit}}])
     pred = {"blocks": [], "html": html}
     a = {v.id: v for v in score(pred, alone)}["a"]
     b = {v.id: v for v in score(pred, paired)}["a"]
-    assert a.result == "fail" and a.why.startswith("no output"), a
-    assert b.result == "pass", b
+    assert a.result == "pass" and b.result == "pass", (a, b)

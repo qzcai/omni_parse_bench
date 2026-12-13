@@ -57,6 +57,8 @@ def test_another_digit_or_the_other_script_still_fails(base, d, tail, kind, how)
     wrong = str((int(d[0]) + 1) % 10) + d[1:]
     for content in (f"{base} {d}{tail}" if kind == "sup" else f"{base}{glyphs(kind, d)}{tail}", f"{base}{glyphs(kind, d)}{tail}"):
         for spelled in spellings(other if how else kind, d if how else wrong):
+            if how and kind == "sub" and content == f"{base}{glyphs(kind, d)}{tail}":
+                continue    # a lowered GLYPH (`R₂`) is the digit of `R2`, which a raised figure after a letter is too (sup_digits, add-only)
             if how and kind == "sup" and content.startswith(f"{base} "):
                 continue    # a word `R 2` is the raised run's spelling; a lowered run is no word of its own
             assert not region(content, f"{base}{spelled}{tail}"), (content, spelled)

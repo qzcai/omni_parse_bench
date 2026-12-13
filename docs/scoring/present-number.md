@@ -230,7 +230,7 @@ Every class of number the gold uses (a survey of the dataset, 12-12) has one nam
 | `num-scientific` | A scientific number (`1.2E-5`) accepts `e` and `E−5`; the times-ten form is another spelling. | `1.2E-5 / 1.2e-5` |
 | `num-times-ten` | A times-ten number (`1.2×10⁻⁵`) agrees with `1.2×10^-5`; `E`, `x` and `·` spellings are other forms. | `1.2×10⁻⁵ / 1.2×10^-5` |
 | `num-circled` | A circled number (`①`) is a symbol of its own: it is not `1` in either direction (P11, `enclosed`). | `① / ①` |
-| `num-roman` | A Roman numeral glyph (`Ⅻ`, `ⅷ`, U+2160 to U+217F) reads as its letters (`XII`, `viii`), which it looks like (unlike `①`); case follows the letters (a gold of capitals is cased, a lowercase gold is not). Relation M700. | `Ⅻ / XII` |
+| `num-roman` | A Roman numeral glyph (`Ⅻ`, `ⅷ`, U+2160 to U+217F) reads as its letters (`XII`, `viii`), which it looks like (unlike `①`); case is the letters' case, folded at Words like any word (a word of capitals is exact only with `exact_case`). Relation M700. | `Ⅻ / XII` |
 | `num-raised-lowered` | A raised or lowered digit is the same text as `<sup>`, `<sub>` and `^` forms and as the plain digit (the exponent lexicon of reader.md). | `m² / m<sup>2</sup>` |
 | `num-vulgar-fraction` | A vulgar fraction (`½`) agrees with `1/2`, `1⁄2` and the TeX `\frac`; `0.5` is another number. | `½ / 1/2` |
 | `num-mixed-fraction` | A mixed fraction (`1½`) agrees with `1 ½` and `1 1/2`; `11/2` and `3/2` are other numbers. | `1½ / 1 1/2` |

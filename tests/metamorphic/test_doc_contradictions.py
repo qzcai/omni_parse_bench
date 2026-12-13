@@ -139,7 +139,7 @@ def test_a_run_of_unit_exponents_in_math_is_the_run_the_text_writes():
 
 
 @relation(HOLDS, domain="pairs of numbers of 1 to 6 digits, a `<p>`, `<br>`, `<li>`, `<div>` and a source newline "
-                        "between them, with and without words around; a glued gold, a changed digit")
+                        "between them (not two single digits, which are a comb), with and without words around; a glued gold, a changed digit")
 def test_a_break_between_two_numbers_is_the_gold_blank():
     """A gold that writes two numbers with a blank (`AB 12 14 CD`) passes on a page that puts a paragraph, a list
     item, a div, a `<br>` or a source newline between them, for a present claim and for the `before` and `after`
@@ -153,6 +153,8 @@ def test_a_break_between_two_numbers_is_the_gold_blank():
     def check(a, b):
         # `12 500` is one grouped number, which a paragraph break must not join: not a group-shaped pair
         assume(not (len(str(a)) <= 3 and len(str(b)) == 3))
+        # two single digits spaced by a blank are a comb (rule `comb_runs`: `1 1` is also `11`), not two numbers
+        assume(not (a < 10 and b < 10))
         gold = f"AB {a} {b} CD"
         for sep in seps:
             page = f"<p>AB {a}{sep}{b} CD</p>" if sep not in ("</p><p>", "</div><div>", "</li><li>") else (
