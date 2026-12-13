@@ -187,13 +187,13 @@ def test_the_generators_cover_every_fold_op_and_every_reader_rule():
 
 # ================================================================== M600: the gate-1 suite is a named part of the certificate
 
-GATE1_FILES, GATE1_FUNCTIONS = 26, 305      # tests/metamorphic/test_gate1_*.py: files, and test functions
+GATE1_FILES, GATE1_FUNCTIONS = 26, 306      # tests/metamorphic/test_gate1_*.py: files, and test functions
 
 
-@relation(HOLDS, domain="the 26 gate-1 test files (305 test functions): the verdicts the old scorer guaranteed on the rows of the reader's gate", pool=None)
+@relation(HOLDS, domain="the 26 gate-1 test files (306 test functions): the verdicts the old scorer guaranteed on the rows of the reader's gate", pool=None)
 def test_the_gate_1_suite_is_marked_by_row_and_counted():
     """Every test file of the gate-1 suite (`tests/metamorphic/test_gate1_*.py`) marks its tests with the row of the gate it checks
-    (`pytest.mark.row`), and the suite holds 26 files and 305 test functions: a gate-1 test is a named part of the certificate, so a
+    (`pytest.mark.row`), and the suite holds 26 files and 306 test functions: a gate-1 test is a named part of the certificate, so a
     file or a test that goes missing changes this count. [M600]
     Why it matters for a score: the gate-1 verdicts were guaranteed by the old scorer; the certificate states that they still hold,
     with the count, not by silence."""
