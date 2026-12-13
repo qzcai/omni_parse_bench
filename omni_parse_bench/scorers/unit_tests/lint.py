@@ -20,6 +20,7 @@ from typing import Any, NamedTuple
 import regex
 
 from omni_parse_bench import data
+from omni_parse_bench.reading.leaders import DASHES
 from omni_parse_bench.scorers.unit_tests import tests as _tests
 
 EXEMPT_FILE = "lint_exempt.json"
@@ -278,11 +279,26 @@ def r_budget_rule(t: _tests.Test, suite: str) -> list[Hit]:
 
 
 Rule = Callable[[_tests.Test, str], list[Hit]]
+# A list item's marker is not part of its text: a claim that opens with a dash or bullet and a space, or closes
+# with a space and one, took the marker from the page's list or a wrapped line. (A sign glued to a number, "-35",
+# and a footnote star are the text itself.)
+_STRAY_TYPES = frozenset({"present", "repeat", "order", "verbatim", "format"})
+_STRAY_MARK = re.escape(DASHES) + "\u2022\u00b7\u25aa\u25cf\u25e6\u2023"      # the reader's dashes and the bullets
+_STRAY_RE = re.compile(rf"^[{_STRAY_MARK}]\s+\S|\S\s+[{_STRAY_MARK}]$")
+
+
+def r_stray_marker(t: _tests.Test, suite: str) -> list[Hit]:
+    """`stray-marker`: a text claim does not open or close with a list marker (a dash or bullet set off by a space)."""
+    if t.test_type not in _STRAY_TYPES or t.settings.get("absent"):
+        return []
+    return [Hit("stray-marker", t.id, repr(s[:40])) for s in _strings(t.args) if _STRAY_RE.search(s.strip())]
+
+
 PER_TEST: tuple[Rule, ...] = (r_ignorable, r_forbidden, r_repeat_zero, r_no_excess_source, r_heading_count,
                               r_order_containment, r_latex_exact, r_unclosed_list, r_digit_sub, r_layout_source)
 # The gate of a release also refuses the older form the loader still reads (`unit_tests.check` does not, so a
 # fixture or a user's gold in it still loads).
-STRICT: tuple[Rule, ...] = (*PER_TEST, r_legacy_form, r_exact_case, r_budget_rule)
+STRICT: tuple[Rule, ...] = (*PER_TEST, r_legacy_form, r_exact_case, r_budget_rule, r_stray_marker)
 
 
 # ---------------------------------------------------------------------------------------- count-only rules
@@ -358,8 +374,24 @@ def w_reversed_rtl(t: _tests.Test, suite: str) -> list[Hit]:
     return out
 
 
+_MATH_OP = re.compile(r"[=<>\u2264\u2265\u00b1\u00d7\u2212+/^\u221a\u2211\u222b\u2208\u2248\u2260\u221e]")
+
+
+def w_order_math_edge(t: _tests.Test, suite: str) -> list[Hit]:
+    """`w-order-math-edge`: an order anchor that opens or closes inside a bracket around an operator
+    (`(>97, >99,`): its edge cuts a formula or a range."""
+    if t.test_type != "order":
+        return []
+    out = []
+    for k in ("before", "after"):
+        s = t.args[k]["text"]
+        if (s.count("(") != s.count(")") or s.count("[") != s.count("]")) and _MATH_OP.search(s):
+            out.append(Hit("w-order-math-edge", t.id, repr(s[:40])))
+    return out
+
+
 WARN: tuple[Rule, ...] = (w_presentation_forms, w_private_or_control, w_indic_vowel_first, w_legacy_font, w_zawgyi,
-                          w_ligature, w_reversed_rtl)
+                          w_ligature, w_reversed_rtl, w_order_math_edge)
 
 
 def warn(pages: Sequence[data.Page], tests: Iterable[_tests.Test]) -> list[Hit]:

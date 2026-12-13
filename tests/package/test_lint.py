@@ -136,6 +136,8 @@ WARNED = {
     "w-zawgyi": [tagged(T("a", "present", text("ေကို")), "Mymr", "mya")],
     "w-ligature": [T("a", "present", text("ofﬁce"))],
     "w-reversed-rtl": [T("a", "present", text("םולש"))],
+    "w-order-math-edge": [T("a", "order", {"before": {"text": "similarity thresholds (>97, >99,", "max_diffs": 0},
+                                           "after": {"text": "Results follow here", "max_diffs": 0}})],
 }
 
 
@@ -290,3 +292,30 @@ def test_contradiction_rule_rows(tmp_path, rule, tests, want):
     f.write_text(json.dumps({"tests": tests}), encoding="utf-8")
     got = lint.lint([SimpleNamespace(page_id="p1", suite="synth_exact")], gold.read(f), strict=True)
     assert sorted(h.test_id for h in got if h.rule == rule) == want
+
+
+def _stray(kind, s, absent=False):
+    args = {"before": {"text": s, "max_diffs": 0}, "after": {"text": "Results follow here", "max_diffs": 0}} if kind == "order" else text(s)
+    return T("a", kind, args, {"absent": True} if absent else None)
+
+
+STRAY_ROWS = [
+    ("a dash and a space open a present claim", _stray("present", "- secondary revision"), True),
+    ("an en dash and a space open a repeat claim", {**_stray("repeat", "\u2013 spectroscopic observations"), "settings": {"expected_count": 2}}, True),
+    ("a bullet opens an order anchor", _stray("order", "\u2022 first item text"), True),
+    ("a space and a dash close a present claim", _stray("present", "Amenorrhea \u2014"), True),
+    ("a negative number is the text", _stray("present", "-35\u00b0F"), False),
+    ("a footnote star is the text", _stray("present", "* Frequency as calculated by reported claims"), False),
+    ("a hyphen inside a word", _stray("present", "well-known fact"), False),
+    ("a hyphen closing a word (no space before it)", _stray("present", "the co-"), False),
+    ("an absence is not a claim of the text", _stray("present", "- secondary revision", absent=True), False),
+]
+
+
+@pytest.mark.parametrize("name,t,is_hit", STRAY_ROWS, ids=[r[0] for r in STRAY_ROWS])
+def test_stray_marker_rows(tmp_path, name, t, is_hit):
+    assert bool(gate_hits(tmp_path, t, "stray-marker")) is is_hit, name
+
+
+def test_stray_marker_is_strict_only(tmp_path):
+    assert not [h for h in hits(tmp_path, [_stray("present", "- secondary revision")]) if h.rule == "stray-marker"]
