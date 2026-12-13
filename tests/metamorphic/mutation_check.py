@@ -888,9 +888,6 @@ MUTATIONS: list[tuple[str, str, str, str]] = [
      'for m in reversed(mathspans.find(s)):',
      'for m in reversed([]):'),
     ('M162', 'scorers/unit_tests/no_excess.py',
-     's = _MATH_DELIMITED.sub(" ", views.text(str(soup), alt=False))',
-     's = _MATH_DELIMITED.sub(" ", views.text(str(soup), alt=True))'),
-    ('M162', 'scorers/unit_tests/no_excess.py',
      'for el in soup.find_all("figure"):',
      'for el in soup.find_all("figurex"):'),
     ('M166', 'scorers/unit_tests/no_excess.py',
@@ -1002,6 +999,11 @@ MUTATIONS: list[tuple[str, str, str, str]] = [
 # Mutants that no test can kill because the change is not observable through the scorer: listed with the reason, run by
 # no one, kept so that a reader of this file sees they were looked at.
 EQUIVALENT = [
+    ('M162', 'scorers/unit_tests/no_excess.py',
+     's = _MATH_DELIMITED.sub(" ", views.text(str(soup), alt=False))',
+     's = _MATH_DELIMITED.sub(" ", views.text(str(soup), alt=True))',
+     "views.html(...).html, the only text `_repeat_text` is given (by no_excess_repeats), has the `alt` attribute of every image removed "
+     "when the view is built (`<img alt='ZZ' src='x'>` is `<img src=\"x\">`), so `views.text(..., alt=True)` finds no description to add"),
     ('M612', 'scorers/unit_tests/verbatim.py',
      '_GLUED_SUP = re.compile(r"(?<=[^\\W\\d_])<sup>(\\d{1,3})</sup>", re.I)',
      '_GLUED_SUP = re.compile(r"(?<=[^\\W\\d_])<sup>(\\d{1,3})</sup>")',
