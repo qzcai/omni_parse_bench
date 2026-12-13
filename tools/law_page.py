@@ -85,7 +85,8 @@ DECISIONS = [("R2 dash family stays folded", r"dash"), ("R3 ideographic stop and
            ("joiners dropped only where inert", r"ZWNJ|joiner"), ("Turkish İ pairs only with i̇, ı only with I", r"İ|Turkish|dotless"),
            ("Mongolian free variation selectors kept", r"Mongolian|variation selector"), ("math gets no edit budget", r"no edit budget|math.{0,40}budget|budget.{0,40}math"),
            ("leaders: four or more dots layout, three dots text", r"four or more dots|4\+ dots|4\+"), ("①≠1", r"①|circled"),
-           ("κ→k only inside a mostly Latin word", r"κ|kappa"), ("case exact for all-caps words and short claims", r"all-caps|exact_case")]
+           ("κ→k only inside a mostly Latin word", r"κ|kappa"), ("all-caps words are case-exact only when the test sets exact_case (12-12)", r"all-caps|exact_case"),
+           ("locator trailing leaders are layout at any length (12-12)", r"trailing leader|locator.{0,60}leader")]
 # Per principle: a pattern for relations that would make a MISSING/PENDING claim stale (a relation the register does not list).
 CONCEPT = {"P10": r"either reading|struck.{0,40}(optional|either)", "P12": r"all.caps|exact_case", "P15": r"short claim|min\(stored|budget rule",
            "P16": r"caret|circled|①|κ|kappa", "P22": r"circled|①|kappa|κ|½", "P23": r"comb|footnote mark.{0,40}(either|optional)"}
@@ -398,6 +399,8 @@ def main() -> None:
     cs = "".join(f'<tr data-s="{esc(c["name"])}"><td><code>{esc(c["name"])}</code></td><td>{esc(c["value"])}</td><td>{esc(c["why"])}</td><td class="foot">{esc(c["where"])}</td></tr>' for c in constants())
     # change log: the register's sources dated 12-12
     log = "".join(f'<li><b>{p["n"]}</b> {md_inline(p["f"]["Source"])}</li>' for p in P if re.search(r"12-1\d", p["f"]["Source"]))
+    log = ("<li><b>12-12 decisions</b>: all-caps words are case-exact only when the test sets exact_case; trailing leaders on a locator are layout at any length. "
+           "Deferred: the math boundaries of a sentence period, matrix cells and equation-number labels (v1.2); nested tables scoring their own rows with inherited headings (pending).</li>") + log
     nav2 = ('<a href="#audit">Audit findings</a><a href="#offchain">By-design exceptions</a><a href="#types">By test type</a><a href="#ops">Fold ops</a><a href="#rules">Reader rules</a><a href="#numbers">Numbers</a>'
             '<a href="#consts">Named constants</a><a href="#open">Open items</a><a href="#log">Change log</a>')
     css = """body{font:15px/1.5 system-ui,sans-serif;margin:0;display:flex;color:#1d1d1f}nav{position:sticky;top:0;align-self:flex-start;height:100vh;overflow:auto;width:270px;padding:12px;border-right:1px solid #ddd;background:#fafafa;font-size:13px}
@@ -429,7 +432,7 @@ table{border-collapse:collapse;font-size:13px}td,th{border:1px solid #ddd;paddin
 <h2 id="numbers">Numbers</h2><p class="small">One rule per class of number the gold uses (<code>docs/scoring/present-number.md</code>), each pinned by rows of <code>tests/numbers/test_number_classes.py</code>.</p><table><tr><th>rule</th><th>law</th><th>example (gold / page)</th></tr>{nums}</table>
 <h2 id="consts">Named constants</h2><table><tr><th>name</th><th>value</th><th>rationale (from the source comment)</th><th>home</th></tr>{cs}</table>
 <h2 id="open">Open items</h2>{opens}
-<h2 id="log">Change log: the decisions of the register</h2><ul>{log}</ul>
+<p class=small>This page supersedes the opb-reader and opb-test-type-zoo pages; read those for history only.</p><h2 id="log">Change log: the decisions of the register</h2><ul>{log}</ul>
 <p class="foot">tip {esc(tip)} &middot; {len(P)} principles &middot; {len(ops)} fold ops &middot; {len(rules)} reader rules &middot; {len(cert)} relations &middot; {len(led)} ledger entries</p></main><script>{js}</script></html>"""
     Path(a.out).write_text(page, encoding="utf-8")
     for i in issues:
