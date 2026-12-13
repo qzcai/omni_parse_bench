@@ -194,5 +194,13 @@
   "tex-stop-before-text",
   "tex-stop-between-letters-kept",
   "tex-stop-spaced-dot-gold-cdot"
+ ],
+ "M644": [
+  "rep-mark-glyph-copies",
+  "rep-mark-glyph-not-three",
+  "rep-mark-glyph-number"
+ ],
+ "M645": [
+  "rep-mark-alt-places-on-text"
  ]
 }

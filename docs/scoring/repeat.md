@@ -163,7 +163,7 @@ Each reason is the text a failed test records, with `{x}` for text from the page
 <!-- why:repeat-rules -->
 | reason | rule | cases |
 |---|---|---|
-| `{x} appears {n}x, not {n}x` | [How it reads](#how-it-reads) | `rep-struck-copy-three`, `rep-spacing`, `rep-sign`, `rep-missing`, `rep-extra` (+27 more) |
+| `{x} appears {n}x, not {n}x` | [How it reads](#how-it-reads) | `rep-struck-copy-three`, `rep-mark-glyph-not-three`, `rep-spacing`, `rep-sign`, `rep-missing` (+28 more) |
 <!-- /why -->
 
 ## See also
