@@ -751,7 +751,10 @@ edge, in one paragraph or one table cell`, `'Date of birth:' is followed by '01/
 | P | a space inside a Latin label is still a different label | `Ab cd :` | `<p>A b cd :</p>` | fail | `blank-latin-space-flat` |
 | B | a value moved after the next stop is not this field's | `Date of birth:`, stops `Place of birth:` | `<p>Date of birth: Place of birth: Paris 01/02/1990</p>` | pass | `blank-after-next-stop` |
 | P | a value far from the label but before the next stop | `Date of birth:`, stops `Place of birth:` | `<p>Date of birth:</p><p>Occupation: Teacher</p><p>Place of birth: Paris</p>` | fail | `blank-value-far` |
-| P | a value on the line above the label, in its block, is before it | `Date of birth:`, stops `Place of birth:` | `<p>01/02/1990<br>Date of birth:</p>` | fail | `blank-value-line-above` |
+| I | a value on the line above the label is no value of the field: a `<br>` ends the line | `Date of birth:`, stops `Place of birth:` | `<p>01/02/1990<br>Date of birth:</p>` | pass | `blank-value-line-above` (M707) |
+| I | checkbox lines above the label, each ended by a `<br>` | `Motif :`, stops `Usage :` | `<p>☐ Oui<br>☐ Non<br>Motif :</p>` | pass | `blank-checkbox-lines` (M707) |
+| P | a value after the label on its own line is the field's value | `Motif :`, stops `Usage :` | `<p>☐ Oui<br>Motif : Paris</p>` | fail | `blank-value-after-label-line` (M707) |
+| P | a value before the label on the same line is before it | `Date of birth:`, stops `Place of birth:` | `<p>01/02/1990 Date of birth:</p>` | fail | `blank-value-same-line-before` (M707) |
 | P | a field the output drops is not found | `Date of birth:`, stops `Name:` | `<p>Name: Ann</p>` | fail | `blank-label-dropped` |
 | I | nothing after the label, then the next field | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<p>Name: Ann</p><p>Date of birth:</p><p>Place of birth: Paris</p>` | pass | `blank-nothing` |
 | I | the last field on the page, nothing after it | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<p>Name: Ann</p><p>Date of birth:</p>` | pass | `blank-last` |
@@ -900,11 +903,11 @@ Each reason is the text a failed test records, with `{x}` for text from the page
 | reason | rule | cases |
 |---|---|---|
 | `[chain] {x} not found within {n} edits at {point}` | [How it reads](#how-it-reads); [Numbers are exact](#numbers-are-exact); [The digit edge](#the-digit-edge) | `text-wave-dash-kept`, `text-wave-dash-kept-reverse`, `text-asterisk-operator-kept`, `text-asterisk-operator-kept-reverse`, `text-arabic-yeh-final` (+181 more) |
-| `{x} is followed by {x} to the end of the page` | [Blank fields](#blank-fields-blank_after) | `blank-checkbox-checked`, `invent-amount`, `invent-hint-word`, `invent-comb-digit`, `invent-comb-letter` (+6 more) |
+| `{x} is followed by {x} to the end of the page` | [Blank fields](#blank-fields-blank_after) | `blank-value-after-label-line`, `blank-checkbox-checked`, `invent-amount`, `invent-hint-word`, `invent-comb-digit` (+7 more) |
 | `{x} is followed by {x} before the next field` | [Blank fields](#blank-fields-blank_after) | `blank-value-far`, `invent-repeated-one-filled`, `invent-repeated-cell-paragraph`, `invent-value`, `invent-na` (+1 more) |
 | `{x} cell's value cell ({side}) holds {x}` | [Blank fields](#blank-fields-blank_after) | `invent-repeated-row`, `invent-table-right-column-below`, `invent-table-two-right`, `invent-table-below-blank-right`, `invent-table-two-down` (+8 more) |
 | `{x} is followed by {x} after its table, to the end of the page` | [Blank fields](#blank-fields-blank_after) | `invent-after-one-column`, `invent-after-table` |
-| `{x} has {x} before it` | [Blank fields](#blank-fields-blank_after) | `blank-value-line-above`, `invent-before-label`, `invent-table-before-label` |
+| `{x} has {x} before it` | [Blank fields](#blank-fields-blank_after) | `blank-value-same-line-before`, `invent-before-label`, `invent-table-before-label` |
 | `{x} is followed by {x} in its cell` | [Blank fields](#blank-fields-blank_after) | `invent-table-rest`, `invent-cell-paragraph-line`, `invent-cell-paragraph-after` |
 | `{x} not found whole, at a word edge, in one paragraph or one table cell` | [Blank fields](#blank-fields-blank_after) | `invent-split-label` |
 <!-- /why -->
