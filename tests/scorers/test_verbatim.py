@@ -251,15 +251,20 @@ def test_a_region_runs_across_a_table_and_past_its_end():
     assert verdict(f"<p>Table 2</p>{split}<p>The costs fell.</p>", "Table 2", "The costs fell", "Rent 100 Fuel 70")[0]
 
 
+LONG_PAGE_CPU = 5.0   # CPU seconds for the two verdicts below
+
+
 def test_a_long_page_is_graded_quickly(monkeypatch):
     # grading speed is the bound: OPB_EXPLAIN re-runs the search once per rule and is only for review
     monkeypatch.delenv("OPB_EXPLAIN", raising=False)
-    import time
+    from support.timing import least_cpu
     body = " ".join(f"word{i}" for i in range(3000))
-    t0 = time.perf_counter()
-    assert verdict(f"<p>{body}</p>", None, None, body)[0]
-    assert not verdict(f"<p>{body} word1</p>", None, None, body)[0]
-    assert time.perf_counter() - t0 < 5.0  # CI runners are ~2x slower; still far under a quadratic scan
+
+    def grade():
+        assert verdict(f"<p>{body}</p>", None, None, body)[0]
+        assert not verdict(f"<p>{body} word1</p>", None, None, body)[0]
+    # the bound is CPU time (a loaded machine is no stall), the least of three runs with the collector off
+    assert least_cpu(grade, repeat=3, far=LONG_PAGE_CPU) < LONG_PAGE_CPU  # far under a quadratic scan
 
 
 def test_an_anchor_is_counted_as_the_scorer_finds_it():
