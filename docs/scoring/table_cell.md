@@ -137,6 +137,7 @@ Indic conjuncts (a consonant, a virama and a consonant are one cluster of severa
 | I | a cell of Telugu conjuncts (consonant, virama, consonant: one cluster of several letters) written out is found (the early exit counted letters, not the cluster cells) | `విద్యార్థి` | `<table><tr><th>Name</th></tr><tr><td>విద్యార్థి</td></tr></table>` | pass | `cell-indic-telugu` (M680) |
 | I | and the same word as the heading over it is found whole (heading and cell are one chain equality each) | `విద్యార్థి`, headings `విద్యార్థి` | `<table><tr><th>విద్యార్థి</th></tr><tr><td>విద్యార్థి</td></tr></table>` | pass | `cell-indic-telugu-heading` (M680) |
 | P | ...and a different letter in a conjunct cell still fails | `अर्धतशक` | `<table><tr><td>अर्धतशख</td></tr></table>` | fail: `no cell matching 'अर्धतशक' in any table` | `cell-indic-conjunct-wrong` (M680) |
+| I | and a Malayalam sentence of more than 64 characters (the early exit of a cell counted its letters, not its clusters: the identical text failed) | `8)കുട്ടികളെ കോവിഡ് മാനദണ്ഡങ്ങൾ പാലിച്ച് പരീക്ഷയിൽ പങ്കെടുപ്പിക്കേണ്ടതാണ്.` | `<table><tr><th>Name</th></tr><tr><td>8)കുട്ടികളെ കോവിഡ് മാനദണ്ഡങ്ങൾ പാലിച്ച് പരീക്ഷയിൽ പങ്കെടുപ്പിക്കേണ്ടതാണ്.</td></tr></table>` | pass | `cell-indic-sentence` (M680) |
 <!-- /cases -->
 
 Nested tables:

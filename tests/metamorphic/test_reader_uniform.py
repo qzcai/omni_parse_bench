@@ -1462,10 +1462,12 @@ def test_an_asterisk_operator_and_an_asterisk_are_one_glyph(swap, shape):
     assert runners.run("present", parse("present", {"content": a(gold)}), views.html(f"<p>{page}</p>"))[0], (gold, page)
 
 
-INDIC_WORDS = ["क्लास", "विद्यालय", "प्रश्न", "ক্ষমা", "ক্লাস", "ക്ലാസ്", "ടേസ്റ്റിങ്", "క్ల", "ಕ್ಲಾಸ್", "கல்வி", "ශ්\u200dරී", "ab क्ल"]
+INDIC_WORDS = ["क्लास", "विद्यालय", "प्रश्न", "ক্ষমা", "ক্লাস", "ക്ലാസ്", "ടേസ്റ്റിങ്", "క్ల", "ಕ್ಲಾಸ್", "கல்வி", "ශ්\u200dරී", "ab क्ल",
+               "8)കുട്ടികളെ കോവിഡ് മാനദണ്ഡങ്ങൾ പാലിച്ച് പരീക്ഷയിൽ പങ്കെടുപ്പിക്കേണ്ടതാണ്.",
+               "विद्यालय के सभी विद्यार्थियों को परीक्षा में प्रश्नपत्र के अनुसार उपस्थित होना आवश्यक है।"]
 
 
-@relation(HOLDS, domain="12 words and phrases of Indic scripts with conjuncts (consonant, virama, consonant: one grapheme cluster of several letters), written out on a page as a paragraph and as a table cell", pool=None)
+@relation(HOLDS, domain="14 words and sentences of Indic scripts (a sentence of more than 64 characters is the early exit of a table cell) with conjuncts (consonant, virama, consonant: one grapheme cluster of several letters), written out on a page as a paragraph and as a table cell", pool=None)
 @given(st.sampled_from(INDIC_WORDS))
 def test_a_word_of_indic_conjuncts_written_out_is_found_whole(word):
     """A word with conjuncts, written out, is found by `present`, as a verbatim region between two anchors, and as a table cell, at the budget 0 (the bound of cost counts the cells of a word, one for each grapheme cluster, not its letters). [M680]

@@ -1538,6 +1538,7 @@ cell-indic-malayalam-heading	pass
 cell-indic-telugu	pass
 cell-indic-telugu-heading	pass
 cell-indic-conjunct-wrong	fail	no cell matching 'अर्धतशक' in any table
+cell-indic-sentence	pass
 ## cell-nested
 cell-nested-heading	pass
 cell-nested-heading-other	fail	cells matching 'Wages' found, but: not under the headings 'Costs'

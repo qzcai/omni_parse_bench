@@ -673,7 +673,8 @@ def test_every_real_text_string_before_a_script_gives_the_same_verdict_in_every_
         for x in text_strings(t.params):
             # Note: a string that holds a glyph itself is left out: its own glyph beside the 2 is a script that
             # runs onto the span, as it should
-            if (not marks.fold(x) or "$" in x or "\\" in x
+            # (a caret in the string is a raised run of its own, rule `caret_exponent`: `e^-x` then `2` is a script on a script)
+            if (not marks.fold(x) or "$" in x or "\\" in x or "^" in x
                     or any(unicodedata.decomposition(c).startswith(("<super>", "<sub>")) for c in x)):
                 continue
             n += 1

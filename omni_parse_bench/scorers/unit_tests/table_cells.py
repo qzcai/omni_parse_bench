@@ -7,7 +7,6 @@ from __future__ import annotations
 import functools
 import html as html_lib
 import re
-import unicodedata
 from collections.abc import Callable, Sequence
 from typing import Literal, NamedTuple
 
@@ -320,7 +319,7 @@ def _too_many_letters(chain, gold, got: str, markup: str, k: int, rules) -> bool
     if got.isascii():
         letters = len(_NON_ASCII_ALPHA.sub("", got))
     else:
-        letters = sum(1 for ch in got if ch.isalpha() and unicodedata.category(ch) != "Lm")
+        letters = chain._word_letters(got)  # (a cell for each grapheme cluster that holds a letter: an Indic conjunct is one)
     if letters <= k:
         return False
     return letters - len(chain.cells(gold, chain.WORDS, gold=True, rules=rules)) > k

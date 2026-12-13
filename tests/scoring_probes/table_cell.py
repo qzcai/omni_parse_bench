@@ -43,6 +43,7 @@ TABLES = [
             )
         ],
         cell("cell-indic-conjunct-wrong", "P", "...and a different letter in a conjunct cell still fails", "अर्धतशक", "<table><tr><td>अर्धतशख</td></tr></table>", why=True),
+        cell("cell-indic-sentence", "I", "and a Malayalam sentence of more than 64 characters (the early exit of a cell counted its letters, not its clusters: the identical text failed)", "8)കുട്ടികളെ കോവിഡ് മാനദണ്ഡങ്ങൾ പാലിച്ച് പരീക്ഷയിൽ പങ്കെടുപ്പിക്കേണ്ടതാണ്.", "<table><tr><th>Name</th></tr><tr><td>8)കുട്ടികളെ കോവിഡ് മാനദണ്ഡങ്ങൾ പാലിച്ച് പരീക്ഷയിൽ പങ്കെടുപ്പിക്കേണ്ടതാണ്.</td></tr></table>"),
     ),
     table(
         "cell-nested",

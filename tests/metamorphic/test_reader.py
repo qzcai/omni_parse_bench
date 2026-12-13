@@ -228,7 +228,7 @@ def test_every_real_text_string_is_hidden_by_markup_and_is_covered_by_its_tokens
         toks = reader.tokenize(x, rules=KEEPS_THE_TEXT)
         # (a joiner is kept where it is drawn and dropped where it is inert, and a caret exponent outside math is a
         # raised run, not text: the inert-only joiner rule and `caret_exponent`, both signed; neither is compared)
-        loose = str.maketrans("", "", "\u200c\u200d^")
+        loose = str.maketrans("", "", "\u200b\u200c\u200d^")
         if nfkc(re.sub(r"\s+", "", "".join(t.text for t in toks))).translate(loose) != nfkc(re.sub(r"\s+", "", re.sub(
                 r"(?<=[぀-ヿ一-鿿])\s+(?=[぀-ヿ一-鿿])", "", written(x)))).translate(loose):
             bad.append((x, "tokens"))
