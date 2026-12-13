@@ -480,10 +480,13 @@ exact instead ([Numbers are exact](#numbers-are-exact)).
 A gold that holds a digit must match with each of its numbers whole and unchanged, at any `max_diffs`: an edit
 may not change, add, drop, split or join a number (`qty_atomic`), and the matched text may not end inside one. A number is digit runs joined by a single `.` between digits, or by a
 single `,` before one to three digits: `1.2`, `1,2`, `1,240`, `12.05.2021`. A comma before four or more digits
-(`7,2016`) is punctuation (and `7,2016` is not `7, 2016`, case `vb-list-comma`). A leading `.`
+(`7,2016`) is punctuation for text claims (and `7,2016` is not `7, 2016`, case `vb-list-comma`; note that the
+number-arg loader in [present-number.md](present-number.md#how-the-gold-is-read) accepts `,` before four or more
+digits such as `1,2345` as a decimal comma). A leading `.`
 (`.5`) after white space, a bracket or an operator is part of a number. Its separators are part of it: `1,2` or
 `12` for `1.2`, `1, 2` or `1 2` for `1,2`, `1240` or `1, 240` for `1,240` and `5` for `.5` are other numbers;
-inside a bracketed list of decimal numbers, a space after a list comma is free (`(1.13, 3.99)` is `(1.13,3.99)`). A number in scientific notation is one number, its exponent
+an unbracketed list comma keeps its spacing (`0.39, 1.56` does not match `0.39,1.56`), while inside a bracketed list
+of decimal numbers a space after a list comma is free (`(1.13, 3.99)` is `(1.13,3.99)`). A number in scientific notation is one number, its exponent
 included: a mantissa, then `e` or `E`, an optional sign and digits (`1e-3`, `2.5E+4`, `6.02e23`), a letter glued
 to it aside (`2.45E-002x` holds `2.45E-002`), so `1e3` written `1 3` is another number (case text-sci-split). A leading zero the page adds (`0.150` for `.150`) is a digit the guard
 refuses. Every other character still costs one edit, and a gold without a digit is matched as above.
@@ -590,11 +593,12 @@ A lowered digit glued after a closing bracket counts the group as after a letter
 An exponent in math (`$x^2$`, `<math>`) or a superscript character (`x²`) is not a marker. A raised digit after
 a letter reads as the plain digit at Cased and Words: `m2` is found in `m²` and in `m<sup>2</sup>` (case
 text-superscript). After a listed unit it is the unit's exponent, so a gold that leaves the exponent out is not found
-(`m` in `m<sup>2</sup>`; case text-sup-unit). A raised run after a word (`Smith<sup>a</sup>`) or after a struck run (`this <del>little</del><sup>tiny</sup> entry`,
-case `text-sup-interlined`) is read two ways (`marks_any`, [reader.md](reader.md)): as printed (up to three
-characters, or one raised word of up to twelve characters right after a struck run, are free; longer runs are page
-text) and with every raised run removed as a mark, so a positive claim passes on either (`Smith <sup>wrong text</sup> and Jones`
-holds `Smith and Jones`; case `text-sup-long-run`). A raised word that is also a unit (`<sup>ab</sup>`) is a mark, never the unit of the signed number after it (`<del>x</del><sup>ab</sup> −1.61` holds `−1.61`, a different number does not); a raised letter run glued after a quote (`”<sup>a</sup>a`) is a free mark, as before a closing quote (M323). A raised ending reads as plain text (`1st` is found in `1<sup>st</sup>`).
+(`m` in `m<sup>2</sup>`; case text-sup-unit). From Cased on, a raised run after a word (`Smith<sup>a</sup>`) or after a struck run
+(`this <del>little</del><sup>tiny</sup> entry`, case `text-sup-interlined`) is read two ways (`marks_any`,
+[reader.md](reader.md)): as printed (up to three digits/mark characters, or one raised word of up to twelve
+characters right after a struck run, are free; longer runs are page text) and with every raised run removed as a
+mark, so a positive claim passes on either (`Smith <sup>wrong text</sup> and Jones` holds `Smith and Jones`; case
+`text-sup-long-run`). A raised word that is also a unit (`<sup>ab</sup>`) is a mark, never the unit of the signed number after it (`<del>x</del><sup>ab</sup> −1.61` holds `−1.61`, a different number does not); a raised letter run glued after a quote (`”<sup>a</sup>a`) is a free mark, as before a closing quote (M323). A raised ending reads as plain text (`1st` is found in `1<sup>st</sup>`).
 
 When the gold writes a plain digit by itself (one digit, not part of a longer number, `a. 2 Au`, `1 Surat`, `iMyc-2`), the page's raised digit in that place
 (`<sup>2</sup>`, `$^{2}$`, `\( ^{2} \)`, `²`) reads as that digit, not as a footnote mark to delete: it passes, and

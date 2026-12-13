@@ -68,8 +68,8 @@ The Id to Text fold (`fold.FOLD`) runs on the gold and on the page's tokens befo
 with the case of words folded too. The steps run in this order: math spans read as text; a line-end hyphen joined before a lowercase letter or between two words in
 capitals; a superscript digit after
 a digit set apart; compatibility forms unified (NFKC) and invisible characters removed; checkboxes unified;
-footnote brackets and line-start bullets removed; leaders removed (runs of 3 or more dots, ideographic full stops
-`。` among them, even though full-width punctuation is made ASCII only later); dash, quote, space and arrow
+footnote brackets and line-start bullets removed; leaders removed (runs of 3 or more dots, dashes, `_`, `=`, or `*` in the plain-string fold, ideographic full stops
+`。` among them—the chain uses the narrower 4-glyph leader law below); dash, quote, space and arrow
 families unified, then two single quotes in a row read as a double quote (TeX's ``` `` ``` and `''`, or a mixed
 pair `'’`, so an apostrophe next to a quote mark reads as a double quote too: `Smiths'’` is `smiths"`); full-width punctuation made ASCII; a decimal middle dot made a point; spacing collapsed;
 lowercase. A run of three single quotes reads its first two as the double quote (`'''` is `"'`).

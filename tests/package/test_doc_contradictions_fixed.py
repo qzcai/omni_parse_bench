@@ -34,11 +34,15 @@ def _score_html(test_type: str, args: dict, settings: dict, html: str) -> str:
         ("7,2016", "7, 2016", 1, "fail"),
         ("(1.13, 3.99)", "(1.13,3.99)", 0, "pass"),
         ("(1.13,3.99)", "(1.13, 3.99)", 0, "pass"),
-        # Unit exponent spacing (qty_atomic, vb-unit-exponent)
+        ("0.39, 1.56", "0.39,1.56", 0, "fail"),
+        ("0.39,1.56", "0.39, 1.56", 0, "fail"),
+        # Unit exponent spacing (both directions; qty_atomic, vb-unit-exponent)
         ("kg-1", "kg -1", 0, "fail"),
         ("kg-1", "kg -1", 1, "fail"),
+        ("kg -1", "kg-1", 0, "fail"),
         ("dm -3", "dm-3", 0, "fail"),
         ("dm -3", "dm-3", 1, "fail"),
+        ("dm-3", "dm -3", 0, "fail"),
         # x-5: hyphen after letter is Sym, not sign
         ("5", "x-5", 0, "pass"),
         ("-5", "x-5", 0, "fail"),
@@ -48,9 +52,13 @@ def _score_html(test_type: str, args: dict, settings: dict, html: str) -> str:
         ("Smith and Jones", "Smith <sup>wrong text</sup> and Jones", 0, "pass"),
         ("this entry", "this <del>little</del><sup>tiny</sup> entry", 0, "pass"),
         ("this entry", "this <del>little</del><sup>supercalifragilistic</sup> entry", 0, "pass"),
-        # Interior dots (4+ layout, 3 content) and equals fill (3+ fill, 2 content)
+        # Interior dots (4+ layout, 3 content; … counts 3) and equals fill (3+ fill, 2 content)
         ("a b", "a ... b", 0, "fail"),
+        ("a b", "a … b", 0, "fail"),
         ("a b", "a .... b", 0, "pass"),
+        ("a b", "a …. b", 0, "pass"),
+        ("a b", "a --- b", 0, "fail"),
+        ("a b", "a ---- b", 0, "pass"),
         ("a b", "a === b", 0, "pass"),
         ("a b", "a == b", 0, "fail"),
         ("Total 40", "Total===40", 0, "pass"),
@@ -69,18 +77,45 @@ def test_present_contradiction_pairs(gold: str, page: str, md: int, want: str):
 
 
 def test_table_cell_interior_leader_requires_four_dots():
-    assert _score_html(
-        "table_cell",
-        {"cell": {"text": "a b", "max_diffs": 0}},
-        {},
-        "<table><tr><td>a ... b</td></tr></table>",
-    ) == "fail"
-    assert _score_html(
-        "table_cell",
-        {"cell": {"text": "a b", "max_diffs": 0}},
-        {},
-        "<table><tr><td>a .... b</td></tr></table>",
-    ) == "pass"
+    for page, want in [
+        ("<table><tr><td>a ... b</td></tr></table>", "fail"),
+        ("<table><tr><td>a … b</td></tr></table>", "fail"),
+        ("<table><tr><td>a .... b</td></tr></table>", "pass"),
+        ("<table><tr><td>a …. b</td></tr></table>", "pass"),
+    ]:
+        assert _score_html("table_cell", {"cell": {"text": "a b", "max_diffs": 0}}, {}, page) == want
+
+
+def test_raised_run_absent_and_cased_cjk_magnitude():
+    # Absent fails if either reading (as-printed or marks_any) finds the forbidden text
+    assert (
+        _score_html(
+            "present",
+            {"content": {"text": "Johnathan Quincy Smithers", "max_diffs": 0}},
+            {"absent": True},
+            "<p>Johnathan <sup>wrong text</sup> Quincy Smithers</p>",
+        )
+        == "fail"
+    )
+    # Cased (exact_case) still passes bare number in CJK magnitude and <br> in 2100 万
+    assert (
+        _score_html(
+            "present",
+            {"content": {"text": "Total 3", "max_diffs": 0, "exact_case": True}},
+            {},
+            "<p>Total 3 万</p>",
+        )
+        == "pass"
+    )
+    assert (
+        _score_html(
+            "present",
+            {"content": {"text": "Total 2100 万", "max_diffs": 0, "exact_case": True}},
+            {},
+            "<p>Total 2100<br>万</p>",
+        )
+        == "pass"
+    )
 
 
 def test_negative_types_pass_empty_or_image_only_output():
@@ -113,3 +148,7 @@ def test_negative_types_pass_empty_or_image_only_output():
     }
     parsed = unit_tests.tests.parse("p1", {"tests": [rec]})
     assert unit_tests.score({"blocks": []}, parsed)[0].result == "pass"
+    # Missing 'blocks' key: passes on a blank page, fails on a non-blank page
+    parsed_blank = unit_tests.tests.parse("p1", {"blank": True, "tests": [rec]})
+    assert unit_tests.score({"html": "<p></p>"}, parsed_blank)[0].result == "pass"
+    assert unit_tests.score({"html": "<p></p>"}, parsed)[0].result == "fail"
