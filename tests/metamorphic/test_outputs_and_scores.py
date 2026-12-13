@@ -41,7 +41,8 @@ NOISY = HTML[::max(1, len(HTML) // 60)]
 PAGES: dict[str, list] = {}
 for _t in TESTS:
     PAGES.setdefault(_t.page_id, []).append(_t)
-SAMPLE = {p: ts for i, (p, ts) in enumerate(PAGES.items()) if i % (20 if len(PAGES) > 200 else 1) == 0}
+# (a pod scores its share of the sample: every 20th page is some 270 pages, each scored by two paths and four predictions)
+SAMPLE = dict(pool_shard([(p, ts) for i, (p, ts) in enumerate(PAGES.items()) if i % (20 if len(PAGES) > 200 else 1) == 0]))
 
 
 def verdict(pred, t):
@@ -331,11 +332,16 @@ def test_the_page_scores_and_the_test_lines_summarize_to_the_same_headline():
         results[name] = by_pages
     # The merged page of the answers can fail tests that need their own page (an order test across pages is
     # not graded here): compare families that read one output, which the answers of that output keep alone
+    # (a pod's share of the sample may hold no test of a family: the family is then absent from every summary)
+    present = results["both"]["families"]
     for family in ("layout",):
-        assert results["html"]["families"].get(family, {"score": 0.0})["score"] == 0.0, family
-        assert results["none"]["families"][family]["score"] == 0.0, family
+        if family in present:
+            assert results["html"]["families"].get(family, {"score": 0.0})["score"] == 0.0, family
+            assert results["none"]["families"][family]["score"] == 0.0, family
     for family in ("text", "tables"):
-        assert results["blocks"]["families"][family]["score"] == 0.0, family
-        assert results["none"]["families"][family]["score"] == 0.0, family
-        assert results["html"]["families"][family]["score"] == results["both"]["families"][family]["score"], family
-    assert results["both"]["families"]["layout"]["score"] == results["blocks"]["families"]["layout"]["score"]
+        if family in present:
+            assert results["blocks"]["families"][family]["score"] == 0.0, family
+            assert results["none"]["families"][family]["score"] == 0.0, family
+            assert results["html"]["families"][family]["score"] == results["both"]["families"][family]["score"], family
+    if "layout" in present:
+        assert results["both"]["families"]["layout"]["score"] == results["blocks"]["families"]["layout"]["score"]
