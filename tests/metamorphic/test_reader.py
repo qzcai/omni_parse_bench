@@ -248,11 +248,3 @@ def test_every_real_text_string_is_hidden_by_markup_and_is_covered_by_its_tokens
     assert n or sharded(), "no real string: the check is empty"
     assert not bad, f"{len(bad)} of {n} strings break, e.g. {bad[:5]}"
 
-
-def test_a_comma_between_digits_in_a_cjk_string_is_read_as_the_tokens_read_it():
-    """The real string `6 楼 613、614 室` tokenizes as `613,614` (M702: an ideographic comma before exactly three digits is
-    the thousands comma), and the covered-by-its-tokens check reads the written side the same way."""
-    x = "6 楼 613、614 室"
-    toks = reader.tokenize(x, rules=KEEPS_THE_TEXT)
-    assert "613,614" in "".join(t.text for t in toks)
-    assert _m702(x) == "6 楼 613,614 室" and _m702("a 613、61 b") == "a 613、61 b" and _m702("1。5") == "1.5"

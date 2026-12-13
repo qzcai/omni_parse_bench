@@ -50,6 +50,11 @@ def test_an_ideographic_comma_is_a_thousands_comma_before_exactly_three_digits(g
     assert present(f"1,{tail}", para(f"1{glyph}{tail}")) is (count == 3)
     assert present(f"1{glyph}{tail}", para(f"1,{tail}")) is (count == 3)
     assert number("1,234", para(f"1{glyph}234"))
+    # (the tokens read it so too, as the real string `6 楼 613、614 室` shows: the covered-by-its-tokens check of
+    # test_reader folds the written side the same way)
+    from omni_parse_bench.reading import reader
+    read = "".join(t.text for t in reader.tokenize(f"6 楼 61{glyph}{tail} 室", rules=set(reader.RULES) - {"text_fold"}))
+    assert (f"61,{tail}" in read) is (count == 3), read
 
 
 # (gold label, the label as the page writes it): the pairs the container-independence finding named, and neighbours

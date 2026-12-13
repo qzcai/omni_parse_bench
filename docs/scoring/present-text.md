@@ -121,9 +121,9 @@ What the test ignores:
 | P | a raised run is one atom: a longer caret exponent is another exponent | `x²` | `<p>x^23</p>` | fail | `text-raised-longer-caret` |
 | P | a longer run of superscript glyphs is another exponent | `x²` | `<p>x²³</p>` | fail | `text-raised-longer-glyph` |
 | P | a longer `<sup>` run is another exponent | `x²` | `<p>x<sup>23</sup></p>` | fail | `text-raised-longer-sup` |
-| P | ...and an edit to spend does not make the run's later glyph a free cell (a digit inserted after the matched exponent is an edit to a number) | `x²` (md 1) | `<p>x²³</p>` | fail | `text-raised-longer-glyph-edit` |
-| P | ...the same for a longer caret exponent | `x^2` (md 1) | `<p>x^23</p>` | fail | `text-raised-longer-caret-edit` |
-| P | ...and for a longer `<sup>` run | `x2` (md 1) | `<p>x<sup>23</sup></p>` | fail | `text-raised-longer-sup-edit` |
+| P | ...and an edit to spend does not make the run's later glyph a free cell (a digit inserted after the matched exponent is an edit to a number) | `x²` (md 1) | `<p>x²³</p>` | fail | `text-raised-longer-glyph-edit` (M593) |
+| P | ...the same for a longer caret exponent | `x^2` (md 1) | `<p>x^23</p>` | fail | `text-raised-longer-caret-edit` (M593) |
+| P | ...and for a longer `<sup>` run | `x2` (md 1) | `<p>x<sup>23</sup></p>` | fail | `text-raised-longer-sup-edit` (M593) |
 | P | a bare caret takes the maximal run of digits and letters: `x^2x` is `x` raised to `2x` | `x²` | `<p>x^2x</p>` | fail | `text-raised-letter-caret` |
 | P | the gold's whole run must be the output's: a shorter exponent is another exponent | `x^23` | `<p>x²</p>` | fail | `text-raised-shorter-caret` |
 | P | the same for a gold of glyphs and a shorter `<sup>` run | `x²³` | `<p>x<sup>2</sup></p>` | fail | `text-raised-shorter-sup` |
