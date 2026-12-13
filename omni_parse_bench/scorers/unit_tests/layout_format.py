@@ -2,8 +2,10 @@
 from __future__ import annotations
 
 import bisect
+import collections
 import itertools
 import re
+import unicodedata
 from collections.abc import Sequence
 from typing import NamedTuple
 
@@ -166,6 +168,10 @@ def _places(p: Format, html: str, flat: marks.Marked) -> list[tuple[int, int, in
     lb, ls, la = (marks.letters(x or "") for x in (p.before, p.span, p.after))
     if not ls:
         return None
+    if _unclosed_formatting(html) > MAX_UNCLOSED_FORMATTING:
+        # (a page of thousands of formatting tags never closed: the html parser is quadratic there; the
+        # context is found as written, by the marks reader alone)
+        return None
     pos = [k for k, c in enumerate(flat.text) if c.isalnum()]
     # (a comment never closed hides nothing, as the marks reader reads it: the chain reads it without)
     out = chain.tokens_of_output(_UNCLOSED_COMMENT.sub("", html))
@@ -216,7 +222,7 @@ def _places(p: Format, html: str, flat: marks.Marked) -> list[tuple[int, int, in
                 if None in mapped:
                     continue
                 place = (pp[mapped[0]], pp[mapped[1]] if gb else pp[mapped[0]],
-                         pp[mapped[2]] + 1, pp[mapped[3]] + 1)
+                         _past_accents(flat.text, pp[mapped[2]] + 1), pp[mapped[3]] + 1)
                 found[place[0], place[3]] = place
     # no word-level window: the context by its letters, where a span edge falls inside a word of the page.
     # The span's text is a claim (signs, digits, separators, currency, case, its blanks between digits): the
@@ -251,6 +257,18 @@ def _places(p: Format, html: str, flat: marks.Marked) -> list[tuple[int, int, in
     return _exact_edges(sorted(found.values()), p, flat)
 
 
+_FORMATTING_TAG = re.compile(r"<(/?)(b|i|u|s|em|strong|a|font|code|small|big|tt)\b", re.I)
+MAX_UNCLOSED_FORMATTING = 2000    # the most formatting tags a page may leave open before the chain is skipped
+
+
+def _unclosed_formatting(html: str) -> int:
+    """The most start tags of one formatting element that the page leaves without an end tag."""
+    open_: collections.Counter = collections.Counter()
+    for m in _FORMATTING_TAG.finditer(html):
+        open_[m[2].lower()] += -1 if m[1] else 1
+    return max(open_.values(), default=0)
+
+
 _UNCLOSED_COMMENT = re.compile(r"<!--(?![\s\S]*?-->)")
 EDGE_RULES = frozenset({"word_edges", "window_edges"})
 
@@ -259,6 +277,14 @@ def _script(flat: marks.Marked, start: int, end: int) -> bool:
     """Whether every letter or digit of `flat.text[start:end]` carries a script mark (`sup` or `sub`)."""
     cs = [k for k in range(start, end) if flat.text[k].isalnum()]
     return bool(cs) and all(flat.marks[k] & {"sup", "sub"} for k in cs)
+
+
+def _past_accents(text: str, end: int) -> int:
+    """`end` moved past the combining accents written right after the span's last letter: they are the span's
+    (a letter and its accent are one character; the mark of the accent must be the mark of the letter)."""
+    while end < len(text) and unicodedata.category(text[end]) in ("Mn", "Me"):
+        end += 1
+    return end
 
 
 def _gold_letters(text: str | None) -> str:

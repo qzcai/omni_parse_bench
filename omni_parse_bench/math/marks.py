@@ -645,7 +645,9 @@ def check(out: Marked, before: str, span: str, after: str, wanted: tuple[str, ..
     if not places:
         return False, "the context is not in the output"
     for c0, i, j, c1 in places:
-        letters = [k for k in range(i, j) if t[k].isalnum()] or list(range(i, j))
+        # (a combining accent of the span is one of its characters: its mark is its letter's)
+        letters = [k for k in range(i, j) if t[k].isalnum() or unicodedata.category(t[k]) in ("Mn", "Me")]
+        letters = letters or list(range(i, j))
         if wanted:
             missing = sorted({m for m in wanted for k in letters if m not in out.marks[k]})
             near = [k for k in (next((k for k in range(i - 1, c0 - 1, -1) if t[k].isalnum()), None),
