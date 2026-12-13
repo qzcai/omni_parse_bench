@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import bisect
-import collections
 import itertools
 import re
 import unicodedata
@@ -168,10 +167,6 @@ def _places(p: Format, html: str, flat: marks.Marked) -> list[tuple[int, int, in
     lb, ls, la = (marks.letters(x or "") for x in (p.before, p.span, p.after))
     if not ls:
         return None
-    if _unclosed_formatting(html) > MAX_UNCLOSED_FORMATTING:
-        # (a page of thousands of formatting tags never closed: the html parser is quadratic there; the
-        # context is found as written, by the marks reader alone)
-        return None
     pos = [k for k, c in enumerate(flat.text) if c.isalnum()]
     # (a comment never closed hides nothing, as the marks reader reads it: the chain reads it without)
     out = chain.tokens_of_output(_UNCLOSED_COMMENT.sub("", html))
@@ -255,18 +250,6 @@ def _places(p: Format, html: str, flat: marks.Marked) -> list[tuple[int, int, in
             if found:
                 break
     return _exact_edges(sorted(found.values()), p, flat)
-
-
-_FORMATTING_TAG = re.compile(r"<(/?)(b|i|u|s|em|strong|a|font|code|small|big|tt)\b", re.I)
-MAX_UNCLOSED_FORMATTING = 2000    # the most formatting tags a page may leave open before the chain is skipped
-
-
-def _unclosed_formatting(html: str) -> int:
-    """The most start tags of one formatting element that the page leaves without an end tag."""
-    open_: collections.Counter = collections.Counter()
-    for m in _FORMATTING_TAG.finditer(html):
-        open_[m[2].lower()] += -1 if m[1] else 1
-    return max(open_.values(), default=0)
 
 
 _UNCLOSED_COMMENT = re.compile(r"<!--(?![\s\S]*?-->)")
