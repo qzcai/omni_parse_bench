@@ -317,6 +317,8 @@ derivation is `model_panel`.
 | `duplicate` | repeat a test of one page with the same type, args and settings |
 | `layout-source` | write a `layout_kind` test with derivation `source_transcription` in a suite whose source provides no boxes (`SOURCE_BOX_SUITES`, empty until the gold build confirms a suite) |
 | `duplicate-layout` | write two `layout_kind` tests of one page with the same kind and a pair of boxes that overlap by more than half (intersection over union above 0.5) |
+| `exact-case` (release gate) | on a short `present` claim (three words or fewer, no sentence punctuation, a cased letter): set `exact_case` only with a derivation that verifies the case (`text_layer`, `publisher_markup`, `source_transcription`, `authored`, `model_panel`, `extractor_agreement`, `human_review`), and set it on a claim with no budget from `text_layer`, `publisher_markup`, `source_transcription` or `authored` (P12) |
+| `budget-rule` (release gate) | give a text arg more `max_diffs` than its ceiling: handwriting `min(3, G//25)`, a degraded or rotated scan `min(2, G//40)`, otherwise 0, and 0 for a math claim or a claim under 12 graphemes; G counts graphemes, halved for CJK (P15) |
 | `order-containment` | write an order test whose spans are one inside the other |
 | `latex-exact` | write `$...\cmd...$` in a text claim with `max_diffs` 0 |
 | `max-tables-scope` | put a `max_tables` test on a page with a figure or in a form suite |
