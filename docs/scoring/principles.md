@@ -193,7 +193,7 @@ pages, and [tests/metamorphic/README.md](../../tests/metamorphic/README.md) (the
   `lint:predicate-home`.
   Positive claims: `M601` (the either-reading law: a struck run, a comb or a footnote mark gives two readings, and a
   positive claim of every type that reads page text passes on either, at every length), `M641` (a repeat count of
-  either reading), `M534` (`no_invented_text`). `M630` (an `absent` text is found in either reading of a struck page, so struck text is no way out of it), `M631` (an equation claim passes on either reading of a page with a struck term, and on a struck equation). 1212-sonnet-strike
+  either reading), `M534` (`no_invented_text`). `M660` (an `absent` text is found in either reading of a struck page, so struck text is no way out of it), `M661` (an equation claim passes on either reading of a page with a struck term, and on a struck equation). 1212-sonnet-strike
   owns the predicate. `M265` (struck text at any place changes no verdict; its two-word cap is the replaced rule).
 
 ### P11. No digit-script equivalence
@@ -467,7 +467,7 @@ the old cliff relations (replaced by `M601`) described the two-word cap and are 
 
 | Principle | Relations at this tip |
 |---|---|
-| P10 struck text is optional on either reading | `M601`, `M630` (absent), `M631` (math), `M641`, `M534` |
+| P10 struck text is optional on either reading | `M601`, `M660` (absent), `M661` (math), `M641`, `M534` |
 | P12 case | `M580` (a gold word of capitals folds, and is exact with `exact_case`), `M587` (`blank_field` agrees with `present`), `M15a` (exact case) |
 | P15 edit budget | `M23a`, and for math `M530` |
 | P16 the fold | `M550`, `M551`, `M552` (gershayim, raised dot, ideographic marks), `M442` (joiners), `M585` (Turkish), `M591`, `M594` (caret and exponent boundary), `M130` (full-width marks, R3), `M1a`, `M1b` |

@@ -63,7 +63,7 @@ TERMS = st.lists(st.sampled_from(["a", "b", "x_1", "y^2", "c", "n", "\\alpha", "
 def test_an_absent_text_is_found_in_either_reading_of_a_struck_page(words, junk, at, tag):
     """An `absent` test of a text fails on a page that holds the text in either reading: written outright, written
     with struck words anywhere in it (the reading without them holds the text), or written only struck (the struck text
-    is on the page); and it holds on a page that holds the text in neither. [M630]
+    is on the page); and it holds on a page that holds the text in neither. [M660]
     Why it matters for a score: a forbidden reading a page prints, even crossed out, is printed: struck text is optional for a
     positive claim, never a way out of a forbidden one."""
     text = " ".join(words)
@@ -83,7 +83,7 @@ def test_an_absent_text_is_found_in_either_reading_of_a_struck_page(words, junk,
 def test_a_latex_claim_is_found_in_either_reading_of_a_struck_page(terms, at, tag):
     """An equation claim passes on a page that writes the equation with a struck term inside it (the page without the
     term holds the claim, and so does the page with it), and on a page that strikes the whole equation; another
-    equation does not. [M631]
+    equation does not. [M661]
     Why it matters for a score: a crossed-out term in a formula is a correction, as it is in prose: the claim holds
     on the page as printed and on the page without it."""
     gold = "+".join(terms)
