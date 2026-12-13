@@ -218,7 +218,17 @@
   "vb-comb-gold-cells"
  ],
  "M680": [
-  "cell-indic-conjunct",
-  "vb-indic-conjunct"
+  "cell-indic-hindi",
+  "cell-indic-bengali",
+  "cell-indic-malayalam",
+  "cell-indic-telugu",
+  "cell-indic-hindi-heading",
+  "cell-indic-bengali-heading",
+  "cell-indic-malayalam-heading",
+  "cell-indic-telugu-heading",
+  "vb-indic-hindi",
+  "vb-indic-bengali",
+  "vb-indic-malayalam",
+  "vb-indic-telugu"
  ]
 }

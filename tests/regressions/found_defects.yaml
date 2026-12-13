@@ -1247,3 +1247,13 @@ entries:
   principle: P5
   relation: M608
   kind: open
+- id: tokenizer-quantity-doubles-a-letter
+  found_by: unif
+  finding: "v1.2, no verdict changes (a text equals itself either way): the quantity scanner reads `7PL/W` of the real string `W16-7PL/W16-7PR` as one Quantity and leaves the `W` in the next word as well, so the tokens' text holds a letter twice (one real string of 44,574; pre-existing since c0aaae5e; tests/metamorphic/test_reader.py TOKENIZER_KNOWN)."
+  test_type: present
+  args: {content: {text: "W16-7PL/W16-7PR", max_diffs: 0}}
+  output: "<p>W16-7PL/W16-7PR</p>"
+  expect: pass
+  principle: P5
+  relation: M199
+  kind: open

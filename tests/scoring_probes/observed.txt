@@ -976,7 +976,10 @@ vb-anchor-leader-end	pass
 vb-anchor-comb-end	pass
 vb-tag-upper-case	pass
 vb-anchor-leading-mark-number	pass
-vb-indic-conjunct	pass
+vb-indic-hindi	pass
+vb-indic-bengali	pass
+vb-indic-malayalam	pass
+vb-indic-telugu	pass
 vb-cells-row-groups	pass
 vb-cells-anchor-groups	pass
 vb-cells-nbsp-group	fail	between 'ZZSTART' and 'ZZEND' holds 'Total 1 000' where the gold has 'Total 1 000' (max_diffs 0)
@@ -1524,7 +1527,14 @@ ma-code-image	fail	0 images carry alt text, fewer than 1
 ma-pre-image	fail	0 images carry alt text, fewer than 1
 ma-text-only	fail	0 images carry alt text, fewer than 1
 ## cell-indic
-cell-indic-conjunct	pass
+cell-indic-hindi	pass
+cell-indic-hindi-heading	pass
+cell-indic-bengali	pass
+cell-indic-bengali-heading	pass
+cell-indic-malayalam	pass
+cell-indic-malayalam-heading	pass
+cell-indic-telugu	pass
+cell-indic-telugu-heading	pass
 ## cell-nested
 cell-nested-heading	pass
 cell-nested-heading-other	fail	cells matching 'Wages' found, but: not under the headings 'Costs'

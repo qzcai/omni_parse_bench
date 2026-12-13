@@ -34,7 +34,14 @@ NESTED = "<table><thead><tr><th>Income</th><th>Costs</th></tr></thead><tr><td><t
 TABLES = [
     table(
         "cell-indic",
-        cell("cell-indic-conjunct", "I", "a cell of Indic conjuncts (consonant, virama, consonant) written out is found (the early exit counted letters, not the cluster cells)", "विद्यालय", "<table><tr><th>Name</th></tr><tr><td>विद्यालय</td></tr></table>"),
+        *[
+            row
+            for name, word in (("hindi", "विद्यालय"), ("bengali", "ক্ষমা"), ("malayalam", "ക്ലാസ്"), ("telugu", "విద్యార్థి"))
+            for row in (
+                cell(f"cell-indic-{name}", "I", f"a cell of {name.title()} conjuncts (consonant, virama, consonant: one cluster of several letters) written out is found (the early exit counted letters, not the cluster cells)", word, f"<table><tr><th>Name</th></tr><tr><td>{word}</td></tr></table>"),
+                cell(f"cell-indic-{name}-heading", "I", "and the same word as the heading over it is found whole (heading and cell are one chain equality each)", word, f"<table><tr><th>{word}</th></tr><tr><td>{word}</td></tr></table>", headings=(word,)),
+            )
+        ],
     ),
     table(
         "cell-nested",

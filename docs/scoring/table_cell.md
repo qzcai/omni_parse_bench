@@ -128,7 +128,14 @@ Indic conjuncts (a consonant, a virama and a consonant are one cluster of severa
 <!-- cases:cell-indic -->
 | | difference | gold | output | verdict | case |
 |---|---|---|---|---|---|
-| I | a cell of Indic conjuncts (consonant, virama, consonant) written out is found (the early exit counted letters, not the cluster cells) | `विद्यालय` | `<table><tr><th>Name</th></tr><tr><td>विद्यालय</td></tr></table>` | pass | `cell-indic-conjunct` (M680) |
+| I | a cell of Hindi conjuncts (consonant, virama, consonant: one cluster of several letters) written out is found (the early exit counted letters, not the cluster cells) | `विद्यालय` | `<table><tr><th>Name</th></tr><tr><td>विद्यालय</td></tr></table>` | pass | `cell-indic-hindi` (M680) |
+| I | and the same word as the heading over it is found whole (heading and cell are one chain equality each) | `विद्यालय`, headings `विद्यालय` | `<table><tr><th>विद्यालय</th></tr><tr><td>विद्यालय</td></tr></table>` | pass | `cell-indic-hindi-heading` (M680) |
+| I | a cell of Bengali conjuncts (consonant, virama, consonant: one cluster of several letters) written out is found (the early exit counted letters, not the cluster cells) | `ক্ষমা` | `<table><tr><th>Name</th></tr><tr><td>ক্ষমা</td></tr></table>` | pass | `cell-indic-bengali` (M680) |
+| I | and the same word as the heading over it is found whole (heading and cell are one chain equality each) | `ক্ষমা`, headings `ক্ষমা` | `<table><tr><th>ক্ষমা</th></tr><tr><td>ক্ষমা</td></tr></table>` | pass | `cell-indic-bengali-heading` (M680) |
+| I | a cell of Malayalam conjuncts (consonant, virama, consonant: one cluster of several letters) written out is found (the early exit counted letters, not the cluster cells) | `ക്ലാസ്` | `<table><tr><th>Name</th></tr><tr><td>ക്ലാസ്</td></tr></table>` | pass | `cell-indic-malayalam` (M680) |
+| I | and the same word as the heading over it is found whole (heading and cell are one chain equality each) | `ക്ലാസ്`, headings `ക്ലാസ്` | `<table><tr><th>ക്ലാസ്</th></tr><tr><td>ക്ലാസ്</td></tr></table>` | pass | `cell-indic-malayalam-heading` (M680) |
+| I | a cell of Telugu conjuncts (consonant, virama, consonant: one cluster of several letters) written out is found (the early exit counted letters, not the cluster cells) | `విద్యార్థి` | `<table><tr><th>Name</th></tr><tr><td>విద్యార్థి</td></tr></table>` | pass | `cell-indic-telugu` (M680) |
+| I | and the same word as the heading over it is found whole (heading and cell are one chain equality each) | `విద్యార్థి`, headings `విద్యార్థి` | `<table><tr><th>విద్యార్థి</th></tr><tr><td>విద్యార్థి</td></tr></table>` | pass | `cell-indic-telugu-heading` (M680) |
 <!-- /cases -->
 
 Nested tables:
