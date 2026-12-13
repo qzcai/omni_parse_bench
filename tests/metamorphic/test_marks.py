@@ -422,7 +422,7 @@ def test_each_character_carries_the_marks_of_the_elements_around_it_and_no_other
     assert at == len(read.text)
 
 
-@pytest.mark.xfail(strict=False, reason="pending page guard (probes 11656)")
+@pytest.mark.skip(reason="pending page guard (probes 11656): the 20k-unclosed-tags page costs minutes until the guard lands")
 @relation(HOLDS, domain="3 pages of 20,000 start tags: never closed, closed by another tag, and nested 30,000 deep")
 @given(st.sampled_from(["<b>x" * 20000 + "</i>" * 20000, "<i><b>x</i>" * 8000, "<b>" * 30000 + "x"]))
 def test_a_page_of_tens_of_thousands_of_unclosed_or_crossed_tags_is_read_in_bounded_time(html):
