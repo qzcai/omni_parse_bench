@@ -583,9 +583,8 @@ def test_a_list_items_text_is_found_as_present_finds_it(gold, shape):
                "shy": f"{first[:4]}\u00ad<br>{first[4:]} {rest}", "minus": f"{first[:4]}\u2212<br>{first[4:]} {rest}"}[shape]
     items = runners.run("list_markers", parse("list_markers", {"items": [a(gold), a("second item")]}), views.html(f"<ol><li>{written}</li><li>second item</li></ol>"))[0]
     present = runners.run("present", parse("present", {"content": a(gold)}), views.html(f"<ol><li>{written}</li></ol>"))[0]
-    if shape == "plainbreak":      # a `<br>` with no hyphen before it still ends a line (list_markers.md, "The rule")
-        assert present and not items
-        return
+    # Note: a `<br>` with no hyphen before it inside an item is a blank (M704, list_markers.md cases lm-br-in-li,
+    # lm-br-in-marked-p): `Introduction<br>to methods` is the item `Introduction to methods`, as `present` reads it
     assert items == present, (gold, written, items, present)
     # a hyphen-final item followed by a marked item stays two items: the wrap never swallows a marker
     two = runners.run("list_markers", parse("list_markers", {"items": [a(first + "-"), a("Beta")]}), views.html(f"<p>1. {first}-<br>2. Beta</p>"))[0]

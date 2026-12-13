@@ -40,7 +40,7 @@ setting beside `marks` and `absent`.
 
 ## How it reads
 
-**The rule.** The output is read as lines in order: a block element or `<br>` ends a line (except a `<br>` right after a hyphen that follows a letter: that is a word wrapped at a line end, read as `present` reads it, case lm-wrap-break), and so does a newline inside a block when a written marker or a bullet follows it (markdown writes a numbered list as one paragraph with a newline between the items, and `markdown.to_html` keeps it so, because a marker is page text; cases lm-newlines, lm-dash-newlines, lm-unmarked-newlines), hidden markup is
+**The rule.** The output is read as lines in order: a block element or `<br>` ends a line, and a line that opens no marker continues the item before it with a blank in its place (cases lm-br-in-li, lm-br-in-marked-p, lm-br-before-unmarked), a `<br>` right after a hyphen that follows a letter being a word wrapped at a line end, read as `present` reads it (case lm-wrap-break), and so does a newline inside a block when a written marker or a bullet follows it (markdown writes a numbered list as one paragraph with a newline between the items, and `markdown.to_html` keeps it so, because a marker is page text; cases lm-newlines, lm-dash-newlines, lm-unmarked-newlines), hidden markup is
 dropped, and white space is squeezed. For each item in turn, a line after the one that held the previous item must
 begin with the item's text, compared as `present` reads it (the same chain: case, character forms, footnote
 marks and wrapped words folded; white space is read; the item may continue after its text), after at most 12 characters that are no text: nothing, a
