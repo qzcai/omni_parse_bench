@@ -42,6 +42,10 @@ def test_inserting_struck_text_anywhere_never_turns_a_text_pass_into_a_fail(word
     for html in (f"<p>{page}</p>", f"<table><tr><td>{page}</td></tr></table>"):
         assert passes(text_claims.Present(text_claims.Text(text, 0)), html), html
     assert passes(table_cells.TableCell(text, {}, 0), f"<table><tr><td>{page}</td></tr></table>"), page
+    # the strike overlay spelling (U+0336 after each letter), in the plain `<p>text</p>` shape the reader reads on a fast path
+    drawn = "".join(c + "\u0336" for c in junk)
+    drawn_page = " ".join(words[:at] + [drawn] + words[at:])
+    assert passes(text_claims.Present(text_claims.Text(text, 0)), f"<p>{drawn_page}</p>"), drawn_page
     half = max(1, len(words) // 2)
     first, second = " ".join(words[:half]), " ".join(words[half:])
     if first != second:

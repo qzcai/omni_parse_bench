@@ -56,6 +56,7 @@ TABLES = [
         text("text-small-em-dash-not-a-sign", "P", "a small em dash (NFKC: an em dash) is no minus sign", "-5", "<p>﹘5</p>"),
         text("text-strike-run-with-overlay", "I", "a struck run that holds overlay-struck letters is read with only those letters out", "Ann Lee", "<p><s>Ann o\u0336l\u0336d\u0336 Lee</s></p>"),
         text("text-strike-run-with-overlay-whole", "I", "and the run read whole, overlay letters as plain ones", "Ann old Lee", "<p><s>Ann o\u0336l\u0336d\u0336 Lee</s></p>"),
+        text("text-overlay-struck-words", "I", "words drawn with a strike overlay are optional, as `<s>` words: the page read without them holds the claim", "Name: Ann Lee", "<p>Name: A\u0336n\u0336n\u0336 L\u0336e\u0336 Ann Lee</p>"),
         text("text-mark-after-zwj-chillu", "I", "a dagger glued after a word that ends in a joiner (a Malayalam chillu written with U+200D) is a mark", "a\u0d28\u0d4d\u200d b", "<p>a\u0d28\u0d4d\u200d\u2020 b</p>"),
         text("text-mark-after-combining-end", "I", "a dagger glued after a word that ends in a combining mark", "cafe\u0301 b", "<p>cafe\u0301\u2020 b</p>"),
         text("text-width-solidus-fraction", "I", "a full-width solidus in a fraction is the solidus", "add 1/2 cup", "<p>add 1／2 cup</p>"),

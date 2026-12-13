@@ -53,6 +53,7 @@ text-currency-fullwidth-dollar	pass
 text-small-em-dash-not-a-sign	fail	[qty_atomic] '-5' not found within 0 edits at Words
 text-strike-run-with-overlay	pass
 text-strike-run-with-overlay-whole	pass
+text-overlay-struck-words	pass
 text-mark-after-zwj-chillu	pass
 text-mark-after-combining-end	pass
 text-width-solidus-fraction	pass

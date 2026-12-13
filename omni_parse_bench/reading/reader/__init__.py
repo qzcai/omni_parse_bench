@@ -67,7 +67,7 @@ from .records import (  # noqa: F401
 from .charscripts import CHARACTER, HANGUL, PHRASE, SPACED, script_class  # noqa: F401
 from .qtyscan import QTY_SUFFIX, SOFT_BREAK, SUP_CLOSE, SUP_OPEN, _spec_spaced_end  # noqa: F401
 from .builder import _Builder  # noqa: F401
-from .htmltree import _prepare_tree, _traverse, has_cdata, visible_html  # noqa: F401
+from .htmltree import _OVERLAY, _prepare_tree, _traverse, has_cdata, visible_html  # noqa: F401
 
 # ------------------------------------------------------------------------------------------- the HTML walk
 
@@ -85,7 +85,8 @@ def read(h: str, *, rules: Iterable[str] | None = None, output: bool = True) -> 
             "<" not in body_text and "&" not in body_text
             and "\r" not in body_text and "\x00" not in body_text
             and "![" not in body_text
-        ):
+            and (body_text.isascii() or not _OVERLAY.search(body_text))
+        ):    # (a letter drawn with an overlay is struck text, read by the walk: `htmltree._STRUCK`)
             b = _Builder(rules, output)
             b.begin("text", None)
             if body_text:
