@@ -861,10 +861,10 @@ Blind spots of `blank_after`, besides those of `present`:
 - **Reading order.** A value moved far from its label but in front of the next stop is caught only if it lies between
   them (case blank-value-far); a value moved after the next stop is not this field's (case blank-after-next-stop). A
   value written before the label on its own line is caught (case blank-value-same-line-before), and not when
-  another stop comes first (that stop's value). A field is a line: a `<br>` ends the line above, which never counts,
+  another stop comes first (that stop's value). A `<br>` ends the line above the label, and that line never counts,
   a value, a date or checkbox lines alike (cases blank-value-line-above and blank-checkbox-lines), in a paragraph and
-  in a cell; only what follows the label on its line is its value (case blank-value-after-label-line). A cell to the
-  left is never read.
+  in a cell. What follows does: the rest of the label's line and the lines after it, up to the next label or stop (a
+  value under its label is the field's value; case blank-value-after-label-line). A cell to the left is never read.
 - **Image descriptions** never count here either, as in `page_near_empty`: a value written as the alt text of an image
   beside the label passes (case blank-image-alt).
 - **Fields the output drops** fail by `not found`, which is right for transcription and counts twice with a `present`
