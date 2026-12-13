@@ -7,6 +7,8 @@ from __future__ import annotations
 
 import math
 
+import pytest
+
 from hypothesis import given
 from hypothesis import strategies as st
 
@@ -85,8 +87,18 @@ def test_every_real_text_string_is_free_in_img_text_and_counted_in_the_body():
             gold = no_excess.NoExcessRepeats(x)
             body = f"<p>{escaped(x)}</p>"
             if passes(gold, body + "".join(f'<p class="img-text">{escaped(x)}</p>' for _ in range(m))) is not True:
-                bad.append((t.id, x[:40], "img-text"))
+                bad.append((t.id, x[:40], "img-text", x))
             if passes(gold, body * m) is not False:
-                bad.append((t.id, x[:40], "body"))
+                bad.append((t.id, x[:40], "body", x))
     assert n, "no loaded text string"
+    # 1.10.1 (ledger: no-excess-gold-footnote-bracket): the page's `[n]` brackets are dropped from its words, the gold's
+    # are not, so m (from the gold's words) is one copy short for a string with a bracket: a strict xfail, as in
+    # test_page_repeats (the 373 breaks of the dataset run are all of this kind, and all in the body half)
+    from metamorphic.test_page_repeats import BRACKET
+    known = [b for b in bad if BRACKET.search(b[3])]
+    bad = [b[:3] for b in bad if not BRACKET.search(b[3])]
     assert not bad, f"{len(bad)} of {n * 2} cases break, e.g. {bad[:5]}"
+    if known:
+        pytest.xfail(f"1.10.1 ledger no-excess-gold-footnote-bracket: {len(known)} cases, strings whose gold holds a `[n]`")
+    if any(len(no_excess.words(x)) != len(no_excess.words(BRACKET.sub("", x))) for t in TESTS for x in text_strings(t.params)):
+        pytest.fail("the `[n]` asymmetry (ledger no-excess-gold-footnote-bracket) is fixed: remove this xfail")
