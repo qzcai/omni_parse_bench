@@ -288,11 +288,24 @@ _STRAY_MARK_SET = frozenset(DASHES + "\u2022\u00b7\u25aa\u25cf\u25e6\u2023")    
 _STRAY_RE = re.compile(rf"^[{_STRAY_MARK}]\s+\S|\S\s+[{_STRAY_MARK}]$")
 
 
+def _text_args(v: Any) -> Iterable[str]:
+    """The `text` of a test's text args (not a `latex` or a number)."""
+    if isinstance(v, dict):
+        if isinstance(v.get("text"), str):
+            yield v["text"]
+        else:
+            for x in v.values():
+                yield from _text_args(x)
+    elif isinstance(v, (list, tuple)):
+        for x in v:
+            yield from _text_args(x)
+
+
 def r_stray_marker(t: _tests.Test, suite: str) -> list[Hit]:
     """`stray-marker`: a text claim does not open or close with a list marker (a dash or bullet set off by a space)."""
     if t.test_type not in _STRAY_TYPES or t.settings.get("absent"):
         return []
-    return [Hit("stray-marker", t.id, repr(s[:40])) for s in _strings(t.args) if _STRAY_RE.search(s.strip())
+    return [Hit("stray-marker", t.id, repr(s[:40])) for s in _text_args(t.args) if _STRAY_RE.search(s.strip())
             and "\\" not in s and not (s.strip()[0] in _STRAY_MARK_SET and s.strip()[-1] in _STRAY_MARK_SET)]
 
 

@@ -307,6 +307,7 @@ STRAY_ROWS = [
     ("a space and a dash close a present claim", _stray("present", "Amenorrhea \u2014"), True),
     ("a negative number is the text", _stray("present", "-35\u00b0F"), False),
     ("a footnote star is the text", _stray("present", "* Frequency as calculated by reported claims"), False),
+    ("a minus opening a latex arg", T("a", "present", {"content": {"latex": "- 40 x = - 240"}}), False),
     ("a minus before a formula", _stray("present", "- \\sum_{z} P(z)"), False),
     ("a dash on both ends is a decoration", _stray("present", "\u2014 CONTINUED ON NEXT PAGE \u2014"), False),
     ("a hyphen inside a word", _stray("present", "well-known fact"), False),
