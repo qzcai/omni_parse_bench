@@ -149,9 +149,6 @@ MUTATIONS: list[tuple[str, str, str, str]] = [
     ('M526', 'scorers/unit_tests/no_invented.py',
      '    s = fold.fold_gap(_COMMAND.sub(" ", _math_letters(text))).casefold()',
      '    s = unicodedata.normalize("NFKC", _COMMAND.sub(" ", _math_letters(text))).casefold()'),
-    ('M526', 'scorers/unit_tests/format_structure.py',
-     '            if t.cls == "Wrap":\n                continue',
-     '            if False:\n                continue'),
     ('M526', 'scorers/unit_tests/blank_fields.py',
      '                found_here, why_here = _chain_blank_flat(t, f"<div>{markup}</div>")\n',
      '                found_here, why_here = 0, []\n'),
@@ -999,6 +996,11 @@ MUTATIONS: list[tuple[str, str, str, str]] = [
 # Mutants that no test can kill because the change is not observable through the scorer: listed with the reason, run by
 # no one, kept so that a reader of this file sees they were looked at.
 EQUIVALENT = [
+    ('M526', 'scorers/unit_tests/format_structure.py',
+     '            if t.cls == "Wrap":\n                continue',
+     '            if False:\n                continue',
+     "`format_structure.reading`, the function it is in, has no caller (grep over the package, tests and scripts: only its definition): "
+     "headings and list items are read by `opens_with` and `_lines_html`; the function is dead code (a candidate for removal)"),
     ('M162', 'scorers/unit_tests/no_excess.py',
      's = _MATH_DELIMITED.sub(" ", views.text(str(soup), alt=False))',
      's = _MATH_DELIMITED.sub(" ", views.text(str(soup), alt=True))',
