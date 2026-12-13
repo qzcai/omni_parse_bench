@@ -654,12 +654,6 @@ MUTATIONS: list[tuple[str, str, str, str]] = [
      '"\\u2b06\\u2b61',
      '"\\u2b61'),
     ('M130', 'reading/normalize.py',
-     '.translate(_CJK_PUNCT)',
-     ''),
-    ('M130', 'reading/normalize.py',
-     '"，": ",", "．"',
-     '"，": ".", "．"'),
-    ('M130', 'reading/normalize.py',
      '"." if m[1] else ","',
      '"." if m[1] else "."'),
     ('M551', 'reading/normalize.py',
@@ -1011,6 +1005,16 @@ MUTATIONS: list[tuple[str, str, str, str]] = [
 # Mutants that no test can kill because the change is not observable through the scorer: listed with the reason, run by
 # no one, kept so that a reader of this file sees they were looked at.
 EQUIVALENT = [
+    ('M130', 'reading/normalize.py',
+     '.translate(_CJK_PUNCT)',
+     '',
+     "cjk_punct runs after NFKC in both its callers (normalize._cased line `nfkc(...)` first; reading/fold.py FOLD puts the 'nfkc' op "
+     "before 'ellipsis_cjk'), and NFKC already writes each of the 11 full-width marks as the ASCII mark the table gives "
+     "(test_full_width_punctuation_reads_as_its_ascii_mark asserts it): no text reaches the table holding one"),
+    ('M130', 'reading/normalize.py',
+     '"，": ",", "．"',
+     '"，": ".", "．"',
+     "the same: '，' is ',' after NFKC, so its table entry is never read (the mutant's '.' is unreachable)"),
     ('M601', 'reading/reader/htmltree.py',
      '                        if strike_free and (struck or "s" in markup[-1]):',
      '                        if strike_free:',

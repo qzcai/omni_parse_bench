@@ -150,6 +150,14 @@ def test_arrow_glyphs_of_a_family_read_as_one_arrow():
                 assert not reads(f"a {plain} b", f"a {other} b"), (plain, other)
 
 
+def _lint_order(before: str, after: str):
+    from omni_parse_bench.scorers.unit_tests import tests as unit_tests
+    return unit_tests.parse("p", {"tests": [{
+        "id": "t", "derivation": "authored", "tags": [], "output_type": "html", "test_type": "order",
+        "args": {"before": {"text": before, "max_diffs": 0}, "after": {"text": after, "max_diffs": 0}},
+        "settings": {}}]})[0]
+
+
 FULL_WIDTH = {"。": ".", "、": ",", "，": ",", "．": ".", "：": ":", "；": ";", "！": "!", "？": "?", "（": "(",
               "）": ")", "％": "%", "＝": "="}
 
@@ -172,6 +180,18 @@ def test_full_width_punctuation_reads_as_its_ascii_mark():
             assert reads(f"{a}{wide}{b}", f"{a}{ascii_}{b}") == holds, (wide, a, b)
             # But another mark does not
             assert not reads(f"{a}{other}{b}", f"{a}{wide}{b}"), (wide, a, b)
+    # The marks no page or test reads alike are also the ones the order lint (`tests.order_lint`, which reads a test's own
+    # texts with `normalize.fold` alone, no reader) finds the same text: an ideographic comma before exactly three digits is a
+    # comma there, not a point, and a full-width mark is its ASCII mark (NFKC already writes them so: `_CJK_PUNCT` repeats it)
+    import unicodedata
+    from omni_parse_bench.scorers.unit_tests import tests as unit_tests
+    for wide, ascii_ in FULL_WIDTH.items():
+        assert unicodedata.normalize("NFKC", wide) == ascii_ or wide in "。、", wide
+    for before, after in [("a 1、234", "a 1,234"), ("a 1。5", "a 1.5"), ("a，b", "a,b")]:
+        flagged = unit_tests.order_lint([_lint_order(before, after)])
+        assert flagged == [("t", "before and after are the same text")], (before, after, flagged)
+    for before, after in [("a 1、234", "a 1.234"), ("a 1、2345", "a 1,2345"), ("a 1。5", "a 1,5")]:
+        assert not unit_tests.order_lint([_lint_order(before, after)]), (before, after)
 
 
 @relation(HOLDS, domain="4 raised-decimal pages, and 5 pages where the dot separates or multiplies (3) or is a CJK dot "

@@ -860,6 +860,12 @@ def test_a_raised_run_is_one_atom_in_all_its_forms(base, gold_exp, page_exp):
         for page in forms(page_exp):
             assert found(gold, page) == (gold_exp == page_exp), (gold, page)
     assert not found(f"{base}{gold_exp.translate(glyphs)}", f"{base}^{gold_exp}x")
+    # with an edit or two to spend, a digit inserted after the run is still no free cell: the run's later cells are
+    # free only inserted with the whole run, not alone after the part the gold matched (`x2` in `x²3` costs a digit)
+    for budget in (1, 2) if gold_exp != "n" else ():   # (a letter exponent is no number: a digit after it is another case)
+        for gold in (forms(gold_exp)[0], forms(gold_exp)[2]):
+            for page in forms(gold_exp + "3"):
+                assert not text_claims.found(text_claims.Text(gold, budget), views.html(f"<p>{page}</p>"))[0], (gold, page, budget)
     # the blank the page reads beside a raised run is layout, no part of the run: a footnote letter the gold
     # copies glued to its word (`bOne`) is found in `<sup>b</sup>One`, as `b One` is
     assert found(f"b{base}", f"<sup>b</sup>{base}") and found(f"b {base}", f"<sup>b</sup>{base}")

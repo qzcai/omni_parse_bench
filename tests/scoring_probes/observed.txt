@@ -85,6 +85,9 @@ text-unit-exponent-glyph	pass
 text-raised-longer-caret	fail	[quantity_spec,space_charged] 'x²' not found within 0 edits at Words
 text-raised-longer-glyph	fail	[quantity_spec,space_charged] 'x²' not found within 0 edits at Words
 text-raised-longer-sup	fail	[chain] 'x²' not found within 0 edits at Words
+text-raised-longer-glyph-edit	fail	[quantity_spec,space_charged] 'x²' not found within 1 edits at Words
+text-raised-longer-caret-edit	fail	[quantity_spec,space_charged] 'x^2' not found within 1 edits at Words
+text-raised-longer-sup-edit	fail	[digit_exact] 'x2' not found within 1 edits at Words
 text-raised-letter-caret	fail	[word_edges] 'x²' not found within 0 edits at Words
 text-raised-shorter-caret	fail	[chain] 'x^23' not found within 0 edits at Words
 text-raised-shorter-sup	fail	[chain] 'x²³' not found within 0 edits at Words
