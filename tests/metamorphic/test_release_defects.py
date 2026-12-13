@@ -521,6 +521,11 @@ def test_a_number_before_a_list_does_not_run_into_its_enumerator(heading):
     Why it matters for a score: the colon belongs to the heading; reading it as part of a ratio with the list's first number makes the heading unfindable."""
     page = f"<h1>{heading}</h1><ol><li>(i) a</li><li>(ii) b</li></ol>"
     assert repeated(text_claims.Text(heading, 0), 1, page), heading
+    # nor is the list's number a digit of the heading's number with an edit to spend: a claim that adds it (`Table 1 1`) is not
+    # found where the page writes `Table 1` and a list (the browser prints the `1.`; it is no text the page wrote)
+    for bare in ("Table 1", "Item 3,"):
+        for items in ("<li>(i) a</li>", "<li>a</li><li>b</li>"):
+            assert not passes(text_claims.Present(text_claims.Text(bare + " 1", 1)), f"<h1>{bare}</h1><ol>{items}</ol>"), (bare, items)
 
 
 @relation(HOLDS, domain="3 words; a span of math holding a text-mode group of the word beside other math, or a span of the text group alone", pool=None)
