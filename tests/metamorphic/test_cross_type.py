@@ -122,7 +122,7 @@ def test_a_blank_field_that_passes_has_its_label_present(label, filled):
 @relation(HOLDS, domain="a sentence with a bold span, written 6 ways: spaced, space inside the bold, no space after it, two bold runs, a footnote mark after the span, a line break after it", pool=None)
 @given(st.sampled_from(range(6)))
 def test_a_format_pass_is_not_a_present_pass_of_its_context(way):
-    """`format(span, M)` passing does not imply `present(before span after)` passes, and the converse fails too: `format` folds without white space and ignores a footnote mark inside its context, `present` reads words. [M523]
+    """`format(span, M)` passing does not imply `present(before span after)` passes: `format` folds without white space (`due now<b>is payable` glued passes format, fails present). The converse no longer fails on a footnote mark after the span: the context only locates the span by its letters (M801) and a footnote mark is free in `present` (P23), so both pass. [M523]
     Why it matters for a score: the two types read the same text at different folds (format.md); a system can pass one and fail the other, so the relation of the zoo card does not hold."""
     page = ["<p>The total <b>due now</b> is payable.</p>", "<p>The total<b> due now</b> is payable.</p>",
             "<p>The total <b>due now</b>is payable.</p>", "<p>The total <b>due</b> <b>now</b> is payable.</p>",
@@ -130,7 +130,7 @@ def test_a_format_pass_is_not_a_present_pass_of_its_context(way):
     f = mk("format", {"before": tx("The total"), "span": tx("due now"), "after": tx("is payable")}, {"marks": ["bold"]})
     p = mk("present", {"content": tx("The total due now is payable")})
     got = (ok("format", f, page), ok("present", p, page))
-    assert got == {2: (True, False), 4: (False, True)}.get(way, (True, True)), (way, got)
+    assert got == {2: (True, False)}.get(way, (True, True)), (way, got)
 
 
 @relation(HOLDS, domain="every test type, with 1 to 3 random tags, arg kinds and derivations, passing or failing", pool=None)
