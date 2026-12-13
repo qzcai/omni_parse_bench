@@ -50,7 +50,7 @@ than in `content`. Otherwise it passes.
   shorter blocks each written twice are found only when a run of 16 repeats across them (written A B A B, not
   A A B B; case rx-short-blocks).
 - Text left out costs nothing here; `present` and `order` tests see it (case rx-dropped). An output with no text at
-  all is not text left out: it fails (case rx-empty), unless the page is blank (case rx-empty-blank), below.
+  all passes on any page, blank or not (cases `rx-empty`, `rx-empty-blank`), below.
 - A table counts as text on both sides: the content holds its cells, and the output's cells are read however
   it writes them, in a `<table>`, as a markdown table or flattened to paragraphs (cases rx-table, rx-table-pipe,
   rx-table-flat). A row the page prints once, written twice, fails (case rx-table-row-twice).

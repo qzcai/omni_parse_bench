@@ -37,8 +37,7 @@ Family: layout. Reads: `blocks`. Tests in the dataset: <!-- count:type.layout_ab
 **The rule.** The test fails when any block of the output, anywhere and of any size, carries a label in `kinds`,
 and passes otherwise. Labels are compared as written: the rule of `layout_kind` that a `list` or `form` block
 passes a `text` test is not applied, so a `list` block fails a test that forbids `list` (case la-list). A block's
-text and box are never read, beyond naming the block in the why. An empty block list is an output with nothing read: it fails (case la-no-blocks), unless the page is blank, when
-its gold holds a `page_near_empty` test or declares `"blank": true`, and an empty block list is the right answer (case la-none).
+text and box are never read, beyond naming the block in the why. An empty block list passes on any page, blank or not (cases `la-no-blocks`, `la-none`): nothing written is nothing wrong written ([README.md](README.md#empty-output)).
 
 **The set for blank pages** forbids `heading`, `table`, `caption`, `equation`, `footnote`, `list` and `code`,
 and allows `text`, `figure`, `page_furniture` and `form`. A blank page's folio or running head is page

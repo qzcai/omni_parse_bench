@@ -15,7 +15,7 @@ change what a test can see. The table lists the basic rules; the sections below 
 | `text_fold` | The Id to Text fold (compatibility forms, typography, invisible characters, leaders, look-alike symbols) runs between the quantity scan and word tokenization, so Text tokens are fixed once per output. A quantity keeps its spelling through it. |
 | `dash_signs` | An en dash, em dash or minus sign is read as one `-`, character for character, so offsets stay; an em dash was never a line-break hyphen (case `text-dash-sign-fold`). |
 | `separator_dash` | A hyphen (`-`, U+2010, U+2011) with one blank on each side, after a word, number or `%` and before a number or currency sign, is a separator, not the sign (`net - 5`, `10 - 20`). U+2212 is not covered (cases `text-separator-dash`, `text-separator-minus`). |
-| `window_edges` | A match may start or end at a letter / non-letter boundary inside a glued run (`¾` is found in `a¾`; `5` is found in `x-5`, the hyphen read as a sign), never inside a digit run or at a letter / digit seam: `5` is not found in `a105` or `x5`, `kg` not in `5kg` (cases `text-window-letter-edge`, `text-window-digit-run`, `text-window-unit-seam`). |
+| `window_edges` | A match may start or end at a letter / non-letter boundary inside a glued run (`¾` is found in `a¾`; `5` is found in `x-5`, the hyphen read as a `Sym`, not a sign), never inside a digit run or at a letter / digit seam: `5` is not found in `a105` or `x5`, `kg` not in `5kg` (cases `text-window-letter-edge`, `text-window-digit-run`, `text-window-unit-seam`). |
 
 Fold operations of the Id to Text step (`reading/fold.py`, `FOLD`, run once in this order): `nfc`, `primes`,
 `nfkc`, `greek` (a kappa in a Latin word is `k`: `NFκB` is `NFkB`; every other Greek letter stays Greek, `ρ` is not `p`), `wingdings` (check boxes), `chillu`, `arabic_joining`
@@ -168,7 +168,7 @@ maximal run is protected and no witness stands inside it, so `3千` is not found
 
 ### A unit after a number (rule `unit_after_number`)
 
-A percent sign, a per mille sign or a unit of the glued table written after a number with one space or no-break space (`4.8 %`, `4.8 kg`, `4.8 °C`) is part of the quantity, as when glued; `in` binds only glued. The chain reads the quantity as two exact cells, the number and the unit, with an optional space cell between them: a gold `4.8` is not found in `4.8 kg` or `4.8%`; a gold `4.8 kg` is found in `4.8kg` (a gold space is free from Cased on); a gold `4.8kg` is found in `4.8 kg` only at a budget of one (the output's space is an edit). The `number` argument refuses a hit that has a unit or a percent sign the gold does not.
+A percent sign, a per mille sign or a unit of the glued table written after a number with one space or no-break space (`4.8 %`, `4.8 kg`, `4.8 °C`) is part of the quantity, as when glued; `in` binds only glued. The chain reads the quantity as two exact cells, the number and the unit, with an optional space cell between them: a gold `4.8 kg` is found in `4.8kg` and `4.8kg` is found in `4.8 kg` at budget 0 (`qty_space_free`, [chain.md](chain.md)); a bare number gold `4.8` is found in `4.8 kg` and `4.8%` (`number_in_qty`, [present-number.md](present-number.md#a-number-inside-a-quantity-rule-number_in_qty)), while a gold that carries a unit or percent sign itself matches only its own spelling.
 
 A sign after an `x` or `×` that stands right after a digit (`3.2x-1.5`, `3.2×−1.5`) is a sign: the letter is a dimension operator between two numbers. A sign after any other letter is a hyphen.
 
@@ -182,7 +182,7 @@ A `√` with an operand (`√2`, `√x`, `√(a+b)`, `√ 2`) is a root, not a t
   read as any other raised letter after a number (`0.003<sup>a</sup>`): a separate word, so the number is found
   (case num-sup-letter). The French ordinal `1<sup>e</sup>` (after a whole number) still reads as the word `1e`.
 
-- `qty_spaced_suffix`: one space between a number and a CJK magnitude (`十百千万億兆萬亿`) is part of the quantity, and its spelling drops it: `2100 万` and `2100万` are one spelling, at Text, Cased and Words. The space may be a no-break space or the line break of the source text (HTML reads it as a space); a `<br>` is not one, so a gold `2100 万` is not found in `2100<br>万`. A bare `3` is not found in `3 万` (it is 30000), and `億` and `亿` are two spellings of two magnitudes. A spaced Latin unit (`20 kg`, `6.5 ft`, `200 µL`) stays a number and a word, so a typo in it stays one edit (a claim that spaces it is also read glued, `gold_glued_units`).
+- `qty_spaced_suffix`: one space between a number and a CJK magnitude (`十百千万億兆萬亿`) is part of the quantity, and its spelling drops it: `2100 万` and `2100万` are one spelling, at Text, Cased and Words. The space may be a no-break space or the line break of the source text (HTML reads it as a space); from Cased on a `<br>` matches a gold space (`break_free`), so a gold `2100 万` is found in `2100<br>万`; a bare `3` is found in `3 万` (`number_in_qty`), and `億` and `亿` are two spellings of two magnitudes. A spaced Latin unit (`20 kg`, `6.5 ft`, `200 µL`) stays a number and a word, so a typo in it stays one edit (a claim that spaces it is also read glued, `gold_glued_units`).
 - `unit_exponent_dash`: a minus after a unit word of the suffix list, with no digit before the word, perhaps with a `{` (`^{`) between (`kg{-1}`, `kg^{-1}`), is a `Sym` as in `kg-1`, and the number after it keeps the minus in its spelling: `kg{-1}` is the quantity `-1`, never `kg{1}` or `kg{-2}`, and a gold `1` is not found in it. A space before the dash keeps it a sign (`dm -3` beside `dm$^{-3}$`). `in` is left out (`in -5` is a word and a number). A one-letter capital that is also the letter of a code (`F-16`, `B-7`, `A-12`) is an exponent only when a number or another unit stands before it (`W m-1 K-1`, `5 K-1`) or the next unit follows the exponent (`M-1s-1`); otherwise the hyphen is no sign and the digits are unsigned.
 
 ### One-letter units and codes
@@ -259,7 +259,7 @@ and in the output, in both directions, and in every text test (`present`, `absen
 bars (`|1|8|5|0|5|`, `1 | 8 | 5 | 0 | 5`); all agree. Both readings are always read: the page and the gold joined, and
 both as written. A positive claim (present, order, repeat, verbatim, table_cell, list, heading) passes if either
 reading satisfies it, so there is no minimum run: `1 2` and `12`, `A B` and `AB` agree, as do three boxes, and a
-claim that holds on the characters as written (`1 8 5` in `1 8 5 0`) holds (relation M571). `absent` reads the page
+claim that holds on the characters as written (`1 8 5` in `1 8 5 0`) holds (relation M601, subsuming M571). `absent` reads the page
 joined, as the reader gives it. At most `chain.MAX_READINGS` readings of a page are read (struck text, combs, footnote
 marks: 2 to the power of the features it has); past it the page is read as printed and with all its features out.
 

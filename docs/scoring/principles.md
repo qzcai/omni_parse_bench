@@ -295,8 +295,7 @@ pages, and [tests/metamorphic/README.md](../../tests/metamorphic/README.md) (the
   underscores or equals signs of three or more are not leaders but fill lines, a separate concept folded
   symmetrically at weight three (`normalize._underscore_run_sp`, `M132`). Dots are the rule at the tip
   (`tests/reading/test_leader_content.py::test_a_mid_text_run_of_four_dots_is_the_gold_blank_but_three_are_content`,
-  `tests/reading/test_leader_content.py::test_three_dots_ending_the_gold_stay_content`); the dash threshold
-  (`chain.md` reads three dashes as a leader) and four ideographic stops between words (a strict xfail in
+  `tests/reading/test_leader_content.py::test_three_dots_ending_the_gold_stay_content`); four ideographic stops between words (a strict xfail in
   `test_fold_and_case.py`) are listed under *Not yet principles*. Three stops are text of their own, not `...`,
   because `。` folds to `.` only between two digits (R3).
 - **Scope.** The Id to Text fold (`reading/fold.py`) and every claim read through it.
@@ -480,7 +479,7 @@ principle lists them with their tests. P10: see the table below (its relations a
 | P15 edit budget | `M23a`, and for math `M530` |
 | P16 the fold | `M550`, `M551`, `M552` (gershayim, raised dot, ideographic marks), `M442` (joiners), `M585` (Turkish), `M591`, `M594` (caret and exponent boundary), `M130` (full-width marks, R3), `M1a`, `M1b` |
 | P22 page fidelity | `M583` (Greek other than kappa), `M584` (enclosed numerals), `M590` (fractions), `M587`, `M12c`, `M438`, `M439` |
-| P23 combs and marks | `M581` (inline markup on a comb); candidate M571 for the either-reading rule (strict xfail until it is picked) |
+| P23 combs and marks | `M581` (inline markup on a comb); `M601` (subsuming M571) for the either-reading rule |
 | P24 locators anchor, claims grade | `M472`, `M473`, `tests/tables/test_relation_locators.py` |
 | P25 a table nested in a cell is a table of its own | `M569` |
 
@@ -488,5 +487,5 @@ principle lists them with their tests. P10: see the table below (its relations a
 
 Left out because no rule states them yet: an exact policy for a gold `max_diffs`, the heading cap, the rewrite of the
 struck and leader predicates into one home, the table-cell ratio matcher and the `#` mark, the leader glyph thresholds
-the code does not yet follow (dashes: `chain.md` reads three dashes as a leader, the rule says four; middle dots and
+the code does not yet follow (middle dots and
 ideographic stops between words), the fold proofs and the vendored KaTeX.

@@ -212,7 +212,7 @@ The table above is one test on one adversarial page. A page is graded by all its
 
 - The slowest real page takes 45.7 s (`synth_exact` Polish, a loop that repeats a passage 311 times, under the loop cap of 500).
 - Six real pages take 20 to 46 s: three dense newspaper pages and three loops under the loop cap. Every other page takes 13 s or less.
-- On the adversarial families, no test takes more than 18.6 s and none is killed at the time limit; memory stays at 0.33 GB or less.
+- On the adversarial families, no test takes more than 20.0 s (table above) and none is killed at the time limit; memory stays at 0.44 GB or less.
 - The guard (law `bounded_pages`) catches 671 outputs of the published runs and no faithful one: every output it catches is a loop.
 
 ## Not covered
