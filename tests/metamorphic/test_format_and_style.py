@@ -138,7 +138,8 @@ def test_a_trailing_underscore_beside_a_bullet_blank_passes_as_markdown_and_as_h
 # ------------------------------------------------------------------------------------- inline style
 
 # an absent test is left out: a page that writes its reading makes it fail, whatever the styling around it
-# (a blank field's label is no answer: a mark after it reads as the field's value: ledger entry blank-field-label-with-a-footnote-mark, 1.10.1)
+# (a blank field's label is no answer: a mark after it reads as the field's value:
+# ledger entry blank-field-label-with-a-footnote-mark, 1.10.1)
 ANSWERS = [t.params for t in [*TEXT, *NUMBER] if not t.params.absent and not t.params.blank_after]
 
 
