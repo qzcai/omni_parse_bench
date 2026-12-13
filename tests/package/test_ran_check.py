@@ -1,3 +1,4 @@
+# ruff: noqa: E501
 """The ran-check of the certificate (tests/metamorphic/ran_check.py) names a relation none of whose tests ran."""
 from __future__ import annotations
 
