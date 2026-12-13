@@ -65,8 +65,8 @@ def verbatim(t: Verbatim, v: views.Html) -> Mark:
     return mark
 
 
-_RAISED = "\u2070\u00b9\u00b2\u00b3\u2074\u2075\u2076\u2077\u2078\u2079"
-_LOWERED = "\u2080\u2081\u2082\u2083\u2084\u2085\u2086\u2087\u2088\u2089"
+_RAISED = quantity.SUP_DIGITS
+_LOWERED = quantity.SUB_DIGITS
 _SCRIPT_FORMS = {
     "sup": (
         re.compile(r"<sup>(\d{1,3})</sup>", re.I), re.compile(r"\$\^(?:\{(\d{1,3})\}|(\d))\$"),
@@ -97,15 +97,15 @@ def _script_readings(html: str) -> list[str]:
 
 
 _GLUED_SUP = re.compile(r"(?<=[^\W\d_])<sup>(\d{1,3})</sup>", re.I)
-_RAISED_AFTER_LETTER = re.compile(r"(?<=[^\W\d_])(?:\^(\d{1,3})(?!\d)|([\u2070\u00b9\u00b2\u00b3\u2074-\u2079]+))")
+_RAISED_AFTER_LETTER = re.compile(rf"(?<=[^\W\d_])(?:\^(\d{{1,3}})(?!\d)|([{quantity.SUP_DIGITS}]+))")
 
 
 def _as_digits(m: re.Match) -> str:
     return m.group(1) or m.group(2).translate(_FROM_RAISED)
 
 
-_RAISED_TABLE = str.maketrans("0123456789", "\u2070\u00b9\u00b2\u00b3\u2074\u2075\u2076\u2077\u2078\u2079")
-_FROM_RAISED = {ord(b): a for a, b in zip("0123456789", "\u2070\u00b9\u00b2\u00b3\u2074\u2075\u2076\u2077\u2078\u2079", strict=True)}
+_RAISED_TABLE = quantity.TO_RAISED
+_FROM_RAISED = quantity.FROM_RAISED
 
 
 def _chain_verbatim(t: Verbatim, v: views.Html) -> Mark:

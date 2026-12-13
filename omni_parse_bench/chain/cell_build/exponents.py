@@ -375,7 +375,7 @@ def glyph_exponents(tokens: list[Token], out: list[Cell], at_text: bool) -> None
     """Turn the printed glyphs of raised or lowered exponents into glyph cells. At Text, the printed form of
     a letter's negative exponent counts (`x⁻¹` is not `x-1`, and `<sup>-1</sup>` is the glyph form). At
     Cased and Words the folded reading is used, where the two forms are equal."""
-    sup = "\u2070\u00b9\u00b2\u00b3\u2074\u2075\u2076\u2077\u2078\u2079"
+    sup = quantity.SUP_DIGITS
     marked: dict[int, str] = {}
     for i in range(1, len(tokens) - 1):
         a, s, d = tokens[i - 1], tokens[i], tokens[i + 1]

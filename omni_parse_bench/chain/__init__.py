@@ -495,7 +495,7 @@ def windows(
     )
 
 
-_RAISED = frozenset("\u2070\u00b9\u00b2\u00b3\u2074\u2075\u2076\u2077\u2078\u2079\u207a\u207b")
+_RAISED = frozenset(quantity.SUP_DIGITS + quantity.SUP_SIGNS)
 
 
 def _same_span(folded: list[Token], starts: list[int], n: int) -> bool:
@@ -695,7 +695,7 @@ def _with_unstruck(
 
 # a page that may hold a footnote mark in another reading: a raised run, a raised glyph, a bracketed number
 _MARKS_HTML = re.compile(
-    "<\\s*sup\\b|\\[|[\u00b2\u00b3\u00b9\u2070\u2074-\u2079\u207a\u207b]", re.I,
+    rf"<\s*sup\b|\[|[{quantity.SUP_DIGITS}{quantity.SUP_SIGNS}]", re.I,
 )
 
 
@@ -885,7 +885,7 @@ def _set_apart(tokens: list[Token]) -> list[Token] | None:
             m is not None
             and len(t.text) > len(m[2])
             and all(
-                ch.isdecimal() or ch in "\u00b2\u00b3\u00b9\u2070\u2074\u2075\u2076\u2077\u2078\u2079"
+                ch.isdecimal() or ch in quantity.SUP_DIGITS
                 for ch in t.text[-len(m[2]) :]
             )
         ):

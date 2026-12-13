@@ -9,6 +9,7 @@ import re
 import unicodedata
 
 from ... import work
+from ...math import quantity
 from ..normalize import enclosed as _norm_enclosed
 from .records import QTY, SPACE, SYM, WORD
 from .charscripts import _WRAP_HYPHEN
@@ -246,7 +247,7 @@ def _fold_records(
                     if (
                         glyphs and glyphs != t
                         and all(
-                            ch in "\u207b\u2070\u00b9\u00b2\u00b3\u2074\u2075\u2076\u2077\u2078\u2079"
+                            ch in "\u207b" + quantity.SUP_DIGITS
                             for ch in glyphs
                         )
                     ):

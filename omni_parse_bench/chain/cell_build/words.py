@@ -311,8 +311,8 @@ def symbol_cells(
 _BOX_CELLS = normalize._MARKED_BOXES
 
 
-_SUP_OF_DIGIT = str.maketrans("0123456789", "\u2070\u00b9\u00b2\u00b3\u2074\u2075\u2076\u2077\u2078\u2079")
-_SUP_GLYPH_DIGITS = frozenset("\u2070\u00b9\u00b2\u00b3\u2074\u2075\u2076\u2077\u2078\u2079")
+_SUP_OF_DIGIT = quantity.TO_RAISED
+_SUP_GLYPH_DIGITS = frozenset(quantity.SUP_DIGITS)
 
 
 def _isotope_mass(tokens: list[Token], i: int) -> bool:

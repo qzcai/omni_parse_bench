@@ -14,7 +14,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 from omni_parse_bench.chain import equiv
-from omni_parse_bench.math import _pykatex
+from omni_parse_bench.math import _pykatex, quantity
 from omni_parse_bench.reading import normalize, views
 
 KATEX = Path(__file__).parent / "katex" / "katex.js"   # KaTeX 0.16.22, MIT (LICENSE beside it)
@@ -1037,10 +1037,9 @@ _HTML_SCRIPT = re.compile(r"<(sup|sub)\b[^<>]*>(.*?)</\1>", re.I | re.S)
 # Note: a case fraction, a raised numerator over a lowered denominator (`¹/₄`, `<sup>1</sup>/<sub>4</sub>`),
 # is the fraction `1/4` the text writes (law `fraction-slash`: `½` = `1/2` = `1⁄2` = `\\frac{1}{2}`, so too).
 _CASE_FRACTION = re.compile(
-    r"(?<![\w^_])(?:<sup>\s*(\d+)\s*</sup>|([\u2070\u00b9\u00b2\u00b3\u2074-\u2079]+))\s*[/\u2044]\s*"
-    r"(?:<sub>\s*(\d+)\s*</sub>|([\u2080-\u2089]+))", re.I)
-_CASE_DIGITS = str.maketrans("\u2070\u00b9\u00b2\u00b3\u2074\u2075\u2076\u2077\u2078\u2079"
-                             "\u2080\u2081\u2082\u2083\u2084\u2085\u2086\u2087\u2088\u2089", "0123456789" * 2)
+    rf"(?<![\w^_])(?:<sup>\s*(\d+)\s*</sup>|([{quantity.SUP_DIGITS}]+))\s*[/\u2044]\s*"
+    rf"(?:<sub>\s*(\d+)\s*</sub>|([{quantity.SUB_DIGITS}]+))", re.I)
+_CASE_DIGITS = str.maketrans(quantity.SUP_DIGITS + quantity.SUB_DIGITS, "0123456789" * 2)
 
 
 def _case_fraction(m: re.Match) -> str:

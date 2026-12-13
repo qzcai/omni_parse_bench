@@ -17,7 +17,7 @@ import unicodedata
 
 import regex
 
-from omni_parse_bench.math import mathspans, texsymbols
+from omni_parse_bench.math import mathspans, quantity, texsymbols
 from omni_parse_bench.reading import joiners, leaders, views
 
 # Note: Cf is the whole invisible-formatting category, so a stray one (a zero-width space in "Ac\u200bme")
@@ -271,7 +271,7 @@ _ARROWS = (
                 "\u2b63\u2b6d\u2b73\u2b8b]"), "\u2193"),
 )
 _WHITESPACE = re.compile(r"\s+")
-_SUPERSCRIPT_DIGITS = re.compile("(?<=\\d)([⁰¹²³⁴⁵⁶⁷⁸⁹]+)")
+_SUPERSCRIPT_DIGITS = re.compile(rf"(?<=\d)([{quantity.SUP_DIGITS}]+)")
 _VULGAR_FRACTION = re.compile("(?<=\\d)([\u00bc-\u00be\u2150-\u215e\u2189])")
 # Note: the full-width forms (，．：；！？（）％＝) are compatibility glyphs of their ASCII marks, as NFKC
 # says; the

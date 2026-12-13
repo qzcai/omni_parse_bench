@@ -13,6 +13,7 @@ from __future__ import annotations
 import functools
 import unicodedata
 
+from omni_parse_bench.math import quantity
 from . import equiv
 from .core import _COMPOUND_SEPARATORS, _MATH_SIGNS, _SUBSCRIPTS, _SUPERSCRIPTS, EXACT, INF, Cell
 
@@ -280,12 +281,8 @@ def _sub(g: Cell, o: Cell, rules: frozenset[str]) -> int:
         if g.kind == o.kind == "n" and g.sym != o.sym and g.sym.isspace() and o.sym.isspace():
             return 1  # the separator of a digit group in another space (NBSP for ASCII): one edit at Text
         if g.kind == o.kind == "u" and g.sym != o.sym and g.sym[:1] == o.sym[:1] == "^":
-            plain = {
-                ord(ch): str(i) for i,
-                ch in enumerate("\u2070\u00b9\u00b2\u00b3\u2074\u2075\u2076\u2077\u2078\u2079")
-            }
-            if g.sym[1:].translate(plain) == o.sym[1:].translate(plain):
-                return 1  # a unit's exponent written as a glyph or as digits: one edit at Text 
+            if g.sym[1:].translate(quantity.FROM_RAISED) == o.sym[1:].translate(quantity.FROM_RAISED):
+                return 1  # a unit's exponent written as a glyph or as digits: one edit at Text
         if (
             g.kind == o.kind == "n" and "\u207b" in (g.sym, o.sym)
             and {g.sym, o.sym} - {"\u207b"} <= {"-", "\u2212"}

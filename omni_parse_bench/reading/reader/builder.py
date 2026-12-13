@@ -9,7 +9,7 @@ import re
 import unicodedata
 
 from ... import work
-from ...math import mathread
+from ...math import mathread, quantity
 from .records import BREAK, CODE_TEXT, MARK, Block, Document, MATH, QTY, SPACE, SYM, Token
 from .charscripts import _is_digit
 from .qtyscan import SOFT_BREAK, SUP_CLOSE, SUP_OPEN, _UNIT_CHARACTERS
@@ -80,10 +80,10 @@ def _unassigned(taken, count: int) -> list[str]:
     return out
 
 
-_SUB_GLYPHS = frozenset("\u2080\u2081\u2082\u2083\u2084\u2085\u2086\u2087\u2088\u2089")
-_SUP_DIGITS = str.maketrans("0123456789", "\u2070\u00b9\u00b2\u00b3\u2074\u2075\u2076\u2077\u2078\u2079")
+_SUB_GLYPHS = frozenset(quantity.SUB_DIGITS)
+_SUP_DIGITS = quantity.TO_RAISED
 _CHARGE = re.compile(r"([0-9]{1,2})([+\-\u2212])")
-_SUB_DIGITS = str.maketrans("0123456789", "\u2080\u2081\u2082\u2083\u2084\u2085\u2086\u2087\u2088\u2089")
+_SUB_DIGITS = str.maketrans("0123456789", quantity.SUB_DIGITS)
 
 
 _DECIMAL_END = re.compile(r"\d[.,]\d+$")

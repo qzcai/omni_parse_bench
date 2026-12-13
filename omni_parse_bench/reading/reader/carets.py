@@ -16,6 +16,7 @@ from __future__ import annotations
 import re
 
 from ...math import mathspans
+from ...math import quantity
 from .records import CODE_TEXT
 
 _RUN = re.compile(r"[+\-−]?[^\W_]+")
@@ -23,8 +24,8 @@ _CLOSERS = ")]}"
 _OPEN = {"{": "}", "(": ")"}
 _SKIP = ("sup", "sub", CODE_TEXT)
 # the Unicode superscript glyphs: an exponent that has them is written as them, the form a raised run is read in too
-_GLYPHS = str.maketrans("0123456789+-\u2212=()in", "\u2070\u00b9\u00b2\u00b3\u2074\u2075\u2076\u2077\u2078\u2079"
-                        "\u207a\u207b\u207b\u207c\u207d\u207e\u2071\u207f")
+_GLYPHS = str.maketrans("0123456789+-\u2212=()in", quantity.SUP_DIGITS
+                        + "\u207a\u207b\u207b\u207c\u207d\u207e\u2071\u207f")
 _GLYPH_SET = frozenset(_GLYPHS)
 
 
