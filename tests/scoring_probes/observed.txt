@@ -13,8 +13,8 @@ text-quote	pass
 text-ligature	pass
 text-wave-dash-kept	fail	[chain] 'a〜b' not found within 0 edits at Words
 text-wave-dash-kept-reverse	fail	[chain] 'a~b' not found within 0 edits at Words
-text-asterisk-operator-kept	fail	[chain] 'a∗b' not found within 0 edits at Words
-text-asterisk-operator-kept-reverse	fail	[chain] 'a*b' not found within 0 edits at Words
+text-asterisk-operator-is-asterisk	pass
+text-asterisk-operator-is-asterisk-reverse	pass
 text-wave-dash-same	pass
 text-fullwidth	pass
 text-arabic-yeh-initial	pass

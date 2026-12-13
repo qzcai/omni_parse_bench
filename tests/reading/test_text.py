@@ -197,15 +197,15 @@ def test_fold_equates_both_sides(a, b):
     ("ﾏﾘｱ･ｼｮﾊﾟﾝ", "マリア·ショパン"),
     ("Bucure\u015fti, \u0162ara", "Bucure\u0219ti, \u021aara"),
     ("pa\u0163i", "pa\u021bi"), ("\u0218TIRI", "\u015eTIRI"),
+    ("\u2217\u2217\u2217", "***"), ("p\u2217", "p*"), ("W/m\u2217K", "W/m*K"),
 ])
 def test_fold_equates_look_alike_glyphs(a, b):
     assert normalize.fold(a) == normalize.fold(b)
 
 
-@pytest.mark.parametrize("a, b", [("a\u301cb", "a~b"), ("p\u2217", "p*"), ("\u2217\u2217\u2217", "***"), ("a\u2217b", "a*b")])
-def test_fold_keeps_the_wave_dash_and_the_asterisk_operator(a, b):
-    """R4: 〜 and ∗ are kept: neither is the tilde or the asterisk (a range of numbers is read by the number
-    scanner, not by this fold)."""
+@pytest.mark.parametrize("a, b", [("a\u301cb", "a~b"), ("10\u301c20", "10~20")])
+def test_fold_keeps_the_wave_dash(a, b):
+    """R4: 〜 is kept: it is no tilde (a range of numbers is read by the number scanner, not by this fold)."""
     assert normalize.fold(a) != normalize.fold(b)
     assert normalize.fold(a) == normalize.fold(a) and normalize.fold(b) == normalize.fold(b)
 

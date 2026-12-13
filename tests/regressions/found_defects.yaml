@@ -561,17 +561,17 @@ entries:
   principle: P16
   relation: M15b
   fixed_in: 86be2539
-- id: asterisk-operator-kept
+- id: asterisk-operator-is-asterisk
   found_by: comb-audit
-  finding: 'gold a∗b vs a*b: R4: ∗ is kept'
+  finding: 'gold a∗b vs a*b: ∗ (U+2217) and * are one glyph, both ways (Hunter 12-12 after the R4 data: the golds taken from PDFs write ∗ where every page prints *; 〜 stays kept)'
   test_type: present
   args:
     content: {text: a∗b, max_diffs: 0}
   output: <p>a*b</p>
-  expect: fail
+  expect: pass
   principle: P16
-  relation: M15b
-  fixed_in: 86be2539
+  relation: M616
+  fixed_in: ASTFIX
 - id: gershayim-cut
   found_by: comb-audit
   finding: 'gold a״b vs a"b: R4: gershayim is not a quote mark'

@@ -192,11 +192,13 @@
   "fm-span-sign"
  ],
  "M615": [
-  "text-asterisk-operator-kept",
-  "text-asterisk-operator-kept-reverse",
   "text-wave-dash-kept",
   "text-wave-dash-kept-reverse",
   "text-wave-dash-same"
+ ],
+ "M616": [
+  "text-asterisk-operator-is-asterisk",
+  "text-asterisk-operator-is-asterisk-reverse"
  ],
  "M631": [
   "tex-stop-after-text-word",

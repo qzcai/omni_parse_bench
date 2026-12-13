@@ -1437,15 +1437,26 @@ def test_a_verbatim_region_reads_a_row_of_cells_as_present_does(row):
     assert not runners.run("verbatim", parse("verbatim", {"start": a("ZZSTART"), "content": a("Total 1\u00a0000"), "end": a("ZZEND")}), views.html(f"<p>ZZSTART</p>{cells2}<p>ZZEND</p>"))[0]
 
 
-@relation(HOLDS, domain="the wave dash and the asterisk operator against the tilde and the asterisk, between two letters, after a word, in a gold and on a page, both directions", pool=None)
-@given(st.sampled_from([("\u301c", "~"), ("\u2217", "*")]), st.booleans(), st.sampled_from(["a{}b", "p{}", "x {} y"]))
-def test_a_wave_dash_and_an_asterisk_operator_are_kept_not_folded(pair, swap, shape):
-    """`a〜b` is not `a~b` and `a∗b` is not `a*b`, in either direction, in `present` (a text fold and the chain); each equals itself. [M615]
-    Why it matters for a score: the wave dash and the asterisk operator are marks of their own (R4), so a page that writes the ASCII mark where the gold writes the other does not read the gold's text."""
-    kept, ascii_ = pair
+@relation(HOLDS, domain="the wave dash against the tilde, between two letters, after a word, in a gold and on a page, both directions", pool=None)
+@given(st.booleans(), st.sampled_from(["a{}b", "p{}", "x {} y"]))
+def test_a_wave_dash_is_kept_not_folded_to_a_tilde(swap, shape):
+    """`a〜b` is not `a~b`, in either direction, in `present` (a text fold and the chain); each equals itself. [M615]
+    Why it matters for a score: the wave dash is a mark of its own (R4), so a page that writes the tilde where the gold writes the wave dash does not read the gold's text."""
     shape = shape.replace("{}", "\0")
-    gold, page = (shape.replace("\0", kept), shape.replace("\0", ascii_))
+    gold, page = (shape.replace("\0", "\u301c"), shape.replace("\0", "~"))
     if swap:
         gold, page = page, gold
     assert not runners.run("present", parse("present", {"content": a(gold)}), views.html(f"<p>{page}</p>"))[0], (gold, page)
     assert runners.run("present", parse("present", {"content": a(gold)}), views.html(f"<p>{gold}</p>"))[0], gold
+
+
+@relation(HOLDS, domain="the asterisk operator and the asterisk, between two letters, after a word, as a run of three (a significance mark), in a gold and on a page, both directions", pool=None)
+@given(st.booleans(), st.sampled_from(["a{}b", "p{}", "x {} y", "1.2{}{}{} (3.4)", "W/m{}K"]))
+def test_an_asterisk_operator_and_an_asterisk_are_one_glyph(swap, shape):
+    """`a∗b` is found in `a*b` and the reverse, in `present`; a run `∗∗∗` is the run `***`. [M616]
+    Why it matters for a score: a gold taken from a PDF writes the asterisk operator where every page prints the asterisk (33 tables_derived tests); the two are one glyph (Hunter 12-12; the wave dash stays kept)."""
+    shape = shape.replace("{}", "\0")
+    gold, page = (shape.replace("\0", "\u2217"), shape.replace("\0", "*"))
+    if swap:
+        gold, page = page, gold
+    assert runners.run("present", parse("present", {"content": a(gold)}), views.html(f"<p>{page}</p>"))[0], (gold, page)
