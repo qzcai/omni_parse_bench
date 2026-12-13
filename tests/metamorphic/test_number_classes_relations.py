@@ -6,10 +6,10 @@ from __future__ import annotations
 from hypothesis import given
 from hypothesis import strategies as st
 
-from metamorphic.common import HOLDS, relation
+from metamorphic.common import HOLDS, passes, relation
 from metamorphic.gate1 import number, para, present
 from omni_parse_bench.reading import views
-from omni_parse_bench.scorers.unit_tests import numbers
+from omni_parse_bench.scorers.unit_tests import numbers, verbatim
 
 ROMAN = {chr(0x2160 + i): letters for i, letters in enumerate(
     ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII", "L", "C", "D", "M"])}
@@ -170,3 +170,39 @@ def test_a_fraction_slash_reads_as_the_ascii_stroke_in_a_mixed_number_and_a_fiel
     assert present(gold_frac, para(page_frac)) is want, (gold_frac, page_frac)
     assert present(gold_frac, para(page_slash)) is want, (gold_frac, page_slash)
     assert present(gold_slash, para(page_frac)) is want, (gold_slash, page_frac)
+
+
+CARET_GOLDS = ["e^x", "e^-x", "e^2 ab", "m^-1", "x^y", "n^ab", "a^2", "2^-x", "t^12 s"]
+
+
+def _caret_insertions(gold: str) -> list[str]:
+    """The gold with a letter or a digit put at every place inside its caret exponent or right after the caret
+    (`e^-x`: `e^q-x`, `e^-qx`, `e^-xq`, and with `7`)."""
+    caret = gold.index("^")
+    end = caret + 1
+    while end < len(gold) and gold[end] not in " ":
+        end += 1
+    return [gold[:i] + ch + gold[i:] for ch in "q7" for i in range(caret + 1, end + 1)]
+
+
+@relation(HOLDS, domain="9 golds with a caret exponent (a letter or digit exponent, a signed one, one before a word, a number base, a two-digit "
+                        "one) x every place inside the exponent or right after the caret x a letter and a digit, in `present` and in a "
+                        "`verbatim` region, in both directions", pool=None)
+def test_a_letter_or_digit_put_inside_or_right_after_a_caret_exponent_is_an_edit():
+    """A gold `e^-x` is not found, at budget 0, in a page that writes `e^q-x`, `e^-qx` or `e^-x7`, in a `present`
+    test or in a `verbatim` region between two anchors; and the gold with the letter is not found in the page
+    without it. [M685]
+    Why it matters for a score: an exponent is a raised run, one atom (`raised-run-whole`); a character put in it,
+    or glued before it, changes the number or the word, and the optional raised run (a footnote mark) is free
+    only whole, not as its first letter."""
+    start, end = "§ region start §", "§ region end §"
+    for gold in CARET_GOLDS:
+        for other in _caret_insertions(gold):
+            for page_text, claim in ((other, gold), (gold, other)):
+                assert not present(claim, para(page_text)), (claim, page_text)
+                region = f"<p>{start} {page_text} {end}</p>"
+                assert not passes(verbatim.Verbatim(start, end, claim, 0), region), ("verbatim", claim, page_text)
+                # (with the one edit spent on another word, the letter is the second: the optional raised run is
+                # no free way round it)
+                assert present(f"cat {gold}", para(f"cut {gold}"), 1), gold
+                assert not present(f"cat {claim}", para(f"cut {page_text}"), 1), (claim, page_text)

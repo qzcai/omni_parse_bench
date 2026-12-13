@@ -94,6 +94,8 @@ class _Rows:
                         break
                     j += 1
                     self.states += 1
+                    if j < n and b[j].tail:
+                        continue    # a raised run is inserted whole: no state stops inside it (`Cell.tail`)
                     d = row.setdefault(j, {})
                     held = d.get(st, INF)
                     if held <= c:
@@ -144,6 +146,8 @@ def _search_k0(
                         break
                     j += 1
                     states += 1
+                    if j < n and b[j].tail:
+                        continue    # a raised run is inserted whole: no state stops inside it (`Cell.tail`)
                     d = r.get(j)
                     if d is None:
                         r[j] = {st: None}

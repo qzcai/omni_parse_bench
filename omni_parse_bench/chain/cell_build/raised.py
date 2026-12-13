@@ -351,17 +351,41 @@ def word_glyph_digits(out: list[Cell], tokens: list[Token], gold: bool, cased: b
 def raised_run_tails(out: list[Cell], tokens: list[Token], gold: bool) -> None:
     """The output's raised runs are one atom (law `raised-run-whole`): each cell after the first of a run, in
     `<sup>`, as superscript glyphs or as a caret exponent, is a `tail`, free to insert only with the whole
-    run, so a gold's `x²` is not found in `x²³`, `x<sup>23</sup>` or `x^2x`."""
+    run, so a gold's `x²` is not found in `x²³`, `x<sup>23</sup>` or `x^2x`; and the search stops no insertion
+    before a tail, so a gold's `e^x` is not found in `e^qx` (the head `q` alone is no free insertion)."""
     if gold: return
     for x in range(1, len(out)):
         c, p = out[x], out[x - 1]
         # a blank is the layout beside the run (`<sup>b</sup>One` reads `b One`), never a character of it
-        if not c.free or c.tail or c.kind == "s" or c.tok >= len(tokens): continue
+        if c.tail or c.kind == "s" or c.tok >= len(tokens): continue
         t = tokens[c.tok]
-        same_mark = p.tok == c.tok and t.cls in (MARK, WORD) and "sup" in t.markup
+        same_mark = p.tok == c.tok and p.kind != "s" and t.cls in (MARK, WORD) and "sup" in t.markup
         glyphs = p.kind == "d" and c.kind == "d" and p.up and c.up and not c.start
         if same_mark or glyphs:
             out[x] = c._replace(tail=True)
+
+
+def raised_run_inside_text(out: list[Cell], tokens: list[Token], gold: bool) -> None:
+    """The output's raised run set between a word and a letter, digit or sign with no blank (`e^q-x`, `e^7-x`)
+    is no footnote mark: it is inside the text, so it is no free insertion (a mark inside a word costs one, as
+    a raised digit does in `sup_digits`) and `e^-x` is not found in `e^q-x`."""
+    if gold: return
+
+    def raised(t: Token) -> bool:
+        return "sup" in t.markup or "sub" in t.markup or (
+            t.cls in (SYM, MARK) and bool(t.text) and all(ch in _SUPERSCRIPTS for ch in t.text)
+        )
+
+    for x, c in enumerate(out):
+        if not c.free or c.kind == "s" or c.tok < 1 or c.tok + 1 >= len(tokens):
+            continue
+        t, prev, nxt = tokens[c.tok], tokens[c.tok - 1], tokens[c.tok + 1]
+        if (
+            raised(t) and t.cls in (WORD, MARK, QTY, SYM) and prev.cls in (WORD, QTY) and prev.end == t.start
+            and not raised(prev) and nxt.start == t.end and not raised(nxt)
+            and nxt.text[:1] and (nxt.text[:1].isalnum() or nxt.text[:1] in "+-\u2212")
+        ):
+            out[x] = c._replace(free=False)
 
 
 def raised_word_edges(out: list[Cell], tokens: list[Token], gold: bool) -> None:
