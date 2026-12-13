@@ -7,6 +7,7 @@ import re
 from hypothesis import assume, given, settings
 from hypothesis import strategies as st
 
+from support.timing import least_cpu
 from metamorphic.common import HOLDS, escaped, every_real_test, more_evidence, of, relation
 from omni_parse_bench.reading import views
 from omni_parse_bench.scorers.unit_tests import headings as _headings
@@ -378,7 +379,6 @@ def test_an_empty_inline_element_inserted_anywhere_never_changes_no_block_in_cel
 def test_reading_nested_tables_costs_at_worst_the_square_of_their_depth(depth):
     """Doubling the depth of a page of nested tables multiplies the time to read its tables by less than 6 (a table holds the rows of every table nested in it, so the cells grow with the square of the depth and each is read twice at most, not once per table around it, which was 7 to 8 times). [M562]
     Why it matters for a score: a deeply nested page must not stall a run (bounded cost; docs/scoring, reading cost)."""
-    import time
 
     from omni_parse_bench import tables
 
@@ -386,14 +386,11 @@ def test_reading_nested_tables_costs_at_worst_the_square_of_their_depth(depth):
         return "".join(f"<table><tr><td>x{i}<br>y</td><td>" for i in range(d)) + "core" + "</td></tr></table>" * d
 
     def cpu(d):
-        tables.parse.cache_clear()
         h = page(d)
-        t = time.process_time()
-        tables.parse(h)
-        return time.process_time() - t
+        return least_cpu(lambda: tables.parse(h), before=tables.parse.cache_clear)
 
     cpu(30)
-    small, large = min(cpu(depth) for _ in range(2)), min(cpu(2 * depth) for _ in range(2))
+    small, large = cpu(depth), cpu(2 * depth)
     assert large < 6 * small, (small, large)
 
 
@@ -1073,46 +1070,27 @@ def test_the_cost_of_caret_constructs_grows_in_proportion_to_the_page():
     """Grading a page of `n` and one of `2n` of the same caret construct: the second costs at most 2.8 times the
     first (a path that rescans the line for each caret, each brace or each math span costs 4). [M621]
     Why it matters for a score: grading time depends on the page's size alone (law `bounded_pages`)."""
-    import time
-
-    def took(n):
+    def took(n, **how):
         page = views.html("<p>" + unit * n + "</p>")
-        t0 = time.process_time()
-        text_claims.found(text_claims.Text("a b", 0), page)
-        return time.process_time() - t0
+        return least_cpu(lambda: text_claims.found(text_claims.Text("a b", 0), page), **how)
 
     for unit in CARET_CONSTRUCTS:
-        small, large = took(500), took(1000)
-        assert large < 2.8 * max(small, 0.1), (unit, small, large)
+        small = took(500, enough=0.1)    # (below 0.1 s the limit is the floor)
+        limit = 2.8 * max(small, 0.1)
+        large = took(1000, enough=limit, far=10 * limit)
+        assert large < limit, (unit, small, large)
     # the read of math spans across the markup of a line: n spans over n segments, not n spans times n segments
     from omni_parse_bench.math import mathread
 
-    def across(n, stop=float("inf")):
-        # the least of 5 reads, with the collector off: the read is linear (measured 0.86 to 1.16 us per span from 10k to
-        # 320k spans with it off), but a generational collector pass over the many live tuples a read holds grows
-        # faster than the read (4.3x for 2n on a loaded host), a cost of the interpreter, not of the path under test
-        import gc
+    def across(n, **how):
         segs = [("ab", frozenset({"b"})) if i % 2 else ("cd", frozenset()) for i in range(2 * n)]
         plain = "".join(t for t, _ in segs)
         found = [(4 * i, 4 * i + 3) for i in range(n)]
-        was = gc.isenabled()
-        gc.disable()
-        try:
-            best = float("inf")
-            for _ in range(5):
-                t0 = time.process_time()
-                mathread.across(segs, plain, found)
-                best = min(best, time.process_time() - t0)
-                if best < stop or best > 10 * stop:    # (enough: a read far over the limit is not timed five times)
-                    break
-        finally:
-            if was:
-                gc.enable()
-        return best
+        return least_cpu(lambda: mathread.across(segs, plain, found), **how)
 
-    small = across(5000, stop=0.01)   # (below 0.01 s the limit is the floor)
+    small = across(5000, enough=0.01)   # (below 0.01 s the limit is the floor)
     limit = 2.8 * max(small, 0.01)
-    assert across(10000, stop=limit) < limit, "mathread.across"
+    assert across(10000, enough=limit, far=10 * limit) < limit, "mathread.across"
 
 
 @relation(HOLDS, domain="digits 1-9 x numerator/denominator pairs written as `a/b`, `<sup>a</sup>/<sub>b</sub>` and glyphs; "
@@ -1429,15 +1407,12 @@ def test_a_long_run_of_raised_digits_costs_time_in_proportion_to_its_length():
     """Grading a page whose one math span holds 80,000 carets costs at most 2.8 times the page with 40,000 (a scan of the whole run for each of its cells
     costs 4). [M632]
     Why it matters for a score: grading time depends on the page's size alone (law `bounded_pages`)."""
-    import time
-
-    def took(n):
+    def took(n, **how):
         page = views.html("<p>hello world sample $x" + "^2" * n + "$</p>")
-        t0 = time.process_time()
-        text_claims.found(text_claims.Text("hello world sample", 0), page)
-        return time.process_time() - t0
+        return least_cpu(lambda: text_claims.found(text_claims.Text("hello world sample", 0), page), **how)
 
-    small, large = took(40000), took(80000)
+    small = took(40000, enough=0.3)
+    large = took(80000, enough=2.8 * max(small, 0.3), far=28 * max(small, 0.3))
     assert large < 2.8 * max(small, 0.3), (small, large)
 
 

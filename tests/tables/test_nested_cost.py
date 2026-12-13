@@ -1,8 +1,7 @@
 # ruff: noqa: E501
 """Reading nested tables costs no more than the size of what they hold (a table holds the rows of the tables nested in it)."""
-import time
-
 from omni_parse_bench import tables
+from support.timing import least_cpu
 
 
 def nested(depth: int) -> str:
@@ -10,11 +9,8 @@ def nested(depth: int) -> str:
 
 
 def cpu(depth: int) -> float:
-    tables.parse.cache_clear()
     page = nested(depth)
-    start = time.process_time()
-    tables.parse(page)
-    return time.process_time() - start
+    return least_cpu(lambda: tables.parse(page), before=tables.parse.cache_clear)
 
 
 def test_a_cell_is_read_twice_at_most_however_deep_the_tables_nest():
@@ -38,7 +34,7 @@ def test_a_cell_is_read_twice_at_most_however_deep_the_tables_nest():
 def test_the_cost_of_nested_tables_is_quadratic_at_worst():
     """Cost per doubling of depth stays near 4 (the cells of table k hold what is nested in them): the cubic cost of reading every cell again for each table around it was 7 to 8."""
     cpu(30)
-    small, large = min(cpu(60) for _ in range(2)), min(cpu(120) for _ in range(2))
+    small, large = cpu(60), cpu(120)
     assert large < 6 * small, (small, large)
 
 
