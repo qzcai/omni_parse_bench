@@ -170,18 +170,25 @@ def test_the_worst_pages_inside_the_caps_stay_within_one_and_a_half_times_their_
     assert ratio < SLACK * measured, f"{name}: {ratio:.1f} times the reference page, measured {measured} times"
 
 
-def test_the_ratio_bound_fails_a_page_that_got_1_6_times_slower_and_passes_the_same_page():
+def test_the_ratio_bound_fails_a_page_that_got_1_6_times_slower_and_passes_the_same_page(monkeypatch):
     """A page whose cost grew by a factor of 1.6 (its work repeated 1.6 times) is over the bound of 1.5 times its measured
     ratio, the same page is under it, and a machine 3 times as slow changes neither (the reference slows with it).
     Why it matters for a score: the cost guard has to fail a scorer that got slower and stay silent on a slower machine."""
-    def busy(n):
-        return lambda: sum(i * i for i in range(n))
-    ref = busy(300_000)
-    measured = ratio_to_reference(busy(1_200_000), ref, repeat=5)       # the "measured" ratio, about 4
-    assert ratio_to_reference(busy(1_200_000), ref, repeat=5) < SLACK * measured
-    assert ratio_to_reference(busy(int(1_200_000 * 1.6)), ref, repeat=5) > SLACK * measured
+    clock = [0.0]
+    monkeypatch.setattr(time, "process_time", lambda: clock[0])      # a clock that only the work below advances
+
+    def work(units):
+        def run():
+            clock[0] += units
+        return run
+    reference, page = 300.0, 1200.0
+    measured = ratio_to_reference(work(page), work(reference))          # 4.0
+    assert measured == 4.0
+    assert ratio_to_reference(work(page), work(reference)) < SLACK * measured
+    assert ratio_to_reference(work(page * 1.6), work(reference)) > SLACK * measured
+    assert ratio_to_reference(work(page * 1.4), work(reference)) < SLACK * measured
     # a machine 3 times as slow: the page and the reference cost 3 times as much, the ratio is the same
-    assert ratio_to_reference(busy(3 * 1_200_000), busy(3 * 300_000), repeat=5) < SLACK * measured
+    assert ratio_to_reference(work(3 * page), work(3 * reference)) < SLACK * measured
 
 
 ODD = {
