@@ -780,7 +780,13 @@ def _holds_letters(base: list[Token], variant: list[Token]) -> bool:
     is not the base's (a text the alignment lost) is no place of the base."""
     # (raised and lowered digits, fraction glyphs and fullwidth forms are the letters they fold to)
     want = [c for t in variant for c in unicodedata.normalize("NFKC", t.canon).lower() if c.isalnum()]
-    have = iter(c for t in base for c in unicodedata.normalize("NFKC", t.canon).lower() if c.isalnum())
+    # a base token holds the letters of its canon or of its text, whichever has more (a math span's canon is
+    # its first symbol, its text the source the variant read: `$A \\S A$` for the gold `A§A`)
+    def letters(t: Token) -> list[str]:
+        fold = lambda s: [c for c in unicodedata.normalize("NFKC", s).lower() if c.isalnum()]  # noqa: E731
+        return max(fold(t.canon), fold(t.text), key=len)
+
+    have = iter(c for t in base for c in letters(t))
     return all(c in have for c in want)
 
 
