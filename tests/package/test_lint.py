@@ -302,7 +302,6 @@ def _stray(kind, s, absent=False):
 
 STRAY_ROWS = [
     ("a dash and a space open a present claim", _stray("present", "- secondary revision"), True),
-    ("an en dash and a space open a repeat claim", {**_stray("repeat", "\u2013 spectroscopic observations"), "settings": {"expected_count": 2}}, True),
     ("a bullet opens an order anchor", _stray("order", "\u2022 first item text"), True),
     ("a space and a dash close a present claim", _stray("present", "Amenorrhea \u2014"), True),
     ("a negative number is the text", _stray("present", "-35\u00b0F"), False),
@@ -314,6 +313,10 @@ STRAY_ROWS = [
     ("a hyphen inside a word", _stray("present", "well-known fact"), False),
     ("a hyphen closing a word (no space before it)", _stray("present", "the co-"), False),
     ("an absence is not a claim of the text", _stray("present", "- secondary revision", absent=True), False),
+    ("a printed dash opens a verbatim gap", T("a", "verbatim", {"start": {"text": "Roth."}, "content": {"text": "\u2014 La Hougue, dans les rochers"}, "end": {"text": "jet\u00e9e de St."}}), False),
+    ("a printed dash closes a verbatim end anchor", T("a", "verbatim", {"start": {"text": "semez des"}, "content": {"text": "pois de senteur."}, "end": {"text": "\u2014 R\u00e9ussit partout."}}), False),
+    ("a dash closes a format context", T("a", "format", {"span": {"text": "UTCI"}, "before": {"text": "Mean weekly \u2014"}, "after": {"text": "values"}}, {"marks": ["italic"]}), False),
+    ("a dash opens a repeat claim (the count is of the printed string)", {**_stray("repeat", "\u2013 spectroscopic observations"), "settings": {"expected_count": 2}}, False),
 ]
 
 
@@ -387,13 +390,29 @@ def _midword_edges(s, layer):
     return opens or closes
 
 
+# A page whose visible text starts mid-word is not checked against its text layer: a synth_copies page is a CROP of a
+# document (its first words are cut where the image is) and a table cell starts where the cell does, so models print
+# the fragment and a whole-word anchor occurs in no output (ordD0/ordD1/typo0: re-anchored, then failed every run).
+_CROP_EDGE_SUITES = ("synth_copies", "tables_derived")
+
+
+def _crop_edge_page(page_name):
+    return page_name.startswith(_CROP_EDGE_SUITES)
+
+
+@pytest.mark.parametrize("name,is_skipped", [("synth_copies-sv7076100a-p1", True), ("tables_derived-PMC10858606.1_doc-p7", True),
+                                             ("bhl_books-godofrediselliij00sell_30740974", False), ("olmo_arxiv_math-2503.07741_pg8-p1", False)])
+def test_crop_edge_pages_are_not_checked_for_mid_word_edges(name, is_skipped):
+    assert _crop_edge_page(name) is is_skipped
+
+
 @pytest.mark.skipif(not (ROOT / data.MANIFEST).exists(), reason="set OPB_DATASET to a dataset root")
 def test_no_text_claim_starts_or_ends_inside_a_word_of_the_pages_text_layer():
     pypdfium2 = pytest.importorskip("pypdfium2")
     _, pages = data.read_manifest(ROOT)
     found = set()
     for p in pages:
-        if p.doc_path.suffix != ".pdf":
+        if p.doc_path.suffix != ".pdf" or _crop_edge_page(p.gt_path.name):
             continue
         try:
             pdf = pypdfium2.PdfDocument(str(p.doc_path))
