@@ -21,6 +21,8 @@ TABLES = [
         absent("ab-text-order", "I", "a two-line notice in the order its text layer reads", SIGN, "<p>Opens Tuesday</p><p>North station</p>", md=3),
         absent("ab-empty", "I", "nothing written: nothing wrong written", H, "", md=3),
         absent("ab-image-only", "I", "an image alone, whose description is not read", H, "<img alt='Johnathan Quincy Smithers'>", md=3),
+        absent("ab-struck-only", "P", "the text written only struck is on the page: struck text is no way out of an absent test", H, "<p>Patient name: <s>Johnathan Quincy Smithers</s></p>", md=3),
+        absent("ab-struck-between", "P", "the text with struck words inside it: the reading without them holds it", H, "<p>Johnathan <del>X Y</del> Quincy Smithers</p>", md=3),
     ),
     table(
         "absent-blind",

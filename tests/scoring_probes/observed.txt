@@ -1130,6 +1130,8 @@ ab-glyph-left-out	pass
 ab-text-order	pass
 ab-empty	pass
 ab-image-only	pass
+ab-struck-only	fail	'Johnathan Quincy Smithers' found, a reading the page does not print
+ab-struck-between	fail	'Johnathan Quincy Smithers' found, a reading the page does not print
 ## absent-blind
 ab-paraphrase	pass
 ab-split	pass

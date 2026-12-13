@@ -193,7 +193,7 @@ pages, and [tests/metamorphic/README.md](../../tests/metamorphic/README.md) (the
   `lint:predicate-home`.
   Positive claims: `M601` (the either-reading law: a struck run, a comb or a footnote mark gives two readings, and a
   positive claim of every type that reads page text passes on either, at every length), `M641` (a repeat count of
-  either reading), `M534` (`no_invented_text`). MISSING: the relations for `absent` and for math. 1212-sonnet-strike
+  either reading), `M534` (`no_invented_text`). `M630` (an `absent` text is found in either reading of a struck page, so struck text is no way out of it), `M631` (an equation claim passes on either reading of a page with a struck term, and on a struck equation). 1212-sonnet-strike
   owns the predicate. `M265` (struck text at any place changes no verdict; its two-word cap is the replaced rule).
 
 ### P11. No digit-script equivalence
@@ -462,12 +462,12 @@ pages, and [tests/metamorphic/README.md](../../tests/metamorphic/README.md) (the
 ## The relations that prove the principles
 
 The relations (`tests/metamorphic`) a principle rests on, as the certificate numbers them; the *Enforcement* line of each
-principle lists them with their tests. P10 has none at this tip (its relations are owned by 1212-sonnet-quant; the
+principle lists them with their tests. P10: see the table below (its relations are owned by 1212-sonnet-quant and 1212-sonnet-strike; the
 the old cliff relations (replaced by `M601`) described the two-word cap and are not proofs of it).
 
 | Principle | Relations at this tip |
 |---|---|
-| P10 struck text is optional on either reading | none at this tip (strict xfail); candidate M570 |
+| P10 struck text is optional on either reading | `M601`, `M630` (absent), `M631` (math), `M641`, `M534` |
 | P12 case | `M580` (a gold word of capitals folds, and is exact with `exact_case`), `M587` (`blank_field` agrees with `present`), `M15a` (exact case) |
 | P15 edit budget | `M23a`, and for math `M530` |
 | P16 the fold | `M550`, `M551`, `M552` (gershayim, raised dot, ideographic marks), `M442` (joiners), `M585` (Turkish), `M591`, `M594` (caret and exponent boundary), `M130` (full-width marks, R3), `M1a`, `M1b` |

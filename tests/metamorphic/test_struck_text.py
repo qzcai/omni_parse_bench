@@ -10,6 +10,7 @@ from hypothesis import strategies as st
 
 from metamorphic.common import HOLDS, TEXT, answer_page, every_real_test, passes, relation
 
+from omni_parse_bench.reading import views
 from omni_parse_bench.scorers.unit_tests import repeat, table_cells, text_claims
 
 STRIKES = ["<s>{}</s>", "<strike>{}</strike>", "<del>{}</del>"]
@@ -50,6 +51,50 @@ def test_inserting_struck_text_anywhere_never_turns_a_text_pass_into_a_fail(word
     if len(words) == 2:
         once = repeat.Repeat(text_claims.Text(text, 0), 1)
         assert passes(once, f"<p>{text}</p><p>{tag.format(text)}</p>")
+
+
+TERMS = st.lists(st.sampled_from(["a", "b", "x_1", "y^2", "c", "n", "\\alpha", "k"]), min_size=2, max_size=4, unique=True)
+
+
+@relation(HOLDS, domain="2-6 words of 20 or more letters in all, a struck run of 1-9 words at any place or the text itself struck, 3 spellings, "
+                        "as a paragraph and a cell",
+          pool=None)
+@given(WORDS, JUNK, st.integers(0, 6), st.sampled_from(STRIKES))
+def test_an_absent_text_is_found_in_either_reading_of_a_struck_page(words, junk, at, tag):
+    """An `absent` test of a text fails on a page that holds the text in either reading: written outright, written
+    with struck words anywhere in it (the reading without them holds the text), or written only struck (the struck text
+    is on the page); and it holds on a page that holds the text in neither. [M630]
+    Why it matters for a score: a forbidden reading a page prints, even crossed out, is printed: struck text is optional for a
+    positive claim, never a way out of a forbidden one."""
+    text = " ".join(words)
+    gold = text_claims.Present(text_claims.Text("zz qq " + text, 0), absent=True)
+    at = min(at, len(words))
+    for html in (f"<p>zz qq {text}</p>", f"<p>zz qq {struck_at(words, at, junk, tag)}</p>",
+                 f"<p>{tag.format('zz qq ' + text)}</p>", f"<table><tr><td>{tag.format('zz qq ' + text)}</td></tr></table>"):
+        assert not passes(gold, html), html
+    for html in (f"<p>{text}</p>", f"<p>{tag.format('other words')} {text}</p>", "<p>nothing of it</p>"):
+        assert passes(gold, html), html
+
+
+@relation(HOLDS, domain="2-4 terms of an equation, a struck term (with the operator beside it) inserted at any place, the whole equation struck, "
+                        "3 spellings of the strike",
+          pool=None)
+@given(TERMS, st.integers(0, 4), st.sampled_from(["<del>{}</del>", "<s>{}</s>", "<strike>{}</strike>"]))
+def test_a_latex_claim_is_found_in_either_reading_of_a_struck_page(terms, at, tag):
+    """An equation claim passes on a page that writes the equation with a struck term inside it (the page without the
+    term holds the claim, and so does the page with it), and on a page that strikes the whole equation; another
+    equation does not. [M631]
+    Why it matters for a score: a crossed-out term in a formula is a correction, as it is in prose: the claim holds
+    on the page as printed and on the page without it."""
+    gold = "+".join(terms)
+    at = min(at, len(terms) - 1)
+    struck_in = "+".join([*terms[:at + 1], tag.format("q"), *terms[at + 1:]]) if at < len(terms) - 1 \
+        else "+".join(terms) + "+" + tag.format("q")
+    with_term = "+".join([*terms[:at + 1], "q", *terms[at + 1:]])
+    for html in (f"<p>${struck_in}$</p>", f"<p>$${struck_in}$$</p>", f"<p>{tag.format('$' + gold + '$')}</p>"):
+        assert text_claims.found(text_claims.Latex(gold), views.html(html))[0], html
+    assert text_claims.found(text_claims.Latex(with_term), views.html(f"<p>${struck_in}$</p>"))[0], struck_in
+    assert not text_claims.found(text_claims.Latex(gold + "+zq"), views.html(f"<p>${struck_in}$</p>"))[0], struck_in
 
 
 @every_real_test({"M265": "present tests"}, note="every real text test also passes a page that writes its answer with struck words")

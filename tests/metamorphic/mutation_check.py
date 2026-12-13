@@ -1,5 +1,5 @@
 # ruff: noqa: E501
-"""Mutation check: each relation of M126 to M144, M150 to M159, M160 to M167, M170 to M173, M174 to M177 and M196 to M198 and M407 to M416 and M454 to M457, M428 and M458 to M539, M536, M537, M560, M561, M562, M563, M564, M570, M571, M603, M604, M573 to M577, M589, M540 to M546, M550 to M552, M590 to M594, M601, M640 to M643, M610 to M612, M620 to M624, M700 to M705, M800, M801, M596 and M580 to M588 must FAIL when the scorer rule it pins is removed or changed.
+"""Mutation check: each relation of M126 to M144, M150 to M159, M160 to M167, M170 to M173, M174 to M177 and M196 to M198 and M407 to M416 and M454 to M457, M428 and M458 to M539, M536, M537, M560, M561, M562, M563, M564, M570, M571, M603, M604, M573 to M577, M589, M540 to M546, M550 to M552, M590 to M594, M601, M640 to M643, M610 to M612, M620 to M624, M700 to M705, M800, M801, M596 and M580 to M588 M630, M631 must FAIL when the scorer rule it pins is removed or changed.
 
 Not a test file (pytest does not collect it). From the repository root:
 
@@ -56,6 +56,12 @@ MUTATIONS: list[tuple[str, str, str, str]] = [
     ('M486', 'scorers/unit_tests/repeat.py',
      '            and ("enumerator" not in out[w.first].markup or out[w.first].text == lead)',
      '            and True'),
+    ('M630', 'scorers/unit_tests/text_claims.py',
+     '    ok, _ = found(t.content, _visible(v))\n',
+     '    ok, _ = found(t.content, _visible(views.html(re.sub(r"<(s|del|strike)>.*?</\\1>", " ", v.html, flags=re.S))))\n'),
+    ('M631', 'scorers/unit_tests/text_claims.py',
+     '        for bare in _without_struck_math(v.html):\n',
+     '        for bare in []:\n'),
     ('M601', 'scorers/unit_tests/blank_fields.py',
      '(bare := table_cells.without_struck(v.html)) is not None',
      '(bare := v.html) is None'),
