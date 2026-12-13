@@ -83,7 +83,9 @@ def repeat(t: Repeat, v: views.Html) -> Mark:
             if window.first > end:
                 end = window.last
                 held[owners[out2[window.first].block]] = held.get(owners[out2[window.first].block], 0) + 1
-        count += _beyond(held, bodies, placed, getattr(out, "text", ""))
+        beyond = _beyond(held, bodies, placed, getattr(out, "text", ""))
+        count += beyond
+        also = {n + beyond for n in also}    # the text groups are places of each reading of the page
     if t.expected_count in also and count != t.expected_count:
         count = t.expected_count
     return _mark(count == t.expected_count, f"{text[:50]!r} appears {count}x, not {t.expected_count}x")

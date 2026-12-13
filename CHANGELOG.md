@@ -11,6 +11,7 @@ regrade of saved predictions. Each PR used its own set of systems, so the counts
 
 ## [Unreleased]
 
+- repeat: the places of a math text group are added to every reading of the page's count (as written and without struck text), so the `either reading` rule of c4232ee5 no longer forces the count back to the page's own (`Armijo` in `\xleftarrow{\text{Armijo conditions}}` counts as a copy again, M488).
 - present.latex: the equation term-boundary rule (Neon #56: an equation is not found as a factor of a longer product, `x=1` in `$2x=1$`) is moved to v1.2: three rounds of real samples found 5 bugs per 30 each; its rows are strict xfails in the ledger (`tests/regressions/v12_term_boundary_samples.md`).
 - present.latex: an equation is found at a term boundary, never as a factor of a longer product: an operand, number, function name or closing bracket before it, or an operand, opening bracket or `!` after it, continues the term (`x=1` is not in `2x=1`, `\sin x=1`, `\frac{1}{2}x=1`, `x=1y`; `a=b` not in `a=b!`); a comma, space command, relation or another span is a boundary (relation M623; the blind spot `xy` in `$wxy$` is closed).
 - Guard (`bounded_pages`): an output whose braces nest deeper than 200 is degenerate, found by one linear scan of the raw text before any reading (`$^{x^{x...}}$` 49,000 deep cost 39 CPU s and 827 MB; now under a second and a few MB; relations M479 to M481 cover it).
