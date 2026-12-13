@@ -570,6 +570,13 @@ def flipped(s: str, i: int) -> str:
     return s[:k] + s[k].swapcase() + s[k + 1:]
 
 
+def _makes_caps_unit(text: str, swapped: str) -> bool:
+    """Whether the swap turned a run of letters right after a number (a unit, `625 μM`) into capitals."""
+    unit = re.compile(r"(?<=\d)\s?([^\W\d_]+)")
+    before, after = unit.findall(text), unit.findall(swapped)
+    return len(before) == len(after) and any(a != b and b.isupper() for a, b in zip(before, after, strict=True))
+
+
 def has_cased_letter(s: str) -> bool:
     """Whether `flipped` has a letter to swap: one outside any `$..$`."""
     return flipped(s, 0) != s
@@ -638,7 +645,12 @@ def test_every_real_text_string_fails_with_one_letter_case_swapped_under_exact_c
             # Then it passes on its answer, and fails with a letter's case swapped
             if not passes(e, answer_page(e), exact=True):
                 bad_own.append(f"{t.id}#{n}")
-            if passes(e, f"<p>{escaped(flipped(text, 0))}</p>", exact=True):
+            swapped = flipped(text, 0)
+            # Note: an all-caps unit after a number carries no case (law `unit-caps`, present-text.md
+            # `text-unit-caps-*`): `625 μM` swapped to `625 ΜM` is the unit all in capitals, found as it is
+            if _makes_caps_unit(text, swapped):
+                continue
+            if passes(e, f"<p>{escaped(swapped)}</p>", exact=True):
                 bad_flip.append(f"{t.id}#{n}")
     assert not bad_own and not bad_flip, {"own": bad_own[:5], "flip": bad_flip[:5]}
 
