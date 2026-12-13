@@ -134,7 +134,9 @@ def test_an_empty_output_fails_with_its_documented_reason_and_markup_noise_never
     for t in pool_shard(TESTS):
         # (an empty output passes page_near_empty and every negative test: nothing written is nothing wrong
         # written, README "Empty output")
-        empty_passes = (t.test_type in NEGATIVE_TYPES or t.settings.get("absent") is True)
+        # (an `absent` test of the dataset loads as a present test whose params carry `absent`, with no setting)
+        empty_passes = (t.test_type in NEGATIVE_TYPES or t.settings.get("absent") is True
+                        or getattr(t.params, "absent", False) is True)
         if t.output_type == "html":
             got = verdict({"html": ""}, t)
             assert got.result == ("pass" if empty_passes else "fail"), (t.id, got)
