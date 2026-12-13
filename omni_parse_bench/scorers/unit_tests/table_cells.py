@@ -312,7 +312,7 @@ def _too_many_letters(chain, gold, got: str, markup: str, k: int, rules) -> bool
     every cell the gold does not match (`chain._too_long`): a cell of `L` letters is not within `k` edits of
     a gold of `m` cells when `L - m > k`. The count is of the text the cell holds, so a cell that is a nested
     table of thousands of words costs a scan of it, not a reading."""
-    if not chain.EARLY_EXIT or chain.equiv.current() is not None or len(got) <= 64 or "$" in got or "\\" in got or "$" in markup or "\\" in markup:
+    if chain.equiv.current() is not None or len(got) <= 64 or "$" in got or "\\" in got or "$" in markup or "\\" in markup:
         return False
     if markup and "<" in _PLAIN_TAGS.sub("", markup):
         return False

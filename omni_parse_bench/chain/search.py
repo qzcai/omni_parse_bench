@@ -292,10 +292,6 @@ def _search(a: list[Cell], b: list[Cell], k: int, *, whole: bool, osa: bool, rul
     return [(st, j, c) for j, d in row.items() if j == 0 or b[j - 1].end for st, c in d.items()]
 
 
-# Whether a search over a long cell group reads only the slices its anchors leave (`_anchor_slices`). Never
-# changes a window: off, every group is searched whole (the equivalence tests compare the two).
-ANCHOR_SLICES = True
-
 # A group shorter than this many cells is searched whole: slicing it saves less than finding the slices costs.
 _SLICE_MIN_CELLS = 2000
 
@@ -458,7 +454,7 @@ def _group_triples(
 ) -> tuple[list[tuple[int, int, int]], bool]:
     """`_search(a, b, k)` of one cell group, and whether it was read in slices (`_anchor_slices`): the same
     windows and costs, in slice order rather than the order of the whole search."""
-    if ANCHOR_SLICES and len(b) >= _SLICE_MIN_CELLS and equiv.current() is None:
+    if len(b) >= _SLICE_MIN_CELLS and equiv.current() is None:
         slices = _anchor_slices(a, b, k, index=index)
         if slices is not None and sum(hi - lo for lo, hi in slices) <= _SLICE_MAX_SHARE * len(b):
             triples = []
@@ -513,7 +509,7 @@ def _collect_windows(
     for lo, hi in zip(bounds, bounds[1:], strict=False):
         group = b if (lo == 0 and hi == len(b)) else b[lo:hi]
         idx = None
-        if has_idx and ANCHOR_SLICES and len(group) >= _SLICE_MIN_CELLS and equiv.current() is None:
+        if has_idx and len(group) >= _SLICE_MIN_CELLS and equiv.current() is None:
             cache = b._anchor_indices
             if cache is None:
                 cache = b._anchor_indices = {}

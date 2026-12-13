@@ -451,15 +451,18 @@ def test_the_edit_cost_exits_never_change_a_table_cells_verdict(seed):
         plain = "".join(ch for ch in cell if ch not in "<>").split()
         for want in (" ".join(plain[: rng.randint(1, 4)]), " ".join(plain), rng.choice(words)):
             for k, locator in ((0, False), (2, False), (1, True)):
-                verdicts = []
-                for flag in (True, False):
-                    chain.EARLY_EXIT = flag
-                    table_cells._chain_cell_cached.cache_clear()
-                    try:
-                        verdicts.append(table_cells._chain_cell(want, cell, k, cell if "<" in cell else "", locator))
-                    finally:
-                        chain.EARLY_EXIT = True
-                assert verdicts[0] == verdicts[1], (want, cell, k, locator)
+                table_cells._chain_cell_cached.cache_clear()
+                fast = table_cells._chain_cell(want, cell, k, cell if "<" in cell else "", locator)
+                saved = chain._letters, chain._too_long, table_cells._too_many_letters
+                chain._letters = lambda _tokens: 0
+                chain._too_long = lambda _a, _b, _k, _covered: False
+                table_cells._too_many_letters = lambda *_a, **_kw: False
+                table_cells._chain_cell_cached.cache_clear()
+                try:
+                    slow = table_cells._chain_cell(want, cell, k, cell if "<" in cell else "", locator)
+                finally:
+                    chain._letters, chain._too_long, table_cells._too_many_letters = saved
+                assert fast == slow, (want, cell, k, locator)
 
 
 @relation(HOLDS, domain="3 words, 3 figures, a gold with the figure raised, as a digit, or left out; present and verbatim on a page with the figure raised and glued", pool=None)

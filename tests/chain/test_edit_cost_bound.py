@@ -1,6 +1,7 @@
 # ruff: noqa: E501
 """The edit cost bound (docs/scoring/chain.md, "Edit cost bound"): the early exits that spare the search for a cell
 that holds more than the gold's cells and `k` edits can make up never change a verdict."""
+import contextlib
 import random
 import sys
 from pathlib import Path
@@ -26,6 +27,19 @@ def _cells(rng, n):
     return out
 
 
+@contextlib.contextmanager
+def _without_early_exits():
+    """Reference path with the edit-cost early exits bypassed."""
+    saved = chain._letters, chain._too_long, table_cells._too_many_letters
+    chain._letters = lambda _tokens: 0
+    chain._too_long = lambda _a, _b, _k, _covered: False
+    table_cells._too_many_letters = lambda *_a, **_kw: False
+    try:
+        yield
+    finally:
+        chain._letters, chain._too_long, table_cells._too_many_letters = saved
+
+
 def _verdict(want, cell, k, locator):
     table_cells._chain_cell_cached.cache_clear()
     return table_cells._chain_cell(want, cell, k, cell if "<" in cell else "", locator)
@@ -42,13 +56,10 @@ def test_the_early_exits_never_change_a_verdict_on_10000_random_cells():
             for k, locator in ((0, False), (2, False), (1, True)):
                 if not want.strip():
                     continue
-                chain.EARLY_EXIT = True
-                fast = _verdict(want, cell * 3 if len(cell) < 40 else cell, k, locator)
-                chain.EARLY_EXIT = False
-                try:
-                    slow = _verdict(want, cell * 3 if len(cell) < 40 else cell, k, locator)
-                finally:
-                    chain.EARLY_EXIT = True
+                target = cell * 3 if len(cell) < 40 else cell
+                fast = _verdict(want, target, k, locator)
+                with _without_early_exits():
+                    slow = _verdict(want, target, k, locator)
                 assert fast == slow, (want, cell, k, locator)
                 n += 1
                 if n >= 10000:
@@ -61,15 +72,11 @@ def test_the_early_exits_never_change_a_verdict_on_the_table_cell_fixtures():
 
     for table in probes.TABLES:
         for case in table.cases:
-            chain.EARLY_EXIT = True
             table_cells._chain_cell_cached.cache_clear()
             fast = case.run()
-            chain.EARLY_EXIT = False
-            try:
+            with _without_early_exits():
                 table_cells._chain_cell_cached.cache_clear()
                 slow = case.run()
-            finally:
-                chain.EARLY_EXIT = True
             assert fast == slow, case.label
 
 
@@ -79,9 +86,6 @@ def test_a_cell_with_more_letters_than_the_gold_can_make_up_is_not_read():
 
     t = table_cells.TableCell("Smith", {}, 0, (), None, (), {})
     assert not table_cells.table_cell(t, views.html(big))[0]
-    chain.EARLY_EXIT = False
-    try:
+    with _without_early_exits():
         table_cells._chain_cell_cached.cache_clear()
         assert not table_cells.table_cell(t, views.html(big))[0]
-    finally:
-        chain.EARLY_EXIT = True

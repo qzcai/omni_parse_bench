@@ -18,15 +18,16 @@ from omni_parse_bench.chain.core import Cell, Window
 
 @contextlib.contextmanager
 def _slicing(on: bool, *, forced: bool = True):
-    """ANCHOR_SLICES on or off; `forced` drops the size and share thresholds, so a small page is sliced."""
-    saved = search.ANCHOR_SLICES, search._SLICE_MIN_CELLS, search._SLICE_MAX_SHARE
-    search.ANCHOR_SLICES = on
-    if forced:
+    """Run with anchor slicing on or bypassed (whole-group reference); `forced` drops the size/share caps."""
+    saved = search._anchor_slices, search._SLICE_MIN_CELLS, search._SLICE_MAX_SHARE
+    if not on:
+        search._anchor_slices = lambda *a, **kw: None
+    elif forced:
         search._SLICE_MIN_CELLS, search._SLICE_MAX_SHARE = 0, 1.0
     try:
         yield
     finally:
-        search.ANCHOR_SLICES, search._SLICE_MIN_CELLS, search._SLICE_MAX_SHARE = saved
+        search._anchor_slices, search._SLICE_MIN_CELLS, search._SLICE_MAX_SHARE = saved
 
 
 def _both(gold_text: str, html: str, k: int, point: str = chain.WORDS):
