@@ -329,31 +329,63 @@ def test_stray_marker_is_strict_only(tmp_path):
 # A claim of the page's text starts or ends inside a word of the page: "n by increases in" for "driven by ...".
 # The page's own text layer is the evidence (a dataset ships it in a .pdf page); a page with none is not checked.
 # The rule is strict on purpose: a lowercase edge whose every place in the text layer sits in a lowercase run
-# (a glued word of the layer, or a capital, is not a hit). Known: claims the text layer flags that a person has not
-# ruled on (a glued word of the layer, a hyphenated line, a variable).
-MIDWORD_KNOWN = frozenset(['068682d533c39f817bd7855be4760d9a56ef_page_3.pdf_order_a745c0b0', 'olmo_arxiv_math-2503.04604_pg3-p1-rx-r0', 'olmo_long_tiny_text-20_pg42_pg1-p1-fin-1', 'olmo_long_tiny_text-20_pg46_pg1-p1-vs1', 'olmo_long_tiny_text-20_pg49_pg1-p1-rx-r1', 'olmo_long_tiny_text-20_pg58_pg1-p1-fin-8', 'olmo_long_tiny_text-20_pg58_pg1-p1-rx-r1', 'olmo_multi_column-00f6c2eea6b51fb1bf637b5f8a850588d7e2_page_8_pg1-p1-rx-r1', 'olmo_multi_column-019a8841dddeb304774ba62a9f5d8dccb43d_page_2_pg1-p1-ent-2', 'rotation_skew-rs4ae9e8c6_rot270-p1-vs1', 'synth_copies-sv51868ed1-p1-rx-r0', 'tables_derived-PMC2657002.1_doc-p6-vs0'])
+# (a glued word of the layer, or a capital, is not a hit). The known list holds the real defects awaiting a fix.
+MIDWORD_KNOWN = frozenset({
+    "olmo_arxiv_math-2503.07741_pg8-p1-rx-r1",        # "system size l" for "system size limit"
+    "tables_derived-PMC10858606.1_doc-p7_typo0",       # "tain, which ..." for "certain, which ..."
+    "tables_derived-PMC4670479.1_doc-p4-vc-0",         # "ity, represented by the" for "variability, represented by the"
+})
+# The layer glues two words that stand nowhere else ("corrosivehigh"): one hit the rule cannot tell from a cut.
+MIDWORD_GLUE = frozenset({"tiny_plans-odot_PIS-203011-p1_rb_0"})
 
 
 def _lower_run(a, b):
     return a.isalpha() and a.islower() and b.isalpha() and b.islower()
 
 
+def _standalone(tok, layer):
+    return re.search(r"(?<![^\W_])" + re.escape(tok) + r"(?![^\W_])", layer, re.IGNORECASE) is not None
+
+
+def _run(layer, i, step):
+    """The Latin letters of `layer` from position `i` on, going `step` (+1 right, -1 left)."""
+    out = []
+    while 0 <= i < len(layer) and layer[i].islower() and layer[i].isascii():
+        out.append(layer[i])
+        i += step
+    if step < 0 and 0 <= i < len(layer) and layer[i].isupper() and layer[i].isascii():
+        out.append(layer[i])      # the capital that opens the word
+    return "".join(out if step > 0 else reversed(out))
+
+
+def _cuts_a_word(layer, i, edge, step):
+    """Whether the claim's edge at `i` cuts a word of `layer`: a lowercase Latin letter on each side, and the
+    rest of the word is more than one letter and not itself a word of the layer (then two words are glued, or
+    a mark follows the word: "Abdallah" and a superscript a)."""
+    if not (edge.isascii() and edge.islower()):
+        return False
+    rest = _run(layer, i, step) if step > 0 else _run(layer, i - 1, step)
+    return len(rest) > 1 and not _standalone(rest, layer) if (step > 0 and i < len(layer) or step < 0 and i > 0) else False
+
+
 def _midword_edges(s, layer):
-    """Whether `s` opens, or closes, in a lowercase run in every place it (or its 12-character edge) stands in `layer`."""
+    """Whether `s` opens, or closes, inside a word of `layer` in every place it (or its 12-character edge) stands
+    there. A glued word of the layer, a hyphen-broken line (the layer's break marks are removed first) and a mark
+    after a word are not hits."""
     s = " ".join(s.split())
-    if len(s) < 4:
+    if len(s) < 4 or " " not in s:      # one word cannot be told from a glued pair
         return False
     whole = [m.start() for m in re.finditer(re.escape(s), layer)][:50]
     if whole:
         starts = whole
         ends = [i + len(s) for i in whole]
-    elif len(s) >= 12:
-        starts = [m.start() for m in re.finditer(re.escape(s[:12]), layer)][:50]
-        ends = [m.end() for m in re.finditer(re.escape(s[-12:]), layer)][:50]
-    else:
+    else:      # a claim the layer does not hold whole (a hyphen, a ligature, a column) has no edge to test
         return False
-    opens = bool(starts) and all(i > 0 and _lower_run(layer[i - 1], s[0]) for i in starts)
-    closes = bool(ends) and all(i < len(layer) and _lower_run(s[-1], layer[i]) for i in ends)
+    first, last = (re.sub(r"\W", "", w) for w in (s.split()[0], s.split()[-1]))
+    opens = (bool(starts) and all(_cuts_a_word(layer, i, s[0], -1) and layer[i - 1].islower() for i in starts)
+             and not (len(first) > 1 and _standalone(first, layer)))      # an edge word that stands alone elsewhere is a word
+    closes = (bool(ends) and all(_cuts_a_word(layer, i, s[-1], 1) and layer[i].islower() for i in ends)
+              and not (len(last) > 1 and _standalone(last, layer)))
     return opens or closes
 
 
@@ -367,7 +399,8 @@ def test_no_text_claim_starts_or_ends_inside_a_word_of_the_pages_text_layer():
             continue
         try:
             pdf = pypdfium2.PdfDocument(str(p.doc_path))
-            layer = " ".join("\n".join(pdf[i].get_textpage().get_text_range() for i in range(len(pdf))).replace("\u00ad", "").split())
+            layer = " ".join("\n".join(pdf[i].get_textpage().get_text_range() for i in range(len(pdf))).split())
+            layer = re.sub(r"[\u00ad\ufffe]\s*", "", layer)
             pdf.close()
         except Exception:      # no readable text layer: nothing to check against
             continue
@@ -377,13 +410,20 @@ def test_no_text_claim_starts_or_ends_inside_a_word_of_the_pages_text_layer():
             if t.test_type in ("present", "repeat", "order", "verbatim") and not t.settings.get("absent") \
                     and any(_midword_edges(s, layer) for s in lint._strings(t.args)):
                 found.add(t.id)
-    assert found <= MIDWORD_KNOWN, f"new: {sorted(found - MIDWORD_KNOWN)[:6]}"
+    assert found <= MIDWORD_KNOWN | MIDWORD_GLUE, f"new: {sorted(found - MIDWORD_KNOWN - MIDWORD_GLUE)}"
     assert MIDWORD_KNOWN <= found or True      # a fixed claim leaves the known list when its fix lands
 
 
 def test_midword_edges_rows():
     layer = "sales driven by increases in transactions and The Network"
     assert _midword_edges("n by increases in", layer)                  # opens inside "driven"
-    assert _midword_edges("sales driven by increases i", layer)        # closes inside "in"
+    assert _midword_edges("driven by increases in tran", layer)        # closes inside "transactions"
     assert not _midword_edges("by increases in", layer)
-    assert not _midword_edges("Network", layer.replace("The Network", "areNetwork"))   # a glued capital is not a hit
+    glued = "It wasannounced last month that the project and he was here"
+    assert not _midword_edges("announced last month that", glued)      # two words glued: the rest "was" is a word of the layer
+    assert not _midword_edges("The Network", "areNetwork")             # a glued capital
+    broken = "the long\ufffe term results of a large replace\ufffe ment registry"
+    assert not _midword_edges("a large replacement registry", re.sub(r"[\u00ad\ufffe]\s*", "", broken))   # a hyphen-broken line, joined
+    assert not _midword_edges("Abdallah and others", "O Ben. Abdallaha and others")       # a mark (superscript a) after a word
+    assert not _midword_edges("Bluebirds", "the Bluebirdsshould fare")                  # one word alone is not told from a glued pair
+    assert not _midword_edges("at each time step t", "at each time step t, we")      # a variable closes the claim on its own
