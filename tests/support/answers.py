@@ -53,6 +53,14 @@ def answer(t: gold.Test) -> dict[str, Any]:
             for kind in p.marks:
                 span = f"<{TAG[kind]}>{span}</{TAG[kind]}>"
             html = f"<p>{e(p.before or '')}{span}{e(p.after or '')}</p>"
+            # Note: the context is written glued (a span may start inside a word); where the glued page is
+            # not the text the test names (Persian, Urdu: a word-final kaf joins the next word and folds as
+            # a medial one; a number and a comma glued make one quantity) the words are written apart
+            from omni_parse_bench.reading import views
+            from omni_parse_bench.scorers.unit_tests import runners
+            glued = html + ("" if p.marks else "<p><b>note</b></p>")
+            if p.before and p.after and not runners.run("format", p, views.html(glued))[0]:
+                html = f"<p>{e(p.before)} {span} {e(p.after)}</p>"
             # Note: a negative test is only scored on an output that has a mark somewhere
             html += "" if p.marks else "<p><b>note</b></p>"
         case figure.FigureText(content=text_claims.Text(text=x) | text_claims.Number(number=x)):
