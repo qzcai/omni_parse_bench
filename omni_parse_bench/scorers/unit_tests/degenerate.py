@@ -1,3 +1,4 @@
+# ruff: noqa: E501
 """The degenerate-output guard (law `bounded_pages`): an output past a cap fails every test of its page.
 
 A page's output is DEGENERATE when its raw text is over `MAX_RAW` characters, its read text (the output
@@ -24,7 +25,8 @@ MAX_RAW = 1_000_000
 MAX_TEXT = 200_000
 MAX_DEPTH = 200
 MAX_ELEMENTS = 50_000
-MAX_UNCLOSED = 2000    # formatting elements (`b`, `i`, `a`, ...) a page leaves unclosed: html5lib is quadratic in them
+# formatting elements (`b`, `i`, `a`, ...) a page leaves unclosed: html5lib is quadratic in them
+MAX_UNCLOSED = 2000
 MAX_GROUPS = 200     # brace nesting: real math nests a dozen deep; `equations.MAX_NESTING` (64) is not read
 # A passage of REPEAT_WORDS words (the words of `no_excess_repeats`: letters, digits and marks, a Han, kana
 # character a word of its own) written MAX_PASSAGE times in an output of LOOP_TEXT characters of text or more:
