@@ -9,7 +9,7 @@ from hypothesis import strategies as st
 
 import pytest
 
-from metamorphic.common import HOLDS, LIVE, more_evidence, relation
+from metamorphic.common import HOLDS, LIVE, more_evidence, pool_shard, relation
 from omni_parse_bench import score
 from omni_parse_bench.scorers.unit_tests import tests as gold
 
@@ -127,7 +127,9 @@ def test_every_real_page_reads_a_missing_blocks_output_by_its_blank_marker():
     of a `page_near_empty` test. [M454, M455, M456, M457]
     Why it matters for a score: over the dataset's own pages."""
     bad = {"M454": [], "M455": [], "M456": [], "M457": []}
-    for pid, ts in _pages().items():
+    pages = _pages()
+    for pid in pool_shard(sorted(pages)):    # (a pod checks its share of the pages: each page is scored four times)
+        ts = pages[pid]
         near = any(t.test_type == "page_near_empty" for t in ts)
         flagged = [t for t in ts if t.test_type != "page_near_empty"]
         flagged = [t._replace(blank=True) for t in flagged]
