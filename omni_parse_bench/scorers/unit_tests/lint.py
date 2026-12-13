@@ -406,6 +406,19 @@ def _duplicate_layout(tests: Sequence[_tests.Test]) -> list[Hit]:
     return out
 
 
+def _absent_contradiction(tests: Sequence[_tests.Test]) -> list[Hit]:
+    """`absent-contradiction`: a page does not both claim and forbid a class: no layout_kind test claims a kind
+    that a layout_absent test of the same page lists as absent. The hit names the layout_kind test."""
+    absent: dict[str, dict[str, str]] = {}
+    for t in tests:
+        if t.test_type == "layout_absent":
+            for k in t.params.kinds:
+                absent.setdefault(t.page_id, {}).setdefault(k, t.id)
+    return [Hit("absent-contradiction", t.id, f"claims kind {t.params.kind!r}, which {absent[t.page_id][t.params.kind]} lists as absent")
+            for t in tests
+            if t.test_type == "layout_kind" and t.params.kind in absent.get(t.page_id, ())]
+
+
 def _blank_field_labels(tests: Sequence[_tests.Test]) -> list[Hit]:
     """`blank-field-label`: a gold uses a label that is unique on the page (present-text.md, "A label printed
     twice"). The gold holds no page text, so the check is of the page's own blank_field tests: a label that is
@@ -462,6 +475,8 @@ def lint(pages: Sequence[data.Page], tests: Iterable[_tests.Test],
     hits += _duplicates(tests)
     hits += _duplicate_layout(tests)
     hits += _max_tables_scope(tests, suite_of)
+    if strict:
+        hits += _absent_contradiction(tests)
     if strict:      # a judgement of the page's labels, for the release gate: Hunter rules the hits
         hits += _blank_field_labels(tests)
     return [h for h in hits if h.test_id not in (exempt or {}).get(h.rule, ())]

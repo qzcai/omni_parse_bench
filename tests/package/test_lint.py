@@ -219,3 +219,28 @@ CASE_AND_BUDGET_ROWS = [
 @pytest.mark.parametrize("rule,name,t,is_hit", CASE_AND_BUDGET_ROWS, ids=[r[1] for r in CASE_AND_BUDGET_ROWS])
 def test_the_case_flag_and_the_budget_rules_hit_where_the_principle_says(tmp_path, rule, name, t, is_hit):
     assert bool(gate_hits(tmp_path, t, rule)) is is_hit, name
+
+
+def _absent(i, kinds):
+    return T(i, "layout_absent", {"kinds": {"value": kinds}}, output="blocks")
+
+
+def strict_hits(tmp_path, pages):
+    """pages: {page_id: [tests]} -> the strict `absent-contradiction` hits as (test_id)."""
+    tests = []
+    for pid, ts in pages.items():
+        f = tmp_path / f"{pid}.json"
+        f.write_text(json.dumps({"tests": ts}), encoding="utf-8")
+        tests += gold.read(f)
+    pgs = [SimpleNamespace(page_id=pid, suite="synth_exact") for pid in pages]
+    return [h.test_id for h in lint.lint(pgs, tests, strict=True) if h.rule == "absent-contradiction"]
+
+
+def test_absent_contradiction_names_a_layout_kind_claim_of_a_class_the_page_lists_absent(tmp_path):
+    assert strict_hits(tmp_path, {"p1": [_kind("a", "table", [0, 0, 1, 1]), _absent("z", ["table", "figure"])]}) == ["a"]
+
+
+def test_absent_contradiction_allows_other_class_and_other_page_and_is_strict_only(tmp_path):
+    assert strict_hits(tmp_path, {"p1": [_kind("a", "heading", [0, 0, 1, 1]), _absent("z", ["table", "figure"])]}) == []
+    assert strict_hits(tmp_path, {"p1": [_kind("a", "table", [0, 0, 1, 1])], "p2": [_absent("z", ["table"])]}) == []
+    assert hits(tmp_path, [_kind("a", "table", [0, 0, 1, 1]), _absent("z", ["table"])]) == []
