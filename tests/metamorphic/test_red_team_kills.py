@@ -10,6 +10,7 @@ page_near_empty.md). Each of M445 to M453 fails on the scorer change that the re
 from __future__ import annotations
 
 import itertools
+import re
 
 import pytest
 from hypothesis import assume, given
@@ -257,8 +258,9 @@ def test_every_real_heading_test_reads_copies_and_folds(tests):
         w, d = t.params.headings, t.params.depths
         # upper case only where it folds back (Turkish dotless i does not); a heading that already opens with a
         # number or a symbol takes no second prefix (one marker is allowed)
-        cased = [s.upper() if s.upper().lower() == s.lower() else s for s in w]
-        page = "".join(f"<h{1 + x}>{'3.2 ' if s[:1].isalpha() else ''}{c} and more</h{1 + x}>" for s, c, x in zip(w, cased, d, strict=True))
+        # (nor a heading with a letter glued to a number, `150mA`, `5a`, `0 h`: the case of a unit is kept)
+        cased = [s.upper() if s.upper().lower() == s.lower() and not re.search(r"\d\s?[^\W\d_]", s) else s for s in w]
+        page = "".join(f"<h{1 + x}>{'3.2 ' if s[:1].isalpha() and not re.match(r'[A-Z]{3}\b', s) else ''}{c} and more</h{1 + x}>" for s, c, x in zip(w, cased, d, strict=True))
         # decoy copies of the first three headings only: the scorer reads at most 20,000 choices of copies (`caps.MAX_COMBOS`)
         decoys = "".join(f"<h6>{s}</h6>" for s in w[:3])
         if not (heading_ok(w, d, page) and (len(set(d)) < 2 or heading_ok(w, d, decoys + page))):
@@ -287,17 +289,18 @@ def test_every_real_list_test_reads_order_and_numbers(tests):
     assert not bad, f"{len(bad)} of {len(tests)} real list tests break it, e.g. {bad[:5]}"
 
 
-@every_real_test({"M446": "table-shape tests", "M447": "table-shape tests"}, note="every real test fails an empty output and passes it for a blank page, and empty_cell_ratio reads each table")
+@every_real_test({"M446": "table-shape tests", "M447": "table-shape tests"}, note="every real test passes an empty output and a blank page, and empty_cell_ratio reads each table")
 @real((table_shape.MaxTables, table_shape.EmptyCellRatio, table_shape.NoBlockInCell))
 def test_every_real_table_shape_test_gates_an_empty_output(tests):
-    """Every real max_tables, empty_cell_ratio and no_block_in_cell test fails an empty output and passes it when the
-    page is blank; each empty_cell_ratio test also fails a bloated second table behind a filled one. [M446, M447]
+    """Every real max_tables, empty_cell_ratio and no_block_in_cell test passes an empty output (a test of what the page
+    must not hold passes silence) and passes it when the page is blank; each empty_cell_ratio test also fails a bloated second table behind a filled one. [M446, M447]
     Why it matters for a score: over the dataset's own tests."""
     bad = []
     for t in tests:
         name = next(k for k, (cls, _) in runners.TYPES.items() if isinstance(t.params, cls))
         empty = views.html("")
-        ok = not runners.run(name, t.params, empty)[0] and runners.run(name, t.params, empty, blank=True)[0]
+        # a test of what the page must not hold passes silence (`negative tests pass silence`, README "Empty output"): nothing written is nothing wrong written
+        ok = runners.run(name, t.params, empty)[0] and runners.run(name, t.params, empty, blank=True)[0]
         if isinstance(t.params, table_shape.EmptyCellRatio) and t.params.max_empty_cell_ratio < 1:
             ok &= not ratio_ok(t.params.max_empty_cell_ratio, grid(["x"] * 20) + grid([""] * 20))
         if not ok:
