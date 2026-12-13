@@ -1276,7 +1276,7 @@ entries:
   expect: pass
   principle: P22
   relation: M680
-  pending: {branch: hunter/opb-w-strike-J, sha: 14503301}
+  fixed_in: f4edc006
 - id: limit-abort-render-is-cached
   found_by: pykatex
   finding: "1.10.1, no real verdict moves (measured): a KaTeX render that QuickJS cuts off by a resource limit (TIME_MS 5000, MEMORY_MB) reads the span as no math AND the None is cached by `equations._symbols` (lru_cache), so one cut-off poisons that span for the rest of the process; the unescaped-% (comment) reading is also tried after a cut-off escaped render. QuickJS measures its time limit as process-wide CPU time (_pykatex/_runtime.Limits docstring), so a loaded threaded pool can reach it where a quiet one does not. Measured on liteparse-25eb (514 olmo_arxiv_math pages, 5,033 unique math spans): 0 spans over 1 s CPU, max 0.02 s, so the limit is not reached on real pages; the 475/507 gap seen under load was input (a reread converter), not state. Fix, not in this branch: 4ccdea27 on hunter/opb-w-pykatex-lim (limit aborts flagged and never cached via `_LimitHit`, no %-fallback after a cut-off, TIME_MS 60000 as a hang guard only; relation M634 with 3 mutants killed)."

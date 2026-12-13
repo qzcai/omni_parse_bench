@@ -197,6 +197,10 @@
   "vb-indic-malayalam",
   "vb-indic-telugu"
  ],
+ "M681": [
+  "ord-colon-before-number",
+  "ord-semicolon-before-number"
+ ],
  "M704": [
   "lm-br-before-unmarked-item",
   "lm-br-in-li",
