@@ -149,6 +149,11 @@
   "text-caret-sup-gold",
   "text-caret-unit"
  ],
+ "M593": [
+  "text-raised-longer-caret-edit",
+  "text-raised-longer-glyph-edit",
+  "text-raised-longer-sup-edit"
+ ],
  "M615": [
   "text-wave-dash-kept",
   "text-wave-dash-kept-reverse",
