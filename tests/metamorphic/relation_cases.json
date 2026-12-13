@@ -181,5 +181,12 @@
   "fm-span-math",
   "fm-span-fn-sup",
   "fm-span-fn-bracket"
+ ],
+ "M615": [
+  "text-asterisk-operator-kept",
+  "text-asterisk-operator-kept-reverse",
+  "text-wave-dash-kept",
+  "text-wave-dash-kept-reverse",
+  "text-wave-dash-same"
  ]
 }

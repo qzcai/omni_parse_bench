@@ -58,21 +58,20 @@ def scored(e) -> str:
 
 
 CHILD = """
-import os, sys, time
+import os, resource, sys, time
 sys.path.insert(0, {tests!r}); sys.path.insert(0, {root!r})
 from regressions.test_found_defects import LEDGER, scored
 e = next(x for x in LEDGER if x["id"] == {id!r})
 sys.stdout.write("ready\\n"); sys.stdout.flush()
 t = time.monotonic()
 v = scored(e)
-sys.stdout.write("done %f\\n" % (time.monotonic() - t)); sys.stdout.flush()
+sys.stdout.write("done %f %d\\n" % (time.monotonic() - t, resource.getrusage(resource.RUSAGE_SELF).ru_maxrss)); sys.stdout.flush()
 """
 
 
 def run_cost_child(e, n, seconds):
     """(seconds taken or None if killed at the bound, peak MB) of one run of the entry at size n ({N} in its strings)."""
     import os
-    import resource
     import select
     import subprocess
     root = Path(__file__).parents[2]
@@ -84,9 +83,11 @@ def run_cost_child(e, n, seconds):
         ready, _, _ = select.select([child.stdout], [], [], seconds)
         if not ready:
             return None, 0.0
-        took = float(child.stdout.readline().split()[1])
+        _, took, rss = child.stdout.readline().split()
+        took = float(took)
         child.wait(timeout=10)
-        peak = resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss / (1 << 20 if sys.platform == "darwin" else 1 << 10)
+        # (the child's own peak: RUSAGE_CHILDREN is the largest of every child this process ever ran)
+        peak = int(rss) / (1 << 20 if sys.platform == "darwin" else 1 << 10)
         return took, peak
     finally:
         child.kill()
