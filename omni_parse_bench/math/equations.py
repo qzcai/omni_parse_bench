@@ -38,6 +38,7 @@ _PRIMES = str.maketrans({"′": "'", "″": "''", "‴": "'''"})
 _MATH_ALIASES = str.maketrans({"⟶": "→", "⟼": "↦", "⟵": "←", "⟹": "⇒", "⟸": "⇐", "⟺": "⇔", "⟷": "↔",
                                "⊲": "◃", "⊳": "▹", "⫋": "⊊", "⫌": "⊋", "⫅": "⊆", "⫆": "⊇"})
 _BIG_OPERATORS = {"⋃": "∪", "⋂": "∩", "⨁": "⊕", "⨂": "⊗", "⨀": "⊙", "⋁": "∨", "⋀": "∧", "⨆": "⊔"}
+_STOP = "\0\u2024"    # a point that ends a sentence of text in math: a boundary, a dot to a gold
 _DOTS, _VDOTS = {"⋯", "·", "."}, {"⋮", "⋱", "⋰"}
 _INVISIBLE = {"⁡", "⁢", "⁣", "⁤", "​"}
 _DROPPED = {"mspace", "mphantom", "annotation", "annotation-xml", "none", "mprescripts"}
@@ -612,7 +613,7 @@ def _leaf(tag: str, text: str, e: ET.Element) -> list[str]:
         out += [f"{kept}:{c}" if kept else _Unit(c) if unit and c.isalpha() else c for c in normalized]
     # Note: the full stop that ends a word of text (`\\text{d. i.}`) ends a sentence, it multiplies nothing
     if e.get("data-stop") == "true" and out[-1:] == ["·"]:
-        out[-1] = _GAP + "."
+        out[-1] = _STOP
     return out
 
 
@@ -924,6 +925,10 @@ def _search(want: tuple[str, ...], hay: list[str], words: bool = False, exact: b
             alts += [enc(h) for h in sorted(seen_hay) if h != t and same(t, h)]
         # Note: a full stop outside math ends the test's equation; it never multiplies.
         if t in _PUNCT.values() and (t != "·" or last): alts.append(enc(_GAP + t))
+        # Note: a sentence's point and a dot are one glyph: `\\operatorname{s.t.}` for a gold's `\\text{s.t.}`, and
+        # a point before a text group for a bare one
+        if t == "·": alts.append(enc(_STOP))
+        if t == _STOP: alts.append(enc("·"))
         # Note: a display formula may leave out the sentence's punctuation that ends it.
         if t in _PUNCT.values() and last: alts.append(f"(?={skip}{enc(_DISPLAY_END)})")
         if t == _ROW: alts.append(enc(_SOFT))

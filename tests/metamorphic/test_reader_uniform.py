@@ -1340,6 +1340,10 @@ def test_the_full_stop_of_a_text_word_and_before_a_text_group_multiplies_nothing
     before = f"$${gold}. \\text{{ In conclusion}}$$"
     for page in (after, before):
         assert text_claims.found(text_claims.Latex(gold), views.html(f"<p>{page}</p>"))[0], page
+    # the same label as the gold's `\\text{..}` and as the page's `\\operatorname{..}`: one glyph, whichever way it is set
+    as_text, as_operator = f"\\text{{{word}}}\\quad {gold}", f"\\operatorname{{{word}}}\\quad {gold}"
+    for gold_label, page_label in ((as_text, as_operator), (as_operator, as_text)):
+        assert text_claims.found(text_claims.Latex(gold_label), views.html(f"<p>${page_label}$</p>"))[0], (gold_label, page_label)
 
 
 
