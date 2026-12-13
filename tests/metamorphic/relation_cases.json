@@ -167,5 +167,11 @@
  "M135": [
   "cell-heading-span-not-edge",
   "cell-heading-span-reached"
+ ],
+ "M660": [
+  "ab-struck-only"
+ ],
+ "M661": [
+  "ab-struck-between"
  ]
 }

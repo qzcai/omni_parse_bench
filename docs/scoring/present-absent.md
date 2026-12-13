@@ -69,8 +69,8 @@ What the test ignores:
 | I | a two-line notice in the order its text layer reads | not `North station opens Tuesday` (md 3) | `<p>Opens Tuesday</p><p>North station</p>` | pass | `ab-text-order` |
 | I | nothing written: nothing wrong written | not `Johnathan Quincy Smithers` (md 3) | `""` | pass | `ab-empty` |
 | I | an image alone, whose description is not read | not `Johnathan Quincy Smithers` (md 3) | `<img alt='Johnathan Quincy Smithers'>` | pass | `ab-image-only` |
-| P | the text written only struck is on the page: struck text is no way out of an absent test | not `Johnathan Quincy Smithers` (md 3) | `<p>Patient name: <s>Johnathan Quincy Smithers</s></p>` | fail | `ab-struck-only` |
-| P | the text with struck words inside it: the reading without them holds it | not `Johnathan Quincy Smithers` (md 3) | `<p>Johnathan <del>X Y</del> Quincy Smithers</p>` | fail | `ab-struck-between` |
+| P | the text written only struck is on the page: struck text is no way out of an absent test | not `Johnathan Quincy Smithers` (md 3) | `<p>Patient name: <s>Johnathan Quincy Smithers</s></p>` | fail | `ab-struck-only` (M660) |
+| P | the text with struck words inside it: the reading without them holds it | not `Johnathan Quincy Smithers` (md 3) | `<p>Johnathan <del>X Y</del> Quincy Smithers</p>` | fail | `ab-struck-between` (M661) |
 <!-- /cases -->
 
 What it does not look at, so a wrong output passes:

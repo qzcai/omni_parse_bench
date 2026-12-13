@@ -21,7 +21,7 @@ Bugs found (5): prose beside an equation read as letters (`\text{ and }`), `(4)\
 Round 2 (impact3, 30): correct: Upsilon after a sum, `K_{..}` before lambda, sqrt(2 pi r)T_{22} after `\lim`, det A_{n;3}(x,..),
 g^{ab} after delta, U^{otimes k} before D_k[..], R_{ij}(m), [v.h] after frac{1}{c}, (x_h,a_h) after phi_h, d^{m-1}y after a fraction.
 Bugs (5): equation number `(3) \ H^i..` and `(i-2)` as a label, array cells (`a_{n-2}` in a row), `[a].cos.` gold vs `\cdot\cos`,
-`(F1)`; the matrix-cell row P -> I ruling.
+`(F1)`; the matrix-cell row P -> I decision.
 
 Round 3 (impact4, 30): correct: Psi_{alpha_1 h}^{[2]} continued by `\,Psi`, frac{Delta r}{Delta t} after `c -`, phi in L^1(A) after
 spaced letters `F o r`, f^{-1}(..), (x_1,x_2,1) after Delta(x_1,x_2), Lambda(S_{n+p}-S_n) after lim, L^infty before (K), `+lambda_i(j-1)`.

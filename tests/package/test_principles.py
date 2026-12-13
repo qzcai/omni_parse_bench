@@ -72,7 +72,7 @@ def test_every_principle_has_its_fields_and_an_enforcement_entry(n):
         assert re.search(r"Hunter \d\d-\d\d", p["fields"]["Source"]), f"P{n} cites Hunter without a date"
 
 
-PENDING_HUNTER = {10, 12, 15}     # principles whose enforcement is owned by a branch not merged yet (strict xfail: it flips when the owner lands)
+PENDING_HUNTER = {12, 15}     # principles whose enforcement is owned by a branch not merged yet (strict xfail: it flips when the owner lands)
 
 
 @pytest.mark.parametrize("n", [pytest.param(n, marks=pytest.mark.xfail(
