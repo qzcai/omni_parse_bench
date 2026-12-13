@@ -780,9 +780,7 @@ def _holds_letters(base: list[Token], variant: list[Token]) -> bool:
     is not the base's (a text the alignment lost) is no place of the base."""
     # (raised and lowered digits, fraction glyphs and fullwidth forms are the letters they fold to)
     want = [c for t in variant for c in unicodedata.normalize("NFKC", t.canon).lower() if c.isalnum()]
-    # (a math token's reading can leave out a symbol's operand, `$A \\S A$` reads `A`: the source holds them)
-    texts = [t.text if t.cls == MATH else t.canon for t in base]
-    have = iter(c for x in texts for c in unicodedata.normalize("NFKC", x).lower() if c.isalnum())
+    have = iter(c for t in base for c in unicodedata.normalize("NFKC", t.canon).lower() if c.isalnum())
     return all(c in have for c in want)
 
 

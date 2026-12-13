@@ -51,7 +51,6 @@ What the test ignores:
 | P | and a tilde is no wave dash | `a~b` | `<p>a〜b</p>` | fail | `text-wave-dash-kept-reverse` (M615) |
 | P | an asterisk operator is no asterisk (R4: kept) | `a∗b` | `<p>a*b</p>` | fail | `text-asterisk-operator-kept` (M615) |
 | P | and an asterisk is no asterisk operator | `a*b` | `<p>a∗b</p>` | fail | `text-asterisk-operator-kept-reverse` (M615) |
-| I | a symbol command between two capitals in a math span is its character (the span's reading may leave the operand out: the window of the other reading keeps the span's letters) | `A§A` | `<p>$A \S A$</p>` | pass | `text-symbol-between-capitals-in-math` (M190) |
 | I | a wave dash on both sides is itself | `a〜b` | `<p>a〜b</p>` | pass | `text-wave-dash-same` (M615) |
 | I | full-width digits | `12` | `１２` | pass | `text-fullwidth` |
 | I | Arabic yeh in the middle of a word, drawn as the Persian one | `بسيار` | `بسیار` | pass | `text-arabic-yeh-initial` (M442, M443) |
@@ -752,10 +751,7 @@ edge, in one paragraph or one table cell`, `'Date of birth:' is followed by '01/
 | P | a space inside a Latin label is still a different label | `Ab cd :` | `<p>A b cd :</p>` | fail | `blank-latin-space-flat` |
 | B | a value moved after the next stop is not this field's | `Date of birth:`, stops `Place of birth:` | `<p>Date of birth: Place of birth: Paris 01/02/1990</p>` | pass | `blank-after-next-stop` |
 | P | a value far from the label but before the next stop | `Date of birth:`, stops `Place of birth:` | `<p>Date of birth:</p><p>Occupation: Teacher</p><p>Place of birth: Paris</p>` | fail | `blank-value-far` |
-| I | a value on the line above the label is no value of the field: a `<br>` ends the line | `Date of birth:`, stops `Place of birth:` | `<p>01/02/1990<br>Date of birth:</p>` | pass | `blank-value-line-above` (M707) |
-| I | checkbox lines above the label, each ended by a `<br>` | `Motif :`, stops `Usage :` | `<p>☐ Oui<br>☐ Non<br>Motif :</p>` | pass | `blank-checkbox-lines` (M707) |
-| P | a value after the label on its own line is the field's value | `Motif :`, stops `Usage :` | `<p>☐ Oui<br>Motif : Paris</p>` | fail | `blank-value-after-label-line` (M707) |
-| P | a value before the label on the same line is before it | `Date of birth:`, stops `Place of birth:` | `<p>01/02/1990 Date of birth:</p>` | fail | `blank-value-same-line-before` (M707) |
+| P | a value on the line above the label, in its block, is before it | `Date of birth:`, stops `Place of birth:` | `<p>01/02/1990<br>Date of birth:</p>` | fail | `blank-value-line-above` |
 | P | a field the output drops is not found | `Date of birth:`, stops `Name:` | `<p>Name: Ann</p>` | fail | `blank-label-dropped` |
 | I | nothing after the label, then the next field | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<p>Name: Ann</p><p>Date of birth:</p><p>Place of birth: Paris</p>` | pass | `blank-nothing` |
 | I | the last field on the page, nothing after it | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<p>Name: Ann</p><p>Date of birth:</p>` | pass | `blank-last` |
@@ -861,11 +857,9 @@ Blind spots of `blank_after`, besides those of `present`:
   `blank-table-left` above).
 - **Reading order.** A value moved far from its label but in front of the next stop is caught only if it lies between
   them (case blank-value-far); a value moved after the next stop is not this field's (case blank-after-next-stop). A
-  value written before the label on its own line is caught (case blank-value-same-line-before), and not when
-  another stop comes first (that stop's value). A `<br>` ends the line above the label, and that line never counts,
-  a value, a date or checkbox lines alike (cases blank-value-line-above and blank-checkbox-lines), in a paragraph and
-  in a cell. What follows does: the rest of the label's line and the lines after it, up to the next label or stop (a
-  value under its label is the field's value; case blank-value-after-label-line). A cell to the left is never read.
+  value written before the label is caught in its own paragraph, line or block, `<br>` included (case
+  blank-value-line-above), and not when another stop comes first (that stop's value); a cell to the left is never
+  read.
 - **Image descriptions** never count here either, as in `page_near_empty`: a value written as the alt text of an image
   beside the label passes (case blank-image-alt).
 - **Fields the output drops** fail by `not found`, which is right for transcription and counts twice with a `present`
@@ -906,11 +900,11 @@ Each reason is the text a failed test records, with `{x}` for text from the page
 | reason | rule | cases |
 |---|---|---|
 | `[chain] {x} not found within {n} edits at {point}` | [How it reads](#how-it-reads); [Numbers are exact](#numbers-are-exact); [The digit edge](#the-digit-edge) | `text-wave-dash-kept`, `text-wave-dash-kept-reverse`, `text-asterisk-operator-kept`, `text-asterisk-operator-kept-reverse`, `text-arabic-yeh-final` (+181 more) |
-| `{x} is followed by {x} to the end of the page` | [Blank fields](#blank-fields-blank_after) | `blank-value-after-label-line`, `blank-checkbox-checked`, `invent-amount`, `invent-hint-word`, `invent-comb-digit` (+7 more) |
+| `{x} is followed by {x} to the end of the page` | [Blank fields](#blank-fields-blank_after) | `blank-checkbox-checked`, `invent-amount`, `invent-hint-word`, `invent-comb-digit`, `invent-comb-letter` (+6 more) |
 | `{x} is followed by {x} before the next field` | [Blank fields](#blank-fields-blank_after) | `blank-value-far`, `invent-repeated-one-filled`, `invent-repeated-cell-paragraph`, `invent-value`, `invent-na` (+1 more) |
 | `{x} cell's value cell ({side}) holds {x}` | [Blank fields](#blank-fields-blank_after) | `invent-repeated-row`, `invent-table-right-column-below`, `invent-table-two-right`, `invent-table-below-blank-right`, `invent-table-two-down` (+8 more) |
 | `{x} is followed by {x} after its table, to the end of the page` | [Blank fields](#blank-fields-blank_after) | `invent-after-one-column`, `invent-after-table` |
-| `{x} has {x} before it` | [Blank fields](#blank-fields-blank_after) | `blank-value-same-line-before`, `invent-before-label`, `invent-table-before-label` |
+| `{x} has {x} before it` | [Blank fields](#blank-fields-blank_after) | `blank-value-line-above`, `invent-before-label`, `invent-table-before-label` |
 | `{x} is followed by {x} in its cell` | [Blank fields](#blank-fields-blank_after) | `invent-table-rest`, `invent-cell-paragraph-line`, `invent-cell-paragraph-after` |
 | `{x} not found whole, at a word edge, in one paragraph or one table cell` | [Blank fields](#blank-fields-blank_after) | `invent-split-label` |
 <!-- /why -->
