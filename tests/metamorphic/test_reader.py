@@ -216,6 +216,11 @@ def test_case_and_a_footnote_mark_change_no_token_boundary(x, data):
 TOKENIZER_KNOWN = {"W16-7PL/W16-7PR"}
 
 
+def _m702(s: str) -> str:
+    """The written text as the tokens read an ideographic comma or full stop between digits (M702)."""
+    return re.sub(r"(?<=\d)(?:(。)(?=\d)|[、､﹑](?=\d{3}(?!\d)))", lambda m: "." if m[1] else ",", s)
+
+
 @every_real_test("text strings", note="each as gold hidden, written as alt text, split across cells, and tokenized")
 def test_every_real_text_string_is_hidden_by_markup_and_is_covered_by_its_tokens():
     """Every real text string, hidden in `display:none` markup, fails its `present` test and passes its `absent` test;
@@ -229,8 +234,11 @@ def test_every_real_text_string_is_hidden_by_markup_and_is_covered_by_its_tokens
         # (a joiner is kept where it is drawn and dropped where it is inert, and a caret exponent outside math is a
         # raised run, not text: the inert-only joiner rule and `caret_exponent`, both signed; neither is compared)
         loose = str.maketrans("", "", "\u200b\u200c\u200d^")
+        # (an ideographic comma before exactly three digits is the thousands comma, and 。 between digits a point: the
+        # signed rule of M702, which the tokens read, so the written side is read with it: `6 楼 613、614 室` is
+        # `613,614` in its tokens)
         if nfkc(re.sub(r"\s+", "", "".join(t.text for t in toks))).translate(loose) != nfkc(re.sub(r"\s+", "", re.sub(
-                r"(?<=[぀-ヿ一-鿿])\s+(?=[぀-ヿ一-鿿])", "", written(x)))).translate(loose):
+                r"(?<=[぀-ヿ一-鿿])\s+(?=[぀-ヿ一-鿿])", "", _m702(written(x))))).translate(loose):
             bad.append((x, "tokens"))
         if len(normalize.fold(x)) >= text_claims.ABSENT_MIN_CHARS and loadable("absent", x):
             hidden = f'<p>Other text on the page.</p><span style="display:none">{escaped(x)}</span>'
@@ -239,3 +247,12 @@ def test_every_real_text_string_is_hidden_by_markup_and_is_covered_by_its_tokens
             n += 1
     assert n or sharded(), "no real string: the check is empty"
     assert not bad, f"{len(bad)} of {n} strings break, e.g. {bad[:5]}"
+
+
+def test_a_comma_between_digits_in_a_cjk_string_is_read_as_the_tokens_read_it():
+    """The real string `6 楼 613、614 室` tokenizes as `613,614` (M702: an ideographic comma before exactly three digits is
+    the thousands comma), and the covered-by-its-tokens check reads the written side the same way."""
+    x = "6 楼 613、614 室"
+    toks = reader.tokenize(x, rules=KEEPS_THE_TEXT)
+    assert "613,614" in "".join(t.text for t in toks)
+    assert _m702(x) == "6 楼 613,614 室" and _m702("a 613、61 b") == "a 613、61 b" and _m702("1。5") == "1.5"
