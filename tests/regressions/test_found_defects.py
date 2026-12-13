@@ -158,14 +158,21 @@ ALIASES = yaml.safe_load((Path(__file__).with_name("found_defects.yaml")).read_t
 def test_every_relation_alias_names_a_relation_that_exists_and_no_retired_one_is_alive():
     """A collapsed relation (audit pass 3) stays an alias in the ledger: its target is in the registry, and the old id is not (it was retired, not left behind)."""
     from metamorphic.common import RELATIONS
-    import metamorphic.test_either_reading  # noqa: F401  (registers M601)
+    _import_all_relations()
     assert not [t for t in set(ALIASES.values()) if t not in RELATIONS], "alias target missing"
     assert not [old for old in ALIASES if old in RELATIONS], "a retired relation is still registered"
+
+
+def _import_all_relations():
+    """Registers every relation of the certificate: the registry holds only the modules imported so far, and the result must not depend on test order."""
+    sys.path.insert(0, str(Path(__file__).parents[1]))
+    from metamorphic.render_certificate import load_every_test_file
+    load_every_test_file()
 
 
 def test_every_generalised_relation_and_its_generator_exist():
     """A relation whose rows are instances of a generated one (audit pass 4) is named in `generalised_by`: both ids are in the registry."""
     from metamorphic.common import RELATIONS
-    import metamorphic.test_identity_container  # noqa: F401  (registers M605, M606)
+    _import_all_relations()
     pairs = yaml.safe_load((Path(__file__).with_name("found_defects.yaml")).read_text())["generalised_by"]
     assert not [m for m in list(pairs) + list(pairs.values()) if m not in RELATIONS], "a generalised or generating relation is not registered"

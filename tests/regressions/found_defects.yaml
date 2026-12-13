@@ -638,7 +638,7 @@ entries:
   expect: pass
   principle: P6
   relation: M66
-  pending: {branch: hunter/opb-w-pykatex, sha: cost-bound-needed}
+  fixed_in: f6460d2e
 - id: cost-braced-nested-carets-49k
   found_by: probes
   finding: "49,000 braced nested carets in one math span took 38.3 s and 825 MB (probes job 11287 at 786a4fa3); expected linear (2x size at most 2.8x time), at most 20 s and 0.44 GB at the caps"

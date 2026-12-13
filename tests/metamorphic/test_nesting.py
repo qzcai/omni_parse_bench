@@ -29,11 +29,7 @@ def nested(gold: str, out: str) -> dict[str, tuple[bool, bool]]:
 
 
 # (gold, page, harness) on which exact_case passes and the plain claim fails today: rt-51 (marks after fractions), owner quant
-KNOWN: set[tuple[str, str, str]] = {
-    (g, o, k) for g, o in [("add 1/4 cup", "add ¼<sup>1</sup> cup"), ("¼ cup", "¼[1] cup"), ("add 1/2 cup", "add ½<sup>2</sup> cup"),
-                           ("add ¹/₄ cup", "add ¹/₄<sup>a</sup> cup"), ("add 3/4 cup", "add ¾<sup>abcd</sup> cup")]
-    for k in ("present", "figure_caption")
-} | {("¼ cup", "¼[1] cup", "figure_alt")}
+KNOWN: set[tuple[str, str, str]] = set()   # the 11 breaks of a mark after a case fraction (a footnote or bracket after a vulgar fraction) are fixed
 
 
 @pytest.mark.parametrize("gold, out", PAIRS, ids=[f"pair{i}" for i in range(len(PAIRS))])

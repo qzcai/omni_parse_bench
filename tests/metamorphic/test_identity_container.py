@@ -20,7 +20,6 @@ from metamorphic.sweep_types import _arg, _run, evaluate_all_types
 _START = "verbatim: the start anchor swallows its own text and part of the region (an anchor that carries a fraction, comb, mark or leader); neon sweep wave 1"
 KNOWN: dict[tuple[str, str], str] = {
     ("Line Regulation ....", "verbatim_content"): "verbatim: a trailing leader of the content is read as text where the page prints it (neon sweep wave 1)",
-    ("value x^2 here", "verbatim_content"): "verbatim: the content `x^2` is read as `x²` on the page but not in the gold (a caret in a region; neon sweep wave 1)",
 }
 # (gold, page, family) pairs on which the verdict depends on the container today: all `blank_field` (a label in a cell reads a comb, a caret,
 # a unit exponent, a final sigma, a mark, a fill line or math apart from the same label in a paragraph); owner: principles (rt-46, rt-47, neon sweep wave 1)

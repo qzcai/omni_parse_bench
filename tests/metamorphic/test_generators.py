@@ -157,12 +157,14 @@ MARKERS = {
     "slash_bounds": ("via", "rule:window_edges", "a context flag of the chain's window search (a slash is a word edge): the window_edges witness"),
     "math_fold": ("via", "rule:math_spans", "the literal reading of a page beside the paired one (math): the math_spans and math_across_markup witnesses"),
     "math_blanks": ("via", "rule:math_across_markup", "as math_fold, with the math spans blanked"),
+    "marks_any": ("direct", "<p>Smith<sup>abcd</sup> and Jones</p>"),
+    "overlay_free": ("direct", "<p>Ann o\u0336l\u0336d\u0336 Lee</p>"),
     "math_reading": ("via", "rule:math_spans", "the fold of a gold inside a math span does not start a leader: math_spans"),
 }
 NOT_READING: dict[str, str] = {}
 
 
-@relation(HOLDS, domain="the registries FOLD (17 ops), RULES (26 rules) and the reading markers (7)", pool=None)
+@relation(HOLDS, domain="the registries FOLD (17 ops), RULES (26 rules) and the reading markers (9)", pool=None)
 def test_the_generators_cover_every_fold_op_and_every_reader_rule():
     """A fold op or reader rule with no witness fails here: a new one is covered by adding its pair, never skipped. [M598]
     Why it matters for a score: the coverage of the reader's rules is a property of the registry, not of whoever remembers to write a row."""
@@ -185,13 +187,13 @@ def test_the_generators_cover_every_fold_op_and_every_reader_rule():
 
 # ================================================================== M600: the gate-1 suite is a named part of the certificate
 
-GATE1_FILES, GATE1_FUNCTIONS = 26, 302      # tests/metamorphic/test_gate1_*.py: files, and test functions (5,247 parametrized cases)
+GATE1_FILES, GATE1_FUNCTIONS = 26, 305      # tests/metamorphic/test_gate1_*.py: files, and test functions
 
 
-@relation(HOLDS, domain="the 26 gate-1 test files (302 test functions, 5,247 parametrized cases): the verdicts the old scorer guaranteed on the rows of the reader's gate", pool=None)
+@relation(HOLDS, domain="the 26 gate-1 test files (305 test functions): the verdicts the old scorer guaranteed on the rows of the reader's gate", pool=None)
 def test_the_gate_1_suite_is_marked_by_row_and_counted():
     """Every test file of the gate-1 suite (`tests/metamorphic/test_gate1_*.py`) marks its tests with the row of the gate it checks
-    (`pytest.mark.row`), and the suite holds 26 files and 302 test functions: a gate-1 test is a named part of the certificate, so a
+    (`pytest.mark.row`), and the suite holds 26 files and 305 test functions: a gate-1 test is a named part of the certificate, so a
     file or a test that goes missing changes this count. [M600]
     Why it matters for a score: the gate-1 verdicts were guaranteed by the old scorer; the certificate states that they still hold,
     with the count, not by silence."""
