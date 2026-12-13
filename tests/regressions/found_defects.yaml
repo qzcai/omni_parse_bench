@@ -1288,8 +1288,8 @@ entries:
   relation: M537
   kind: open
 - id: heading-section-number-before-a-currency-code
-  found_by: strike
-  finding: "heading SSP Putty is not found in <h1>3.2 SSP Putty</h1>: '3.2 SSP' reads as one quantity (SSP is the South Sudanese pound; ALL the Albanian lek), so the section number is not a marker (dataset test_every_real_heading_test_reads_copies_and_folds: 2 of 944 headings; no verdict moved >50): 1.10.1"
+  found_by: review
+  finding: "heading SSP Putty is not found in <h1>3.2 SSP Putty</h1>: '3.2 SSP' reads as one quantity (SSP is the South Sudanese pound), so the section number is not taken as a marker"
   test_type: heading_levels
   args: {headings: [{text: "SSP Putty", max_diffs: 0}, {text: "Features", max_diffs: 0}]}
   settings: {depths: [0, 1]}
@@ -1297,24 +1297,24 @@ entries:
   expect: pass
   principle: P16
   relation: M436
-  pending: {branch: v1.2, sha: v1.2}
+  pending: {target: "1.12.1"}
 - id: format-negative-span-ends-in-a-colon
-  found_by: strike
-  finding: "a format test that bold is absent on the span 'Remarks 8.1:' fails a plain <p>Remarks 8.1:</p> ('the context is not in the output'): a span ending in ':' or ';' is not found by the negative form, as it is by the positive (dataset test_marks M53: 8 of 152,929 strings; gold p2 holds 0 negative format tests): 1.10.1"
+  found_by: review
+  finding: "a format test that bold is absent on the span 'Remarks 8.1:' fails a plain <p>Remarks 8.1:</p> ('the context is not in the output'): a span ending in ':' or ';' is not found by the negative form, as it is by the positive"
   test_type: format
   args: {span: {text: "Remarks 8.1:", max_diffs: 0}, marks: {value: {bold: false}}}
   output: "<p>Remarks 8.1:</p>"
   expect: pass
   principle: P3
   relation: M53
-  pending: {branch: v1.2, sha: v1.2}
+  pending: {target: "1.12.1"}
 - id: blank-field-label-with-a-footnote-mark
-  found_by: strike
-  finding: "a blank field's label followed by a footnote mark (<sup>1</sup>) is not blank: the mark is read as the field's value, where present (and P23) reads it as no text (dataset test M7b on a blank_after gold: 1 case): 1.10.1"
+  found_by: review
+  finding: "a blank field's label followed by a footnote mark (<sup>1</sup>) is not blank: the mark is read as the field's value, where present reads it as no text"
   test_type: blank_field
   args: {label: {text: "14. Institution", max_diffs: 0}}
   output: "<p>14. Institution<sup>1</sup></p>"
   expect: pass
   principle: P23
   relation: M7b
-  pending: {branch: v1.2, sha: v1.2}
+  pending: {target: "1.12.1"}

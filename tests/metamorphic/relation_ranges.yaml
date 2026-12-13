@@ -1,14 +1,14 @@
-# Reserved ranges of relation ids, per owner (overseer, 12-12): a new relation numbered M601 or more takes its id from its owner's range, so two
-# branches never mint the same id. An owner who runs out asks the overseer for a new range. (The ids below M601 were minted before the ranges.)
+# Reserved ranges of relation ids, per area: a new relation numbered M601 or more takes its id from its area's range, so two changes never
+# mint the same id. An area that runs out asks for a new range. (The ids below M601 were minted before the ranges.)
 ranges:
-  proofs: [[601, 609], [720, 799]]     # (M602 is release's format relation until release relabels it M800)
-  release: [[800, 819]]
-  unif: [[610, 619], [680, 699]]
-  pykatex: [[620, 639]]
-  quant: [[640, 659]]
-  strike: [[660, 679]]
+  laws: [[601, 609], [720, 799]]       # generated and cross-cutting laws (M602 is the format relation until it is relabelled M800)
+  format: [[800, 819]]
+  text: [[610, 619], [680, 699]]
+  math: [[620, 639]]
+  numbers: [[640, 659]]
+  reader: [[660, 679]]
   principles: [[700, 719]]
-# ids minted outside their owner's range before the ranges existed: kept, named with their owner
+# ids minted outside their area's range before the ranges existed: kept, named with their area
 grandfathered:
-  M603: unif          # final sigma
-  M604: unif          # case fractions after a word
+  M603: text          # final sigma
+  M604: text          # case fractions after a word
