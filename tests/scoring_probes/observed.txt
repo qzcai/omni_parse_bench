@@ -481,7 +481,10 @@ blank-leader-flat	pass
 blank-latin-space-flat	fail	[chain] 'Ab cd :' not found within 0 edits at Words
 blank-after-next-stop	pass
 blank-value-far	fail	'Date of birth:' is followed by 'Occupation:Teacher' before the next field
-blank-value-line-above	fail	'Date of birth:' has '01/02/1990' before it
+blank-value-line-above	pass
+blank-checkbox-lines	pass
+blank-value-after-label-line	fail	'Motif :' is followed by 'Paris' to the end of the page
+blank-value-same-line-before	fail	'Date of birth:' has '01/02/1990' before it
 blank-label-dropped	fail	[chain] 'Date of birth:' not found within 0 edits at Words
 blank-nothing	pass
 blank-last	pass

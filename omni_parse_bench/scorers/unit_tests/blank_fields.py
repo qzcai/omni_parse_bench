@@ -207,10 +207,16 @@ def _chain_blank_flat(t: Present, html: str) -> tuple[int, list[str]]:
             b = out[lw.first].block
             idx, texts, first_text, first_alnum, run = block_facts(b)
             j = bisect.bisect_left(idx, lw.first)    # the block's flat tokens before the label
-            if (j > first_text and j > first_alnum
-                    and not (run[j - 1] <= 200 and _FIELD_NUMBER_ONLY.fullmatch("".join(texts[:j]).strip()))
+            # the label's own line: a `<br>` ends the line above, which never counts (the field is line-based)
+            top = next((n + 1 for n in range(j - 1, -1, -1) if out[idx[n]].cls == "Break"), 0)
+            on_line = (j > first_text and j > first_alnum) if top == 0 else (
+                any(not _blank_token(out[i]) and out[i].text.strip() for i in idx[top:j])
+                and any(not _is_blank(x) for x in texts[top:j]))
+            if (j > top and on_line
+                    and not (run[j - 1] - (run[top - 1] if top else 0) <= 200
+                             and _FIELD_NUMBER_ONLY.fullmatch("".join(texts[top:j]).strip()))
                     and not first_last.get(b, lw.first) < lw.first):
-                prior = "".join(x.text for x in (out[i] for i in idx[:j]) if not _blank_token(x)).strip()
+                prior = "".join(x.text for x in (out[i] for i in idx[top:j]) if not _blank_token(x)).strip()
                 reasons.append(f"{label[:60]!r} has {prior[:60]!r} before it")
         b = out[lw.first].block
         first_last[b] = min(first_last.get(b, lw.last), lw.last)

@@ -751,7 +751,10 @@ edge, in one paragraph or one table cell`, `'Date of birth:' is followed by '01/
 | P | a space inside a Latin label is still a different label | `Ab cd :` | `<p>A b cd :</p>` | fail | `blank-latin-space-flat` |
 | B | a value moved after the next stop is not this field's | `Date of birth:`, stops `Place of birth:` | `<p>Date of birth: Place of birth: Paris 01/02/1990</p>` | pass | `blank-after-next-stop` |
 | P | a value far from the label but before the next stop | `Date of birth:`, stops `Place of birth:` | `<p>Date of birth:</p><p>Occupation: Teacher</p><p>Place of birth: Paris</p>` | fail | `blank-value-far` |
-| P | a value on the line above the label, in its block, is before it | `Date of birth:`, stops `Place of birth:` | `<p>01/02/1990<br>Date of birth:</p>` | fail | `blank-value-line-above` |
+| I | a value on the line above the label is no value of the field: a `<br>` ends the line | `Date of birth:`, stops `Place of birth:` | `<p>01/02/1990<br>Date of birth:</p>` | pass | `blank-value-line-above` (M707) |
+| I | checkbox lines above the label, each ended by a `<br>` | `Motif :`, stops `Usage :` | `<p>☐ Oui<br>☐ Non<br>Motif :</p>` | pass | `blank-checkbox-lines` (M707) |
+| P | a value after the label on its own line is the field's value | `Motif :`, stops `Usage :` | `<p>☐ Oui<br>Motif : Paris</p>` | fail | `blank-value-after-label-line` (M707) |
+| P | a value before the label on the same line is before it | `Date of birth:`, stops `Place of birth:` | `<p>01/02/1990 Date of birth:</p>` | fail | `blank-value-same-line-before` (M707) |
 | P | a field the output drops is not found | `Date of birth:`, stops `Name:` | `<p>Name: Ann</p>` | fail | `blank-label-dropped` |
 | I | nothing after the label, then the next field | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<p>Name: Ann</p><p>Date of birth:</p><p>Place of birth: Paris</p>` | pass | `blank-nothing` |
 | I | the last field on the page, nothing after it | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<p>Name: Ann</p><p>Date of birth:</p>` | pass | `blank-last` |
@@ -857,9 +860,11 @@ Blind spots of `blank_after`, besides those of `present`:
   `blank-table-left` above).
 - **Reading order.** A value moved far from its label but in front of the next stop is caught only if it lies between
   them (case blank-value-far); a value moved after the next stop is not this field's (case blank-after-next-stop). A
-  value written before the label is caught in its own paragraph, line or block, `<br>` included (case
-  blank-value-line-above), and not when another stop comes first (that stop's value); a cell to the left is never
-  read.
+  value written before the label on its own line is caught (case blank-value-same-line-before), and not when
+  another stop comes first (that stop's value). A field is a line: a `<br>` ends the line above, which never counts,
+  a value, a date or checkbox lines alike (cases blank-value-line-above and blank-checkbox-lines), in a paragraph and
+  in a cell; only what follows the label on its line is its value (case blank-value-after-label-line). A cell to the
+  left is never read.
 - **Image descriptions** never count here either, as in `page_near_empty`: a value written as the alt text of an image
   beside the label passes (case blank-image-alt).
 - **Fields the output drops** fail by `not found`, which is right for transcription and counts twice with a `present`

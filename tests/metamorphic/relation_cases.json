@@ -166,6 +166,12 @@
   "ma-pre-image",
   "ma-zwsp-alt"
  ],
+ "M707": [
+  "blank-checkbox-lines",
+  "blank-value-line-above",
+  "blank-value-after-label-line",
+  "blank-value-same-line-before"
+ ],
  "M800": [
   "fm-across-math",
   "fm-caret-plain",

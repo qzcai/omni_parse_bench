@@ -489,11 +489,12 @@ def test_a_label_paragraph_in_a_cell_has_nothing_before_it_on_its_line():
 
 
 def test_a_br_line_of_a_cell_is_a_line_of_its_own():
-    """The `<br>` line holds the label and the stop's value stays on its own line; the text on the line above is
-    before the label, as in a paragraph (`blank-value-line-above`): the verdict is the paragraph's."""
+    """The `<br>` line holds the label and the stop's value stays on its own line; the text on the line above never
+    counts, as in a paragraph (`blank-value-line-above`): the verdict is the paragraph's."""
     html = "<table><tr><td>Vu<br>Motif :<br>Usage (veuillez cocher) : Oui</td></tr></table>"
-    assert not passes(html, label="Motif :", printed=None, stops=["Usage (veuillez cocher) :"])
+    assert passes(html, label="Motif :", printed=None, stops=["Usage (veuillez cocher) :"])
     assert passes(html.replace("Vu<br>", ""), label="Motif :", printed=None, stops=["Usage (veuillez cocher) :"])
+    assert not passes(html.replace("Vu<br>", "Vu "), label="Motif :", printed=None, stops=["Usage (veuillez cocher) :"])
 
 
 def test_text_before_the_label_on_its_own_line_still_fails():

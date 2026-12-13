@@ -126,3 +126,25 @@ def test_an_alt_that_draws_nothing_and_a_markdown_image_in_code_count_for_no_ima
     assert n("<code>![a chart](x.png)</code>") == 0 and n("<pre>![a chart](x.png)</pre>") == 0
     if wrapper == "img":
         assert n(f'<img alt="{blank}"><img alt="a chart">') == 1
+
+
+@relation(HOLDS, domain="6 lines above a label (a value, a date, checkbox lines, a name, a reference) x a paragraph and a table cell x the label alone on its line, with a value after it, and with the line above not broken", pool=None)
+@given(st.sampled_from(["01/02/1990", "Vu", "\u2610 Oui", "\u2612 a<br>\u2610 b", "Smith", "Dossier No. 8"]), st.sampled_from(["p", "td"]))
+def test_a_blank_field_is_a_line_a_line_above_its_label_never_counts(above, box):
+    """A `blank_after` label is read on its own line: a `<br>` ends the line above, whatever it holds (a value,
+    checkbox lines), and the label passes when nothing follows it on its line; the same text on the label's own
+    line before it, or a value after the label, fails. [M707]
+    Why it matters for a score: a form printed as lines (a checkbox list, then `Motif :`) has its field blank; a
+    model that leaves it blank is right, and one that writes a value after the label is wrong."""
+    from omni_parse_bench.reading import views
+    from omni_parse_bench.scorers.unit_tests import blank_fields, text_claims
+
+    claim = text_claims.Present(text_claims.Text("Motif :", 0))
+
+    def verdict(markup):
+        html = f"<p>{markup}</p>" if box == "p" else f"<table><tr><td>{markup}</td></tr></table>"
+        return blank_fields.blank_after(claim, views.html(html))[0]
+
+    assert verdict(f"{above}<br>Motif :")
+    assert not verdict(f"{above} Motif :")
+    assert not verdict(f"{above}<br>Motif : Paris")
