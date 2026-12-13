@@ -20,6 +20,7 @@ from typing import Any, NamedTuple
 import regex
 
 from omni_parse_bench import data
+from omni_parse_bench.reading import normalize
 from omni_parse_bench.reading.leaders import DASHES
 from omni_parse_bench.scorers.unit_tests import tests as _tests
 
@@ -120,7 +121,7 @@ def r_order_containment(t: _tests.Test, suite: str) -> list[Hit]:
     test passes on unrelated copies)."""
     if t.test_type != "order":
         return []
-    a, b = t.args["before"]["text"], t.args["after"]["text"]
+    a, b = (normalize.fold(t.args[r]["text"]) for r in ("before", "after"))      # the fold the scorer reads: case and spacing do not part them
     if a in b or b in a:
         return [Hit("order-containment", t.id, "before and after: one is inside the other")]
     return []

@@ -425,3 +425,12 @@ def test_midword_edges_rows():
     assert not _midword_edges("Abdallah and others", "O Ben. Abdallaha and others")       # a mark (superscript a) after a word
     assert not _midword_edges("Bluebirds", "the Bluebirdsshould fare")                  # one word alone is not told from a glued pair
     assert not _midword_edges("at each time step t", "at each time step t, we")      # a variable closes the claim on its own
+
+
+def test_order_containment_reads_the_fold_so_a_heading_inside_its_paragraph_is_a_hit(tmp_path):
+    inside = T("a", "order", {"before": {"text": "Primary endpoint", "max_diffs": 0},
+                              "after": {"text": "The primary  endpoint is the proportion of patients", "max_diffs": 0}})
+    apart = T("a", "order", {"before": {"text": "Primary endpoint", "max_diffs": 0},
+                             "after": {"text": "The proportion of patients was measured", "max_diffs": 0}})
+    assert {h.rule for h in hits(tmp_path, [inside])} == {"order-containment"}
+    assert hits(tmp_path, [apart]) == []
