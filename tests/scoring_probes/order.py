@@ -7,6 +7,8 @@ TABLES = [
         "order-rules",
         order("ord-pass", "I", "in order, in two blocks", "Alpha", "Beta", "<p>Alpha</p><p>Beta</p>"),
         order("ord-fold", "P", "case is free; a word split by a space costs an edit (law: space_charged_words)", "Alpha", "Beta", "<p>ALPHA</p><p>Be ta</p>"),
+        order("ord-semicolon-before-number", "I", "a before-text that ends in a semicolon, the next block starting with a number: the page's own text (the semicolon is the same character in the number list and at the end of the text)", "Journal of Medicine 1980;", "85: 1851-6.", "<p>Journal of Medicine 1980;</p><p>85: 1851-6.</p>"),
+        order("ord-colon-before-number", "I", "and the same with a colon", "Table 1:", "2 kg", "<p>Table 1:</p><p>2 kg</p>"),
         order("ord-leaders", "I", "leaders", "Alpha", "Beta", "<p>Alpha ......</p><p>Beta</p>"),
         order("ord-line-hyphen", "I", "a word broken at a line end", "developers", "Beta", "<p>develop- ers</p><p>Beta</p>"),
         order("ord-any-pair", "B", "any pair in order decides", "Alpha", "Beta", "<p>Beta</p><p>Alpha</p><p>Beta</p>"),

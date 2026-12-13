@@ -229,10 +229,10 @@ def _sub(g: Cell, o: Cell, rules: frozenset[str]) -> int:
             g.sym == o.sym
             and (
                 g.kind == o.kind or _digits_agree(g, o)
-                or ({g.kind, o.kind} == {"n", "c"} and g.sym in ("-", "\u2212", ","))
+                or ({g.kind, o.kind} == {"n", "c"} and g.sym in ("-", "\u2212", ",", ";", ":", "\u3001"))
             )
         ):
-            # (a protected exponent hyphen or the comma of a list of numbers, kind `n`, is the same character
+            # (a protected exponent hyphen or the comma, semicolon or colon of a list of numbers, kind `n`, is the same character
             # as the plain one, kind `c`: it only cannot be inserted or deleted, rule D, C)
             return 0
         if "g" in (g.kind, o.kind) and "n" in (g.kind, o.kind) and (g if g.kind == "g" else o).between:

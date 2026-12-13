@@ -849,6 +849,8 @@ tex-displays-prose	fail	equation not found (7 symbols; the output's math has 6)
 ## order-rules
 ord-pass	pass
 ord-fold	fail	[chain] 'after' text 'Beta' not found within 0 edits
+ord-semicolon-before-number	pass
+ord-colon-before-number	pass
 ord-leaders	pass
 ord-line-hyphen	pass
 ord-any-pair	pass	[copy] ordered by a copy other than the first

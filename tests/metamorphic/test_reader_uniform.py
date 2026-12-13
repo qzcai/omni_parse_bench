@@ -1473,3 +1473,14 @@ def test_a_word_of_indic_conjuncts_written_out_is_found_whole(word):
     assert runners.run("present", parse("present", {"content": a(word)}), views.html(f"<p>{word}</p>"))[0], word
     assert runners.run("verbatim", parse("verbatim", {"start": a("ZZSTART"), "content": a(word), "end": a("ZZEND")}), views.html(f"<p>ZZSTART</p><p>{word}</p><p>ZZEND</p>"))[0], word
     assert runners.run("table_cell", parse("table_cell", {"cell": a(word)}), views.html(f"<table><tr><th>H</th></tr><tr><td>{word}</td></tr></table>"))[0], word
+
+
+@relation(HOLDS, domain="an order test whose before-text ends in a number and a list separator (`,` `;` `:`) and whose after-text starts with a number, on the page that writes the two as two paragraphs", pool=None)
+@given(st.sampled_from([",", ";", ":"]), st.sampled_from(["a 12", "Medicine 1980", "x 3.5"]), st.sampled_from(["85", "85: 1851-6.", "7 kg"]))
+def test_a_before_text_ending_in_a_list_separator_is_found_before_a_number(sep, before, after):
+    """`order(before="a 12;", after="85")` passes the page `<p>a 12;</p><p>85</p>` at budget 0: the separator is the same character in the list of numbers the page reads and at the end of the text. [M681]
+    Why it matters for a score: the perfect answer to an order test failed it when the second text began with a number."""
+    text = before + sep
+    page = f"<p>{text}</p><p>{after}</p>"
+    assert runners.run("order", parse("order", {"before": {"text": text, "max_diffs": 0}, "after": {"text": after, "max_diffs": 0}}), views.html(page))[0], (text, after)
+    assert runners.run("present", parse("present", {"content": a(text)}), views.html(page))[0], text

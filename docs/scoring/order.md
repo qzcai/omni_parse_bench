@@ -34,6 +34,8 @@ system wrote it.
 |---|---|---|---|---|---|
 | I | in order, in two blocks | `Alpha` before `Beta` | `<p>Alpha</p><p>Beta</p>` | pass | `ord-pass` |
 | P | case is free; a word split by a space costs an edit (law: space_charged_words) | `Alpha` before `Beta` | `<p>ALPHA</p><p>Be ta</p>` | fail | `ord-fold` |
+| I | a before-text that ends in a semicolon, the next block starting with a number: the page's own text (the semicolon is the same character in the number list and at the end of the text) | `Journal of Medicine 1980;` before `85: 1851-6.` | `<p>Journal of Medicine 1980;</p><p>85: 1851-6.</p>` | pass | `ord-semicolon-before-number` |
+| I | and the same with a colon | `Table 1:` before `2 kg` | `<p>Table 1:</p><p>2 kg</p>` | pass | `ord-colon-before-number` |
 | I | leaders | `Alpha` before `Beta` | `<p>Alpha ......</p><p>Beta</p>` | pass | `ord-leaders` |
 | I | a word broken at a line end | `developers` before `Beta` | `<p>develop- ers</p><p>Beta</p>` | pass | `ord-line-hyphen` |
 | B | any pair in order decides | `Alpha` before `Beta` | `<p>Beta</p><p>Alpha</p><p>Beta</p>` | pass | `ord-any-pair` |
