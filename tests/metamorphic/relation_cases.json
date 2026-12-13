@@ -206,6 +206,11 @@
   "ord-colon-before-number",
   "ord-semicolon-before-number"
  ],
+ "M685": [
+  "text-raised-inserted-digit",
+  "text-raised-inserted-head",
+  "text-raised-inserted-sign"
+ ],
  "M704": [
   "lm-br-before-unmarked-item",
   "lm-br-in-li",

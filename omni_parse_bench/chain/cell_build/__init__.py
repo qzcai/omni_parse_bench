@@ -8,8 +8,8 @@ from .quantities import (
     currency_break_number, lowercase_code_after, quantity_cells, quantity_protection, sign_break_number,
     signed_starts,
 )
-from .raised import (free_raised_blanks, mark_runs, raised_mark_touch, raised_run_tails, raised_word_edges,
-                     word_glyph_digits)
+from .raised import (free_raised_blanks, mark_runs, raised_mark_touch, raised_run_inside_text,
+                     raised_run_tails, raised_word_edges, word_glyph_digits)
 from .raised_plain import raised_digits, raised_numbers
 from .exponents import glyph_marks, math_unit_exponents, raised_exponent_pass, unit_exponent_letters
 from .units import exp_unit, math_exp_unit, math_pm, unit_word
@@ -198,6 +198,7 @@ def cells(
                 fix_digit_gaps(out, {i for i, c in enumerate(out) if id(c) not in before}, tokens=tokens)
     if not gold and cased and "quantity_spec" in rules and "space_charged" in rules:
         math_unit_exponents(out, tokens)
+    raised_run_inside_text(out, tokens, gold)
     raised_run_tails(out, tokens, gold)
     raised_word_edges(out, tokens, gold)
     if not gold and any("enumerator" in t.markup for t in tokens):
