@@ -30,6 +30,24 @@ _TYPOGRAPHIC_SPACING = frozenset(
 _SPLITTING_INVISIBLE = re.compile("[\u00ad\u200e\u200f\u2060\ufeff]")
 
 
+def _runs_of_marks(text: str, marks: list, kept: list) -> list:
+    """The kept characters of `text` as (text, markup) runs: the characters in a row with one markup.
+    A run is joined once, not grown a character at a time (a page of one comb line is one long run)."""
+    out: list = []
+    run: list = []
+    for x in kept:
+        if out and out[-1][1] == marks[x]:
+            run.append(text[x])
+        else:
+            if run:
+                out[-1] = ("".join(run), out[-1][1])
+            out.append((text[x], marks[x]))
+            run = [text[x]]
+    if run:
+        out[-1] = ("".join(run), out[-1][1])
+    return out
+
+
 class _Tag:
     """A marker in the markup of a segment that no page can write: markup names are strings, a tag is not."""
 
@@ -334,13 +352,7 @@ class _Builder:
                 return run  # not a deletion of characters: leave the line as it is
             kept.append(x)
             x += 1
-        out: list = []
-        for x in kept:
-            if out and out[-1][1] == marks[x]:
-                out[-1] = (out[-1][0] + text[x], marks[x])
-            else:
-                out.append((text[x], marks[x]))
-        return out
+        return _runs_of_marks(text, marks, kept)
 
     def _add(self, cls, text, canon, block, line, markup, cell, script="", math=False, soft=False) -> None:
         start = self._offset

@@ -1495,3 +1495,54 @@ def test_a_before_text_ending_in_a_list_separator_is_found_before_a_number(sep, 
     page = f"<p>{text}</p><p>{after}</p>"
     assert runners.run("order", parse("order", {"before": {"text": text, "max_diffs": 0}, "after": {"text": after, "max_diffs": 0}}), views.html(page))[0], (text, after)
     assert runners.run("present", parse("present", {"content": a(text)}), views.html(page))[0], text
+
+
+def _old_runs_of_marks(text, marks, kept):
+    """The loop `_comb_run` ended with before 1.11.3 (a run grown one character at a time), kept to state the law."""
+    out: list = []
+    for x in kept:
+        if out and out[-1][1] == marks[x]:
+            out[-1] = (out[-1][0] + text[x], marks[x])
+        else:
+            out.append((text[x], marks[x]))
+    return out
+
+
+@relation(HOLDS, domain="300 seeded lines of up to 60 characters over `AB 12|` with one markup all through, alternating, or drawn "
+                        "at random, a random subset of the characters kept; a line of 100 000 and one of 400 000 characters")
+def test_the_runs_of_a_comb_line_are_the_old_runs_and_cost_linear_time():
+    """The characters a comb line keeps are grouped into runs of one markup as they always were (the same runs of the
+    same text), and a line of 400 000 characters in one run costs at most 8 times a line of 100 000. [M683]
+    Why it matters for a score: a page of one long comb line (`A B A B ...`) was read in quadratic time at the text cap;
+    the runs are read the same, in time linear in the line."""
+    import gc
+    import random
+    import time
+
+    from omni_parse_bench.reading.reader.builder import _runs_of_marks
+
+    rng = random.Random(683)
+    for case in range(300):
+        text = "".join(rng.choice("AB 12|") for _ in range(rng.randint(1, 60)))
+        shape = case % 3
+        marks = [frozenset() if shape == 0 else frozenset({"b"}) if (shape == 1 and i % 2) else
+                 frozenset(rng.choice([(), ("b",), ("b", "i")])) if shape == 2 else frozenset() for i in range(len(text))]
+        kept = [i for i in range(len(text)) if rng.random() < 0.6]
+        assert _runs_of_marks(text, marks, kept) == _old_runs_of_marks(text, marks, kept), (text, shape, kept)
+
+    def cpu(n):
+        line = "A B " * (n // 4)
+        flat, every = [frozenset()] * len(line), list(range(0, len(line), 2))
+        best = float("inf")
+        for _ in range(3):
+            gc.collect()
+            gc.disable()
+            try:
+                start = time.process_time()
+                _runs_of_marks(line, flat, every)
+                best = min(best, time.process_time() - start)
+            finally:
+                gc.enable()
+        return best
+    small, large = cpu(100_000), cpu(400_000)
+    assert large <= 8 * max(small, 0.002), (small, large)
