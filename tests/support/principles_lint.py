@@ -267,9 +267,9 @@ def skip_without_reason(sources: Mapping[str, str]) -> list[Hit]:
     return hits
 
 
-# The debt the tree holds on 2026-12-12 (the 1.11.3 candidate f675a3ad), pinned by (rule, file, concept). It can only shrink: a count
-# above its pin is a new violation, a count below it must be lowered here. Owners of the struck and leader
-# predicates: 1212-sonnet-strike; the `#` mark and all-caps case: 1212-sonnet-unif.
+# The debt the tree holds, pinned by (rule, file, concept). It can only shrink: a count above its pin is a new
+# violation, a count below it must be lowered here. The known debt is the struck and leader predicates, the `#` mark
+# and the all-caps case.
 DEBT: dict[tuple[str, str, str], int] = {
     ('normalizer-home', 'scorers/unit_tests/blank_fields.py', ''): 3,
     ('normalizer-home', 'scorers/unit_tests/degenerate.py', ''): 1,

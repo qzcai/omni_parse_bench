@@ -8,12 +8,12 @@ when a lint rule an entry names has no planted-violation test.
 How to read an entry:
 
 - **Statement**: the rule, exactly. **Scope**: what it covers. **Why**: one line.
-- **Source**: a Hunter decision (with its date) or the document that states it. A rule with no decision says "doc only";
-  nothing here is a decision Hunter did not give.
+- **Source**: the section of the spec or the law that states the rule (a link to the page, a case or a law name). A
+  rule that only the code states says "doc only".
 - **Enforcement**: one item per backtick. `path::test_name` is a test (a file under `tests/`); `M123` is a relation of
   the certificate ([CERTIFICATE.md](../../tests/metamorphic/CERTIFICATE.md)); `lint:rule` is a rule of the source lint
   (`tests/support/principles_lint.py`, each with a planted violation in `tests/package/test_principles.py`); `MISSING`
-  says what is not enforced yet and who owns it; `PENDING` is a principle Hunter has not yet ruled on.
+  says what is not enforced yet; `PENDING` is a principle whose wording is not final.
 
 Docs that state these rules in full: [reader.md](reader.md) (the reader), [chain.md](chain.md) (the chain and the
 distance), [schema.md](schema.md) (the claim contract), [README.md](README.md) (the terms and what is blind), the type
@@ -29,8 +29,7 @@ pages, and [tests/metamorphic/README.md](../../tests/metamorphic/README.md) (the
   `verbatim`) locates it through chain matching, at the point `present` reads.
 - **Scope.** All rows of `schema.ROWS`; every reader of page text.
 - **Why.** A fold one type reads and another does not makes one page pass in one test and fail in another.
-- **Source.** Hunter 12-12 (commit 6b9f71a9, "reader-uniformity law"); [reader.md](reader.md) "Who reads how";
-  [schema.md](schema.md).
+- **Source.** [reader.md](reader.md) "Who reads how" (the reader-uniformity law); [schema.md](schema.md).
 - **Enforcement.**
   `tests/package/test_schema.py::test_every_row_reads_on_the_chain_or_says_why_not`,
   `tests/package/test_schema.py::test_the_pending_bucket_is_empty`,
@@ -41,7 +40,7 @@ pages, and [tests/metamorphic/README.md](../../tests/metamorphic/README.md) (the
 ### P2. One predicate per concept
 
 - **Statement.** Each single-concept predicate is defined once, in its home module, and every type uses that definition:
-  *struck* (a struck run and its cap, `STRUCK_MAX_WORDS`, `STRUCK_MAX_CHARS`, home `reading/reader/htmltree.py`),
+  *struck* (a struck run of any length, home `reading/reader/htmltree.py`; the rule is in [reader.md](reader.md) "Who reads how"),
   *leader* (a run of dots, middle dots, ideographic stops or dashes, home `reading/normalize.py`; four units or more,
   `…` counts three; a run of underscores or equals signs is a fill line, a separate concept), *footnote mark* (a raised run of one to three digits or
   `* † ‡ § ¶ #`, `[n]`; home `reading/views.py` and the reader), *wrap* (a hyphen at a line end or flat,
@@ -50,8 +49,7 @@ pages, and [tests/metamorphic/README.md](../../tests/metamorphic/README.md) (the
   defined in `reading/`, `chain/` or the math reader `math/`).
 - **Scope.** `omni_parse_bench/` outside the home modules.
 - **Why.** Two definitions of one concept drift, and then two types give two verdicts on one page.
-- **Source.** Hunter 12-12 (the challenge to formalize every principle); [reader.md](reader.md) "Who reads how" ("Struck
-  text is read by one rule, everywhere"); [chain.md](chain.md).
+- **Source.** [reader.md](reader.md) "Who reads how" ("Struck text is read by one rule, everywhere"); [chain.md](chain.md).
 - **Enforcement.** `lint:predicate-home` (a definition for the concept outside `reading/` is a hit, except the
   pinned debt in `tests/support/principles_lint.py` (`DEBT`, by count per file), which can only shrink: a count above
   its pin and a count below it both fail), `lint:named-threshold`. The lint names the package (`reading/`); the
@@ -59,8 +57,7 @@ pages, and [tests/metamorphic/README.md](../../tests/metamorphic/README.md) (the
   Known debt, pinned and not fixed here: struck has three more definitions (`chain/__init__.py` `_STRIKE_HTML` and
   `_struck`, `scorers/unit_tests/table_cells.py` `_STRUCK_*`, `scorers/unit_tests/repeat.py`), the leader has a second
   one in `chain/__init__.py` (`_LEADER_RUN`), and the footnote mark is written in four places (`views.py`,
-  `reader/qtyscan.py`, `reader/linescan.py`, `table_cells.py`). Worker 1212-sonnet-strike owns the struck and leader
-  predicate; 1212-sonnet-unif owns the `#` mark.
+  `reader/qtyscan.py`, `reader/linescan.py`, `table_cells.py`).
 
 ### P3. Text claims never fork
 
@@ -150,14 +147,13 @@ pages, and [tests/metamorphic/README.md](../../tests/metamorphic/README.md) (the
 - **Scope.** The runner, the gate of an empty output (`schema.py`), and the summary.
 - **Why.** Dropping the pages a system fails inflates its score; failing a silent output for what it did not write
   charges it twice.
-- **Source.** [README.md](README.md) "A failed page costs its tests" and "Empty output"; Hunter 12-12 (option A, via
-  the OPB overseer); case `score-failed-page`.
+- **Source.** [README.md](README.md) "A failed page costs its tests" and "Empty output"; case `score-failed-page`.
 - **Enforcement.**
   `tests/package/test_flow.py::test_every_page_failing_has_headline_0`,
   `tests/scorers/test_never_raises.py::test_every_test_type_has_a_record`,
   `tests/metamorphic/test_outputs_and_scores.py::test_an_empty_output_fails_with_its_documented_reason_and_markup_noise_never_raises`,
   `tests/package/test_schema.py::test_the_gate_of_an_empty_output_is_the_tables`,
-  `M196`, `M197`, `M198`, `M522`. The gate test of 1212-sonnet-proofs (M542 in its series) is not merged here.
+  `M196`, `M197`, `M198`, `M522`.
 
 ## Particular rules
 
@@ -169,8 +165,7 @@ pages, and [tests/metamorphic/README.md](../../tests/metamorphic/README.md) (the
   (`$x$ $-a=b$` holds `-a=b`). A comma, a full stop or a second span after it is still a whole expression.
 - **Scope.** `present` with a latex arg, both edges.
 - **Why.** An equation found inside a longer one is a different equation.
-- **Source.** [present-latex.md](present-latex.md) and `equations.appears`; commits fb8c3250, 36f7f83a, 2b77feec
-  (no Hunter decision on the edge rule: doc and commits only).
+- **Source.** [present-latex.md](present-latex.md) and `equations.appears` (doc only for the edge rule).
 - **Enforcement.** `M530` (both edges; mutants killed), case rows listed in `tests/metamorphic/relation_cases.json`.
 
 ### P10. Struck text is optional on either reading, text and math alike
@@ -180,12 +175,10 @@ pages, and [tests/metamorphic/README.md](../../tests/metamorphic/README.md) (the
   struck text and read without it, in text and in math. An `absent` test of gold text holds as printed (the struck
   text is on the page, so a forbidden reading in it is found), and `no_invented_text` accepts either reading of the
   output's struck text. A positive claim passes on the printed reading, so a claim written only in struck text holds there (`<s>Ann Lee</s>` holds
-  `Ann Lee`); an `absent` test still sees it (decision on the Gemini finding 5, 12-12, replacing the earlier
-  sentence that such a claim is no place of the claim unless the gold strikes it).
+  `Ann Lee`); an `absent` test still sees it.
 - **Scope.** Every type that reads page text.
 - **Why.** A crossed-out correction may be read or skipped; the scorer must not choose for the model.
-- **Source.** Hunter 12-12 (D6, via the OPB overseer); replaces the earlier cap of two words and 20 characters
-  (law `struck_is_optional`, [reader.md](reader.md)).
+- **Source.** Law `struck_is_optional`, stated once in [reader.md](reader.md) "Who reads how"; there is no length cap.
 - **Enforcement.**
   `tests/chain/test_struck_optional.py::test_a_gold_passes_the_page_with_the_struck_text_and_without_it`,
   `tests/chain/test_struck_optional.py::test_a_gold_that_holds_the_struck_text_passes_the_page_with_it`,
@@ -193,8 +186,8 @@ pages, and [tests/metamorphic/README.md](../../tests/metamorphic/README.md) (the
   `lint:predicate-home`.
   Positive claims: `M601` (the either-reading law: a struck run, a comb or a footnote mark gives two readings, and a
   positive claim of every type that reads page text passes on either, at every length), `M641` (a repeat count of
-  either reading), `M534` (`no_invented_text`). `M660` (an `absent` text is found in either reading of a struck page, so struck text is no way out of it), `M661` (an equation claim passes on either reading of a page with a struck term, and on a struck equation). 1212-sonnet-strike
-  owns the predicate. `M265` (struck text at any place changes no verdict; its two-word cap is the replaced rule).
+  either reading), `M534` (`no_invented_text`). `M660` (an `absent` text is found in either reading of a struck page, so struck text is no way out of it), `M661` (an equation claim passes on either reading of a page with a struck term, and on a struck equation).
+  `M265` (struck text at any place changes no verdict).
 
 ### P11. No digit-script equivalence
 
@@ -222,7 +215,7 @@ pages, and [tests/metamorphic/README.md](../../tests/metamorphic/README.md) (the
 - **Scope.** `present`, `order`, `repeat`, `table_cell`, `verbatim` text claims; the setting of the flag is a rule of the gold.
 - **Why.** An all-caps word of a gold may be a deliberate form or only the source's typography (small caps): a scorer
   rule would score the second as the first; the flag lets the gold say which, per claim.
-- **Source.** Hunter 12-12 (all-caps exact in the scorer, option A), changed by Hunter 12-12 17:42 (an option of the gold, via the OPB overseer).
+- **Source.** [schema.md](schema.md) (the `exact_case` option) and [present-text.md](present-text.md).
 - **Enforcement.** `M580` (`tests/metamorphic/test_reader_uniform.py::test_a_gold_word_of_capitals_folds_its_case_and_is_exact_with_exact_case`:
   a word of capitals folds by default in `present`, `heading_levels`, `list_markers`, `blank_field`, `table_cell` and is exact with `exact_case`), `M587` (a `blank_field` label agrees with
   `present`), `exact_case` is Cased with no budget
@@ -238,11 +231,11 @@ pages, and [tests/metamorphic/README.md](../../tests/metamorphic/README.md) (the
 ### P13. `verbatim` reads at `present`'s level, with case and marks kept
 
 - **Statement.** A `verbatim` region is read at the level `present` reads at (Cased when the test has no edits to
-  spend, Text otherwise): a wrap, a short struck run and white space are free where they are free in `present`; case
+  spend, Text otherwise): a wrap, a struck run and white space are free where they are free in `present`; case
   and footnote marks still count.
 - **Scope.** `verbatim`.
 - **Why.** The region and the claim are the same text; two readings of it would fork.
-- **Source.** [verbatim.md](verbatim.md) "The comparison"; commit 887fb330; [schema.md](schema.md).
+- **Source.** [verbatim.md](verbatim.md) "The comparison"; [schema.md](schema.md).
 - **Enforcement.** `M532`, `M601`,
   `tests/metamorphic/test_cross_type.py::test_a_verbatim_pass_is_an_order_pass_on_each_side_of_its_content`.
   Documented difference (not a fork): a flat wrap and a footnote mark in the region are text (`vb-wrap-flat-is-text`,
@@ -271,11 +264,11 @@ pages, and [tests/metamorphic/README.md](../../tests/metamorphic/README.md) (the
   for a handwriting page, `min(2, G // 40)` for a degraded page, and 0 otherwise; a claim under 12 graphemes has
   budget 0.
 - **Scope.** The gold of `present`, `order`, `table_cell` text claims (the types with a `max_diffs`).
-  Math gets no edit budget: an equation claim (`present.latex`) is read at budget 0 as a whole expression (Hunter 12-12,
-  via the OPB overseer; `M530`: a term added or a term before it fails; P9), so no `max_diffs` loosens it.
+  Math gets no edit budget: an equation claim (`present.latex`) is read at budget 0 as a whole expression (`M530`: a term added
+  or a term before it fails; P9), so no `max_diffs` loosens it.
 - **Why.** A budget forgives the noise of a source, never the content: it grows only where the page is hard to read,
   and with the claim's length.
-- **Source.** Hunter 12-04, enforced 12-12 (stated by the OPB overseer; the gate is gatefix's work).
+- **Source.** [schema.md](schema.md) (`max_diffs`) and [present-latex.md](present-latex.md) (math gets no budget).
 - **Enforcement.** Where a math claim starts and ends on the page is read by fixed boundaries, each a relation: primes written four ways (`M625`) and a claim quoted up to a point inside an open `$..$` span (`M627`); the term-boundary rule (an equation found only at a term boundary: a sentence-ending point, a `\text{}` or an em space that sets it apart, an array cell) is v1.2. Enforced as well by the strict gold lint rule `budget-rule` (a text claim's `max_diffs` above the rule `min(3, G // 25)` for a
   handwriting page, `min(2, G // 40)` for a degraded or rotated one, else 0, is a hit; a math claim is 0), planted rows in
   `tests/package/test_lint.py`. Today's related behaviour: a budget counts exact edits
@@ -290,14 +283,14 @@ pages, and [tests/metamorphic/README.md](../../tests/metamorphic/README.md) (the
   script, case, notation, number format or value is written: `①` is not `1`, Greek folds only as `κ` in a Latin word,
   case is exact where the gold sets `exact_case`, `1,000` is not `1000`.
   Two kinds of equivalence are named and allowed. The dash family (hyphen, en dash, em dash, figure dash, minus) stays
-  folded to `-`: one typesetting substitution across marks (Hunter 12-12, R2; its case rows are
+  folded to `-`: one typesetting substitution across marks (its case rows are
   `text-dash`, `text-dash-sign-fold`). And a syntax equivalence, not a notation change: a typed caret exponent is a
   superscript (`10^2` is `10²` is `10<sup>2</sup>`), and a fraction written stacked, with a slash or as a glyph is one
   fraction (P22).
   Leaders are layout on both sides, in the gold and in the output, in a relation text and in cell content alike. The
   leader glyphs are the dots (`…` counts three; the middle dot `·` and the ideographic stop `。` are dots here) and the
-  dash family: four or more dots (or dash glyphs) are layout, three or fewer are text (Hunter 12-12, via the OPB overseer; D6). In a locator
-  (P24) a trailing leader run at the end of a locator cell is layout at any length (Hunter 12-12, option A); the
+  dash family: four or more dots (or dash glyphs) are layout, three or fewer are text. In a locator
+  (P24) a trailing leader run at the end of a locator cell is layout at any length; the
   claims keep four and three. Runs of
   underscores or equals signs of three or more are not leaders but fill lines, a separate concept folded
   symmetrically at weight three (`normalize._underscore_run_sp`, `M132`). Dots are the rule at the tip
@@ -308,14 +301,12 @@ pages, and [tests/metamorphic/README.md](../../tests/metamorphic/README.md) (the
   because `。` folds to `.` only between two digits (R3).
 - **Scope.** The Id to Text fold (`reading/fold.py`) and every claim read through it.
 - **Why.** The fold forgives how a thing is drawn, never what is written (P22).
-- **Source.** Hunter 12-12 (the decisions of P11, P12, P22 and the fraction and enclosed-numeral decisions, gathered by
-  the OPB overseer).
-- **Status.** Signed: Hunter approved this wording 12-12.
+- **Source.** [reader.md](reader.md) (the fold) and [chain.md](chain.md); the rules of P11, P12 and P22.
 - **Enforcement.**
   `tests/package/test_principles.py::test_every_fold_op_and_reader_rule_carries_a_principle_class` (every op of
   `fold.FOLD` is `same-mark` or `layout`, every reader rule also may be `token`; an op with no class fails),
   `tests/package/test_principles.py::test_an_op_with_no_class_fails_the_registry`, `lint:normalizer-home`, `M1a`, `M1b`.
-  Idempotence proofs (folding twice is folding once) are owned by 1212-sonnet-proofs.
+  Idempotence proofs (folding twice is folding once) are separate relations.
   The typed caret exponent is one syntax with `<sup>` and a Unicode superscript (rule `caret_exponent`, law
   `caret-is-superscript`): `M591` (a caret, a `<sup>` and a glyph power never flip a verdict), `M594` (the exponent
   boundary: `x²y` is not found as `x²`), its registry class (`caret_exponent` is `same-mark` in the
@@ -334,7 +325,7 @@ pages, and [tests/metamorphic/README.md](../../tests/metamorphic/README.md) (the
   input (the dataset, saved outputs, git history, an optional package) and says which.
 - **Scope.** `tests/`.
 - **Why.** A skipped test is a promise the suite no longer keeps, and nobody sees it break.
-- **Source.** Hunter 12-12 (the challenge, "no test skips without a written law"); [CERTIFICATE.md](../../tests/metamorphic/CERTIFICATE.md)
+- **Source.** [CERTIFICATE.md](../../tests/metamorphic/CERTIFICATE.md)
   (a deviation is a strict xfail, with its entry).
 - **Enforcement.**
   `tests/metamorphic/test_certificate.py::test_each_status_matches_the_tests_xfail_marker`,
@@ -347,7 +338,7 @@ pages, and [tests/metamorphic/README.md](../../tests/metamorphic/README.md) (the
   the certificate that states it, and a mutant of the scorer that the relation kills (`mutation_check.py`).
 - **Scope.** `omni_parse_bench/` reading, chain and type code.
 - **Why.** A rule with no case is undocumented; a case with no relation is not defended against a later edit.
-- **Source.** Hunter 12-12 (the challenge); [tests/metamorphic/README.md](../../tests/metamorphic/README.md)
+- **Source.** [tests/metamorphic/README.md](../../tests/metamorphic/README.md)
   ("Each of M126 ... was shown to fail when the scorer rule it pins is removed").
 - **Enforcement.**
   `tests/package/test_scoring_reference.py::test_every_cited_case_exists`,
@@ -379,18 +370,18 @@ pages, and [tests/metamorphic/README.md](../../tests/metamorphic/README.md) (the
   is written in `reading/`, `chain/` or the math reader `math/` (its own symbols) only; other modules call the reader's fold, so no type folds text its own way.
 - **Scope.** `omni_parse_bench/` but `harness/`.
 - **Why.** It is how a type's private reading appears (P1, P3).
-- **Source.** Hunter 12-12 (the challenge: "a new text-normalizing function outside reading/ and chain/").
+- **Source.** P1 and P3 (a type reads text through the reader's fold); doc only for the lint.
 - **Enforcement.** `lint:normalizer-home` (a ratchet: the files that fold today outside `reading/`, `chain/` and `math/`
   are pinned with their counts; a new one, or a higher count, is a hit).
 
 ### P21. A threshold of these concepts is a named constant in its home module
 
-- **Statement.** A number that sets a cap of a concept of P2 (a struck run's words and characters, a leader's run
+- **Statement.** A number that sets a cap of a concept of P2 (a leader's run
   length, a mark's characters, a wrap or comb width) is a named constant in the concept's home module, used from
   there, never a literal at the place of use.
 - **Scope.** `reading/`, `chain/`, `scorers/unit_tests/`.
 - **Why.** A cap written twice is two caps after the next change.
-- **Source.** Hunter 12-12 (the challenge: "a magic threshold ... that isn't a named constant in its home module").
+- **Source.** P2 (a concept is defined once, in its home module); doc only for the lint.
 - **Enforcement.** `lint:named-threshold` (the cap constants of P2 are defined only in the home module, and a
   comparison of a measured length of struck text against a bare literal is a hit).
 
@@ -405,7 +396,7 @@ pages, and [tests/metamorphic/README.md](../../tests/metamorphic/README.md) (the
   fraction, in math and in plain text (`1/2` is `\frac{1}{2}` is `½`; `¼` is `1/4`).
 - **Scope.** Every type that compares text, numbers or symbols.
 - **Why.** A scorer that normalizes a notation credits a system for what the page does not say.
-- **Source.** Hunter 12-12 (decision on D5, and the fraction equivalence, via the OPB overseer).
+- **Source.** [reader.md](reader.md) (the fold) and [present-number.md](present-number.md) (the number classes); the fraction rule of P22.
 - **Enforcement.**
   `M12c` (a number matches its separators as written), `M438`, `M439` (digit scripts), `M15a` (exact case),
   `tests/metamorphic/test_script_spellings.py::test_another_digit_or_the_other_script_still_fails`,
@@ -424,7 +415,7 @@ pages, and [tests/metamorphic/README.md](../../tests/metamorphic/README.md) (the
   printed; `no_invented_text` accepts either reading.
 - **Scope.** Combs (`reading/reader/combs.py`) and footnote marks (P2), every type that reads page text.
 - **Why.** A printed box per character or a note mark is layout, not content, and a model may write it either way.
-- **Source.** Hunter 12-12 (D6, via the OPB overseer).
+- **Source.** [reader.md](reader.md) "Math and combs"; law `comb_runs`.
 - **Enforcement.** `tests/reading/test_comb_fields.py::test_a_present_comb_is_its_characters_joined`,
   `tests/metamorphic/test_format_and_style.py::test_a_footnote_mark_after_the_answer_does_not_change_a_present_verdict`,
   `lint:predicate-home`.
@@ -453,8 +444,7 @@ pages, and [tests/metamorphic/README.md](../../tests/metamorphic/README.md) (the
   Not covered: the two texts of an `order` test are both claimed, each at its own budget.
 - **Why.** A locator carries no content of its own: a system that breaks a header or a label differently from the
   page has not misread the claim, and a claim never graded at the point it is written would score a layout choice.
-- **Source.** The OPB overseer, 12-12 (the locator rows of the relation audit); the law is in table_cell.md and
-  verbatim.md.
+- **Source.** [table_cell.md](table_cell.md) and [verbatim.md](verbatim.md) (the locator rows).
 - **Enforcement.**
   `tests/tables/test_relation_locators.py::test_blanks_dropped_or_added_cost_nothing_in_a_relation`,
   `tests/tables/test_relation_locators.py::test_a_wrong_letter_in_a_relation_still_fails_at_no_budget`,
@@ -474,16 +464,14 @@ pages, and [tests/metamorphic/README.md](../../tests/metamorphic/README.md) (the
 - **Why.** A form or a report writes a table in a cell of another; reading the inner rows as rows of the outer table
   made a nested cell take its neighbours from the outer table (the wrong left heading, the next row of another table as
   the value below) and cost memory in proportion to the depth.
-- **Source.** The OPB overseer, 12-12 (the B measurement of the tip: 75 verdicts that the old model failed and 7 that
-  the heading inheritance fixed; the 12-run rescore of fb591c40 against 331d1fd7: 0 pass-to-fail, 70 fail-to-pass).
+- **Source.** [table_cell.md](table_cell.md) (nested tables).
 - **Enforcement.** `M569`, case rows `cell-nested-heading`, `cell-nested-heading-other`, `cell-nested-down-edge`
   ([table_cell.md](table_cell.md)), `tests/tables/test_deep_nesting.py`.
 
 ## The relations that prove the principles
 
 The relations (`tests/metamorphic`) a principle rests on, as the certificate numbers them; the *Enforcement* line of each
-principle lists them with their tests. P10: see the table below (its relations are owned by 1212-sonnet-quant and 1212-sonnet-strike; the
-the old cliff relations (replaced by `M601`) described the two-word cap and are not proofs of it).
+principle lists them with their tests. P10: see the table below (its relations are listed there).
 
 | Principle | Relations at this tip |
 |---|---|
@@ -498,7 +486,7 @@ the old cliff relations (replaced by `M601`) described the two-word cap and are 
 
 ## Not yet principles
 
-Left out because no source rules them yet: an exact policy for a gold `max_diffs`, the heading cap and the
-struck/leader predicate rewrite (1212-sonnet-strike), the table-cell ratio matcher and the `#` mark
-(1212-sonnet-unif), the leader glyph thresholds the code does not yet follow (dashes: chain.md reads three dashes as a leader, the
-decision says four; middle dots and ideographic stops between words; 1212-sonnet-strike), the fold proofs (1212-sonnet-proofs), the vendored KaTeX (1212-sonnet-pykatex).
+Left out because no rule states them yet: an exact policy for a gold `max_diffs`, the heading cap, the rewrite of the
+struck and leader predicates into one home, the table-cell ratio matcher and the `#` mark, the leader glyph thresholds
+the code does not yet follow (dashes: `chain.md` reads three dashes as a leader, the rule says four; middle dots and
+ideographic stops between words), the fold proofs and the vendored KaTeX.

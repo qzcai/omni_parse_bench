@@ -66,18 +66,17 @@ def test_every_principle_has_its_fields_and_an_enforcement_entry(n):
         assert p["fields"].get(f), f"P{n} has no {f}"
     enf = p["fields"]["Enforcement"]
     assert p["items"] or "MISSING" in enf or "PENDING" in enf, f"P{n} names no test, relation or lint and does not say MISSING"
-    if "MISSING" in enf:
-        assert re.search(r"1212-[a-z]+|gatefix|Hunter", enf), f"P{n} says MISSING without an owner"
-    if not pending and "Hunter" in p["fields"]["Source"] and "no Hunter decision" not in p["fields"]["Source"]:
-        assert re.search(r"Hunter \d\d-\d\d", p["fields"]["Source"]), f"P{n} cites Hunter without a date"
+    if not pending:
+        # a rule's source is the spec or the law it comes from: a link to a page, a backticked case or law, or "doc only"
+        assert re.search(r"\]\(|`[^`]+`|doc only", p["fields"]["Source"]), f"P{n} names no spec section, law or case as its source"
 
 
-PENDING_HUNTER: set[int] = set()     # principles whose enforcement is owned by a branch not merged yet (strict xfail: it flips when the owner lands)
+PENDING_ENFORCEMENT: set[int] = set()     # principles whose enforcement is not complete (strict xfail: it flips when it is)
 
 
 @pytest.mark.parametrize("n", [pytest.param(n, marks=pytest.mark.xfail(
-    reason="the principle is pending Hunter's draft or its enforcement is not merged yet", strict=True))
-    if n in PENDING_HUNTER else n for n in sorted(principles())])
+    reason="the principle's wording is pending or its enforcement is not complete", strict=True))
+    if n in PENDING_ENFORCEMENT else n for n in sorted(principles())])
 def test_no_principle_lacks_its_enforcement(n):
     enf = principles()[n]["fields"]["Enforcement"]
     assert "MISSING" not in enf and "PENDING" not in enf, f"P{n} ({principles()[n]['title']}) is {'MISSING' if 'MISSING' in enf else 'PENDING'}: {enf[-300:]}"

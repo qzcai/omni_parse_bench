@@ -49,7 +49,7 @@ What the test ignores:
 | I | ligature | `final` | `ﬁnal` | pass | `text-ligature` |
 | P | a wave dash is no tilde (R4: 〜 kept) | `a〜b` | `<p>a~b</p>` | fail | `text-wave-dash-kept` (M615) |
 | P | and a tilde is no wave dash | `a~b` | `<p>a〜b</p>` | fail | `text-wave-dash-kept-reverse` (M615) |
-| I | an asterisk operator is the asterisk (Hunter: one glyph; the golds from PDFs write ∗ where pages print *) | `a∗b` | `<p>a*b</p>` | pass | `text-asterisk-operator-is-asterisk` (M616) |
+| I | an asterisk operator is the asterisk (one glyph: PDF text layers write ∗ where pages print *) | `a∗b` | `<p>a*b</p>` | pass | `text-asterisk-operator-is-asterisk` (M616) |
 | I | and an asterisk is the asterisk operator | `a*b` | `<p>a∗b</p>` | pass | `text-asterisk-operator-is-asterisk-reverse` (M616) |
 | I | a wave dash on both sides is itself | `a〜b` | `<p>a〜b</p>` | pass | `text-wave-dash-same` (M615) |
 | I | full-width digits | `12` | `１２` | pass | `text-fullwidth` |
@@ -67,8 +67,8 @@ What the test ignores:
 | I | a one-letter host alone: the raised run is a mark | `R` | `<p>R<sup>2</sup></p>` | pass | `text-sup-host-alone` |
 | I | a raised letter reads as a letter | `xn` | `<p>x<sup>n</sup></p>` | pass | `text-sup-letter-n` |
 | I | a two-digit mark after a name | `Smith` | `<p>Smith<sup>12</sup></p>` | pass | `text-sup-name-two-digits` |
-| I | a three-digit mark (the old cap) | `Smith` | `<p>Smith<sup>123</sup></p>` | pass | `text-sup-three-digits` |
-| I | a four-digit mark (past the old cap) | `Smith` | `<p>Smith<sup>1234</sup></p>` | pass | `text-sup-four-digits` |
+| I | a three-digit mark | `Smith` | `<p>Smith<sup>123</sup></p>` | pass | `text-sup-three-digits` |
+| I | a four-digit mark | `Smith` | `<p>Smith<sup>1234</sup></p>` | pass | `text-sup-four-digits` |
 | I | a four-digit run read as text | `Smith1234` | `<p>Smith<sup>1234</sup></p>` | pass | `text-sup-four-digits-text` |
 | I | a bracketed number of five digits is a mark | `Smith` | `<p>Smith [12345]</p>` | pass | `text-sup-bracket-long` |
 | I | a glued run of four raised glyphs after a name is a mark | `Smith` | `<p>Smith⁴⁵⁶⁷</p>` | pass | `text-sup-glyph-long` |
@@ -393,10 +393,10 @@ What it penalizes:
 | P | a look-alike character | `l` | `1` | fail | `text-homoglyph` |
 | P | markdown stars printed in html inside a word (glued to its end they are a footnote mark) | `Total Due` | `To**tal** Due` | fail | `text-literal-stars` |
 | I | a struck run of any length is optional: a long one (here 5 words, 25 characters) is left out as a short one is (law: struck text is read both ways) | `Smith and Jones` | `<p>Smith <del>wrong text that is long here</del> and Jones</p>` | pass | `text-strike-long` |
-| I | a struck run of two words is optional (the old cliff, 2 words) | `Smith and Jones` | `<p>Smith <del>wrong text</del> and Jones</p>` | pass | `text-strike-2-words` |
-| I | a struck run of three words is optional (the old cliff, 3 words) | `Smith and Jones` | `<p>Smith <del>wrong text here</del> and Jones</p>` | pass | `text-strike-3-words` |
-| I | a struck word of 20 characters is optional (the old cliff, 20 characters) | `Smith and Jones` | `<p>Smith <del>abcdefghijklmnopqrst</del> and Jones</p>` | pass | `text-strike-20-chars` |
-| I | a struck word of 21 characters is optional (the old cliff, 21 characters) | `Smith and Jones` | `<p>Smith <del>abcdefghijklmnopqrstu</del> and Jones</p>` | pass | `text-strike-21-chars` |
+| I | a struck run of two words is optional | `Smith and Jones` | `<p>Smith <del>wrong text</del> and Jones</p>` | pass | `text-strike-2-words` |
+| I | a struck run of three words is optional | `Smith and Jones` | `<p>Smith <del>wrong text here</del> and Jones</p>` | pass | `text-strike-3-words` |
+| I | a struck word of 20 characters is optional | `Smith and Jones` | `<p>Smith <del>abcdefghijklmnopqrst</del> and Jones</p>` | pass | `text-strike-20-chars` |
+| I | a struck word of 21 characters is optional | `Smith and Jones` | `<p>Smith <del>abcdefghijklmnopqrstu</del> and Jones</p>` | pass | `text-strike-21-chars` |
 | P | a word that is not struck is still compared: a long struck run does not excuse another word | `Smith and Jones` | `<p>Smith <del>wrong text that is long here</del> and Jonas</p>` | fail | `text-strike-long-other` |
 | I | a raised run of any length is read as a mark (removed) and as text: a positive claim passes on either | `Smith and Jones` | `<p>Smith <sup>wrong text</sup> and Jones</p>` | pass | `text-sup-long-run` (M323) |
 | I | a raised word of 4 to 12 characters is read as a mark (removed) and as text | `this little entry` | `<p>this little <sup>tiny</sup> entry</p>` | pass | `text-sup-not-after-strike` |
@@ -573,10 +573,8 @@ the gold writes is compared ([reader.md](reader.md)). A marker is:
 - a mark written as raised TeX in a math span after a word (`cancer$^{\dagger}$`, `\(^{\S}\)`, `$cancer^{\P}$`; the commands `\dagger`, `\ddagger`, `\S`, `\P`, `\ast` or the glyph itself) is the raised mark, as `<sup>†</sup>` is (case text-tex-section-mark); a different mark is another mark, and a symbol that is not raised in running math (`$a \S b$`) stays a symbol;
 - a raised run with no digit, letters included (`Smith<sup>a</sup>`, `1<sup>st</sup>`), before or after a word: it
   is never a word, so it does not block a match that starts at the Thai, Lao or Khmer text after it.
-- struck-through text (`<s>`, `<strike>`, `<del>`, a strike overlay) that is at most two words and 20 characters: the page may be read without it, as a
-  crossed-out word or two is optional; a longer struck run is text and stays in the match (`Smith and Jones` is not found in `Smith <del>wrong text that is long here</del> and Jones`,
-  case text-strike-long; `Smith <del>wrong</del> and Jones`, case text-strike-short). The page as it is, struck text included, is read as well, and the cap holds for
-  `order`, `repeat`, `absent` and `table_cell` alike;
+- struck-through text (`<s>`, `<strike>`, `<del>`, a strike overlay), of any length: the page may be read without it
+  (the rule is stated once, in [reader.md](reader.md) "Who reads how"; cases `text-strike-short`, `text-strike-long`);
 
 A signed exponent after two one-letter units joined by a blank (`g L−1`, `W m−2`) is read as the output's raised one is (`g L<sup>−1</sup>`, `g L⁻¹`, cases text-unit-exponent-raised and text-unit-exponent-glyph); another digit is another exponent (case text-unit-exponent-other) (relation M317).
 
@@ -624,8 +622,8 @@ The full rule is in [reader.md](reader.md#a-filled-comb-rule-comb_runs). The cas
 | I | a comb inside a longer line | `Numéro 1 8 5 0 5 fin` | `Numéro 18505 fin` | pass | `comb-in-line` |
 | P | a changed character in the comb | `1 8 5 0 5` | `1 8 6 0 5` | fail | `comb-changed-digit` |
 | I | a character more after the comb: the characters as written hold the gold (the page as written is read too) | `1 8 5` | `1 8 5 0` | pass | `comb-longer` |
-| I | two single digits are a comb (the old cliff, 2 boxes) | `12` | `1 2` | pass | `comb-two-digits` |
-| I | three single digits are a comb (the old cliff, 3 boxes) | `123` | `1 2 3` | pass | `comb-three-digits` |
+| I | two single digits are a comb | `12` | `1 2` | pass | `comb-two-digits` |
+| I | three single digits are a comb | `123` | `1 2 3` | pass | `comb-three-digits` |
 | I | two single capitals are a comb | `AB` | `A B` | pass | `comb-two-letters` |
 | I | a gold of two boxes against the characters joined | `1 2` | `12` | pass | `comb-two-gold` |
 | I | a gold of two single capitals against the letters joined | `A B` | `AB` | pass | `comb-two-letters-gold` |
@@ -674,7 +672,7 @@ what it prints:
   Without stops the region runs to the end of the page, so the next field's value counts against the field.
 - `printed`: the placeholder the page prints in the field (`__/__/____`, `DD / MM / YYYY`). One copy of it may follow
   the label.
-- Struck text is read as everywhere else (law `struck_is_optional`): a struck run (`<s>`, `<del>`, `<strike>`) of at most two words and 20 characters beside the label is a crossed-out entry and no value, so the field stays blank (`Date of birth: <s>N/A</s>` holds); a longer struck run, a struck run beside an unstruck value, and the value alone fill it (relations M502, M503, M265, M349).
+- Struck text is read as everywhere else (law `struck_is_optional`): a struck run (`<s>`, `<del>`, `<strike>`) of any length beside the label is a crossed-out entry and no value, so the field stays blank (`Date of birth: <s>N/A</s>` holds); a struck run beside an unstruck value, and the value alone, fill it.
 
 **The test passes when every occurrence of the label is blank.** An occurrence is a copy of the folded label at a
 word edge (not inside a longer word, not cut out of a longer number; a page that glues its words is searched with
@@ -771,7 +769,7 @@ edge, in one paragraph or one table cell`, `'Date of birth:' is followed by '01/
 | I | a label that ends in its own `*` is found with it, behind a placeholder in the cell | `Meghatalmazott aláírása*` | `<table><tr><td>.....<br/>Meghatalmazott aláírása*</td></tr></table>` | pass | `blank-cell-label-with-star` |
 | I | a short struck run drawn with overlay letters is a crossed-out entry, as `<del>` is | `Name :` | `<p>Name : d̶o̶n̶e̶</p>` | pass | `blank-struck-overlay` |
 | I | a short entry struck by an inline `line-through` style is a crossed-out entry, as `<del>` is | `Name :` | `<p>Name : <span style="text-decoration-line: line-through">done</span></p>` | pass | `blank-struck-css` (M535) |
-| I | a crossed-out entry of any length is no value: the field read without it is blank (the old cliff, 3 words) | `Name :` | `<p>Name : <s>one two three four</s></p>` | pass | `blank-struck-long` |
+| I | a crossed-out entry of any length is no value: the field read without it is blank | `Name :` | `<p>Name : <s>one two three four</s></p>` | pass | `blank-struck-long` |
 | P | a text layer that glues words: each space lost between letters costs an edit (law: space_charged_words) | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<p>Dateofbirth:____Placeofbirth:Paris</p>` | fail | `blank-glued-words` |
 | I | markdown, as the harness converts it | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `Name: Ann\n\nDate of birth: \n\nPlace of birth: Paris` | pass | `blank-markdown` |
 | I | a two-column label and value table, the value cell empty | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<table><tr><td>Date of birth:</td><td></td></tr><tr><td>Place of birth:</td><td>Paris</td></tr></table>` | pass | `blank-table-2col` |

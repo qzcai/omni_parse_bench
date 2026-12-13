@@ -59,11 +59,9 @@ than in `content`. Otherwise it passes.
 retypeset or wrote, from the text its build holds. A born-digital PDF page's text layer counts as complete gold when it has at least 150 words and its
 script is segmented (written with spaces); a page in an unsegmented script is skipped. A layer that is garbled
 (control characters, few `\w` words) or misses printed text is excluded, and its tests are dropped from the
-dataset. The layer is read with pdfium (`get_text_range`, page 1). Known risk: on the public pages, with each
-PDF's text layer standing in for the gold, a hand audit of 100 failing outputs found 17 where the page does
-print the repeat: a citation page whose text layer is garbled, tick labels repeated across the panels of a
-chart, notes shared by two drawings of an engineering plan, and a page in Thai. Measured pass rate (final3b):
-the top 5 systems pass 99.0% of the text-layer guards and 99.3% of those with panel gold. Leave out figure
+dataset. The layer is read with pdfium (`get_text_range`, page 1). Known risk: a text layer standing in for the gold can miss a
+repeat the page does print: a citation page whose text layer is garbled, tick labels repeated across the panels of a
+chart, notes shared by two drawings of an engineering plan, and a page in Thai. Leave out figure
 and chart text on both sides (the text view drops a `<figure>`; the gold leaves its text out), and pages in a
 script written without spaces.
 
