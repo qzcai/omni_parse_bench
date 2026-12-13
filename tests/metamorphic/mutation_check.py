@@ -267,7 +267,7 @@ MUTATIONS: list[tuple[str, str, str, str]] = [
      '        if "^" in data and not self.inert and not marks & {"sup", "sub", "code"}:',
      '        if False:'),
     ('M800', 'scorers/unit_tests/layout_format.py',
-     '    return kept or places',
+     '    return kept',
      '    return places'),
     ('M800', 'scorers/unit_tests/layout_format.py',
      'WIDE_SPAN, WIDE_GRAM, WIDE_STEPS = 1500, 8, 2000',

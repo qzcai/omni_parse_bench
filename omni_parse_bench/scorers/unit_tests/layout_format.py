@@ -301,10 +301,15 @@ def _exact_edges(places: list[tuple[int, int, int, int]], p: Format, flat: marks
                  ) -> list[tuple[int, int, int, int]]:
     """Of the places the context has by its letters, those that also hold the context's own edge symbols
     (`-distinguishing)` is found where the page writes `-distinguishing)`, not at every `distinguishing`),
-    when there are any; else all of them. Present's word edges leave a symbol at the edge free, a test's
-    context is there to tell one place from another."""
+    when it has any (a context locates the span: a punctuation mark at its edge that the page lacks is not
+    found, as M564's locators free blanks and nothing else)."""
     context = "".join(x or "" for x in (p.before, p.span, p.after))
-    text = "".join(marks.fold(c) for c in context if not c.isspace())
+    from omni_parse_bench import chain
+
+    with chain.slash_bounds(context):    # (maths as the text it renders: its `$` are no edge symbols)
+        toks = chain.tokens_of_gold(context)
+    shown = [t.canon if t.cls == "Math" else t.text for t in toks]
+    text = "".join(marks.fold(c) for x in shown for c in x if not c.isspace())
     lead = text[:len(text) - len(text.lstrip("".join(c for c in text if not c.isalnum())))]
     trail = text[len(text.rstrip("".join(c for c in text if not c.isalnum()))):]
     if not (lead or trail):
@@ -312,7 +317,7 @@ def _exact_edges(places: list[tuple[int, int, int, int]], p: Format, flat: marks
     kept = [x for x in places
             if flat.text[max(0, x[0] - len(lead)):x[0]].lower() == lead.lower()
             and flat.text[x[3]:x[3] + len(trail)].lower() == trail.lower()]
-    return kept or places
+    return kept
 
 
 def _letters(text: str) -> str:

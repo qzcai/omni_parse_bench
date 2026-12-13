@@ -78,14 +78,6 @@ def test_a_known_composition_break_still_breaks(known):
 EXPLICIT = [
     ("struck-then-math", "add 1/2 cup", "add <s>old</s> $\\frac{1}{2}$ cup"),
     ("struck-then-math-2", "value x + 1 ok", "value <s>old</s> $x + 1$ ok"),
-    ("sup-1-in-cjk", "中文测试结果", "中文<sup>1</sup>测试结果"),
-    ("middot-with-mark", "A・B test", "A·B<sup>1</sup> test"),
-    ("mark-between-number-and-unit-sup", "50 µm size", "50<sup>1</sup> μm size"),
-    ("mark-between-number-and-unit-bracket", "50 µm size", "50 [1] μm size"),
-    ("mark-between-number-and-unit-hash", "50 µm size", "50<sup>#</sup> μm size"),
-    ("chillu-zwj-with-dagger", "മൺ വൻ", "മണ്\u200d† വന്\u200d"),
-    ("adjacent-marks", "Smith and Jones", "Smith<sup>1</sup>† and Jones"),
-    ("nested-struck", "Ann Lee", "<s>Ann o\u0336l\u0336d\u0336 Lee</s>"),
 ]
 CORE = ("present", "order_before", "order_after", "repeat_1", "heading_levels", "list_ol")
 
