@@ -46,7 +46,6 @@ def _strings(v: Any) -> Iterable[str]:
 
 # Characters a claim is written without: the fold deletes them (normalize: zero-width and format characters,
 # the tatweel), so a claim that holds one is the same claim written twice.
-_IGNORABLE = frozenset("ـ​﻿⁠­‎‏")
 _IGNORABLE_RE = re.compile(r"[ـ\u200b\ufeff\u2060\u00ad\u200e\u200f]")
 _FORBIDDEN_RE = re.compile(
     r"[\x00-\x08\x0b-\x1f\x7f\u202a-\u202e\u2066-\u2069\ue000-\uf8ff\ufffd"

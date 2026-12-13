@@ -126,9 +126,6 @@ _CROSSES = "✗✘✕✖☓❌"
 _NEUTRAL = "☑☒🗹■◼⬛▣●◉"
 _UNCHECKED_GLYPHS = "☐□▢◻❏❑❒⬜▫◽⬚🔲○◯"
 _CHECKED = re.compile(f"[{_TICKS}{_CROSSES}{_NEUTRAL}]")
-_TICK_GLYPH = re.compile(f"[{_TICKS}]")
-_CROSS_GLYPH = re.compile(f"[{_CROSSES}]")
-_UNCHECKED = re.compile(f"[{_UNCHECKED_GLYPHS}]")
 # Note: ⊠ (U+22A0) is not here: it is the squared-times operator, and a form that draws a box with it is
 # not told from maths typed as text, so it stays as written (deferred; no public test reads it). `\boxtimes`
 # and `\boxed{\times}` are boxes: the math reader writes them ☒.

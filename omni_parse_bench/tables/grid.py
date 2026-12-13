@@ -7,7 +7,6 @@ from __future__ import annotations
 
 Cell = tuple[int, int]
 
-_STEPS = {"up": (-1, 0), "down": (1, 0), "left": (0, -1), "right": (0, 1)}
 _EMPTY: frozenset[Cell] = frozenset()
 
 

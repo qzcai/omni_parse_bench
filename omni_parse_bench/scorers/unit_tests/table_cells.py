@@ -239,9 +239,8 @@ def _marks_gone(text: str) -> str:
     return text if m is None or m.start() == 0 else text[:m.start()]
 
 
-_LEADER_CHARS = re.escape(leaders.GLYPHS)
 _TRAILING_RUN = re.compile(
-    rf"(?<![\s{_LEADER_CHARS}])(?:\s*[{_LEADER_CHARS}])++(?=\s*(?:</[^>]+>\s*)*\Z)"
+    rf"(?<![\s{re.escape(leaders.GLYPHS)}])(?:\s*[{re.escape(leaders.GLYPHS)}])++(?=\s*(?:</[^>]+>\s*)*\Z)"
 )
 
 
@@ -390,27 +389,6 @@ def _unpadded(page: str) -> str:
             return m[1]
         return m[0]
     return _PADDED_SPAN.sub(body, page)
-
-
-_UNIT_SPACE = re.compile(r"(?<=\d) (?=[%\u2030\u00b0$\u20ac\u00a3\u00a5])|(?<=[$\u20ac\u00a3\u00a5]) (?=\d)")
-
-
-_SPACED_WORD = re.compile(r"(?<=\d) ([^\W\d_]+)(?![^\W_])")
-
-
-_UNITS_FOLDED = None
-
-
-def _unit_spaces_gone(cell: str) -> str:
-    """The cell without the space between a number and a listed unit, `%` or currency sign; a
-    space before any other word stays (`5 cats` is not `5cats`)."""
-    global _UNITS_FOLDED
-    if _UNITS_FOLDED is None:
-        from omni_parse_bench.math import quantity
-
-        _UNITS_FOLDED = frozenset(u.lower() for u in quantity.UNITS)
-    cell = _UNIT_SPACE.sub("", cell)
-    return _SPACED_WORD.sub(lambda m: m[1] if m[1].lower() in _UNITS_FOLDED else m[0], cell)
 
 
 REASON_EDITS = 8   # the most edits the failure reason looks for

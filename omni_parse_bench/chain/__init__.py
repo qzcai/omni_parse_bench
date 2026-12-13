@@ -1347,7 +1347,6 @@ def _dropped_exponent_digits(cs: list[Cell]) -> set[str]:
 
 
 _ACT_KINDS = frozenset("upxq")
-_RAISED_GLYPHS = "\u2070\u00b9\u00b2\u00b3\u2074\u2075\u2076\u2077\u2078\u2079\u207b"
 _SIGNED_Q = re.compile(r"-\d+")
 
 
@@ -1494,7 +1493,7 @@ def _align_unit_chains(
     if not (_has_unit_exponent(a) or _has_unit_exponent(b)):
         return a, b
     if not any(
-        t.cls == MATH or "sup" in t.markup or any(ch in _RAISED_GLYPHS for ch in t.text)
+        t.cls == MATH or "sup" in t.markup or any(ch in _RAISED for ch in t.text)
         for t in a_toks + b_toks
     ):
         return a, b  # two plain chains keep their own blanks (`M-1s-1` is not `M-1 s-1`)
@@ -2148,7 +2147,6 @@ _MARK_SYMBOLS = frozenset("\u2020\u2021*\u00a7\u00b6#")
 
 
 _OPERATORS = frozenset("+\u2212=\u00d7\u00f7<>\u2264\u2265-")
-_RAISED_GLYPHS = frozenset("\u2070\u00b9\u00b2\u00b3\u2074\u2075\u2076\u2077\u2078\u2079\u207a\u207b")
 
 
 def _droppable_mark(base: list, i: int, key: frozenset) -> bool:
@@ -2157,7 +2155,7 @@ def _droppable_mark(base: list, i: int, key: frozenset) -> bool:
     a listed operator: those readings are the older laws') and is not inside a word or between two numbers
     (it never joins or splits them)."""
     t = base[i]
-    if "marks" in key and set(t.text) <= _RAISED_GLYPHS:
+    if "marks" in key and set(t.text) <= _RAISED:
         return False
     # a wall of marks is no footnote: more than a few in a row (blanks between) stay,
     # so words are not joined across it

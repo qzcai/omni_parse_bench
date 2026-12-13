@@ -265,20 +265,6 @@ def _blank_token(x) -> bool:
     return x.cls in ("Space", "Break") or (x.cls == "Sym" and x.text in _PLACEHOLDER_SYMS)
 
 
-def _line_start(text: str, cell: str, start: int) -> int:
-    """Where, in the folded `cell` of the raw cell `text`, the line (paragraph or `<br>` line) holds the
-    label that starts at `start`; 0 when the folded lines do not make up the folded cell."""
-    lines = [f for line in re.split(r"[\u2029\n]", text) if (f := _fold(line).strip())]
-    if " ".join(lines) != cell.strip():
-        return 0
-    at = 0
-    for line in lines:
-        if start < at + len(line) + 1:
-            return at
-        at += len(line) + 1
-    return 0
-
-
 def _before(label: str, t: Present, hay: str, start: int, line: int = 0) -> str:
     """Why the text before the label that starts at `start` in the folded `hay` (a paragraph, a line or a
     cell) holds a value, or "" when it is blank, or when another field's label comes first (what follows
