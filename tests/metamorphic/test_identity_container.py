@@ -21,9 +21,7 @@ _START = "verbatim: the start anchor swallows its own text and part of the regio
 KNOWN: dict[tuple[str, str], str] = {
     ("Line Regulation ....", "verbatim_content"): "verbatim: a trailing leader of the content is read as text where the page prints it",
 }
-# (gold, page, family) pairs on which the verdict depends on the container today: all `blank_field` (a label in a cell reads a comb, a caret,
-# a unit exponent, a final sigma, a mark, a fill line or math apart from the same label in a paragraph)
-KNOWN_CONTAINER: set[tuple[str, str, str]] = set()   # all 19 blank_field pairs agree
+
 
 
 @pytest.mark.parametrize("family, s", STRINGS, ids=[f"{f}:{i}" for i, (f, _) in enumerate(STRINGS)])
@@ -119,18 +117,9 @@ def test_a_claims_verdict_does_not_depend_on_the_element_that_holds_the_text(gol
     split = {}
     for fam, per in families(gold, page).items():
         seen = {v for v in per.values() if v is not None}
-        if len(seen) > 1 and (gold, page, fam) not in KNOWN_CONTAINER:
+        if len(seen) > 1:
             split[fam] = per
     assert not split, (gold, page, split)
-
-
-@more_evidence()
-@pytest.mark.parametrize("gold, page, fam", sorted(KNOWN_CONTAINER), ids=[f"kc{i}" for i in range(len(KNOWN_CONTAINER))])
-def test_a_known_container_split_still_splits(gold, page, fam):
-    """Each KNOWN_CONTAINER pair is a strict expected failure: when its fix lands the verdicts agree, this test fails and the pair is removed. [M606]
-    Why it matters for a score: an open split between containers is listed, never silent."""
-    per = families(gold, page)[fam]
-    assert len({v for v in per.values() if v is not None}) > 1, f"{gold!r} {page!r} {fam}: no longer splits: remove it from KNOWN_CONTAINER"
 
 
 @more_evidence()

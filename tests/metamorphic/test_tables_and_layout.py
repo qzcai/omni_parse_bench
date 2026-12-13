@@ -733,7 +733,7 @@ def old_package(tmp_path_factory):
     """The package at OLD_COMMIT, checked out from git into a folder of its own and run in a subprocess, so it
     shares no code with the working tree. Skipped when the history does not hold that commit."""
     if subprocess.run(["git", "cat-file", "-e", OLD_COMMIT], cwd=ROOT, capture_output=True).returncode:
-        pytest.skip(f"needs git history holding {OLD_COMMIT}")
+        pytest.skip(f"needs git history holding {OLD_COMMIT} (`git fetch --unshallow`)")
     where = tmp_path_factory.mktemp("old")
     tar = subprocess.run(["git", "archive", OLD_COMMIT, "omni_parse_bench"], cwd=ROOT, check=True,
                          capture_output=True).stdout

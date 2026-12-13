@@ -6,15 +6,12 @@ from __future__ import annotations
 
 import json
 import re
-import subprocess
-import sys
 from pathlib import Path
 
-import pytest
 from hypothesis import example, given
 from hypothesis import strategies as st
 
-from metamorphic.common import (HOLDS, TESTS, escaped, every_real_test, more_evidence, passes, pool_shard, relation,
+from metamorphic.common import (HOLDS, TESTS, escaped, more_evidence, passes, pool_shard, relation,
                                 sharded, text_strings)
 from metamorphic.test_blank_fields import MARKDOWN, OTHERS, fields_of, in_cell, one_line, paragraphs, read_across, two_columns, two_columns_th
 from omni_parse_bench.reading import normalize, views
@@ -374,41 +371,10 @@ def test_the_helpers_build_the_regions_they_say():
 
 # ------------------------------------------------------------------- other test types are unchanged
 
-# The baseline is the 1.10.0 release: the verdicts the real tests get from the package at that commit are the ones they
-# keep. (It was `39dc6db`, main before `verbatim`; the 1.10.0 rewrite changes verdicts on purpose, so a baseline older
-# than the release fails by construction.) Set it to the release head's SHA; None skips the comparison.
-BASELINE_COMMIT: str | None = None
 ROOT = Path(__file__).resolve().parents[2]
-RUNNER = """
-import json, sys
-sys.path.insert(0, sys.argv[1])
-from omni_parse_bench import score
-from omni_parse_bench.scorers.unit_tests import tests as gold
-out = []
-for test, html in json.load(sys.stdin):
-    [v] = score({"html": html}, [gold.test("p", test)])
-    out.append([v.result, v.why])
-json.dump(out, sys.stdout)
-"""
 
 
 BASELINE = Path(__file__).parent / "verbatim_old_verdicts.json"
-
-
-@pytest.fixture(scope="module")
-def old_package(tmp_path_factory):
-    """The package at BASELINE_COMMIT, checked out from git into a folder of its own and run in a subprocess, so it
-    shares no code with the working tree. A checkout without that commit fails: fetch the full history
-    (`git fetch --unshallow`)."""
-    if BASELINE_COMMIT is None:
-        pytest.skip("the 1.10.0 baseline commit is not set yet")
-    if subprocess.run(["git", "cat-file", "-e", BASELINE_COMMIT], cwd=ROOT, capture_output=True).returncode:
-        pytest.fail(f"needs git history holding {BASELINE_COMMIT}: run `git fetch --unshallow`")
-    where = tmp_path_factory.mktemp("old")
-    tar = subprocess.run(["git", "archive", BASELINE_COMMIT, "omni_parse_bench"], cwd=ROOT, check=True,
-                         capture_output=True).stdout
-    subprocess.run(["tar", "-x", "-C", str(where)], input=tar, check=True)
-    return where
 
 
 def _cases(tests) -> list[tuple[dict, str]]:
@@ -428,20 +394,6 @@ def _cases(tests) -> list[tuple[dict, str]]:
     return out
 
 
-def _compare(old_package, cases) -> None:
-    from omni_parse_bench import score
-    from omni_parse_bench.scorers.unit_tests import tests as gold
-    done = subprocess.run([sys.executable, "-I", "-c", RUNNER, str(old_package)], input=json.dumps(cases),
-                          check=True, capture_output=True, text=True).stdout
-    old = [tuple(x) for x in json.loads(done)]
-    new = [(v.result, v.why) for test, html in cases for v in score({"html": html}, [gold.test("p", test)])]
-    # Note: a `√` is a checked box since the fold reads it as a tick, so a why that quotes it names ☒.
-    differ = [(c[0]["id"], c[1][:60], o, n) for c, o, n in zip(cases, old, new, strict=True)
-              if o != n and "√" not in json.dumps(c[0]["args"], ensure_ascii=False)]
-    assert not differ, f"{len(differ)}/{len(cases)} differ, e.g. {differ[:3]}"
-    assert {n[0] for n in new} == {"pass", "fail"}, "the cases hold both verdicts"
-
-
 @relation(HOLDS, domain="136 frozen cases: the 34 html tests of tests/fixtures/invariants/ at 39dc6db x 4 pages "
                         "(its answer, a character dropped, a word added, an empty page)")
 def test_every_frozen_case_of_another_type_keeps_its_verdict():
@@ -455,7 +407,7 @@ def test_every_frozen_case_of_another_type_keeps_its_verdict():
     # Note: the 7 `format` cases on the answer with its final period dropped passed in the package at 39dc6db only
     # when the locator context matched its punctuation; the context only locates the span now (letters, blanks and
     # marks as a locator: Hunter's decision (c) of 12-12 16:13), so their frozen verdict is the new pass.
-    # Recorded by running `_cases` over the fixtures in the package at BASELINE_COMMIT (RUNNER); frozen so that
+    # Recorded by running `_cases` over the fixtures in the package at 39dc6db; frozen so that
     # a type added later never reaches the old package, which could not read it
     assert len(rows) == 136 and {r["result"] for r in rows} == {"pass", "fail"}
     assert not {r["test"]["test_type"] for r in rows} - {"present", "format", "repeat", "table_cell", "order",
@@ -463,14 +415,3 @@ def test_every_frozen_case_of_another_type_keeps_its_verdict():
     differ = [(r["test"]["id"], r["html"][:60], (r["result"], r["why"]), (v.result, v.why)) for r in rows
               for v in score({"html": r["html"]}, [gold.test("p", r["test"])]) if (v.result, v.why) != (r["result"], r["why"])]
     assert not differ, f"{len(differ)}/{len(rows)} differ, e.g. {differ[:3]}"
-
-
-@every_real_test("text tests", note="each on its answer, the answer altered, the answer and a word, and an "
-                                    "empty page; old package against new")
-def test_every_real_test_keeps_its_old_verdict(old_package):
-    """Every real text, order, repeat and table_cell test gets the verdict and the why that the package at the
-    1.10.0 release (`BASELINE_COMMIT`) gives on four pages, as in the check above, run from git in a subprocess; a
-    checkout without that commit fails rather than skips. [M158]
-    Why it matters for a score: as for M158, over the dataset's own tests."""
-    from metamorphic.common import CELL, ORDER, REPEAT, TEXT
-    _compare(old_package, _cases([*TEXT, *ORDER, *REPEAT, *CELL]))
