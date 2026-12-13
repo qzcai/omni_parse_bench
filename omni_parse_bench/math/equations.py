@@ -925,8 +925,8 @@ def _search(want: tuple[str, ...], hay: list[str], words: bool = False, exact: b
             alts += [enc(h) for h in sorted(seen_hay) if h != t and same(t, h)]
         # Note: a full stop outside math ends the test's equation; it never multiplies.
         if t in _PUNCT.values() and (t != "·" or last): alts.append(enc(_GAP + t))
-        # Note: a sentence's point and a dot are one glyph: `\\operatorname{s.t.}` for a gold's `\\text{s.t.}`, and
-        # a point before a text group for a bare one
+        # Note: a sentence's point and a dot are one glyph (a gold's text word `s.t.`, a page's operator name)
+        # as a point before a text group is for a bare one
         if t == "·": alts.append(enc(_STOP))
         if t == _STOP: alts.append(enc("·"))
         # Note: a display formula may leave out the sentence's punctuation that ends it.
