@@ -1404,16 +1404,23 @@ def test_the_full_stop_of_a_text_word_and_before_a_text_group_multiplies_nothing
 
 @relation(HOLDS, domain="a math span of n carets (`$x^2^2..$`) after a claim's words, n and 2n, at the sizes where a scan of the whole run per cell shows (40,000 and 80,000)", pool=None)
 def test_a_long_run_of_raised_digits_costs_time_in_proportion_to_its_length():
-    """Grading a page whose one math span holds 80,000 carets costs at most 2.8 times the page with 40,000 (a scan of the whole run for each of its cells
-    costs 4). [M632]
+    """Building the cells of a page whose one math span holds 160,000 carets costs at most 2.8 times 16 times the page with 10,000 (a scan of the
+    whole run for each of its cells costs 256 times). [M632]
     Why it matters for a score: grading time depends on the page's size alone (law `bounded_pages`)."""
-    def took(n, **how):
-        page = views.html("<p>hello world sample $x" + "^2" * n + "$</p>")
-        return least_cpu(lambda: text_claims.found(text_claims.Text("hello world sample", 0), page), **how)
+    from omni_parse_bench import chain
 
-    small = took(40000, enough=0.3)
-    large = took(80000, enough=2.8 * max(small, 0.3), far=28 * max(small, 0.3))
-    assert large < 2.8 * max(small, 0.3), (small, large)
+    def build(n, **how):
+        # the cells of the run of raised digits (one token), built alone: the part that asked the whole token for each cell
+        out = chain.tokens_of_output(views.html("<p>hello world sample $x" + "^2" * n + "$</p>").html)
+        rules = frozenset({"marks_free", "space_charged", "quantity_spec", "word_edges"})
+        return least_cpu(lambda: chain.cells(out, chain.WORDS, gold=False, rules=rules), **how)
+
+    # 16 times the run: linear costs 16 times, a scan of the token for each cell 40 to 80 times (measured: the cost of the mutant
+    # that asks again, 10k to 160k carets); the bound is the 2.8 of the other cost tests on top of the 16
+    small = build(10000, enough=0.02)
+    limit = 2.8 * 16 * max(small, 0.02)
+    large = build(160000, enough=limit, far=10 * limit)
+    assert large < limit, (small, large)
 
 
 
