@@ -419,15 +419,121 @@ def _absent_contradiction(tests: Sequence[_tests.Test]) -> list[Hit]:
             if t.test_type == "layout_kind" and t.params.kind in absent.get(t.page_id, ())]
 
 
+def _fold(text: str) -> str:
+    return " ".join(re.sub(r"[\W_]+", " ", text.casefold()).split())
+
+
+def _claimed(t: _tests.Test) -> str:
+    """The folded text a present, absent or verbatim test is about (a number is its digits; a formula, none)."""
+    c = t.params.content
+    return _fold(getattr(c, "text", None) or getattr(c, "number", None) or "") if t.test_type != "verbatim" \
+        else _fold(c or "")
+
+
+def _absent_in_present(tests: Sequence[_tests.Test]) -> list[Hit]:
+    """`absent-in-present`: a page does not require text it forbids: no absent test's text lies inside the text
+    of a present or verbatim test of the same page. The hit names the absent test."""
+    present: dict[str, list[tuple[str, str]]] = collections.defaultdict(list)
+    for t in tests:
+        if t.test_type in ("present", "verbatim") and (c := _claimed(t)):
+            present[t.page_id].append((c, t.id))
+    out = []
+    for t in tests:
+        if t.test_type == "absent" and (a := _claimed(t)):
+            if twin := next((i for c, i in present[t.page_id] if a in c), None):
+                out.append(Hit("absent-in-present", t.id, f"its text lies inside {twin}'s"))
+    return out
+
+
+def _reach(adj: Mapping[str, set[str]], src: str) -> set[str]:
+    seen: set[str] = set()
+    todo = [src]
+    while todo:
+        for w in adj.get(todo.pop(), ()):
+            if w not in seen:
+                seen.add(w)
+                todo.append(w)
+    return seen
+
+
+def _order_cycle(tests: Sequence[_tests.Test]) -> list[Hit]:
+    """`order-cycle`: a page does not require both orders: the order tests of a page, as a graph of before
+    to after (the gold's own texts), have no cycle, and no test has the same text before and after. The hit names every
+    order test on a cycle."""
+    by_page: dict[str, list[_tests.Test]] = collections.defaultdict(list)
+    for t in tests:
+        if t.test_type == "order":
+            by_page[t.page_id].append(t)
+    out = []
+    for orders in by_page.values():
+        edges = [(t.params.before, t.params.after, t.id) for t in orders]
+        adj: dict[str, set[str]] = collections.defaultdict(set)
+        for a, b, _ in edges:
+            adj[a].add(b)
+
+        back = {a: _reach(adj, a) for a in list(adj)}
+        out += [Hit("order-cycle", i, "its after-text leads back to its before-text") for a, b, i in edges
+                if a == b or a in back.get(b, ())]
+    return out
+
+
+def _repeat_counts(tests: Sequence[_tests.Test]) -> list[Hit]:
+    """`repeat-counts`: one count for one text: no two repeat tests of a page give the same text two counts.
+    The hit names the later test."""
+    seen: dict[tuple[str, str], tuple[int, str]] = {}
+    out = []
+    for t in tests:
+        if t.test_type != "repeat":
+            continue
+        c = t.params.content
+        key = (t.page_id, (getattr(c, "text", None) or getattr(c, "number", "")).strip())
+        if key in seen and seen[key][0] != t.params.expected_count:
+            out.append(Hit("repeat-counts", t.id, f"the count differs from {seen[key][1]}'s"))
+        seen.setdefault(key, (t.params.expected_count, t.id))
+    return out
+
+
+def _format_both_ways(tests: Sequence[_tests.Test]) -> list[Hit]:
+    """`format-both-ways`: a span is not claimed with and without a style: no mark is in one format test's
+    marks and another's absent list for the same span, before-text and after-text (nor in both lists of one)."""
+    spans: dict[tuple[str, str, str, str], list[tuple[set[str], set[str], str]]] = collections.defaultdict(list)
+    out = []
+    for t in tests:
+        if t.test_type != "format":
+            continue
+        p = t.params
+        key = (t.page_id, _fold(p.span), _fold(p.before or ""), _fold(p.after or ""))
+        on, off = set(p.marks), set(p.absent)
+        twin = next((i for m, a, i in spans[key] if on & a or off & m), None)
+        if twin or on & off:
+            out.append(Hit("format-both-ways", t.id, f"a mark is claimed both ways with {twin or 'itself'}"))
+        spans[key].append((on, off, t.id))
+    return out
+
+
+def _layout_kind_overlap(tests: Sequence[_tests.Test]) -> list[Hit]:
+    """`layout-kind-overlap`: a region has one kind: no two layout_kind tests of one page with different kinds
+    have boxes that overlap by more than half (intersection over union above 0.5). The hit names the later."""
+    seen: dict[str, list[tuple[Sequence[float], str, str]]] = collections.defaultdict(list)
+    out = []
+    for t in tests:
+        if t.test_type != "layout_kind":
+            continue
+        boxes = [tuple(b) for b in t.params.content.place or ()]
+        twin = next((i for box in boxes for b, k, i in seen[t.page_id] if k != t.params.kind and _iou(box, b) > 0.5), None)
+        if twin:
+            out.append(Hit("layout-kind-overlap", t.id, f"another kind, over half the box shared with {twin}"))
+        seen[t.page_id].extend((box, t.params.kind, t.id) for box in boxes)
+    return out
+
+
 def _blank_field_labels(tests: Sequence[_tests.Test]) -> list[Hit]:
     """`blank-field-label`: a gold uses a label that is unique on the page (present-text.md, "A label printed
     twice"). The gold holds no page text, so the check is of the page's own blank_field tests: a label that is
     another test's, or that lies as whole words inside another test's label or stop (`Name` in `Last Name`),
     is a label the page probably prints twice. A longer stop the test itself lists holds a copy that is that
     stop's, not a second copy ("A copy inside a longer stop"), so it is no hit."""
-    def fold(text: str) -> str:
-        return " ".join(re.sub(r"[\W_]+", " ", text.casefold()).split())
-
+    fold = _fold
     by_page: dict[str, list[_tests.Test]] = collections.defaultdict(list)
     for t in tests:
         if t.test_type == "blank_field" or t.settings.get("blank_after"):
@@ -477,6 +583,8 @@ def lint(pages: Sequence[data.Page], tests: Iterable[_tests.Test],
     hits += _max_tables_scope(tests, suite_of)
     if strict:
         hits += _absent_contradiction(tests)
+        for rule in (_absent_in_present, _order_cycle, _repeat_counts, _format_both_ways, _layout_kind_overlap):
+            hits += rule(tests)
     if strict:      # a judgement of the page's labels, for the release gate: Hunter rules the hits
         hits += _blank_field_labels(tests)
     return [h for h in hits if h.test_id not in (exempt or {}).get(h.rule, ())]

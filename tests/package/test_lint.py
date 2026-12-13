@@ -244,3 +244,49 @@ def test_absent_contradiction_allows_other_class_and_other_page_and_is_strict_on
     assert strict_hits(tmp_path, {"p1": [_kind("a", "heading", [0, 0, 1, 1]), _absent("z", ["table", "figure"])]}) == []
     assert strict_hits(tmp_path, {"p1": [_kind("a", "table", [0, 0, 1, 1])], "p2": [_absent("z", ["table"])]}) == []
     assert hits(tmp_path, [_kind("a", "table", [0, 0, 1, 1]), _absent("z", ["table"])]) == []
+
+
+def _txt(s):
+    return {"content": {"text": s, "max_diffs": 0}}
+
+
+def _fmt(i, span, marks):
+    return T(i, "format", {"span": {"text": span}, "marks": {"value": marks}})
+
+
+def _order(i, a, b):
+    return T(i, "order", {"before": {"text": a, "max_diffs": 0}, "after": {"text": b, "max_diffs": 0}})
+
+
+def _rep(i, s, n):
+    return T(i, "repeat", {"content": {"text": s, "max_diffs": 0}, "count": {"value": n}})
+
+
+# (rule, tests of one page, ids hit): each rule on a page that breaks it, and on one that does not
+CONTRADICTION_ROWS = [
+    ("absent-in-present", [T("p", "present", _txt("the quarterly total is 40 units here")), T("a", "absent", _txt("quarterly total is 40 units"))], ["a"]),
+    ("absent-in-present", [T("p", "present", _txt("the quarterly total is 40 units here")), T("a", "absent", _txt("quarterly total is 41 units"))], []),
+    ("absent-in-present", [T("p", "present", _txt("the quarterly total")), T("a", "absent", _txt("the quarterly total is 40 units"))], []),
+    ("order-cycle", [_order("a", "alpha", "beta"), _order("b", "beta", "alpha")], ["a", "b"]),
+    ("order-cycle", [_order("a", "alpha", "beta"), _order("b", "beta", "gamma"), _order("c", "gamma", "alpha")], ["a", "b", "c"]),
+    ("order-cycle", [_order("a", "18/03/2025", "18/03/2025")], ["a"]),
+    ("order-cycle", [_order("a", "18/03/2025", "18.03.2025")], []),
+    ("order-cycle", [_order("a", "alpha", "beta"), _order("b", "beta", "gamma"), _order("c", "alpha", "gamma")], []),
+    ("repeat-counts", [_rep("a", "Total", 2), _rep("b", "Total", 3)], ["b"]),
+    ("repeat-counts", [_rep("a", "Total", 2), _rep("b", "Sum", 3)], []),
+    ("repeat-counts", [_rep("a", "Total", 2), _rep("b", "Total", 2)], []),
+    ("format-both-ways", [_fmt("a", "Acme", {"bold": True}), _fmt("b", "Acme", {"bold": False})], ["b"]),
+    ("format-both-ways", [_fmt("a", "Acme", {"bold": True}), _fmt("b", "Acme", {"italic": False})], []),
+    ("format-both-ways", [_fmt("a", "Acme", {"bold": True}), _fmt("b", "Beta", {"bold": False})], []),
+    ("layout-kind-overlap", [_kind("a", "heading", [0, 0, 1, 1]), _kind("b", "table", [0, 0, 1, 0.9])], ["b"]),
+    ("layout-kind-overlap", [_kind("a", "heading", [0, 0, 1, 1]), _kind("b", "table", [0, 0, 1, 0.5])], []),
+    ("layout-kind-overlap", [_kind("a", "heading", [0, 0, 1, 1]), _kind("b", "table", [0, 0.95, 1, 1])], []),
+]
+
+
+@pytest.mark.parametrize("rule,tests,want", CONTRADICTION_ROWS, ids=[f"{r[0]}-{i}" for i, r in enumerate(CONTRADICTION_ROWS)])
+def test_contradiction_rule_rows(tmp_path, rule, tests, want):
+    f = tmp_path / "p1.json"
+    f.write_text(json.dumps({"tests": tests}), encoding="utf-8")
+    got = lint.lint([SimpleNamespace(page_id="p1", suite="synth_exact")], gold.read(f), strict=True)
+    assert sorted(h.test_id for h in got if h.rule == rule) == want
