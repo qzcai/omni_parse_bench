@@ -368,6 +368,7 @@ vb-anchor-comb-end release
 vb-anchor-glyph-unit release
 vb-anchor-leader release
 vb-anchor-leader-end release
+vb-anchor-leading-mark-number release
 vb-anchor-mark release
 vb-anchor-mark-end release
 vb-anchor-unit release
