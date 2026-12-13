@@ -1247,6 +1247,26 @@ entries:
   principle: P5
   relation: M642
   pending: {target: "1.12.1"}
+- id: mixed-number-fraction-slash-glued
+  found_by: dataset-run
+  finding: "the reader writes the mixed number `4 1⁄2` (a digit, a blank, then a U+2044 fraction) as the glued `41⁄2` (the canonical form drops the blank; gold p2: 2 tests of 141,799 hold a digit, a blank and a U+2044 fraction: tiny_plans-odot_scd1933_p12-p1_scan2 (present) and tiny_plans-odot_PIS-201826-p1_pair1 `25 33⁄64` (table_cell)), so the gold `4 1⁄2\"` passes a page that writes `41⁄2`; by Unicode U+2044 builds the fraction from the digit runs on both sides, so the glued form is 41/2, a different quantity (20.5, not 4.5). Reader: qtyscan's canonical form of a mixed number with U+2044 must keep the blank"
+  test_type: present
+  args: {content: {text: '4 1⁄2"', max_diffs: 0}}
+  output: '<p>41⁄2"</p>'
+  expect: fail
+  principle: P5
+  relation: M642
+  pending: {target: "1.12.1"}
+- id: mixed-number-fraction-slash-as-ascii
+  found_by: dataset-run
+  finding: "the reader writes the mixed number `4 1⁄2` (a digit, a blank, then a U+2044 fraction) as the glued `41⁄2` (and `41/2` meets it too), so the gold `4 1⁄2\"` passes a page that writes `41/2`; by Unicode U+2044 builds the fraction from the digit runs on both sides, so the glued form is 41/2, a different quantity (20.5, not 4.5). Reader: qtyscan's canonical form of a mixed number with U+2044 must keep the blank"
+  test_type: present
+  args: {content: {text: '4 1⁄2"', max_diffs: 0}}
+  output: '<p>41/2"</p>'
+  expect: fail
+  principle: P5
+  relation: M642
+  pending: {target: "1.12.1"}
 - id: composition-full-product-breaks
   found_by: dataset-run
   finding: "composition of two harmless differences: pairs of transforms of one text that each pass alone but fail together on some test type, mostly leaders with marks, fractions or math, marks with fractions, carets or numbers, and struck runs with fractions, math or another struck run; each is a strict expected failure in tests/metamorphic/composition_full_known.txt"
