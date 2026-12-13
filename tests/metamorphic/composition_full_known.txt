@@ -728,8 +728,6 @@ marks|sup_digit_leading|numbers|cjk_dot_between_digits|adjacent
 marks|sup_digit_leading|numbers|cjk_dot_between_digits|apart
 marks|sup_digit_leading|numbers|fullwidth_digits|adjacent
 marks|sup_digit_leading|numbers|fullwidth_digits|apart
-marks|sup_digit_leading|numbers|halfwidth_cjk_comma_digits|adjacent
-marks|sup_digit_leading|numbers|halfwidth_cjk_comma_digits|apart
 marks|sup_digit_leading|numbers|minus_sign_vs_hyphen|adjacent
 marks|sup_digit_leading|numbers|minus_sign_vs_hyphen|apart
 marks|sup_digit_leading|numbers|percent_space|adjacent

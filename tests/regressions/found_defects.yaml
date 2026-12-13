@@ -1157,7 +1157,6 @@ entries:
   principle: P1
   relation: M596
   pending: {branch: v1.2, sha: v1.2}
-<<<<<<< HEAD
 - id: present-allcaps-exact-case-fails
   found_by: gemini-audit
   finding: "the opt-in twin of format-allcaps-span-folds-by-default: with exact_case the gold US is not found in the page's us (present; exact_case is read by present and figure_text only)"
@@ -1228,7 +1227,6 @@ entries:
   principle: P9
   relation: M530
   pending: {branch: hunter/opb-w-pykatex, sha: 3f9709f5}
-=======
 - id: composition-full-product-breaks
   found_by: probes
   finding: "v1.2, synthetic pairs only (out of scope for 1.10.0): 986 of the 37,830 (transform pair, arrangement) items of the full composition product break at fb591c40 (two transforms that each pass alone, one text, fail together on some test type): 45 family pairs, by count with one example each: leaders+marks 128 (e.g. 3_dashes_interior + sup_letter_a); leaders+fractions 64 (e.g. 3_dots_trailing + fraction_slash_u2044); marks+fractions 64 (e.g. bracket_1_glued + latex_frac_vs_slash); leaders+math_text 56 (e.g. 3_dots_trailing + inline_math_alpha); struck+fractions 48 (e.g. css_linethrough_short + latex_frac_vs_glyph); struck+math_text 48 (e.g. css_linethrough_short + inline_math_parens_delim); struck+struck 48 (e.g. css_linethrough_short + entire_claim_del); marks+carets 42 (e.g. sup_4digits + bare_caret_neg); marks+numbers 36 (e.g. sup_4digits + cjk_comma_between_digits); marks+math_text 34 (e.g. sup_4digits + inline_math_alpha); combs+marks 28 (e.g. bracket_comb + sup_letter_a); leaders+spacing 28 (e.g. 3_dots_trailing + br_for_space); leaders+struck 28 (e.g. 3_dots_trailing + css_linethrough_short); leaders+carets 26 (e.g. 3_dots_trailing + bare_caret_neg); joiners+marks 24 (e.g. persian_zwnj_space + sup_letter_a); case+struck 22 (e.g. unit_nm_vs_NM + css_linethrough_short); leaders+leaders 22 (e.g. 3_dots_trailing + 3_dots_trailing); case+leaders 20 (e.g. unit_nm_vs_NM + 4_dashes_interior); leaders+ligatures 18 (e.g. 3_dots_trailing + celsius_glyph); fractions+math_text 16 (e.g. half_glyph_vs_slash + inline_math_pm); case+marks 14 (e.g. german_eszett_lower + sup_letter_a); combs+math_text 14 (e.g. pipe_comb_2chars + inline_math_pm); leaders+combs 14 (e.g. 3_dots_trailing + pipe_comb_2chars); leaders+dashes 14 (e.g. 3_dots_trailing + curly_double_quotes); marks+dashes 14 (e.g. sup_4digits + en_dash_vs_hyphen); marks+spacing 14 (e.g. sup_4digits + hyphen_br_wrap); leaders+numbers 12 (e.g. 3_dots_trailing + cjk_comma_between_digits); joiners+math_text 8 (e.g. persian_zwnj + inline_math_alpha); leaders+cjk_punct 8 (e.g. 3_dots_trailing + cjk_middle_dot); leaders+scripts 8 (e.g. 3_dots_trailing + arabic_yeh_kaf); marks+ligatures 8 (e.g. sup_4digits + celsius_glyph); carets+fractions 6 (e.g. bare_caret_neg + latex_frac_vs_slash); marks+scripts 6 (e.g. sup_4digits + greek_micro_vs_mu); marks+cjk_punct 6 (e.g. sup_letter_a + cjk_text_stop); carets+math_text 4 (e.g. caret_vs_unicode_sup + inline_math_pm); case+fractions 4 (e.g. unit_nm_vs_NM + latex_frac_vs_glyph); case+math_text 4 (e.g. unit_nm_vs_NM + inline_math_parens_delim); joiners+fractions 4 (e.g. persian_zwnj + latex_frac_vs_glyph); joiners+scripts 4 (e.g. persian_zwnj + arabic_yeh_kaf); joiners+leaders 4 (e.g. zwnj_latin_space + 3_underscores); spacing+math_text 4 (e.g. hyphen_nl_wrap + inline_math_pm); struck+marks 4 (e.g. struck_leading + sup_4digits); turkish+marks 4 (e.g. dotted_I_upper_lower + sup_letter_a); joiners+joiners 2 (e.g. persian_zwnj + chillu_zwj); turkish+fractions 2 (e.g. dotless_i_upper + latex_frac_vs_slash). Every one is a strict expected failure in tests/metamorphic/composition_full_known.txt (M608); a fix makes it XPASS and removes it"
@@ -1239,4 +1237,3 @@ entries:
   principle: P5
   relation: M608
   kind: open
->>>>>>> 09640e44 (1.11.3: ledger: ONE v1.2 entry for the 986 composition-product breaks (45 family pairs, counts and one example each; kind: open, the strict xfails live in composition_full_known.txt))
