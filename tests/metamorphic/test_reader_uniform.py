@@ -1271,8 +1271,8 @@ def test_a_repeat_count_is_the_count_of_either_reading_of_struck_text(plain, str
 @given(st.integers(2, 4), st.sampled_from(["\u2217", "\u2020", "\u2021", "*"]))
 def test_a_footnote_mark_glyph_adds_no_copy_to_a_repeat_count(copies, glyph):
     """A repeat claim of the number of copies the page prints passes, and one more fails, whatever glyph the
-    footnote mark is written with (the reader folds `\u2217` to `*`: the page read with its marks out must place its
-    windows on the page's own tokens). [M644]
+    footnote mark is written with (the marks reading of a repeat treats a raised `\u2217`, `\u2020`, `\u2021` or `*` as a footnote mark, and the
+    page read with its marks out must place its windows on the page's own tokens). [M644]
     Why it matters for a score: a mark is free; it cannot add a copy to every count of the page."""
     from omni_parse_bench.scorers.unit_tests import repeat as rp
     from omni_parse_bench.scorers.unit_tests import text_claims as TC
