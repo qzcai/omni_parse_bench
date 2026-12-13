@@ -668,6 +668,8 @@ def test_a_claim_that_writes_the_number_of_a_list_item_finds_it(item):
     number, text = item
     page = f"<ol start='{number}'><li>{text}</li></ol>"
     assert repeated(text_claims.Text(f"{number}. {text}", 0), 1, page), page
+    # (and not zero: the item that opens on the number the claim writes is a place of it, the claim's own first word)
+    assert not repeated(text_claims.Text(f"{number}. {text}", 0), 0, page), page
     other = str(int(number) % 3 + 1)
     assert repeated(text_claims.Text(f"{other}. {text}", 0), 0, page), page
     assert repeated(text_claims.Text(text, 0), 1, page), page
