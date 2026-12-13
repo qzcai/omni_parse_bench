@@ -10,7 +10,7 @@ import re
 from hypothesis import HealthCheck, assume, given, settings
 from hypothesis import strategies as st
 
-from metamorphic.common import HOLDS, TESTS, escaped, every_real_test, more_evidence, relation, text_strings
+from metamorphic.common import HOLDS, TESTS, escaped, every_real_test, more_evidence, pool_shard, relation, sharded, text_strings
 from omni_parse_bench import chain
 from omni_parse_bench.math import quantity
 from omni_parse_bench.reading import reader
@@ -358,7 +358,7 @@ def test_every_real_text_string_written_as_the_output_passes():
     its raw candidates only grow along the chain. [M205, M212]
     Why it matters for a score: as for M205 and M212, over the dataset's own strings."""
     n = 0
-    for x in sorted({x for t in TESTS for x in text_strings(t.params)}):
+    for x in pool_shard(sorted({x for t in TESTS for x in text_strings(t.params)})):
         if not x.strip() or RESERVED.search(x):
             continue
         for p in (chain.TEXT, chain.CASED, chain.WORDS):
@@ -366,4 +366,4 @@ def test_every_real_text_string_written_as_the_output_passes():
         text, cased, words = (cands(x, page(x), p) for p in (chain.TEXT, chain.CASED, chain.WORDS))
         assert text <= cased <= words, x
         n += 1
-    assert n, "no real string: the check is empty"
+    assert n or sharded(), "no real string: the check is empty"

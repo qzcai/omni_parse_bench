@@ -424,7 +424,7 @@ def _applies(rewrites: dict, expect: bool):
     """Runs every rewrite on the loaded equations and on FIXED_LATEX, in both directions (the gold rewritten,
     the page rewritten); returns how many rewrites ran and the failures."""
     ran, bad = 0, []
-    golds = [(t.id, t.params.content.latex) for t in LATEX] + [
+    golds = [(t.id, t.params.content.latex) for t in pool_shard(LATEX)] + [
         (f"fixed {i}", g) for i, g in enumerate(FIXED_LATEX)
     ]
     for name, rewrite in rewrites.items():
@@ -848,7 +848,7 @@ def test_every_real_text_string_as_the_base_of_a_script_in_maths_or_markup_gives
     real text, not only generated words."""
     # Given every real text string that can be a context (no dollar, tag, backslash or entity in it)
     n, bad = 0, []
-    for t in TESTS:
+    for t in pool_shard(TESTS):
         p = t.params
         if not isinstance(p, text_claims.Present) or not isinstance(p.content, text_claims.Text):
             continue
@@ -886,7 +886,8 @@ def test_every_real_equation_passes_on_its_answer_in_each_equivalent_spelling_an
         ran, bad = _applies(rewrites, expect)
         # Then the verdicts are as M78 and M79 say
         assert not bad, bad[:5]
-        used = [name for name, rw in rewrites.items() if any(rw(t.params.content.latex) for t in LATEX)]
-        assert ran and len(used) >= len(rewrites) // 2, (len(used), len(rewrites))
-    for t in LATEX:
+        if not sharded():
+            used = [name for name, rw in rewrites.items() if any(rw(t.params.content.latex) for t in LATEX)]
+            assert ran and len(used) >= len(rewrites) // 2, (len(used), len(rewrites))
+    for t in pool_shard(LATEX):
         assert passes(t.params, f"<p>$${escaped(t.params.content.latex)}$$</p>"), t.id

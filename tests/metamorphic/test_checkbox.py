@@ -16,6 +16,7 @@ from hypothesis import strategies as st
 from metamorphic.common import (CELL, HOLDS, ORDER, REPEAT, TEXT, answer_page, escaped, every_real_test, more_evidence,
                                 passes, relation, text_strings)
 from omni_parse_bench.scorers.unit_tests import repeat, table_cells, text_claims
+from support.shard import pool_shard, sharded
 
 # the glyphs a box is written with that are never a list bullet: they can sit at the start of a line
 UNAMBIGUOUS_CHECKED = "☑☒✓✔✗✘"
@@ -108,8 +109,8 @@ def test_every_real_test_with_a_box_fails_when_one_box_of_its_answer_is_flipped(
     Why it matters for a score: it is M256 on the boxes the tests really hold; the 15 real tests whose budget used
     to let a flipped or dropped box pass are among them."""
     # Given every real test with a box glyph in a string
-    pool = [t for t in TEXT + ORDER + REPEAT + CELL if _boxes_in(t.params)]
-    assert pool, "no real test with a box"
+    pool = [t for t in pool_shard(TEXT + ORDER + REPEAT + CELL) if _boxes_in(t.params)]
+    assert pool or sharded(), "no real test with a box"
     bad = []
     for t in pool:
         page = answer_page(t.params)
@@ -139,7 +140,7 @@ def test_every_real_test_with_a_box_keeps_its_verdict_when_every_box_is_written_
     Why it matters for a score: a form's boxes are drawn with whichever glyph the model chose; it is the state
     that is read."""
     # Given every real test with a box glyph whose answer passes
-    pool = [t for t in TEXT + ORDER + REPEAT + CELL if _boxes_in(t.params)]
+    pool = [t for t in pool_shard(TEXT + ORDER + REPEAT + CELL) if _boxes_in(t.params)]
     bad = []
     for t in pool:
         page = answer_page(t.params)

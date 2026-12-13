@@ -8,6 +8,7 @@ from hypothesis import strategies as st
 
 from metamorphic.common import HOLDS, NUMBER, every_real_test, passes, relation
 from omni_parse_bench.scorers.unit_tests import text_claims
+from support.shard import pool_shard
 
 NUMBERS = st.sampled_from(["1.115", "5795", "12.5", "0.36", "2023", "47", "3,456"])
 BEFORE = st.sampled_from(["市场", "の", "한", "第", "約"])
@@ -54,7 +55,7 @@ def test_every_real_number_ignores_a_space_beside_a_cjk_character():
     whenever it passes the page that writes the number alone, and fails it with one digit changed. [M381, M382]
     Why it matters for a score: as above, over the dataset's own strings."""
     bad = []
-    for t in NUMBER:
+    for t in pool_shard(NUMBER):
         number = t.params.content.number
         if not number.isdigit() and not number.replace(".", "", 1).isdigit():
             continue

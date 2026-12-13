@@ -13,6 +13,7 @@ from hypothesis import strategies as st
 from metamorphic.common import HOLDS, LAYOUT, relation
 from omni_parse_bench import score
 from omni_parse_bench.reading import views
+from support.shard import pool_shard, sharded
 
 KINDS = [k for k in views.LABELS if k != "text"]     # what a test may forbid
 BLANK = ("heading", "table", "caption", "equation", "footnote", "list", "code")
@@ -118,7 +119,7 @@ def test_on_each_loaded_layout_block_the_verdict_is_whether_its_label_is_forbidd
     Why it matters for a score: on the dataset's own labels and places, the verdict is the label check and
     nothing else."""
     bad, n = [], 0
-    for lt in LAYOUT:
+    for lt in pool_shard(LAYOUT):
         xs = lt.params.content.place
         box = (min(b[0] for b in xs), min(b[1] for b in xs), max(b[2] for b in xs), max(b[3] for b in xs))
         blocks = blocks_of([lt.params.kind], [box], [lt.params.content.text])
@@ -127,7 +128,7 @@ def test_on_each_loaded_layout_block_the_verdict_is_whether_its_label_is_forbidd
             n += 1
             if passes(layout_format.LayoutAbsent(kinds), blocks) is (lt.params.kind in kinds):
                 bad.append((lt.id, lt.params.kind, kinds))
-    assert n, "no loaded layout_kind test"
+    assert n or sharded(), "no loaded layout_kind test"
     assert not bad, f"{len(bad)} of {n} cases break, e.g. {bad[:5]}"
 
 

@@ -12,7 +12,7 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from metamorphic.common import HOLDS, TESTS, escaped, every_real_test, passes, relation, text_strings
+from metamorphic.common import HOLDS, TESTS, escaped, every_real_test, passes, pool_shard, relation, sharded, text_strings
 from omni_parse_bench.scorers.unit_tests import no_excess
 
 RUN = 16    # the documented run (docs/scoring/no_excess_repeats.md), not read from the scorer
@@ -77,7 +77,7 @@ def test_every_real_text_string_is_free_in_img_text_and_counted_in_the_body():
     Why it matters for a score: as above, over the dataset's own strings."""
     from metamorphic.test_page_repeats import BROKEN_END, MATH
     n, bad = 0, []
-    for t in TESTS:
+    for t in pool_shard(TESTS):
         for x in text_strings(t.params):
             w = no_excess.words(x)
             if not w or any(d in x for d in MATH) or BROKEN_END.search(x):
@@ -90,7 +90,7 @@ def test_every_real_text_string_is_free_in_img_text_and_counted_in_the_body():
                 bad.append((t.id, x[:40], "img-text", x))
             if passes(gold, body * m) is not False:
                 bad.append((t.id, x[:40], "body", x))
-    assert n, "no loaded text string"
+    assert n or sharded(), "no loaded text string"
     # 1.10.1 (ledger: no-excess-gold-footnote-bracket): the page's `[n]` brackets are dropped from its words, the gold's
     # are not, so m (from the gold's words) is one copy short for a string with a bracket: a strict xfail, as in
     # test_page_repeats (the 373 breaks of the dataset run are all of this kind, and all in the body half)
@@ -100,5 +100,5 @@ def test_every_real_text_string_is_free_in_img_text_and_counted_in_the_body():
     assert not bad, f"{len(bad)} of {n * 2} cases break, e.g. {bad[:5]}"
     if known:
         pytest.xfail(f"1.10.1 ledger no-excess-gold-footnote-bracket: {len(known)} cases, strings whose gold holds a `[n]`")
-    if any(len(no_excess.words(x)) != len(no_excess.words(BRACKET.sub("", x))) for t in TESTS for x in text_strings(t.params)):
+    if not sharded() and any(len(no_excess.words(x)) != len(no_excess.words(BRACKET.sub("", x))) for t in TESTS for x in text_strings(t.params)):
         pytest.fail("the `[n]` asymmetry (ledger no-excess-gold-footnote-bracket) is fixed: remove this xfail")

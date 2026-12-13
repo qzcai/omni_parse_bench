@@ -16,6 +16,7 @@ from omni_parse_bench.scorers.unit_tests import text_claims
 from omni_parse_bench.scorers.unit_tests.text_claims import _latex_found
 from omni_parse_bench.scorers.unit_tests import runners
 from omni_parse_bench.scorers.unit_tests import tests as _tests
+from support.shard import pool_shard, sharded
 
 # (a fold the reader makes, a gold, a page's way of writing it) on which `present` passes
 FOLDS = {
@@ -106,7 +107,7 @@ def test_every_real_heading_text_is_found_as_present_finds_it():
     """Every real `heading_levels` text, written on a page of that heading alone as is, with a footnote mark after its first word, and with a line break for its first blank, passes `heading_levels` exactly where `present` passes. [M528]
     Why it matters for a score: as for M528, over the dataset's own headings."""
     seen = 0
-    for t in of(_headings.HeadingLevels):
+    for t in pool_shard(of(_headings.HeadingLevels)):
         for h in t.params.headings:
             words = h.split(" ")
             for page_text in (escaped(h), escaped(h) + "<sup>1</sup>",
@@ -115,7 +116,7 @@ def test_every_real_heading_text_is_found_as_present_finds_it():
                 heading, present = _heading_vs_present(h, page_text)
                 assert heading == present, (t.id, h, page_text, heading, present)
                 seen += 1
-    assert seen, "no real heading test: the check is empty"
+    assert seen or sharded(), "no real heading test: the check is empty"
 
 
 def _real_output_headings(root: str, limit: int = 3000) -> list[str]:

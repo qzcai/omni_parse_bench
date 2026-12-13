@@ -9,6 +9,7 @@ from hypothesis import strategies as st
 from metamorphic.common import HOLDS, every_real_test, passes, relation
 from omni_parse_bench.reading import views
 from omni_parse_bench.scorers.unit_tests import repeat, text_claims, verbatim
+from support.shard import pool_shard
 
 ANYWHERE = ["±", "×", "÷", "≤", "≥", "≠", "≈"]
 SIGNS = st.sampled_from(ANYWHERE)
@@ -77,7 +78,7 @@ def test_every_real_verbatim_ignores_the_blanks_beside_its_signs():
     from metamorphic.common import of
     bad = []
     pattern = re.compile(r"(?<=[\w)])\s*([±×÷≤≥≠≈])\s*(?=[\w(])")
-    for t in of(verbatim.Verbatim):
+    for t in pool_shard(of(verbatim.Verbatim)):
         content = t.params.content or ""
         if not pattern.search(content) or t.params.start is not None or t.params.end is not None or t.params.max_diffs:
             continue

@@ -162,7 +162,7 @@ def test_every_real_text_string_folds_to_the_same_text_twice():
     # Given every text string of every real test, named `<test id>#<position>`
     # When each is folded once and twice, and each one that changes is sorted by its shape
     unsorted = {}
-    for t in TESTS:
+    for t in pool_shard(TESTS):
         for n, x in enumerate(text_strings(t.params)):
             if fold(fold(x)) != fold(x) and not any(shape.search(x) for shape in FOLD_TWICE_SHAPE.values()):
                 unsorted[f"{t.id}#{n}"] = x
@@ -521,7 +521,7 @@ def test_every_real_text_test_passes_on_its_answer_in_another_case():
     Why it matters for a score: it checks M2e over every real test and that M15b is the only way a case changes
     a verdict."""
     # Given every real text test; When its answer is upper-cased, case-swapped or lower-cased
-    tests = [*TEXT, *ORDER, *REPEAT, *CELL]
+    tests = pool_shard([*TEXT, *ORDER, *REPEAT, *CELL])
     changed = {t.id for t in tests if any(map(case_changes_letters, text_strings(t.params)))}
     # a letter whose lower or upper case is several characters (`İ` lower is `i` and a dot above): swapped, it is no case of it
     changed |= {t.id for t in tests if any(len(ch.lower()) != 1 or len(ch.upper()) != 1 for x in text_strings(t.params) for ch in x)}
@@ -592,7 +592,7 @@ def test_a_text_passes_on_its_own_case_with_exact_case(s):
     # When a page writes it as it is and a test of it sets exact_case; Then the test passes
     assert passes(exact(s), f"<p>{escaped(s)}</p>", exact=True)
     # And so does every loaded test that sets exact_case, on its own answer
-    for t in exact_case_tests():
+    for t in pool_shard(exact_case_tests()):
         assert passes(t.params, answer_page(t.params), exact=True), t.id
 
 
@@ -629,7 +629,7 @@ def test_every_real_text_string_fails_with_one_letter_case_swapped_under_exact_c
     that lowercased would let a wrong-case page through on some of them."""
     # Given every text string of every real test; When it is the text of an arg that sets exact_case
     bad_flip, bad_own = [], []
-    for t in TESTS:
+    for t in pool_shard(TESTS):
         for n, text in enumerate(text_strings(t.params)):
             # Note: a checkbox "[x]" or "[X]" is one checked box (a mark, not a letter): no case
             if not has_cased_letter(text) or re.search(r"\[[xX]\]", text):

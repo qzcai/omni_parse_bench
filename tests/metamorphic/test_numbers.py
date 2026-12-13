@@ -131,8 +131,8 @@ def test_every_real_number_test_fails_on_every_changed_separator():
     """Every real number test fails with any one separator of its number dropped, swapped or added. [M12c]
     Why it matters for a score: as for M12c, over the whole dataset."""
     # Given every real number test; When each separator is dropped, swapped or added; Then it fails
-    bad = [(s, page) for t in NUMBER for s in [t.params.content.number] for page in one_separator_changed(s)
-           if passes(t.params, f"<p>{escaped(page)}</p>")]
+    bad = [(s, page) for t in pool_shard(NUMBER) for s in [t.params.content.number]
+           for page in one_separator_changed(s) if passes(t.params, f"<p>{escaped(page)}</p>")]
     assert not bad, f"{len(bad)} changed numbers still pass, e.g. {bad[:8]}"
 
 

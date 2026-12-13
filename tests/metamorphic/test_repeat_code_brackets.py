@@ -9,6 +9,7 @@ from hypothesis import strategies as st
 from metamorphic.common import HOLDS, REPEAT_NUMBER, every_real_test, relation
 from omni_parse_bench.reading import views
 from omni_parse_bench.scorers.unit_tests import repeat, text_claims
+from support.shard import pool_shard
 
 
 def copies(number: str, page: str) -> int:
@@ -63,7 +64,7 @@ def test_every_real_number_repeat_counts_code_brackets_and_not_prose_brackets():
     prose, added to the copies the answer page holds. [M366, M367]
     Why it matters for a score: as above, over the dataset's own strings."""
     bad = []
-    for t in REPEAT_NUMBER:
+    for t in pool_shard(REPEAT_NUMBER):
         num = t.params.content.number
         # the scorer's footnote-list rule drops only entries of 1-3 digits, so a zero-padded 4-char code (`0112`) in prose is a count
         if not num.isdigit() or int(num) > 999 or len(num) > 3:

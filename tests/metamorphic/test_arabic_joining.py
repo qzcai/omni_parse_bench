@@ -9,6 +9,7 @@ from hypothesis import strategies as st
 from metamorphic.common import HOLDS, TESTS, every_real_test, more_evidence, passes, relation, text_strings
 from omni_parse_bench.scorers.unit_tests import repeat, text_claims, verbatim
 from omni_parse_bench.reading import views
+from support.shard import pool_shard
 
 DUAL = "بتثجحخسشصضطظعغفقلمنهپچگ"      # letters that join on both sides
 RIGHT = "اداذرزو"                    # letters that join the letter before only
@@ -116,7 +117,7 @@ def test_every_real_string_with_yeh_or_kaf_follows_the_position_rule():
     Why it matters for a score: as above, over the dataset's own strings."""
     joiners = set(DUAL) | set("ئيىكیکسشبتنمل")
     bad, n = [], 0
-    for t in TESTS:
+    for t in pool_shard(TESTS):
         for x in text_strings(t.params):
             if len(x) > 80 or "\n" in x or not any(c in x for c in (ARABIC_YEH, ARABIC_KAF)):
                 continue

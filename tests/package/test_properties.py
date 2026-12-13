@@ -23,6 +23,7 @@ import pytest
 from hypothesis import assume, given
 from hypothesis import strategies as st
 from support.answers import LIVE, TESTS, answer
+from support.shard import pool_shard
 from support.strategies import MARK, MARKS, WORD
 
 from omni_parse_bench.math import equations
@@ -34,7 +35,7 @@ from omni_parse_bench.scorers.unit_tests import table_cells
 from omni_parse_bench.scorers.unit_tests import numbers
 from omni_parse_bench.scorers.unit_tests import empty_page
 from omni_parse_bench.scorers.unit_tests import text_claims
-HTML_TESTS = [t for t in TESTS if "html" in answer(t)]
+HTML_TESTS = [t for t in pool_shard(TESTS) if "html" in answer(t)]   # a pod builds only its share
 # A page_near_empty test's answer is a page with at most its limit of characters, which text around it would
 # spoil: the properties that add text around an answer leave it out.
 SURROUNDABLE = [t for t in HTML_TESTS if not isinstance(t.params, empty_page.PageNearEmpty)]

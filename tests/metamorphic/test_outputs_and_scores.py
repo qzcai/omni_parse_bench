@@ -12,7 +12,7 @@ from hypothesis import strategies as st
 from support.answers import answer
 from support.answers import TESTS
 
-from metamorphic.common import HOLDS, relation
+from metamorphic.common import HOLDS, pool_shard, relation
 from omni_bench_core.errors import SystemFailed
 from omni_parse_bench.reading import views
 from omni_parse_bench.scorers import unit_tests as scorer
@@ -66,7 +66,7 @@ def test_a_test_whose_output_is_missing_fails_as_no_output_and_the_others_are_un
     # a blank page reads a missing blocks output as no blocks when the prediction holds html (docs/scoring/README.md,
     # "Empty output"; M454, M455): its blocks tests are not asked to fail as no output beside an html output
     blank = {t.page_id for t in TESTS if t.blank or t.test_type == "page_near_empty"}
-    for t in TESTS:
+    for t in pool_shard(TESTS):
         right = answer(t)
         other = next(o for o in OUTPUTS if o != t.output_type)
         stand_in = {other: [] if other == "blocks" else "<p>x</p>"}
@@ -92,7 +92,7 @@ def test_an_output_of_the_wrong_shape_fails_only_the_tests_that_read_it():
     other output are not affected, alone or in a batch of both kinds in either order, and a scorer never raises on it. [M139]
     Why it matters for a score: a system's malformed output is its failure, counted as failed tests, never as
     a crash that loses the run (docs/scoring/README.md, case score-malformed; docs/design.md)."""
-    for t in TESTS:
+    for t in pool_shard(TESTS):
         right = answer(t)
         bad = BAD_HTML if t.output_type == "html" else BAD_BLOCKS
         for value in bad:
@@ -131,7 +131,7 @@ def test_an_empty_output_fails_with_its_documented_reason_and_markup_noise_never
     made of unclosed, stray or nested tag characters never raises, giving a verdict for every test. [M140]
     Why it matters for a score: an empty answer costs its tests and a garbled one is graded, never a
     scorer crash (docs/scoring/layout_kind.md; docs/scoring/table_cell.md, case cell-no-table)."""
-    for t in TESTS:
+    for t in pool_shard(TESTS):
         # (an empty output passes page_near_empty and every negative test: nothing written is nothing wrong
         # written, README "Empty output")
         empty_passes = (t.test_type in NEGATIVE_TYPES or t.settings.get("absent") is True)

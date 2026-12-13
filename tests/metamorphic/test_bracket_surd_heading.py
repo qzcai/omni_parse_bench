@@ -12,6 +12,7 @@ from hypothesis import strategies as st
 from metamorphic.common import HOLDS, every_real_test, passes, relation
 from omni_parse_bench.reading import views
 from omni_parse_bench.scorers.unit_tests import headings, text_claims
+from support.shard import pool_shard
 
 # ------------------------------------------------------------------------------ M432, M433: a number list, a bracket left open
 
@@ -132,7 +133,7 @@ def test_every_real_surd_equation_ignores_a_spacing_after_it():
     Why it matters for a score: as above, over the dataset's own strings."""
     from metamorphic.common import of
     bad, n = [], 0
-    for t in of(text_claims.Present):
+    for t in pool_shard(of(text_claims.Present)):
         c = t.params.content
         if not isinstance(c, text_claims.Latex) or "\\surd" not in c.latex or not eq(c.latex, c.latex):
             continue

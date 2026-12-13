@@ -12,6 +12,7 @@ from metamorphic.common import HOLDS, TEXT, answer_page, every_real_test, passes
 
 from omni_parse_bench.reading import views
 from omni_parse_bench.scorers.unit_tests import repeat, table_cells, text_claims
+from support.shard import pool_shard
 
 STRIKES = ["<s>{}</s>", "<strike>{}</strike>", "<del>{}</del>"]
 WORDS = st.lists(st.sampled_from(["total", "due", "Ann", "Lee", "40", "12.5", "USD", "by", "Monday", "kg"]),
@@ -107,7 +108,7 @@ def test_every_real_text_test_ignores_struck_words_around_its_answer():
     absent one still passes where its text is written only struck. [M265]
     Why it matters for a score: as above, over the dataset's own strings."""
     bad = []
-    for t in TEXT:
+    for t in pool_shard(TEXT):
         if not isinstance(t.params, text_claims.Present) or t.params.absent:
             continue
         page = answer_page(t.params)
@@ -152,7 +153,7 @@ def test_every_real_present_test_ignores_struck_boxes_around_its_answer():
     written before and after it, whenever it passed on the answer page. [M349]
     Why it matters for a score: as above, over the dataset's own strings."""
     bad = []
-    for t in TEXT:
+    for t in pool_shard(TEXT):
         if not isinstance(t.params, text_claims.Present) or t.params.absent:
             continue
         page = answer_page(t.params)

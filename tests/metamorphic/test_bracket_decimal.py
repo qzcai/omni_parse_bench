@@ -8,6 +8,7 @@ from hypothesis import strategies as st
 
 from metamorphic.common import HOLDS, TEXT, every_real_test, passes, relation
 from omni_parse_bench.scorers.unit_tests import text_claims
+from support.shard import pool_shard
 
 CLAIMS = st.sampled_from(["47,5%", "12,5 μ", "3,75 kg", "0,36", "8,2 en 2020", "population 47,5% en"])
 BRACKETS = st.sampled_from([("(", ")"), ("{", "}")])   # a bare `[0,36]` is a citation list, a mark (reader.md)
@@ -58,7 +59,7 @@ def test_every_real_decimal_comma_text_test_ignores_a_bracket_around_its_claim()
     Why it matters for a score: as above, over the dataset's own strings."""
     import re
     bad = []
-    for t in TEXT:
+    for t in pool_shard(TEXT):
         text = t.params.content.text
         if not re.search(r"(?<![\d,.])\d{1,3},\d{1,2}(?![\d])", text) or len(text) > 200:
             continue

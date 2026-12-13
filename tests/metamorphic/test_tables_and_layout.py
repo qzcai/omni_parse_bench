@@ -23,6 +23,7 @@ from omni_parse_bench.scorers.unit_tests import table_cells
 from omni_parse_bench.scorers.unit_tests import text_claims
 from omni_parse_bench.scorers.unit_tests.layout_format import _area as area
 from omni_parse_bench.scorers.unit_tests.layout_format import _intersection as intersection
+from support.shard import pool_shard
 
 LABELS = st.sampled_from(views.LABELS)
 # Boxes on a 1/64 grid, and scales and shifts by powers of two, so the arithmetic is exact.
@@ -524,7 +525,7 @@ def test_turning_a_real_neighbour_into_empty_or_end_fails_it():
     page prints there, so a test that says it is empty or past the end fails on it."""
     # Given each real test with a neighbor unlike its cell, and the 3 x 3 table its strings fill
     bad = []
-    for t in SIDED:
+    for t in pool_shard(SIDED):
         # (its headings, section and row groups are not on the table, so they are left out)
         p = t.params._replace(relations={k: t.params.relations[k] for k in sided(t)}, headings=(),
                               section=None, row_groups=())
@@ -618,7 +619,7 @@ def test_a_real_neighbour_stacked_with_another_line_passes_but_not_joined_by_a_s
     with the value of another row is read as the value it holds."""
     # Given each real test with a neighbor unlike its cell, and the 3 x 3 table its strings fill
     bad = []
-    for t in SIDED:
+    for t in pool_shard(SIDED):
         if any("\n" in t.params.relations[k] for k in sided(t)):
             continue
         p = t.params._replace(relations={k: t.params.relations[k] for k in sided(t)}, headings=(),
@@ -861,7 +862,7 @@ def test_every_real_table_cell_test_keeps_its_old_verdict(old_package):
     Why it matters for a score: as for M97, over the dataset's own tests."""
     # Given every real test, a table holding its strings, headings, row groups and section, and altered ones
     # (the old package has no `shapes`: it cannot grade a test with an `empty` or `end` shape)
-    cells = [t for t in CELL if not t.params.shapes]
+    cells = [t for t in pool_shard(CELL) if not t.params.shapes]
     compared, passed, differ = same_as_before(old_package, cells)
     # When the old package and this one grade them; Then they agree on every page, and each built page passes
     assert not differ, f"{len(differ)}/{compared} pages differ, e.g. {differ[:5]}"

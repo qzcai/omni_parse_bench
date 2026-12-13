@@ -9,6 +9,7 @@ from hypothesis import strategies as st
 from metamorphic.common import HOLDS, answer_page, every_real_test, passes, relation, TEXT
 from omni_parse_bench.scorers.unit_tests import text_claims
 from omni_parse_bench.scorers.unit_tests.verbatim import Verbatim
+from support.shard import pool_shard
 
 VOCAB = ["alpha", "bravo", "cobalt", "delta", "ember", "fjord", "garnet", "harbor", "island", "juniper",
          "kestrel", "lantern", "meadow", "nectar", "orchid", "pebble", "quartz", "ripple", "saffron", "timber"]
@@ -87,7 +88,7 @@ def test_every_real_test_ignores_math_spans_around_its_answer():
     Why it matters for a score: as above, over the dataset's own strings."""
     head, tail = f"{UNPAIRED[0]} pad {PAIRED[0]} {UNPAIRED[1]} pad", f"pad {UNPAIRED[2]} {PAIRED[1]}"
     bad = []
-    for t in TEXT:
+    for t in pool_shard(TEXT):
         if t.params.absent or t.params.blank_after:  # a blank field's label stands alone on its line
             continue
         page = answer_page(t.params)
@@ -115,7 +116,7 @@ def test_every_real_exact_text_changed_in_one_word_still_fails_with_spans_around
     Why it matters for a score: as above, over the dataset's own strings."""
     head, tail = f"{UNPAIRED[0]} pad {PAIRED[0]} {UNPAIRED[1]} pad", f"pad {UNPAIRED[2]} {PAIRED[1]}"
     bad = []
-    for t in TEXT:
+    for t in pool_shard(TEXT):
         found = real_verbatim(t)
         if not found or t.params.content.max_diffs:
             continue

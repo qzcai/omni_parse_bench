@@ -12,6 +12,7 @@ from hypothesis import strategies as st
 from metamorphic.common import HOLDS, every_real_test, of, relation
 from omni_parse_bench.reading import views
 from omni_parse_bench.scorers.unit_tests import headings
+from support.shard import pool_shard
 
 
 TITLES = st.lists(st.text("abcdefghijklmnopqrstuvwxyz", min_size=4, max_size=9), min_size=2, max_size=6, unique=True)
@@ -74,7 +75,7 @@ def _passes(t, level_of) -> bool:
 def test_every_real_heading_test_passes_its_own_headings():
     """Every real `heading_levels` test passes an output that writes its gold headings, in order, as `<hN>` with N the gold's depth plus one. [M495]
     Why it matters for a score: a faithful output of the gold's own headings must score; a test that fails its own gold is a gold error."""
-    tests = [t for t in of(headings.HeadingLevels) if max(t.params.depths) <= 4]
+    tests = [t for t in pool_shard(of(headings.HeadingLevels)) if max(t.params.depths) <= 4]
     bad = [t.id for t in tests if not _passes(t, lambda d: d + 1)]
     assert not bad, f"{len(bad)} of {len(tests)} real heading tests fail their own gold headings: {bad[:6]}"
 
@@ -83,7 +84,7 @@ def test_every_real_heading_test_passes_its_own_headings():
 def test_every_real_heading_test_ignores_a_uniform_level_shift():
     """Every real `heading_levels` test that passes its own gold headings also passes them all one level lower (`<h2>` for `<h1>`). [M496]
     Why it matters for a score: the levels themselves are never read, only how they relate."""
-    tests = [t for t in of(headings.HeadingLevels) if max(t.params.depths) <= 4 and _passes(t, lambda d: d + 1)]
+    tests = [t for t in pool_shard(of(headings.HeadingLevels)) if max(t.params.depths) <= 4 and _passes(t, lambda d: d + 1)]
     bad = [t.id for t in tests if not _passes(t, lambda d: d + 2)]
     assert not bad, f"{len(bad)} of {len(tests)} real heading tests read a level shift: {bad[:6]}"
 
@@ -94,7 +95,7 @@ def test_every_real_heading_test_fails_with_two_adjacent_depths_swapped():
     (every heading of one depth written at the other's level and the reverse). [M497]
     Why it matters for a score: a page whose headings are nested the wrong way round is not the gold's outline."""
     bad, n = [], 0
-    for t in of(headings.HeadingLevels):
+    for t in pool_shard(of(headings.HeadingLevels)):
         ds = sorted(set(t.params.depths))
         if len(ds) < 2 or max(ds) > 4 or not _passes(t, lambda d: d + 1):
             continue

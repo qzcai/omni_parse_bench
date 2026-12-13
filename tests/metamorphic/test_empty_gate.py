@@ -9,7 +9,7 @@ from omni_parse_bench.scorers.unit_tests import layout_format
 from hypothesis import assume, given
 from hypothesis import strategies as st
 
-from metamorphic.common import HOLDS, TESTS, escaped, every_real_test, relation, text_strings
+from metamorphic.common import HOLDS, TESTS, escaped, every_real_test, pool_shard, relation, sharded, text_strings
 from omni_parse_bench import score
 from omni_parse_bench.reading import normalize, views
 from omni_parse_bench.scorers.unit_tests import runners
@@ -128,7 +128,7 @@ def test_every_real_text_string_passes_an_empty_output_as_a_negative_test():
     page and on a page with a `page_near_empty` test. [M196, M197]
     Why it matters for a score: as for M196 and M197, over the dataset's own strings."""
     n = 0
-    for x in sorted({x for t in TESTS for x in text_strings(t.params)}):
+    for x in pool_shard(sorted({x for t in TESTS for x in text_strings(t.params)})):
         for kind in ("absent", "no_excess_repeats", "layout_absent"):
             if kind == "absent" and len(normalize.fold(x)) < text_claims.ABSENT_MIN_CHARS:
                 continue
@@ -138,4 +138,4 @@ def test_every_real_text_string_passes_an_empty_output_as_a_negative_test():
             assert verdict(kind, x, pred)[0], (kind, x)
             assert verdict(kind, x, pred, blank=True)[0], (kind, x)
             n += 1
-    assert n, "no real string: the check is empty"
+    assert n or sharded(), "no real string: the check is empty"

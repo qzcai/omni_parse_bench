@@ -24,6 +24,7 @@ from omni_parse_bench.scorers.unit_tests import (
     empty_page, format_structure, headings, runners, table_shape, text_claims,
 )
 from support.answers import TESTS
+from support.shard import pool_shard
 
 WORD = st.text("abcdefghijklmnopqrstuvwxyz", min_size=4, max_size=9)
 INVISIBLE = ["​", "‍", "﻿", "­", " ", " ", "⁠"]
@@ -240,7 +241,7 @@ def real(types):
             tests = of_type(*types)
             if not tests:
                 pytest.skip("no test of these types in this dataset")
-            return fn(tests)
+            return fn(pool_shard(tests))
         run.__name__, run.__doc__ = fn.__name__, fn.__doc__
         return run
     return deco

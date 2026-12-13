@@ -328,7 +328,7 @@ def test_no_output_makes_the_format_reader_raise_or_a_format_test_error(soup, ph
 
 
 @relation(HOLDS, domain="phrases x 7 marks x answers of every other test type, wholly marked")
-@given(st.sampled_from([t for t in TESTS if "html" in answer(t) and not isinstance(t.params, layout_format.Format)]),
+@given(st.sampled_from([t for t in pool_shard(TESTS) if "html" in answer(t) and not isinstance(t.params, layout_format.Format)]),
        st.lists(st.sampled_from(["b", "i", "u", "s", "sup", "sub", "strong", "em"]), min_size=1, max_size=4))
 def test_marking_every_word_of_the_page_changes_no_verdict_of_any_other_test(t, tags):
     """The answer of a text, number, order, repeat or table_cell test with its whole page inside any stack of the
@@ -669,7 +669,7 @@ def test_every_real_text_string_before_a_script_gives_the_same_verdict_in_every_
     generated ones."""
     # Given every real text string with a letter or digit left after folding, and a maths-free one for maths
     bad, n = [], 0
-    for t in TESTS:
+    for t in pool_shard(TESTS):
         for x in text_strings(t.params):
             # Note: a string that holds a glyph itself is left out: its own glyph beside the 2 is a script that
             # runs onto the span, as it should
@@ -682,7 +682,7 @@ def test_every_real_text_string_before_a_script_gives_the_same_verdict_in_every_
             got = [passes(p, f"<p>{escaped(x)}{f}</p>") for f in ("<sup>2</sup>", "²", "$^{2}$")]
             if got != [True] * 3:
                 bad.append((x[:30], got))
-    assert n and not bad, f"{len(bad)}/{n} real strings: {bad[:6]}"
+    assert (n or sharded()) and not bad, f"{len(bad)}/{n} real strings: {bad[:6]}"
 
 
 # One form: a styled letter, an overlay and a LaTeX command are the mark the element is.
@@ -738,7 +738,7 @@ def test_every_written_form_of_a_style_gives_the_verdict_of_the_element(phrase, 
 
 
 @relation(HOLDS, domain="text tests with a text arg x the combining low line, stroke and short stroke after every letter")
-@given(st.sampled_from([t for t in TEXT if "html" in answer(t)]), st.sampled_from(["\u0332", "\u0335", "\u0336"]))
+@given(st.sampled_from([t for t in pool_shard(TEXT) if "html" in answer(t)]), st.sampled_from(["\u0332", "\u0335", "\u0336"]))
 def test_a_combining_overlay_after_every_letter_changes_no_verdict_of_a_text_test(t, overlay):
     """The answer of a text test with a combining low line or stroke overlay after each of its letters passes as it
     did without them: the letter is the same letter in every text test. [M255]

@@ -178,9 +178,9 @@ def test_every_real_all_claim_has_the_same_anchors_at_every_point():
     """The same check over every real verbatim and blank_field test: anchors alike at Text, Cased and Words, and
     verdicts nested by point. [M540]
     Why it matters for a score: as above, over the dataset's own tests."""
-    ts = [t for t in TESTS if t.test_type == "verbatim" or getattr(t.params, "blank_after", False)]
-    n, bad = check_l5(pool_shard(ts))
-    assert n and not bad, f"{len(bad)} of {n} cases break, e.g. {bad[:8]}"
+    ts = [t for t in pool_shard(TESTS) if t.test_type == "verbatim" or getattr(t.params, "blank_after", False)]
+    n, bad = check_l5(ts)
+    assert (n or sharded()) and not bad, f"{len(bad)} of {n} cases break, e.g. {bad[:8]}"
     if not sharded():
         assert len(ts) == REAL_ALL_CLAIMS, len(ts)
 
@@ -195,7 +195,7 @@ def test_every_test_passes_its_own_answer():
     """For every test t, the output that writes exactly what t asks for (`support.answers.answer`, written apart from
     the scorer's reader) passes t. [M541]
     Why it matters for a score: a system that writes the gold gets every test; no test asks for what it cannot be given."""
-    bad = [t.id for t in TESTS if scorer.score(answer(t), [t])[0].result != "pass"]
+    bad = [t.id for t in pool_shard(TESTS) if scorer.score(answer(t), [t])[0].result != "pass"]
     assert TESTS and not bad, bad[:5]
 
 
@@ -268,8 +268,8 @@ def test_an_empty_output_gets_the_verdict_its_schema_gate_gives():
     table of tests and passes per row is the certificate's count. [M542]
     Why it matters for a score: saying nothing is right only where nothing written is nothing wrong, and the schema,
     the doc and the scorer agree on which tests those are."""
-    table, bad = empty_table(TESTS)
-    assert table and not bad, bad[:5]
+    table, bad = empty_table(pool_shard(TESTS))
+    assert (table or sharded()) and not bad, bad[:5]
 
 
 # Outputs that hold nothing a reader sees, or no output at all. Each is scored as the empty output is; where one differs
@@ -305,14 +305,14 @@ def test_an_output_with_nothing_in_it_gets_the_empty_outputs_verdict_and_a_missi
     table); a missing output (no html, no blocks) fails every test, the bare negative ones too. [M545]
     Why it matters for a score: a silent system is judged alike however it is silent, and only a missing output
     is a failure to answer."""
-    flips = nothing_flips(TESTS)
+    flips = nothing_flips(pool_shard(TESTS))
     # a null html is a missing html (schema.md): it only ever takes passes away
     for name in ("missing output", "html null, blocks empty"):
         assert all(k.endswith("pass->fail") for k in flips[name]), (name, dict(flips[name]))
     for name in ("whitespace only", "empty paragraph", "image without text"):
         assert not flips[name], (name, dict(flips[name]))
     assert all(k.split(":")[0] in TABLE_TYPES for k in flips["empty table"]), dict(flips["empty table"])
-    for t in TESTS:
+    for t in pool_shard(TESTS):
         [v] = scorer.score({}, [t])
         assert v.result == "fail", t.id
 

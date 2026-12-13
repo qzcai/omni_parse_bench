@@ -11,7 +11,7 @@ import string
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
-from metamorphic.common import HOLDS, TEXT, answer_page, escaped, every_real_test, passes, relation
+from metamorphic.common import HOLDS, TEXT, answer_page, escaped, every_real_test, passes, pool_shard, relation
 from omni_parse_bench import chain
 from omni_parse_bench.reading import views
 
@@ -1082,7 +1082,7 @@ def test_every_real_text_test_reads_alike_in_every_claim_family():
     [M314]
     Why it matters for a score: as above, over the dataset's own strings."""
     bad = []
-    for t in TEXT:
+    for t in pool_shard(TEXT):
         if t.params.absent:
             continue
         page = answer_page(t.params)

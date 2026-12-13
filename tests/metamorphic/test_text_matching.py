@@ -25,7 +25,7 @@ from omni_parse_bench.reading.reader import combs
 from omni_parse_bench.scorers.unit_tests import repeat
 from omni_parse_bench.scorers.unit_tests import table_cells
 from omni_parse_bench.scorers.unit_tests import text_claims
-from support.shard import pool_shard
+from support.shard import pool_shard, sharded
 
 
 def phrase(words):
@@ -214,7 +214,7 @@ def test_every_real_order_test_fails_on_its_items_swapped():
     """Every real order test fails on a page holding its `after` text before its `before` text. [M4]
     Why it matters for a score: as for M4, over the whole dataset."""
     # Given every real order test; When the page holds `after` then `before`; Then the test fails
-    bad = [t.id for t in ORDER
+    bad = [t.id for t in pool_shard(ORDER)
            if passes(t.params, f"<p>{escaped(t.params.after)}</p><p>{escaped(t.params.before)}</p>")]
     assert not bad, f"{len(bad)}/{len(ORDER)} real order tests pass swapped, e.g. {bad[:5]}"
 
@@ -225,7 +225,7 @@ def test_every_real_order_item_is_present_in_either_order():
     Why it matters for a score: as for M4, over the whole dataset."""
     # Given every real order test; When the page holds its items in either order; Then each passes present
     bad = []
-    for t in ORDER:
+    for t in pool_shard(ORDER):
         p = t.params
         for page in (f"<p>{escaped(p.before)}</p><p>{escaped(p.after)}</p>",
                      f"<p>{escaped(p.after)}</p><p>{escaped(p.before)}</p>"):
@@ -498,11 +498,12 @@ def test_every_real_digit_edged_test_fails_with_a_digit_glued(kind):
     max_diffs, with any ASCII digit glued to that end. [M13a, M13b, M13c]
     Why it matters for a score: as for M13a to M13c, over the whole dataset."""
     # Given every real test with a digit at an end; When each digit 0-9 is glued there; Then it fails
-    tests = DIGIT_EDGED[kind]
-    assert tests, f"no digit-edged {kind} tests in the dataset"
+    whole = DIGIT_EDGED[kind]
+    tests = pool_shard(whole)
+    assert whole, f"no digit-edged {kind} tests in the dataset"
     bad = [(t.id, page[:60]) for t in tests for d in "0123456789" for page in glued_pages(t.params, d)
            if passes(t.params, page)]
-    assert not bad, f"{kind}: {len(bad)} glued digits still pass over {len(tests)} tests, e.g. {bad[:6]}"
+    assert not bad, f"{kind}: {len(bad)} glued digits still pass over {len(whole)} tests, e.g. {bad[:6]}"
 
 
 @relation(HOLDS)
@@ -756,8 +757,8 @@ def test_every_real_test_with_a_vulgar_fraction_passes_it_written_in_ascii():
     answer with each fraction written in spaced ASCII. [M90]
     Why it matters for a score: as for M90, on the fractions the tests really hold."""
     # Given every real test with a vulgar fraction; When its answer writes them in ASCII; Then it passes
-    tests = [t for t in TEXT + ORDER + REPEAT + CELL if any(VULGAR.search(x) for x in text_strings(t.params))]
-    assert tests, "no test with a vulgar fraction in the dataset"
+    tests = [t for t in pool_shard(TEXT + ORDER + REPEAT + CELL) if any(VULGAR.search(x) for x in text_strings(t.params))]
+    assert tests or sharded(), "no test with a vulgar fraction in the dataset"
     # a fraction glued to a letter or a digit after it (`Abends ½8`) is no longer free to write in ASCII: `1/28` is one number (the
     # property test above assumes the same away)
     # and a fraction after `<digit>-` (`1974-¾`) is left out too: `1974-3/4` is one hyphenated number token, not `1974-` and a fraction,
@@ -970,7 +971,7 @@ def test_every_real_test_passing_on_its_answer_still_passes_with_its_digits_spac
     boxes must not lose a test that its joined answer passes."""
     # Given each real test that passes on its answer page; When the digit runs of that page are spaced out
     bad = []
-    for t in [*TEXT, *ORDER, *REPEAT, *CELL]:
+    for t in pool_shard([*TEXT, *ORDER, *REPEAT, *CELL]):
         page = answer_page(t.params)
         if passes(t.params, page) and (spaced := spaced_digits(page)) != page and not passes(t.params, spaced):
             bad.append(t.id)

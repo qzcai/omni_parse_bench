@@ -11,6 +11,7 @@ from hypothesis import strategies as st
 
 from metamorphic.common import HOLDS, every_real_test, of, passes, relation
 from omni_parse_bench.scorers.unit_tests import text_claims
+from support.shard import pool_shard
 
 BASES = st.sampled_from(["p", "q", "x", r"\alpha", "T", "w"])
 PRIMES = st.integers(1, 3)
@@ -82,7 +83,7 @@ def test_every_real_primed_equation_reads_alike_braced_or_not():
     groups braced and with them unbraced, and fails the answer with one more prime on the first group. [M362, M363]
     Why it matters for a score: as above, over the dataset's own strings."""
     bad, seen = [], 0
-    for t in LATEX:
+    for t in pool_shard(LATEX):
         tex = t.params.content.latex
         braced, plain = swap(tex, True), swap(tex, False)
         if not re.search(r"'+\}?[\^_]", tex) or tex.count("$") or "\\begin" in tex:
@@ -144,7 +145,7 @@ def test_every_real_stacked_index_reads_alike_however_written():
     and `\\genfrac`, and fails the answer with the two rows swapped, whenever it passes its answer. [M364, M365]
     Why it matters for a score: as above, over the dataset's own strings."""
     bad, seen = [], 0
-    for t in LATEX:
+    for t in pool_shard(LATEX):
         tex = t.params.content.latex
         if not (STACK.search(tex) or ATOP.search(tex)):
             continue

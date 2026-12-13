@@ -10,6 +10,7 @@ from hypothesis import strategies as st
 
 from metamorphic.common import HOLDS, NUMBER, every_real_test, passes, relation
 from omni_parse_bench.scorers.unit_tests import text_claims
+from support.shard import pool_shard
 
 DECIMALS = st.sampled_from(["0.003", "0.009", "12.5", "4.75", "0.36", "3.14159", "0,5"])
 LETTERS = st.sampled_from(["e", "a", "b", "c", "d", "x"])
@@ -52,7 +53,7 @@ def test_every_real_decimal_number_ignores_a_raised_letter():
     and fails it with one digit changed, whenever it passes its answer. [M372, M373]
     Why it matters for a score: as above, over the dataset's own strings."""
     bad = []
-    for t in NUMBER:
+    for t in pool_shard(NUMBER):
         number = t.params.content.number
         if not re.fullmatch(r"\d+[.,]\d+", number):
             continue

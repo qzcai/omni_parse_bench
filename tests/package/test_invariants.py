@@ -64,13 +64,13 @@ def test_an_empty_output_passes_no_test(tests):
     # A verbatim test with no anchors and no content asks for an empty page too, and a present test with
     # {absent: true} asks for a reading not to be written, so an empty output passes both.
     # A layout_absent test passes an empty block list by definition too.
-    asked = [t for t in tests if not passes_empty(t)]
+    asked = [t for t in pool_shard(tests) if not passes_empty(t)]
     bad = failures(asked, lambda t: EMPTY, "fail")
     assert not bad, f"{len(bad)} tests pass on an empty output, e.g. {bad[:5]}"
 
 
 def test_a_page_near_empty_test_passes_a_blank_page_and_fails_one_character_over_its_limit(tests):
-    blank = [t for t in tests if isinstance(t.params, empty_page.PageNearEmpty)]
+    blank = [t for t in pool_shard(tests) if isinstance(t.params, empty_page.PageNearEmpty)]
     assert not failures(blank, lambda t: EMPTY, "pass")
     over = lambda t: {"html": f"<p>{'x' * (t.params.max_chars + 1)}</p>"}  # noqa: E731
     bad = failures(blank, over, "fail")
@@ -86,14 +86,14 @@ def test_a_blank_llm_reply_scores_as_an_empty_page(tests):
     html = llm.parse(reply, llm.contract.Request(frozenset({"html"}), {}))[0]["html"]
     assert html == ""
     out = {"html": html, "blocks": []}
-    for t in tests:
+    for t in pool_shard(tests):
         [v] = scorer.score(out, [t])
         passing = passes_empty(t)
         assert v.result == ("pass" if passing else "fail"), (t.id, v.why)
 
 
 def test_each_tests_own_answer_passes_it(tests):
-    bad = failures(tests, answer, "pass")
+    bad = failures(pool_shard(tests), answer, "pass")
     assert not bad, f"{len(bad)} tests fail on their own answer, e.g. {bad[:5]}"
 
 

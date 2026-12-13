@@ -10,6 +10,7 @@ from hypothesis import strategies as st
 
 from metamorphic.common import HOLDS, every_real_test, of, passes, relation
 from omni_parse_bench.scorers.unit_tests import text_claims
+from support.shard import pool_shard
 
 SPACING = ["\\quad", "\\qquad", "\\,", "\\;", "\\:", "\\!", "\\hspace{1em}", "\\hspace*{3pt}", "\\kern 2pt", "", "\\,\\,"]
 OTHER = [":", "x", "\\alpha", "\\text{ }", "="]
@@ -68,7 +69,7 @@ def test_every_real_array_equation_ignores_spacing_inserts():
     letter of the array's spec, and fails it with an insert of content, whenever it passes its answer. [M368, M369]
     Why it matters for a score: as above, over the dataset's own strings."""
     bad = []
-    for t in LATEX:
+    for t in pool_shard(LATEX):
         tex = t.params.content.latex
         spec = re.search(r"\\begin\{array\}\{([lcr|]+)\}", tex)
         if not spec or not passes(t.params, page(tex)):

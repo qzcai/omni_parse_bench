@@ -11,6 +11,7 @@ from hypothesis import strategies as st
 
 from metamorphic.common import HOLDS, every_real_test, of, passes, relation
 from omni_parse_bench.scorers.unit_tests.verbatim import Verbatim
+from support.shard import pool_shard
 
 HALVES = [("mod", "ule"), ("hypo", "reactivity"), ("self", "aware"), ("devel", "oper"), ("neuro", "plastic"), ("photo", "synthesis")]
 WRAPPED = st.lists(st.sampled_from(HALVES), min_size=1, max_size=3, unique=True)
@@ -68,7 +69,7 @@ def test_every_real_verbatim_reads_each_line_end_hyphen_on_its_own():
     combination of kept and joined hyphens, whenever it passes the page that keeps them. [M370, M371]
     Why it matters for a score: as above, over the dataset's own strings."""
     bad = []
-    for t in of(Verbatim):
+    for t in pool_shard(of(Verbatim)):
         p = t.params
         found = list(LINE_END.finditer(p.content or ""))
         if not found or len(found) > 4 or p.max_diffs or p.start is None or p.end is None:

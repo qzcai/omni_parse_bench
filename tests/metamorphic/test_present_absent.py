@@ -18,8 +18,9 @@ from omni_parse_bench.scorers.unit_tests import runners
 
 from omni_parse_bench.scorers.unit_tests import text_claims
 def strings() -> list[str]:
-    """The loaded text strings an absent test may hold: 20 or more characters after fold."""
-    out = {x for t in TESTS for x in text_strings(t.params) if len(normalize.fold(x)) >= text_claims.ABSENT_MIN_CHARS}
+    """The loaded text strings an absent test may hold: 20 or more characters after fold. With OPB_POOL_SHARD, those of
+    this pod's share of the tests (a string held by tests of two shards is checked in both)."""
+    out = {x for t in pool_shard(TESTS) for x in text_strings(t.params) if len(normalize.fold(x)) >= text_claims.ABSENT_MIN_CHARS}
     return sorted(out)
 
 
@@ -96,7 +97,7 @@ def test_an_absent_test_is_the_negation_of_a_present_test_on_the_visible_page():
     Why it matters for a score: an absent test inherits every rule of the `present` search (fold, numbers, glued words,
     line hyphens) and no other, on what the page shows, so what `present` would credit as the reading in the
     visible text, an absent test faults, and a figure's description is never faulted."""
-    xs, bad, n = pool_shard(strings()), [], 0
+    xs, bad, n = strings(), [], 0
     assert xs, "no loaded text string of 20 or more folded characters (in this shard)"
     for x in xs:
         mid = len(x) // 2
@@ -126,7 +127,7 @@ def test_a_reading_written_anywhere_visible_fails_and_left_out_passes():
     string, as `present` finds it: a page that does not is the generator's error, reported apart. [M171]
     Why it matters for a score: the wrong reading is faulted wherever the output shows it, and the page around
     it costs nothing."""
-    xs, bad, unfaithful = pool_shard(strings()), [], []
+    xs, bad, unfaithful = strings(), [], []
     for x in xs:
         for place in PLACES:
             if place in ("inline", "table cell") and LEADING_SIGN.match(x):
@@ -178,7 +179,7 @@ def test_a_copy_with_a_number_changed_passes_at_any_budget():
     cap: numbers are exact, as in `present`. [M173]
     Why it matters for a score: a page that prints a different number than the wrong reading does not hold the
     reading, so a faithful output there is never faulted."""
-    xs, n, bad = pool_shard([x for x in strings() if re.search(r"\d", x)]), 0, []
+    xs, n, bad = [x for x in strings() if re.search(r"\d", x)], 0, []
     for x in xs:
         for m in re.finditer(r"\d+", x):
             j = m.end() - 1
