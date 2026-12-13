@@ -62,6 +62,9 @@ def symbol_cells(
         ctx.tokens, ctx.pieces, ctx.gold, ctx.rules, ctx.r, ctx.cased, ctx.free_marks
     )
     word = t.cls == WORD
+    # Note: whether the text is all digits, read once: a run of 99,000 raised digits is one token, and each
+    # of its cells asked (a scan of the whole text each: quadratic)
+    text_digits = t.text.isdigit()
     # the test's own equivalent letters (args.equiv), read after the point's fold and the role
     eq = equiv.current() if r >= RANK[TEXT] else None
     body = t.canon if t.cls in (QTY, MATH) else t.text
@@ -267,7 +270,7 @@ def symbol_cells(
         # an output-only Mark at a token edge is free at every point
         edge_mark = (
             not gold and kind == "m" and {"marks_free", "space_charged", "quantity_spec"} <= rules
-            and ("sup" in t.markup or t.text.isdigit()) and not inside_word(tokens, i)
+            and ("sup" in t.markup or text_digits) and not inside_word(tokens, i)
         )
         if t.cls == MARK and "quantity_spec" in rules and _isotope_mass(tokens, i):
             # the mass number of an isotope (`¹⁴C`, `<sup>14</sup>C`) is part of the formula, one form in

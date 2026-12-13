@@ -1398,6 +1398,24 @@ def test_the_full_stop_of_a_text_word_and_before_a_text_group_multiplies_nothing
 
 
 
+@relation(HOLDS, domain="a math span of n carets (`$x^2^2..$`) after a claim's words, n and 2n, at the sizes where a scan of the whole run per cell shows (40,000 and 80,000)", pool=None)
+def test_a_long_run_of_raised_digits_costs_time_in_proportion_to_its_length():
+    """Grading a page whose one math span holds 80,000 carets costs at most 2.8 times the page with 40,000 (a scan of the whole run for each of its cells
+    costs 4). [M632]
+    Why it matters for a score: grading time depends on the page's size alone (law `bounded_pages`)."""
+    import time
+
+    def took(n):
+        page = views.html("<p>hello world sample $x" + "^2" * n + "$</p>")
+        t0 = time.process_time()
+        text_claims.found(text_claims.Text("hello world sample", 0), page)
+        return time.process_time() - t0
+
+    small, large = took(40000), took(80000)
+    assert large < 2.8 * max(small, 0.3), (small, large)
+
+
+
 CELL_ROWS = [(("Total", "60 +", "5432", "32.0", "818"), "Total 60+ 5432 32.0 818"), (("a", "372", "221"), "a 372 221"), (("n", "3.0", "818", "4"), "n 3.0 818 4"),
              (("Cannabis (n = 22464)", "Opiates (n = 9632)"), "Cannabis (n=22464) Opiates (n=9632)"), (("x", "54", "818"), "x 54 818")]
 
