@@ -331,9 +331,7 @@ def test_stray_marker_is_strict_only(tmp_path):
 # The rule is strict on purpose: a lowercase edge whose every place in the text layer sits in a lowercase run
 # (a glued word of the layer, or a capital, is not a hit). The known list holds the real defects awaiting a fix.
 MIDWORD_KNOWN = frozenset({
-    "olmo_arxiv_math-2503.07741_pg8-p1-rx-r1",        # "system size l" for "system size limit"
-    "tables_derived-PMC10858606.1_doc-p7_typo0",       # "tain, which ..." for "certain, which ..."
-    "tables_derived-PMC4670479.1_doc-p4-vc-0",         # "ity, represented by the" for "variability, represented by the"
+    "olmo_arxiv_math-2503.07741_pg8-p1-rx-r1",        # a repeat: "system size l" for "system size limit"; extending it changes its count, so Hunter rules
 })
 # The layer glues two words that stand nowhere else ("corrosivehigh"): one hit the rule cannot tell from a cut.
 MIDWORD_GLUE = frozenset({"tiny_plans-odot_PIS-203011-p1_rb_0"})
