@@ -319,11 +319,17 @@ def _full_stops(e: ET.Element) -> None:
     """A `.` set before a text group (`= 0. \\text{ In}`) ends a sentence: it multiplies nothing, so the word
     after it is no factor of the term before it."""
     kids = list(e)
-    for a, b in zip(kids, kids[1:], strict=False):
+    terms = [k for k in kids if not _blank(k)]    # a thin space (`1 \\, . \\, 2`) is no text group
+    cell = e.tag.removeprefix(_NS) == "mtd"
+    for a, b in zip(terms, terms[1:], strict=False):
         tag = a.tag.removeprefix(_NS)
-        # Note: so does a text word ending in one with a term after it (`\\text{d. i.}\\quad N`)
-        if tag in ("mo", "mi", "mn", "mtext") and (a.text or "").rstrip().endswith(".") and not len(a) and (
-                tag == "mtext" or b.tag.removeprefix(_NS) == "mtext"):
+        if tag in ("mo", "mi", "mn") and (a.text or "").rstrip().endswith(".") and not len(a) and (
+                b.tag.removeprefix(_NS) == "mtext"):
+            a.set("data-stop", "true")
+    # Note: so does a text word ending in one with a term, space or cell after it (`\\text{d. i.}\\quad N`)
+    for k, a in enumerate(kids):
+        if a.tag.removeprefix(_NS) == "mtext" and not len(a) and (a.text or "").rstrip().endswith(".") and (
+                k + 1 < len(kids) or cell):
             a.set("data-stop", "true")
     for k in kids: _full_stops(k)
 

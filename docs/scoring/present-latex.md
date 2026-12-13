@@ -287,6 +287,7 @@ What it penalizes:
 | I | a full stop before a text group ends a sentence: the word after it is no factor | `x=0` | `$$x = 0. \text{ In conclusion}$$` | pass | `tex-stop-before-text` (M631) |
 | I | the full stop that ends a text word (`d. i.`) is no multiplication dot before the equation | `N(1+\Omega)\equiv 1` | `$\text{d. i.}\quad N(1+\Omega) \equiv 1$` | pass | `tex-stop-after-text-word` (M631) |
 | P | a point between single letters stays a product (a.x is not x) | `x=1` | `$a.x=1$` | fail | `tex-stop-between-letters-kept` (M631) |
+| I | a point set off by thin spaces before a number is the gold's multiplication dot, not a sentence's stop | `\frac{m}{1 \cdot 2} z` | `$\frac{m}{1 \, . \, 2} z$` | pass | `tex-stop-spaced-dot-gold-cdot` (M631) |
 | I | a prime after a braced subscripted base is the prime of `L_i'` | `L_i'` | `${L_i}'$` | pass | `tex-prime-braced-base` |
 | I | and the other way: the gold's braced base, the page's bare one | `{L_i}'` | `$L_i'$` | pass | `tex-prime-braced-gold` |
 | P | another subscript or another prime count is another symbol | `L_i'` | `${L_j}''$` | fail | `tex-prime-braced-other` |

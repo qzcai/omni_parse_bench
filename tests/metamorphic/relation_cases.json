@@ -192,6 +192,7 @@
  "M631": [
   "tex-stop-after-text-word",
   "tex-stop-before-text",
-  "tex-stop-between-letters-kept"
+  "tex-stop-between-letters-kept",
+  "tex-stop-spaced-dot-gold-cdot"
  ]
 }

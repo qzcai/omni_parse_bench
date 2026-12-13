@@ -139,6 +139,7 @@ TABLES = [
         latex("tex-stop-before-text", "I", "a full stop before a text group ends a sentence: the word after it is no factor", r"x=0", r"$$x = 0. \text{ In conclusion}$$"),
         latex("tex-stop-after-text-word", "I", "the full stop that ends a text word (`d. i.`) is no multiplication dot before the equation", r"N(1+\Omega)\equiv 1", r"$\text{d. i.}\quad N(1+\Omega) \equiv 1$"),
         latex("tex-stop-between-letters-kept", "P", "a point between single letters stays a product (a.x is not x)", r"x=1", r"$a.x=1$"),
+        latex("tex-stop-spaced-dot-gold-cdot", "I", "a point set off by thin spaces before a number is the gold's multiplication dot, not a sentence's stop", r"\frac{m}{1 \cdot 2} z", r"$\frac{m}{1 \, . \, 2} z$"),
         latex("tex-prime-braced-base", "I", "a prime after a braced subscripted base is the prime of `L_i'`", "L_i'", "${L_i}'$"),
         latex("tex-prime-braced-gold", "I", "and the other way: the gold's braced base, the page's bare one", "{L_i}'", "$L_i'$"),
         latex("tex-prime-braced-other", "P", "another subscript or another prime count is another symbol", "L_i'", "${L_j}''$"),
