@@ -49,8 +49,8 @@ What the test ignores:
 | I | ligature | `final` | `ﬁnal` | pass | `text-ligature` |
 | P | a wave dash is no tilde (R4: 〜 kept) | `a〜b` | `<p>a~b</p>` | fail | `text-wave-dash-kept` (M615) |
 | P | and a tilde is no wave dash | `a~b` | `<p>a〜b</p>` | fail | `text-wave-dash-kept-reverse` (M615) |
-| I | an asterisk operator is the asterisk (Hunter: one glyph; the golds from PDFs write ∗ where pages print *) | `a∗b` | `<p>a*b</p>` | pass | `text-asterisk-operator-is-asterisk` |
-| I | and an asterisk is the asterisk operator | `a*b` | `<p>a∗b</p>` | pass | `text-asterisk-operator-is-asterisk-reverse` |
+| I | an asterisk operator is the asterisk (Hunter: one glyph; the golds from PDFs write ∗ where pages print *) | `a∗b` | `<p>a*b</p>` | pass | `text-asterisk-operator-is-asterisk` (M616) |
+| I | and an asterisk is the asterisk operator | `a*b` | `<p>a∗b</p>` | pass | `text-asterisk-operator-is-asterisk-reverse` (M616) |
 | I | a wave dash on both sides is itself | `a〜b` | `<p>a〜b</p>` | pass | `text-wave-dash-same` (M615) |
 | I | full-width digits | `12` | `１２` | pass | `text-fullwidth` |
 | I | Arabic yeh in the middle of a word, drawn as the Persian one | `بسيار` | `بسیار` | pass | `text-arabic-yeh-initial` (M442, M443) |
