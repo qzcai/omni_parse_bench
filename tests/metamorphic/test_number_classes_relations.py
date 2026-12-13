@@ -148,3 +148,25 @@ def test_a_blank_field_is_a_line_a_line_above_its_label_never_counts(above, box)
     assert verdict(f"{above}<br>Motif :")
     assert not verdict(f"{above} Motif :")
     assert not verdict(f"{above}<br>Motif : Paris")
+
+
+FRACTION_FORMS = [("{a} {b}/{c}", "{a}{b}/{c}"), ("{a} {b}/{c}\"", "{a}{b}/{c}\""), ("w {a} {b}/{c} in", "w {a}{b}/{c} in"),
+                  ("{a} / {b} / 19{c}{c}", "{a}{b} / {b} / 19{c}{c}"), ("{a} {b} / {c} {a}", "{a}{b} / {c}{a}")]
+
+
+@relation(HOLDS, domain="3 whole numbers x 3 numerators x 3 denominators x 5 forms (a mixed number, quoted, in a sentence, a date, a spaced "
+                        "field), the gold and the page each written as the form or with its blank before the numerator taken out", pool=None)
+@given(st.sampled_from(["4", "12", "100"]), st.sampled_from(["1", "3", "12"]), st.sampled_from(["2", "4", "8"]),
+       st.sampled_from(FRACTION_FORMS), st.sampled_from([0, 1]), st.sampled_from([0, 1]))
+def test_a_fraction_slash_reads_as_the_ascii_stroke_in_a_mixed_number_and_a_field(a, b, c, form, g, o):
+    """A gold that writes a mixed number or a segmented field with U+2044 (`4 1⁄2"`) gets the verdict the same text gets
+    with `/` (`4 1/2"`), against a page written either way, and the same the other way round: `4 1⁄2` is not found in `41⁄2`
+    (a changed number), as `4 1/2` is not found in `41/2`. [M684]
+    Why it matters for a score: the fraction slash is the stroke (chain.md); a comb rule that read `4 1⁄2` as the boxes `4 1`
+    joined gave `41⁄2` for it and passed a page that wrote another number."""
+    gold_slash, page_slash = form[g].format(a=a, b=b, c=c), form[o].format(a=a, b=b, c=c)
+    gold_frac, page_frac = gold_slash.replace("/", "⁄"), page_slash.replace("/", "⁄")
+    want = present(gold_slash, para(page_slash))
+    assert present(gold_frac, para(page_frac)) is want, (gold_frac, page_frac)
+    assert present(gold_frac, para(page_slash)) is want, (gold_frac, page_slash)
+    assert present(gold_slash, para(page_frac)) is want, (gold_slash, page_frac)
