@@ -51,6 +51,7 @@ What the test ignores:
 | P | and a tilde is no wave dash | `a~b` | `<p>a〜b</p>` | fail | `text-wave-dash-kept-reverse` (M615) |
 | P | an asterisk operator is no asterisk (R4: kept) | `a∗b` | `<p>a*b</p>` | fail | `text-asterisk-operator-kept` (M615) |
 | P | and an asterisk is no asterisk operator | `a*b` | `<p>a∗b</p>` | fail | `text-asterisk-operator-kept-reverse` (M615) |
+| I | a symbol command between two capitals in a math span is its character (the span's reading may leave the operand out: the window of the other reading keeps the span's letters) | `A§A` | `<p>$A \S A$</p>` | pass | `text-symbol-between-capitals-in-math` |
 | I | a wave dash on both sides is itself | `a〜b` | `<p>a〜b</p>` | pass | `text-wave-dash-same` (M615) |
 | I | full-width digits | `12` | `１２` | pass | `text-fullwidth` |
 | I | Arabic yeh in the middle of a word, drawn as the Persian one | `بسيار` | `بسیار` | pass | `text-arabic-yeh-initial` (M442, M443) |
