@@ -81,7 +81,7 @@ ALIASES = {"leaders": ["leader"], "invisible": ["zero-width", "joiner"], "greek"
 
 # Today's decisions (12-12): (name, regex that must appear in the register, the fold docs or the ledger). A decision no text mentions fails the build.
 DECISIONS = [("R2 dash family stays folded", r"dash"), ("R3 ideographic stop and comma fold only between digits", r"ideographic|。"),
-           ("R4 gershayim cut, wave dash and asterisk operator kept", r"gershayim"), ("R5 caret = sup = superscript", r"caret"),
+           ("R4 gershayim cut and wave dash kept; the asterisk operator and * are one glyph (12-12, after the R4 data)", r"gershayim"), ("R5 caret = sup = superscript", r"caret"),
            ("joiners dropped only where inert", r"ZWNJ|joiner"), ("Turkish İ pairs only with i̇, ı only with I", r"İ|Turkish|dotless"),
            ("Mongolian free variation selectors kept", r"Mongolian|variation selector"), ("math gets no edit budget", r"no edit budget|math.{0,40}budget|budget.{0,40}math"),
            ("leaders: four or more dots layout, three dots text", r"four or more dots|4\+ dots|4\+"), ("①≠1", r"①|circled"),
