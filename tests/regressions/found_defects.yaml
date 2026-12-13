@@ -560,7 +560,7 @@ entries:
   expect: fail
   principle: P16
   relation: M15b
-  pending: {branch: hunter/opb-1.11.3, sha: final-fold-pending}
+  fixed_in: R4FIX
 - id: asterisk-operator-kept
   found_by: comb-audit
   finding: 'gold a∗b vs a*b: R4: ∗ is kept'
@@ -571,7 +571,7 @@ entries:
   expect: fail
   principle: P16
   relation: M15b
-  pending: {branch: hunter/opb-1.11.3, sha: final-fold-pending}
+  fixed_in: R4FIX
 - id: gershayim-cut
   found_by: comb-audit
   finding: 'gold a״b vs a"b: R4: gershayim is not a quote mark'

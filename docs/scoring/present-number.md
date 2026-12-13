@@ -238,7 +238,7 @@ Every class of number the gold uses (a survey of the dataset, 12-12) has one nam
 | `num-cjk-magnitude` | A CJK magnitude (`万`, `億`) is read as spelled: `億` is not `亿` and not the plain number. | `1.5万 / 1.5万` |
 | `num-ordinal` | An ordinal suffix may be raised (`1st` is `1<sup>st</sup>`, `1ST`); a spaced `1 st`, `1º` for `1.º` and `1°` are other texts. | `1st / 1<sup>st</sup>` |
 | `num-ordinal-dot` | A German ordinal dot (`1. Mai`) is a full stop followed by a word; `1.Mai` agrees, `1 Mai` does not. | `1. Mai / 1.Mai` |
-| `num-range` | A range joiner is a dash (`–`, `-`, `—`, `−`) or a tilde (`~`, `〜`, `～`); a dash is not a tilde and `to` is a word. | `5–10 / 5-10` |
+| `num-range` | A range joiner is a dash (`–`, `-`, `—`, `−`) or a tilde (`~`, `～`); the wave dash `〜` is kept (R4: it is no tilde); a dash is not a tilde and `to` is a word. | `5–10 / 5-10` |
 | `num-approx` | An approximation sign `~` agrees with `∼`; `≈` is another sign, `ca.` is a word. | `~5 / ∼5` |
 | `num-time-ratio` | A time or a ratio (`12:30`, `1:2`) is read as spelled and found in a longer one (`12:30:00`, `12:30 PM`); `12.30`, `1 : 2` and `1/2` are other texts. | `12:30 / 12:30:00` |
 | `num-duration` | A duration (`1.5h`) agrees with `1.5 h`; `1,5h` and `1h30` are other quantities. | `1.5h / 1.5 h` |

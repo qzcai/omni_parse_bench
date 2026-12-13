@@ -1349,3 +1349,17 @@ def test_a_verbatim_region_reads_a_row_of_cells_as_present_does(row):
     assert present and region and anchor, (text, present, region, anchor)
     cells2 = "<table><tr><td>Total</td><td>1</td><td>000</td></tr></table>"
     assert not runners.run("verbatim", parse("verbatim", {"start": a("ZZSTART"), "content": a("Total 1\u00a0000"), "end": a("ZZEND")}), views.html(f"<p>ZZSTART</p>{cells2}<p>ZZEND</p>"))[0]
+
+
+@relation(HOLDS, domain="the wave dash and the asterisk operator against the tilde and the asterisk, between two letters, after a word, in a gold and on a page, both directions", pool=None)
+@given(st.sampled_from([("\u301c", "~"), ("\u2217", "*")]), st.booleans(), st.sampled_from(["a{}b", "p{}", "x {} y"]))
+def test_a_wave_dash_and_an_asterisk_operator_are_kept_not_folded(pair, swap, shape):
+    """`a〜b` is not `a~b` and `a∗b` is not `a*b`, in either direction, in `present` (a text fold and the chain); each equals itself. [M615]
+    Why it matters for a score: the wave dash and the asterisk operator are marks of their own (R4), so a page that writes the ASCII mark where the gold writes the other does not read the gold's text."""
+    kept, ascii_ = pair
+    shape = shape.replace("{}", "\0")
+    gold, page = (shape.replace("\0", kept), shape.replace("\0", ascii_))
+    if swap:
+        gold, page = page, gold
+    assert not runners.run("present", parse("present", {"content": a(gold)}), views.html(f"<p>{page}</p>"))[0], (gold, page)
+    assert runners.run("present", parse("present", {"content": a(gold)}), views.html(f"<p>{gold}</p>"))[0], gold

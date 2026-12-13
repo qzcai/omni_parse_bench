@@ -47,6 +47,11 @@ What the test ignores:
 | I | dash family (hyphen, en dash, minus) | `a-b` | `a–b` | pass | `text-dash` |
 | I | quote family | `it's` | `it’s` | pass | `text-quote` |
 | I | ligature | `final` | `ﬁnal` | pass | `text-ligature` |
+| P | a wave dash is no tilde (R4: kept) | `a〜b` | `<p>a~b</p>` | fail | `text-wave-dash-kept` |
+| P | and a tilde is no wave dash | `a~b` | `<p>a〜b</p>` | fail | `text-wave-dash-kept-reverse` |
+| P | an asterisk operator is no asterisk (R4: kept) | `a∗b` | `<p>a*b</p>` | fail | `text-asterisk-operator-kept` |
+| P | and an asterisk is no asterisk operator | `a*b` | `<p>a∗b</p>` | fail | `text-asterisk-operator-kept-reverse` |
+| I | a wave dash on both sides is itself | `a〜b` | `<p>a〜b</p>` | pass | `text-wave-dash-same` |
 | I | full-width digits | `12` | `１２` | pass | `text-fullwidth` |
 | I | Arabic yeh in the middle of a word, drawn as the Persian one | `بسيار` | `بسیار` | pass | `text-arabic-yeh-initial` (M442, M443) |
 | P | Arabic yeh at the end of a word, which has dots the Persian one lacks | `زيادي` | `زیادی` | fail | `text-arabic-yeh-final` |
@@ -894,7 +899,7 @@ Each reason is the text a failed test records, with `{x}` for text from the page
 <!-- why:text -->
 | reason | rule | cases |
 |---|---|---|
-| `[chain] {x} not found within {n} edits at {point}` | [How it reads](#how-it-reads); [Numbers are exact](#numbers-are-exact); [The digit edge](#the-digit-edge) | `text-arabic-yeh-final`, `text-gershayim-kept`, `text-sup-changed-digit`, `text-small-em-dash-not-a-sign`, `text-unit-caps-other` (+177 more) |
+| `[chain] {x} not found within {n} edits at {point}` | [How it reads](#how-it-reads); [Numbers are exact](#numbers-are-exact); [The digit edge](#the-digit-edge) | `text-wave-dash-kept`, `text-wave-dash-kept-reverse`, `text-asterisk-operator-kept`, `text-asterisk-operator-kept-reverse`, `text-arabic-yeh-final` (+181 more) |
 | `{x} is followed by {x} to the end of the page` | [Blank fields](#blank-fields-blank_after) | `blank-checkbox-checked`, `invent-amount`, `invent-hint-word`, `invent-comb-digit`, `invent-comb-letter` (+6 more) |
 | `{x} is followed by {x} before the next field` | [Blank fields](#blank-fields-blank_after) | `blank-value-far`, `invent-repeated-one-filled`, `invent-repeated-cell-paragraph`, `invent-value`, `invent-na` (+1 more) |
 | `{x} cell's value cell ({side}) holds {x}` | [Blank fields](#blank-fields-blank_after) | `invent-repeated-row`, `invent-table-right-column-below`, `invent-table-two-right`, `invent-table-below-blank-right`, `invent-table-two-down` (+8 more) |

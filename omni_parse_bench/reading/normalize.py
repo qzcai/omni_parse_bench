@@ -453,8 +453,7 @@ def _fold_middle_dot(m: re.Match) -> str:
     if _digit_at(s, m.start() - 1, -1) and _digit_at(s, m.end(), 1):
         return m[0]
     return "·"
-# Note: wave dash and asterisk operator are the tilde and the asterisk, so "∗∗∗" is a leader like "***".
-_PRE_NFKC = str.maketrans({"〜": "~", "∗": "*"})
+# Note: the wave dash 〜 and the asterisk operator ∗ are kept (R4): neither is the tilde or the asterisk.
 # Note: Romanian writes ș and ț with a comma below, but a keyboard or font often gives the cedilla forms ş and
 # ţ. The Hebrew gershayim ״ is a mark of its own, not a double quote: it stays as printed (principle P16: the
 # fold merges one mark drawn in two forms, never a different character).
@@ -508,8 +507,7 @@ def fold(s: str) -> str:
         superscripts     superscript digits after a digit set apart ("1,240¹" -> "1,240 1"), as views.text
                          sets apart a <sup>, so a footnote marker never joins the number it follows
         fractions        a vulgar fraction after a digit set apart ("1½" -> "1 1/2", not "11/2")
-        NFKC             compatibility forms -> canonical ("ﬁ" -> "fi"); just before it, ″ ‴ -> ",
-                         〜 ∗ -> ~ *, CJK middle dots (not between digits) -> "·", spacing accents
+        NFKC             compatibility forms -> canonical ("ﬁ" -> "fi"); just before it, ″ ‴ -> ", CJK middle dots (not between digits) -> "·", spacing accents
                          after a letter -> combining ones
         invisibles       private-use characters and format characters (Unicode category Cf: zero-width,
                          bidi controls, soft hyphen, word joiner, ...) removed, except the visible
@@ -706,8 +704,8 @@ def boxes(s: str, *, line_start: bool = True, marked: bool = False) -> str:
 
 def _primes(s: str) -> str:
     """The folds that must run before NFKC, which would split ″ ‴ and a spacing accent, turn ㆍ into a
-    jamo and ･ into ・, and leave 〜 ∗ alone: ″ ‴ as ", 〜 ∗ as ~ *, CJK middle dots as "·"."""
-    s = s.replace("″", '"').replace("‴", '"').translate(_PRE_NFKC)
+    jamo and ･ into ・, and leave 〜 ∗ alone (kept: R4, they are no tilde or asterisk): ″ ‴ as ", CJK middle dots as "·"."""
+    s = s.replace("″", '"').replace("‴", '"')
     s = _fold_numerals(s)
     s = _MIDDLE_DOT.sub(_fold_middle_dot, s)
     return _SPACING_ACCENT.sub(lambda m: _COMBINING[m[1]], _ACUTE_APOSTROPHE.sub("'", s))
