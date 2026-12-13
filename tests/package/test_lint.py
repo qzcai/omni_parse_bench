@@ -394,6 +394,9 @@ def _midword_edges(s, layer):
     first, last = (re.sub(r"\W", "", w) for w in (s.split()[0], s.split()[-1]))
     opens = (bool(starts) and all(_cuts_a_word(layer, i, s[0], -1) and layer[i - 1].islower() for i in starts)
              and not (len(first) > 1 and _standalone(first, layer)))      # an edge word that stands alone elsewhere is a word
+    opens = opens or (bool(starts) and first.islower() and len(first) > 1       # a drop cap read apart: `T he Chief` (the layer's word is The)
+                      and all(i >= 2 and layer[i - 1] == " " and layer[i - 2].isupper() and (i == 2 or not layer[i - 3].isalpha())
+                              and _standalone(layer[i - 2] + first, layer) for i in starts))
     closes = (bool(ends) and all(_cuts_a_word(layer, i, s[-1], 1) and layer[i].islower() for i in ends)
               and not (len(last) > 1 and _standalone(last, layer)))
     return opens or closes
@@ -447,6 +450,8 @@ def test_midword_edges_rows():
     assert not _midword_edges("by increases in", layer)
     glued = "It wasannounced last month that the project and he was here"
     assert not _midword_edges("announced last month that", glued)      # two words glued: the rest "was" is a word of the layer
+    assert _midword_edges("he Chief Human Resources, Lt Gen", "by Mogano T he Chief Human Resources, Lt Gen Norman. The man")   # the drop cap T was left out
+    assert not _midword_edges("he Chief Human Resources, Lt Gen", "by Mogano said he Chief Human Resources, Lt Gen Norman")
     assert not _midword_edges("The Network", "areNetwork")             # a glued capital
     broken = "the long\ufffe term results of a large replace\ufffe ment registry"
     assert not _midword_edges("a large replacement registry", re.sub(r"[\u00ad\ufffe]\s*", "", broken))   # a hyphen-broken line, joined
