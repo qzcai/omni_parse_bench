@@ -180,3 +180,42 @@ def test_a_source_box_suite_may_hold_source_transcription_layout_kind(tmp_path, 
     assert {h.rule for h in hits(tmp_path, [t], "olmo_arxiv_math")} == {"layout-source"}
     other = dict(t, derivation="authored")
     assert hits(tmp_path, [other], "olmo_arxiv_math") == []
+
+
+# ------------------------------------------------------------------ P12 (ii) the case flag and P15 the edit budget
+def gate_hits(tmp_path, t, rule, suite="synth_exact"):
+    f = tmp_path / "p1.json"
+    f.write_text(json.dumps({"tests": [t]}), encoding="utf-8")
+    return [h for h in lint.lint([SimpleNamespace(page_id="p1", suite=suite)], gold.read(f), strict=True) if h.rule == rule]
+
+
+def claim(derivation, s, k=0, flag=False, tags=()):
+    c = {"text": s, "max_diffs": k, **({"exact_case": True} if flag else {})}
+    return {**T("a", "present", {"content": c}, derivation=derivation), "tags": list(tags)}
+
+
+# (rule, what the row is, the test, is it a hit)
+CASE_AND_BUDGET_ROWS = [
+    ("exact-case", "model_panel short claim sets the flag (allowed)", claim("model_panel", "Ohio State", flag=True), False),
+    ("exact-case", "human_review short claim sets the flag (allowed)", claim("human_review", "Ohio State", flag=True), False),
+    ("exact-case", "another derivation (computed) short claim sets the flag", claim("computed", "Ohio State", flag=True), True),
+    ("exact-case", "model_panel long claim sets the flag (allowed)", claim("model_panel", "the quick brown fox jumped", flag=True), False),
+    ("exact-case", "text_layer short claim sets the flag (allowed)", claim("text_layer", "Ohio State", flag=True), False),
+    ("exact-case", "authored short claim without the flag", claim("authored", "Ohio State"), True),
+    ("exact-case", "authored short claim with sentence punctuation, no flag (allowed)", claim("authored", "Ohio State."), False),
+    ("exact-case", "text_layer four-word claim, no flag (allowed)", claim("text_layer", "Ohio State University Press"), False),
+    ("budget-rule", "clean print k=1", claim("model_panel", "A sufficiently long clean claim here", k=1), True),
+    ("budget-rule", "handwriting 60 graphemes k=2 (rule 2)", claim("model_panel", "x" * 60, k=2, tags=("Latn", "handwriting")), False),
+    ("budget-rule", "handwriting 60 graphemes k=3", claim("model_panel", "x" * 60, k=3, tags=("Latn", "handwriting")), True),
+    ("budget-rule", "degraded 80 graphemes k=2 (rule 2)", claim("model_panel", "x" * 80, k=2, tags=("Latn", "degraded")), False),
+    ("budget-rule", "degraded 70 graphemes k=2 (rule 1)", claim("model_panel", "x" * 70, k=2, tags=("Latn", "degraded")), True),
+    ("budget-rule", "handwriting under 12 graphemes k=1", claim("model_panel", "short text", k=1, tags=("Latn", "handwriting")), True),
+    ("budget-rule", "Hani handwriting 100 graphemes (G=50) k=2", claim("model_panel", "字" * 100, k=2, tags=("Hani", "handwriting")), False),
+    ("budget-rule", "Hani handwriting 100 graphemes (G=50) k=3", claim("model_panel", "字" * 100, k=3, tags=("Hani", "handwriting")), True),
+    ("budget-rule", "a math claim in a handwriting page k=1", claim("model_panel", "$x^2+y^2=z^2$ and $a+b=c$ ok here", k=1, tags=("Latn", "handwriting")), True),
+]
+
+
+@pytest.mark.parametrize("rule,name,t,is_hit", CASE_AND_BUDGET_ROWS, ids=[r[1] for r in CASE_AND_BUDGET_ROWS])
+def test_the_case_flag_and_the_budget_rules_hit_where_the_principle_says(tmp_path, rule, name, t, is_hit):
+    assert bool(gate_hits(tmp_path, t, rule)) is is_hit, name

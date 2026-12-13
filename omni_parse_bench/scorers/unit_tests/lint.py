@@ -17,6 +17,8 @@ from collections.abc import Callable, Iterable, Mapping, Sequence
 from pathlib import Path
 from typing import Any, NamedTuple
 
+import regex
+
 from omni_parse_bench import data
 from omni_parse_bench.scorers.unit_tests import tests as _tests
 
@@ -206,12 +208,81 @@ def r_legacy_form(t: _tests.Test, suite: str) -> list[Hit]:
 _FORM_SUITES = frozenset({"forms_filled", "forms_documentcloud", "realdoc_pdfs", "realdoc_pages",
                           "docparsing_images"})
 
+
+# ---------------------------------------------------------------------------- the case flag and the edit budget
+# P12 (ii): `exact_case` is set where a short claim's case is exact by construction; P15: a claim's budget is
+# `min(stored, rule)`. Both are rules of the gold (docs/scoring/principles.md), run by the release gate.
+_CASE_BY_CONSTRUCTION = frozenset({"text_layer", "publisher_markup", "source_transcription", "authored"})
+_CASE_FLAG_ALLOWED = _CASE_BY_CONSTRUCTION | {"model_panel", "extractor_agreement", "human_review"}
+_SENTENCE_PUNCT = re.compile(r"[.!?;:\u2026]")
+_HANDWRITING_SUITES = frozenset({"frbench_handwriting", "handwriting_samples", "hpl_manuscripts",
+                                 "math_manuscripts", "format_hpl_manuscripts"})
+_SCRIPT_TAGS = frozenset({"Latn", "Cyrl", "Grek", "Arab", "Hebr", "Hani", "Hang", "Deva", "Beng", "Taml", "Telu",
+                          "Knda", "Mlym", "Guru", "Gujr", "Sinh", "Khmr", "Laoo", "Thai", "Ethi", "Armn", "Geor",
+                          "Jpan", "Mymr", "Orya", "Tibt"})
+_CJK_TAGS = frozenset({"Hani", "Hang", "Jpan"})
+
+
+def _short_claim(text: str) -> bool:
+    """Three words or fewer, no sentence punctuation, a cased letter."""
+    return (len(text.split()) <= 3 and not _SENTENCE_PUNCT.search(text)
+            and any(unicodedata.category(c) in ("Lu", "Ll", "Lt") for c in text))
+
+
+def r_exact_case(t: _tests.Test, suite: str) -> list[Hit]:
+    """`exact-case`: a present test's short claim sets `exact_case` where its case is exact by construction
+    (derivation text_layer, publisher_markup, source_transcription, authored; budget 0) and only where a
+    derivation vouches for it (those, or model_panel, extractor_agreement, human_review) (P12)."""
+    c = t.args.get("content") if t.test_type == "present" else None
+    if not (isinstance(c, dict) and isinstance(c.get("text"), str)) or not _short_claim(c["text"]):
+        return []
+    flag = bool(c.get("exact_case"))
+    if flag and t.derivation not in _CASE_FLAG_ALLOWED:
+        return [Hit("exact-case", t.id, f"exact_case on a short claim of derivation {t.derivation}")]
+    if not flag and t.derivation in _CASE_BY_CONSTRUCTION and c.get("max_diffs") == 0:
+        return [Hit("exact-case", t.id, f"a short {t.derivation} claim leaves exact_case out: {c['text'][:30]!r}")]
+    return []
+
+
+def _budget_rule(t: _tests.Test, suite: str, text: str) -> int:
+    """P15: a claim's edit-budget rule: min(3, G // 25) on a handwriting page, min(2, G // 40) on a degraded or
+    rotated one, else 0; G in graphemes (CJK at half); under 12 graphemes, and a math claim, 0."""
+    from omni_parse_bench.math import mathspans
+
+    tags = set(t.tags)
+    letters = sum(c.isalpha() or unicodedata.category(c).startswith("M") for c in text)
+    solid = sum(not c.isspace() for c in text)
+    if "math" in tags or mathspans.find(text) or (solid and letters / solid < 0.5):
+        return 0
+    g = len(regex.findall(r"\X", text))
+    if next((x for x in t.tags if x in _SCRIPT_TAGS), None) in _CJK_TAGS:
+        g //= 2
+    if g < 12:
+        return 0
+    if "handwriting" in tags or suite in _HANDWRITING_SUITES:
+        return min(3, g // 25)
+    if tags & {"degraded", "rotated"}:
+        return min(2, g // 40)
+    return 0
+
+
+def r_budget_rule(t: _tests.Test, suite: str) -> list[Hit]:
+    """`budget-rule`: no text arg's `max_diffs` is above its rule (P15, `_budget_rule`)."""
+    for role, v in t.args.items():
+        for a in v if isinstance(v, list) else [v]:
+            if isinstance(a, dict) and isinstance(a.get("text"), str) and isinstance(a.get("max_diffs"), int):
+                if a["max_diffs"] > _budget_rule(t, suite, a["text"]):
+                    return [Hit("budget-rule", t.id, f"{role}: max_diffs {a['max_diffs']} over the rule "
+                                                     f"{_budget_rule(t, suite, a['text'])}")]
+    return []
+
+
 Rule = Callable[[_tests.Test, str], list[Hit]]
 PER_TEST: tuple[Rule, ...] = (r_ignorable, r_forbidden, r_repeat_zero, r_no_excess_source, r_heading_count,
                               r_order_containment, r_latex_exact, r_unclosed_list, r_digit_sub, r_layout_source)
 # The gate of a release also refuses the older form the loader still reads (`unit_tests.check` does not, so a
 # fixture or a user's gold in it still loads).
-STRICT: tuple[Rule, ...] = (*PER_TEST, r_legacy_form)
+STRICT: tuple[Rule, ...] = (*PER_TEST, r_legacy_form, r_exact_case, r_budget_rule)
 
 
 # ---------------------------------------------------------------------------------------- count-only rules
