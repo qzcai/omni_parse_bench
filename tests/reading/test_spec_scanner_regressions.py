@@ -436,7 +436,8 @@ def test_a_line_that_holds_every_stand_in_candidate_still_reads_its_literals(x):
 # Property tests for the scan alphabet (U+FDD0-FDD2 stand in for a literal one, restored per token).
 from hypothesis import HealthCheck, given, settings, strategies as st  # noqa: E402
 
-_ODD = _FORMER_PLACEHOLDERS + ["͸", "͹", "΀", "\U000e0080"]
+# (U+E0080 is no odd character any more: a reserved default-ignorable code point is dropped like any invisible one)
+_ODD = _FORMER_PLACEHOLDERS + ["͸", "͹", "΀"]
 _PIECE = st.sampled_from(_ODD + ["a", "b", "k", "5", "12", "3.5", "<sup>2</sup>", "<br>", "\n", "$", "\\$"])
 _LINES = st.lists(_PIECE, min_size=1, max_size=9)
 _OPT = settings(max_examples=400, deadline=None, suppress_health_check=list(HealthCheck))
@@ -2863,3 +2864,11 @@ def test_a_lowercase_code_that_runs_on_past_a_line_end_hyphen_is_a_word(out):
 def test_full21_a_number_after_a_padded_span_makes_it_a_price_run(k):
     # a number after the closing dollar opens the next price: no span, as before (M321)
     assert not found("12.5 $0.05$ 12.5 мир", "12.5 $ 0.05$ 12.5 мир", "Words", k)
+
+
+@pytest.mark.parametrize("point", ["Id", "Text", "Cased", "Words"])
+def test_a_reserved_ignorable_character_is_invisible_as_a_format_character_is(point):
+    """U+E0080 (a reserved default-ignorable code point, tag range) draws nothing: text with it equals the text
+    without it, as with a zero-width space."""
+    assert found("a\U000e0080b", "ab", point) and found("ab", "a\U000e0080b", point)
+    assert found("a \U000e0080 b", "a b", point)
