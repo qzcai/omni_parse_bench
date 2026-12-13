@@ -1460,3 +1460,16 @@ def test_an_asterisk_operator_and_an_asterisk_are_one_glyph(swap, shape):
     if swap:
         gold, page = page, gold
     assert runners.run("present", parse("present", {"content": a(gold)}), views.html(f"<p>{page}</p>"))[0], (gold, page)
+
+
+INDIC_WORDS = ["क्लास", "विद्यालय", "प्रश्न", "ক্ষমা", "ক্লাস", "ക്ലാസ്", "ടേസ്റ്റിങ്", "క్ల", "ಕ್ಲಾಸ್", "கல்வி", "ශ්\u200dරී", "ab क्ल"]
+
+
+@relation(HOLDS, domain="12 words and phrases of Indic scripts with conjuncts (consonant, virama, consonant: one grapheme cluster of several letters), written out on a page as a paragraph and as a table cell", pool=None)
+@given(st.sampled_from(INDIC_WORDS))
+def test_a_word_of_indic_conjuncts_written_out_is_found_whole(word):
+    """A word with conjuncts, written out, is found by `present`, as a verbatim region between two anchors, and as a table cell, at the budget 0 (the bound of cost counts the cells of a word, one for each grapheme cluster, not its letters). [M680]
+    Why it matters for a score: Hindi, Bengali, Malayalam and Telugu words are mostly conjuncts; a count of letters made every window over them too long, so the same text failed."""
+    assert runners.run("present", parse("present", {"content": a(word)}), views.html(f"<p>{word}</p>"))[0], word
+    assert runners.run("verbatim", parse("verbatim", {"start": a("ZZSTART"), "content": a(word), "end": a("ZZEND")}), views.html(f"<p>ZZSTART</p><p>{word}</p><p>ZZEND</p>"))[0], word
+    assert runners.run("table_cell", parse("table_cell", {"cell": a(word)}), views.html(f"<table><tr><th>H</th></tr><tr><td>{word}</td></tr></table>"))[0], word

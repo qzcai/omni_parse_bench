@@ -34,6 +34,8 @@ import re
 import unicodedata
 from collections.abc import Iterable
 
+import regex
+
 from . import equiv
 from . import search as chain_search
 from ..math import mark_lattice, quantity
@@ -1790,14 +1792,26 @@ EARLY_EXIT = True   # the edit cost bound below; a test turns it off to run the 
 _NOT_PLAIN = frozenset({"sup", "sub", "raised_tail", "enumerator", "mark"})
 
 
+_CLUSTERS = regex.compile(r"\X")
+
+
 def _letters(out: list[Token]) -> int:
     """The letters of the output's words that no reading leaves out for free: a letter of a word is a cell of
     its own that costs 1 to leave out or to insert (a raised, marked or enumerator token is read apart: it may
     be a free mark). See `_too_long`: a window that takes in the whole unit pays for each of them."""
-    return sum(
-        sum(1 for ch in t.text if ch.isalpha() and unicodedata.category(ch) != "Lm")
-        for t in out if t.cls == WORD and not t.markup & _NOT_PLAIN
-    )
+    return sum(_word_letters(t.text) for t in out if t.cls == WORD and not t.markup & _NOT_PLAIN)
+
+
+def _word_letters(text: str) -> int:
+    """The cells of a word's letters: one for each grapheme cluster that holds a letter, as the cells of a
+    word are cut. An Indic conjunct (consonant, virama, consonant) is one cell: counting its letters made a
+    word of conjuncts longer than its own gold, and no window over it fit."""
+    def letter(ch: str) -> bool:
+        return ch.isalpha() and unicodedata.category(ch) != "Lm"
+
+    if text.isascii():
+        return sum(1 for ch in text if letter(ch))
+    return sum(1 for cluster in _CLUSTERS.findall(text) if any(letter(ch) for ch in cluster))
 
 
 def _too_long(a: list[Cell], b: list[Cell], k: int, covered: int) -> bool:

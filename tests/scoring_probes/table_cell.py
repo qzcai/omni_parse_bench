@@ -33,6 +33,10 @@ NESTED = "<table><thead><tr><th>Income</th><th>Costs</th></tr></thead><tr><td><t
 
 TABLES = [
     table(
+        "cell-indic",
+        cell("cell-indic-conjunct", "I", "a cell of Indic conjuncts (consonant, virama, consonant) written out is found (the early exit counted letters, not the cluster cells)", "विद्यालय", "<table><tr><th>Name</th></tr><tr><td>विद्यालय</td></tr></table>"),
+    ),
+    table(
         "cell-nested",
         cell("cell-nested-heading", "I", "a cell of a nested table is under the headings over the cell that holds the table", "Wages", NESTED, headings=("Income",)),
         cell("cell-nested-heading-other", "P", "...and not under the headings over another column", "Wages", NESTED, headings=("Costs",), why=True),

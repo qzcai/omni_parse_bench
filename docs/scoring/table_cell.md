@@ -123,6 +123,14 @@ The fixtures the cases use:
 
 `A[x → y]` is table A with `x` replaced by `y`.
 
+Indic conjuncts (a consonant, a virama and a consonant are one cluster of several letters; the cost bound counts a word's cells, one for each cluster, not its letters):
+
+<!-- cases:cell-indic -->
+| | difference | gold | output | verdict | case |
+|---|---|---|---|---|---|
+| I | a cell of Indic conjuncts (consonant, virama, consonant) written out is found (the early exit counted letters, not the cluster cells) | `विद्यालय` | `<table><tr><th>Name</th></tr><tr><td>विद्यालय</td></tr></table>` | pass | `cell-indic-conjunct` |
+<!-- /cases -->
+
 Nested tables:
 
 <!-- cases:cell-nested -->
