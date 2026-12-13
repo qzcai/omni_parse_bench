@@ -16,6 +16,7 @@ from pathlib import Path
 import pytest
 from hypothesis import HealthCheck, example, given, settings
 from hypothesis import strategies as st
+from support.timing import least_cpu
 
 from omni_parse_bench.reading import views
 from omni_parse_bench.scorers.unit_tests import runners
@@ -143,20 +144,44 @@ def _flat_24k():
     return "<table>" + "".join(f"<tr><td>cell{j}a</td></tr>" for j in range(24000)) + "</table>"
 
 
-# The measured cost of the worst pages inside the guard caps (all html test types, CPU seconds, one process, at the
-# commit that added them: 1.11.3 table cost work) and the most that a later change may spend on them: 1.5 times.
-WORST_PAGE_CPU = {"nested": (30.0, _worst_nested), "flat 24k": (50.0, _flat_24k)}
+# The cost of a worst page inside the guard caps (all html test types) is bounded as a RATIO to the cost of a fixed
+# reference page read in the same process: the CPU time of a run depends on the machine (the same page took 1.9 times
+# as long on a pod as on the machine that first measured it), the ratio does not. The reference is the "many tables" page
+# (3000 one-cell tables, below); a worst page is timed once with the collector off, the reference by its least of three
+# runs (tests/support/timing.py). Measured ratios (worst page / reference page), on one 4-CPU pod at three commits that
+# agree to 3 percent: flat 24k 22.6 to 22.8, nested 11.0 to 11.6. A later change may spend 1.5 times the measured ratio.
+REFERENCE = "many tables"
+WORST_PAGE_RATIO = {"nested": (11.3, _worst_nested), "flat 24k": (22.7, _flat_24k)}
+SLACK = 1.5
 
 
-@pytest.mark.parametrize("name", sorted(WORST_PAGE_CPU))
+def ratio_to_reference(worst, reference, *, repeat=3):
+    """(CPU of one run of `worst`) / (least CPU of `repeat` runs of `reference`), the collector off for both."""
+    ref = least_cpu(reference, repeat=repeat)
+    return least_cpu(worst, repeat=1) / ref
+
+
+@pytest.mark.parametrize("name", sorted(WORST_PAGE_RATIO))
 def test_the_worst_pages_inside_the_caps_stay_within_one_and_a_half_times_their_measured_cost(name, monkeypatch):
     monkeypatch.delenv("OPB_EXPLAIN", raising=False)
-    measured, page = WORST_PAGE_CPU[name]
-    html = page()
-    start = time.process_time()
-    run_all(html)
-    took = time.process_time() - start
-    assert took < 1.5 * measured, f"{name}: {took:.1f} s of CPU for all html types, measured {measured} s"
+    measured, page = WORST_PAGE_RATIO[name]
+    html, ref_html = page(), ODD[REFERENCE]()
+    ratio = ratio_to_reference(lambda: run_all(html), lambda: run_all(ref_html))
+    assert ratio < SLACK * measured, f"{name}: {ratio:.1f} times the reference page, measured {measured} times"
+
+
+def test_the_ratio_bound_fails_a_page_that_got_1_6_times_slower_and_passes_the_same_page():
+    """A page whose cost grew by a factor of 1.6 (its work repeated 1.6 times) is over the bound of 1.5 times its measured
+    ratio, the same page is under it, and a machine 3 times as slow changes neither (the reference slows with it).
+    Why it matters for a score: the cost guard has to fail a scorer that got slower and stay silent on a slower machine."""
+    def busy(n):
+        return lambda: sum(i * i for i in range(n))
+    ref = busy(300_000)
+    measured = ratio_to_reference(busy(1_200_000), ref, repeat=5)       # the "measured" ratio, about 4
+    assert ratio_to_reference(busy(1_200_000), ref, repeat=5) < SLACK * measured
+    assert ratio_to_reference(busy(int(1_200_000 * 1.6)), ref, repeat=5) > SLACK * measured
+    # a machine 3 times as slow: the page and the reference cost 3 times as much, the ratio is the same
+    assert ratio_to_reference(busy(3 * 1_200_000), busy(3 * 300_000), repeat=5) < SLACK * measured
 
 
 ODD = {
