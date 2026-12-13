@@ -87,7 +87,9 @@ A gold number grouped by blanks or by dots and a comma (`12 345`, `1.234,5`) is 
 A gold that is ambiguous is refused when the dataset is loaded, so no test in the dataset has one. The reading
 decides only whether a gold loads; the page must still write the gold's separators.
 The number-arg parser requires a leading digit, so `.79` and `·79` are not accepted as number golds. A
-text arg can compare these forms; the page's text fold recognizes a leading raised decimal point.
+text arg can compare these forms; the page's text fold recognizes a leading raised decimal point. For a comma before
+four or more digits, the number-arg loader reads it as a decimal comma (`1,2345`, case `gold-comma-long`), whereas a
+text claim reads it as punctuation ([present-text.md](present-text.md#numbers-are-exact)).
 
 <!-- cases:number-gold -->
 | rule | input | reads as | case |

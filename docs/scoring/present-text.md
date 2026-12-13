@@ -23,7 +23,7 @@ The test reads the gold and the page on the chain at Words ([README](README.md#t
 cluster substituted, inserted or deleted, or two adjacent ones swapped, is one edit). A window starts and ends at
 word edges; a space between two letters or digits costs one edit, whichever side lacks it; a quantity (`$5.00`,
 `4.8%`, `10kg`) matches only its own spelling; a hyphen at a line end may be read kept or dropped. A leader (a run of dots, dashes or equals signs at a line or cell end or before a number) is layout; a
-shorter run is content; between two words a run of three or more dots is the gold's blank ([chain.md](chain.md#underscores-and-leaders)). The test does not ask where the string is or what element
+shorter run is content; between two words a run of four or more dots is the gold's blank ([chain.md](chain.md#underscores-and-leaders)). The test does not ask where the string is or what element
 holds it. Image descriptions (`alt`) are not page text, and a window may run across adjacent cells of one table
 row ([internals.md](../contributors/internals.md#the-text-view)).
 
@@ -482,11 +482,14 @@ exact instead ([Numbers are exact](#numbers-are-exact)).
 
 A gold that holds a digit must match with each of its numbers whole and unchanged, at any `max_diffs`: an edit
 may not change, add, drop, split or join a number (`qty_atomic`), and the matched text may not end inside one. A number is digit runs joined by a single `.` between digits, or by a
-single `,` before exactly three digits: `1.2`, `1,240`, `12.05.2021`. A comma before one, two or four digits is a
-list comma, not part of a number (`0.39, 1.56`, `1,2`, `7,2016`), and so is one followed by a space. A leading `.`
+single `,` before one to three digits: `1.2`, `1,2`, `1,240`, `12.05.2021`. A comma before four or more digits
+(`7,2016`) is punctuation for text claims (and `7,2016` is not `7, 2016`, case `vb-list-comma`; note that the
+number-arg loader in [present-number.md](present-number.md#how-the-gold-is-read) accepts `,` before four or more
+digits such as `1,2345` as a decimal comma). A leading `.`
 (`.5`) after white space, a bracket or an operator is part of a number. Its separators are part of it: `1,2` or
-`12` for `1.2`, `1240` or `1, 240` for `1,240` and `5` for `.5` are other numbers; a space after a list comma is
-free (`(1.13, 3.99)` is `(1.13,3.99)`). A number in scientific notation is one number, its exponent
+`12` for `1.2`, `1, 2` or `1 2` for `1,2`, `1240` or `1, 240` for `1,240` and `5` for `.5` are other numbers;
+an unbracketed list comma keeps its spacing (`0.39, 1.56` does not match `0.39,1.56`), while inside a bracketed list
+of decimal numbers a space after a list comma is free (`(1.13, 3.99)` is `(1.13,3.99)`). A number in scientific notation is one number, its exponent
 included: a mantissa, then `e` or `E`, an optional sign and digits (`1e-3`, `2.5E+4`, `6.02e23`), a letter glued
 to it aside (`2.45E-002x` holds `2.45E-002`), so `1e3` written `1 3` is another number (case text-sci-split). A leading zero the page adds (`0.150` for `.150`) is a digit the guard
 refuses. Every other character still costs one edit, and a gold without a digit is matched as above.
@@ -504,9 +507,8 @@ the sign dropped (`12.20 13.20`) fails.
 A `-` after a Latin letter or a digit is a hyphen: `A-12`, `2026-11-26`, `1-2` and `COVID-19` keep costing one
 edit to drop, as do a list dash (`- 5` in the middle of a text) and a space-dash-space (`3 - 2`), and
 `verbatim` reads it the same way (`COVID-19` against `COVID 19` costs one edit there too): a page often
-writes such an id as `COVID 19` or `A12`, and a budget exists for that kind of noise. Spacing a unit exponent either way does not change
-what a number is: a gold's `kg-1` is matched by the page's spaced `kg -1`, and a gold's `dm -3` by `dm-3` (after a
-letter only). A `+` or `±` between two values (`6% ± 2%`, `1 +2`) is an operator, not a sign. The cost of this narrow rule: a minus written right after a Latin letter (`x-5`) reads as a hyphen, so
+writes such an id as `COVID 19` or `A12`, and a budget exists for that kind of noise. A unit exponent written with a space reads as a signed number (`qty_atomic`, case `vb-unit-exponent`): a gold's
+`kg-1` is not matched by `kg -1`, and `dm -3` is not matched by `dm-3`. A `+` or `±` between two values (`6% ± 2%`, `1 +2`) is an operator, not a sign. The cost of this narrow rule: a minus written right after a Latin letter (`x-5`) reads as a hyphen, so
 a budget can still drop it, and a spaced minus in the middle of a text (`was − 5`) is not guarded. `order` and
 `table_cell` apply the same rule ([order.md](order.md#how-it-compares-with-present),
 [table_cell.md](table_cell.md#blind-spots)).
@@ -594,10 +596,12 @@ A lowered digit glued after a closing bracket counts the group as after a letter
 An exponent in math (`$x^2$`, `<math>`) or a superscript character (`x²`) is not a marker. A raised digit after
 a letter reads as the plain digit at Cased and Words: `m2` is found in `m²` and in `m<sup>2</sup>` (case
 text-superscript). After a listed unit it is the unit's exponent, so a gold that leaves the exponent out is not found
-(`m` in `m<sup>2</sup>`; case text-sup-unit). A raised run of at most three characters after a word (`Smith<sup>a</sup>`) is free as
-a footnote mark from Cased on, as is one raised word of at most twelve characters directly after a struck run
-(`this <del>little</del><sup>tiny</sup> entry`, an interlined correction; case text-sup-interlined); any longer raised run is
-page text (`Smith <sup>wrong text</sup> and Jones` does not hold `Smith and Jones`; case text-sup-long-run). A raised word that is also a unit (`<sup>ab</sup>`) is a mark, never the unit of the signed number after it (`<del>x</del><sup>ab</sup> −1.61` holds `−1.61`, a different number does not); a raised letter run glued after a quote (`”<sup>a</sup>a`) is a free mark, as before a closing quote (M323). A raised ending reads as plain text (`1st` is found in `1<sup>st</sup>`).
+(`m` in `m<sup>2</sup>`; case text-sup-unit). From Cased on, a raised run after a word (`Smith<sup>a</sup>`) or after a struck run
+(`this <del>little</del><sup>tiny</sup> entry`, case `text-sup-interlined`) is read two ways (`marks_any`,
+[reader.md](reader.md)): as printed (up to three digits/mark characters, or one raised word of up to twelve
+characters right after a struck run, are free; longer runs are page text) and with every raised run removed as a
+mark, so a positive claim passes on either (`Smith <sup>wrong text</sup> and Jones` holds `Smith and Jones`; case
+`text-sup-long-run`). A raised word that is also a unit (`<sup>ab</sup>`) is a mark, never the unit of the signed number after it (`<del>x</del><sup>ab</sup> −1.61` holds `−1.61`, a different number does not); a raised letter run glued after a quote (`”<sup>a</sup>a`) is a free mark, as before a closing quote (M323). A raised ending reads as plain text (`1st` is found in `1<sup>st</sup>`).
 
 When the gold writes a plain digit by itself (one digit, not part of a longer number, `a. 2 Au`, `1 Surat`, `iMyc-2`), the page's raised digit in that place
 (`<sup>2</sup>`, `$^{2}$`, `\( ^{2} \)`, `²`) reads as that digit, not as a footnote mark to delete: it passes, and

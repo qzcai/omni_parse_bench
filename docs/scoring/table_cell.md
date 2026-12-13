@@ -49,7 +49,7 @@ itself and in a relation's text alike (cases cell-content-leader-four, cell-loca
 ellipsis, text, so they cost edits (cases cell-content-leader, cell-locator-ellipsis, cell-locator-ellipsis-th); one or
 two dots cost an edit (case cell-locator-two-dots). Relation M560: a cell's text reads the same as a content claim and
 as a heading anchor.
-A run of three or more dots, or `…`, between two words of a cell or of a relation text is the blank the gold writes there, as in `present` (case cell-interior-leader).
+A run of four or more dots (`…` counts three) between two words of a cell or of a relation text is the blank the gold writes there, as in `present` (case cell-interior-leader).
 Letters, digits, signs, units and marks keep their costs within `max_diffs`, and `{"empty": true}` and
 `{"end": true}` are unchanged (cases cell-locator-blanks, cell-locator-letter, cell-locator-digit-gap,
 cell-locator-digit-letter, cell-pivot-blank).

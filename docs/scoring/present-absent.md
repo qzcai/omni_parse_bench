@@ -122,7 +122,7 @@ What it penalizes:
 - **The words written apart pass** (case ab-split): the search is for the whole text, within its budget.
 - **A reading further off than the budget passes** (case ab-over-budget), and so does part of it (case ab-part).
 - **A reading written into an image description passes** (case ab-alt): the test reads what the page shows. An
-  output that is only an image fails, as an empty one does (case ab-image-only).
+  output that is only an image passes, as an empty one does (case ab-image-only).
 
 **An empty output passes.** The rule is in [Empty output](README.md#empty-output). An output with no text a reader sees outside image descriptions (nothing, white space, an image alone) passes, whatever the text, on a blank page or not (cases ab-empty, ab-image-only, ab-empty-blank): nothing written is nothing wrong written. An output that writes the reading, as the character or as an entity, still fails, on a blank page too.
 
