@@ -35,7 +35,7 @@ WHOLE_POOL = {
         "the first five html and the first five blocks tests, for the batch check at the end: a filter by output "
         "type with no scorer call (two scans of the pool, each well under a second); five pairs are scored on every pod",
     ("package/test_properties.py", "test_the_real_tests_with_an_edit_budget_are_the_ones_the_certificate_counts", "TESTS"):
-        "pins whole-pool counts (37,625 present, 24,408 cells), which a shard cannot reach; isinstance and attribute "
+        "pins whole-pool counts (37,615 present, 24,408 cells), which a shard cannot reach; isinstance and attribute "
         "reads only, no scorer call: well under a second",
 }
 

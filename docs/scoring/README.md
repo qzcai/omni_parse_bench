@@ -46,7 +46,7 @@ case that is run against the scorer in CI.
 
 | test type | asks | family | tests in the dataset | page |
 |---|---|---|---:|---|
-| `present`, text arg | this string is on the page | text | <!-- count:type.present_text -->36,643<!-- /count --> | [present-text.md](present-text.md) |
+| `present`, text arg | this string is on the page | text | <!-- count:type.present_text -->36,633<!-- /count --> | [present-text.md](present-text.md) |
 | `present`, number arg | this number is on the page | text | <!-- count:type.present_number -->13,805<!-- /count --> | [present-number.md](present-number.md) |
 | `present`, latex arg | this equation is in the page's math | text | <!-- count:type.present_latex -->6,367<!-- /count --> | [present-latex.md](present-latex.md) |
 | `order` | this string comes before that one | text | <!-- count:type.order -->13,837<!-- /count --> | [order.md](order.md) |
@@ -61,14 +61,14 @@ case that is run against the scorer in CI.
 | `empty_cell_ratio` | each table of 20 or more cells is not mostly empty cells | tables | <!-- count:type.empty_cell_ratio -->608<!-- /count --> | [empty_cell_ratio.md](empty_cell_ratio.md) |
 | `no_block_in_cell` | no cell holds block markup | tables | <!-- count:type.no_block_in_cell -->858<!-- /count --> | [no_block_in_cell.md](no_block_in_cell.md) |
 | `heading_levels` | these headings keep their relative levels: a parent above its child, siblings at one level | format | <!-- count:type.heading_levels -->944<!-- /count --> | [heading_levels.md](heading_levels.md) |
-| `layout_kind` | the layout block on this line has this label | layout | <!-- count:type.layout_kind -->12,123<!-- /count --> | [layout_kind.md](layout_kind.md) |
+| `layout_kind` | the layout block on this line has this label | layout | <!-- count:type.layout_kind -->12,113<!-- /count --> | [layout_kind.md](layout_kind.md) |
 | `layout_absent` | no layout block on the page has one of these labels | layout | <!-- count:type.layout_absent -->1,737<!-- /count --> | [layout_absent.md](layout_absent.md) |
 | `format` | this span carries (or lacks) these marks | format | <!-- count:type.format -->6,991<!-- /count --> | [format.md](format.md) |
 | `list_markers` | a numbered list keeps its numbers (an ordered list, or written markers) | format | <!-- count:type.list_markers -->0<!-- /count --> | [list_markers.md](list_markers.md) |
 | `figure_text` | text printed inside a figure is found, in the page text or in an image's alt text | figure | <!-- count:type.figure_text -->686<!-- /count --> | [figure_text.md](figure_text.md) |
 | `min_alt_images` | at least N images carry alt text | figure | <!-- count:type.min_alt_images -->0<!-- /count --> | [min_alt_images.md](min_alt_images.md) |
 
-Counts are of the published dataset: <!-- count:tests -->141,819<!-- /count --> tests on <!-- count:pages -->7,089<!-- /count --> pages. Every row but `layout_kind` and
+Counts are of the published dataset: <!-- count:tests -->141,799<!-- /count --> tests on <!-- count:pages -->7,089<!-- /count --> pages. Every row but `layout_kind` and
 `layout_absent` reads the page's `html` output; those two read its `blocks`.
 
 <!-- cases:readme-scoring -->
@@ -83,7 +83,7 @@ Counts are of the published dataset: <!-- count:tests -->141,819<!-- /count --> 
 
 What this means for a reader of scores:
 
-- **A test type's weight follows its count inside its family.** The text family has <!-- count:family.text -->92,793<!-- /count --> tests, of which <!-- count:type.present_latex -->6,367<!-- /count -->
+- **A test type's weight follows its count inside its family.** The text family has <!-- count:family.text -->92,783<!-- /count --> tests, of which <!-- count:type.present_latex -->6,367<!-- /count -->
   are equations, so equations are about <!-- count:share.latex_of_text -->7%<!-- /count --> of the text score and about <!-- count:share.latex_of_headline -->2.3%<!-- /count --> of the headline.
 - **The headline is not the share of all tests passed.** A system that passes only the layout tests has a
   headline of 33.3% but passes <!-- count:share.layout_of_tests -->9.8%<!-- /count --> of the tests. One that passes only the equation tests has a headline of <!-- count:share.latex_of_headline -->2.3%<!-- /count -->
