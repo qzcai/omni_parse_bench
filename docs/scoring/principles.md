@@ -231,8 +231,9 @@ pages, and [tests/metamorphic/README.md](../../tests/metamorphic/README.md) (the
   `M342`, `M343`, `M344`, `M532`; case-reading relations that are candidates to re-state: `M307` (an upper-case edge
   of an inner dash or colon), `M561`, `M573` and `M577` (a unit keeps its case), `M603` (the final sigma at Cased),
   `M605` and `M606` (the identity and container laws read the case), `M607` (Cased is a stricter Words), `M611` (a capital sigma and a ligature at Cased) and
-  `M800` (`format` finds an all-caps span in another case). MISSING: (ii), the gold lint rule for short claims, owned by gatefix (the rule lives
-  in the gold build, not merged here); the principle stays a strict xfail until it is.
+  `M800` (`format` finds an all-caps span in another case). Enforced as well by the strict gold lint rule `exact-case` (a short claim sets `exact_case` only with a
+  derivation that verifies case, and an exact-by-construction short claim sets it), planted rows in
+  `tests/package/test_lint.py`.
 
 ### P13. `verbatim` reads at `present`'s level, with case and marks kept
 
@@ -275,8 +276,9 @@ pages, and [tests/metamorphic/README.md](../../tests/metamorphic/README.md) (the
 - **Why.** A budget forgives the noise of a source, never the content: it grows only where the page is hard to read,
   and with the claim's length.
 - **Source.** Hunter 12-04, enforced 12-12 (stated by the OPB overseer; the gate is gatefix's work).
-- **Enforcement.** Where a math claim starts and ends on the page is read by fixed boundaries, each a relation: primes written four ways (`M625`) and a claim quoted up to a point inside an open `$..$` span (`M627`); the term-boundary rule (an equation found only at a term boundary: a sentence-ending point, a `\text{}` or an em space that sets it apart, an array cell) is v1.2. MISSING in this branch: the gold lint rule in the gold gate, owned by gatefix (not yet merged
-  here); this entry takes its rule name and test when it lands. Today's related behaviour: a budget counts exact edits
+- **Enforcement.** Where a math claim starts and ends on the page is read by fixed boundaries, each a relation: primes written four ways (`M625`) and a claim quoted up to a point inside an open `$..$` span (`M627`); the term-boundary rule (an equation found only at a term boundary: a sentence-ending point, a `\text{}` or an em space that sets it apart, an array cell) is v1.2. Enforced as well by the strict gold lint rule `budget-rule` (a text claim's `max_diffs` above the rule `min(3, G // 25)` for a
+  handwriting page, `min(2, G // 40)` for a degraded or rotated one, else 0, is a hit; a math claim is 0), planted rows in
+  `tests/package/test_lint.py`. Today's related behaviour: a budget counts exact edits
   (M23a); a budget that reaches the cost of the whole claim is a load error
   (`tests/package/test_degenerate_claims.py::test_a_budget_that_reaches_the_cost_of_the_whole_claim_is_a_load_error`).
 
