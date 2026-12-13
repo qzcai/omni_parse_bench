@@ -50,6 +50,7 @@ def real_sizes() -> dict[str, int]:
             "all tests": len(TESTS_ALL),
             "all-claim tests": len([t for t in TESTS_ALL if t.test_type == "verbatim" or getattr(t.params, "blank_after", False)]),
             "repeat tests of one": len([t for t in TESTS_ALL if t.test_type == "repeat" and isinstance(t.params.content, text_claims.Text) and t.params.expected_count == 1]),
+            "present text tests": len([t for t in TESTS_ALL if isinstance(t.params, text_claims.Present) and isinstance(t.params.content, text_claims.Text) and not t.params.absent]),
             "fraction text": sum(any(VULGAR.search(x) for x in text_strings(t.params)) for t in TEXT + ORDER + REPEAT + CELL)}
 
 
