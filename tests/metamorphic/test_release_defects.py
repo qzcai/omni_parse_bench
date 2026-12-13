@@ -911,8 +911,9 @@ def test_a_test_in_the_target_schema_has_the_parameters_of_its_older_form(name):
     new, old = (_tests.parse("p", {"tests": [x]})[0] for x in PAIRS[name])
     assert new.params == old.params, name
     page = SimpleNamespace(page_id="p", suite="synth_exact")
-    assert not lint.lint([page], [new], strict=True), name
-    assert {h.rule for h in lint.lint([page], [old], strict=True)} == {"legacy-form"}, name
+    # (the budget rule is another relation's: these forms carry whatever budget the older form had)
+    assert not [h for h in lint.lint([page], [new], strict=True) if h.rule != "budget-rule"], name
+    assert {h.rule for h in lint.lint([page], [old], strict=True)} - {"budget-rule"} == {"legacy-form"}, name
     # a repeat of count 0 is no form of the target schema: an absence is an `absent` test
     zero = _t("repeat", {"content": _LB, "count": {"value": 0}})
     try:

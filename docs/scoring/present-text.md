@@ -89,7 +89,7 @@ What the test ignores:
 | P | a small em dash (NFKC: an em dash) is no minus sign | `-5` | `<p>﹘5</p>` | fail | `text-small-em-dash-not-a-sign` |
 | I | a struck run that holds overlay-struck letters is read with only those letters out | `Ann Lee` | `<p><s>Ann o̶l̶d̶ Lee</s></p>` | pass | `text-strike-run-with-overlay` |
 | I | and the run read whole, overlay letters as plain ones | `Ann old Lee` | `<p><s>Ann o̶l̶d̶ Lee</s></p>` | pass | `text-strike-run-with-overlay-whole` |
-| I | words drawn with a strike overlay are optional, as `<s>` words: the page read without them holds the claim | `Name: Ann Lee` | `<p>Name: A̶n̶n̶ L̶e̶ Ann Lee</p>` | pass | `text-overlay-struck-words` |
+| I | words drawn with a strike overlay are optional, as `<s>` words: the page read without them holds the claim | `Name: Ann Lee` | `<p>Name: A̶n̶n̶ L̶e̶ Ann Lee</p>` | pass | `text-overlay-struck-words` (M265) |
 | I | a dagger glued after a word that ends in a joiner (a Malayalam chillu written with U+200D) is a mark | `aന്‍ b` | `<p>aന്‍† b</p>` | pass | `text-mark-after-zwj-chillu` |
 | I | a dagger glued after a word that ends in a combining mark | `café b` | `<p>café† b</p>` | pass | `text-mark-after-combining-end` |
 | I | a full-width solidus in a fraction is the solidus | `add 1/2 cup` | `<p>add 1／2 cup</p>` | pass | `text-width-solidus-fraction` |

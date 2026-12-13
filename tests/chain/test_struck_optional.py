@@ -1,3 +1,4 @@
+# ruff: noqa: E501
 """Struck-through text is optional in every text-family test: text inside `<s>`,
 `<strike>`, `<del>` or written with a strike overlay (U+0335, U+0336) may be present or absent in the output.
 A gold `Name: Ann Lee` passes `Name: <s>Ann Le</s> Ann Lee` and `Name: Ann Lee`; a gold that holds the
