@@ -189,8 +189,12 @@ def _region_check(t: Verbatim, out: list, at_text: bool = False) -> Mark:
             return False, f"end {t.end[:60]!r} not found whole, at a word edge"
     anchored = t.start is not None or t.end is not None
     # Note: dots are blank on the gold's side as on the page's (`_dots_blank`): a gold of only dots is blank
-    golds = [_dots_blank(_uncompared(g), anchored) for g in _content_readings(t.content or "")]
+    readings = _content_readings(t.content or "")
+    golds = [_dots_blank(_uncompared(g), anchored) for g in readings]
     gold = golds[0]
+    # the content's other readings (a comb of single characters apart, `≤6 9`, as written: law `comb joining`,
+    # a positive claim passes on either): add-only
+    golds += [_dots_blank(_uncompared(alt), anchored) for g in readings for alt in (getattr(g, "galts", None) or {}).values()]
     reasons = []
     for k, c in enumerate(regions.pair(t.start, t.end, opens, ends, len(out))):
         if c.stop is None:

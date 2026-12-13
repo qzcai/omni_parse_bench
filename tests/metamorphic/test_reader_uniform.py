@@ -1300,6 +1300,20 @@ def test_a_page_read_without_its_marks_places_no_window_off_the_page_text(mark):
     assert rp.repeat(rp.Repeat(TC.Number("0.067"), 1), page)[0]
 
 
+@relation(HOLDS, domain="a verbatim region whose content holds two single digits apart after a sign (`≤6 9 (13)`), the page holding them in two table cells or in one paragraph")
+@given(st.integers(1, 9), st.integers(1, 9), st.sampled_from(["≤", "<", "+"]), st.booleans())
+def test_a_verbatim_content_with_single_digits_apart_is_read_as_written_too(a, b, sign, cells):
+    """A verbatim test whose content writes two single digits apart (`≤6 9 (13)`: a comb read joined, `69`, and as
+    written) passes the page that holds them in two cells or in one line. [M646]
+    Why it matters for a score: a positive claim passes on either reading of an optional feature."""
+    from omni_parse_bench.scorers.unit_tests import verbatim as vb
+
+    content = f"Days 31 (39)\n{sign}{a} {b} (13)\n7 57 (80)"
+    row = f"<tr><td>{sign}{a}</td><td>{b} (13)</td></tr>" if cells else f"<tr><td>{sign}{a} {b} (13)</td></tr>"
+    page = views.html(f"<table><tr><td>A</td></tr><tr><td>Days</td><td>31 (39)</td></tr>{row}<tr><td>7</td><td>57 (80)</td></tr><tr><td>B</td></tr></table>")
+    assert vb.verbatim(vb.Verbatim("A", "B", content, 0), page)[0]
+
+
 @relation(HOLDS, domain="a 16 to 24 word passage the gold has once, written twice, a footnote mark (raised run, symbol or bracket) inside its second copy at any word")
 @given(st.integers(16, 24), st.integers(1, 15), st.sampled_from(["<sup>1</sup>", "<sup>*</sup>", "<sup>†</sup>", " [2]"]))
 def test_a_footnote_mark_inside_a_repeated_passage_does_not_hide_the_repeat(n, at, mark):

@@ -102,6 +102,7 @@ TABLES = [
         verbatim("vb-glued-sup-digit", "I", "and the content that writes it as a digit (`R2`), as `present` reads it (rule sup_digits)", "A", "B", "R2", "<p>A R<sup>2</sup> B</p>"),
         verbatim("vb-lowered-glyph-not-raised-glyph", "P", "a lowered glyph in the content (`R₂`) is not the raised glyph the page writes (`R²`): a raised figure is never a lowered one", "A", "B", "R₂", "<p>A R² B</p>"),
         verbatim("vb-lowered-glyph-not-raised-element", "P", "nor the raised element (`<sup>2</sup>`)", "A", "B", "R₂", "<p>A R<sup>2</sup> B</p>"),
+        verbatim("vb-comb-gold-cells", "I", "a content with two single digits apart (`≤6 9 (13)`) is read as written too: the page holds them in two cells", "A", "B", "Days 31 (39)\n≤6 9 (13)\n7–89 57 (80)", "<table><tr><td>A</td></tr><tr><td>Days</td><td>31 (39)</td></tr><tr><td>≤6</td><td>9 (13)</td></tr><tr><td>7–89</td><td>57 (80)</td></tr><tr><td>B</td></tr></table>"),
         verbatim("vb-glued-sup-dropped", "P", "a content that leaves the glued raised figure out fails: the figure is content here", "A", "B", "R", "<p>A R<sup>2</sup> B</p>"),
         verbatim("vb-footnote", "P", "a footnote marker the content does not hold", "Abstract", "Introduction", "We study parsing.", "<p>Abstract</p><p>We study parsing.<sup>1</sup></p><p>Introduction</p>"),
         verbatim("vb-whole-page-extra", "P", "no anchors: a line added to the page", None, None, "Page intentionally left blank", "<p>Page intentionally left blank</p><p>This page is empty.</p>", why=True),

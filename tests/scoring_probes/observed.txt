@@ -1049,6 +1049,7 @@ vb-glued-sup-glyph	pass
 vb-glued-sup-digit	pass
 vb-lowered-glyph-not-raised-glyph	fail	between 'A' and 'B' holds 'R²' where the gold has 'R₂' (max_diffs 0)
 vb-lowered-glyph-not-raised-element	fail	between 'A' and 'B' holds '2' where the gold has 'R₂' (max_diffs 0)
+vb-comb-gold-cells	pass
 vb-glued-sup-dropped	fail	between 'A' and 'B' holds '2' where the gold has 'R' (max_diffs 0)
 vb-footnote	fail	between 'Abstract' and 'Introduction' holds 'We study parsing.1' where the gold has 'We study parsing.' (max_diffs 0)
 vb-whole-page-extra	fail	the page holds 'Page intentionally left blank This page is empty.' where the gold has 'Page intentionally left blank' (max_diffs 0)
