@@ -146,7 +146,7 @@ def call(page: Path, request: contract.Request, *, timeout: float = 900.0,
             raise errors.SystemFailed(f"analyze HTTP {r.status_code}: {r.text}",
                                      status=r.status_code, body=r.text)
         with adapter.reading("the analysis's id"):
-            job_id = contract.json_object(r).get("id")
+            job_id = contract.json_object(r).get("id") if r.content else None
         retry = budget.PollRetry(deadline)
         with errors.job(job_id):
             while True:

@@ -11,6 +11,14 @@ regrade of saved predictions. Each PR used its own set of systems, so the counts
 
 ## [Unreleased]
 
+### Score impact
+
+- No evaluator or normalization changes. Azure inference can now complete when the accepted response body is empty.
+
+### Fixed
+
+- Azure follows `Operation-Location` on an empty `202 Accepted` response. Nonempty malformed JSON is still rejected.
+
 ## [1.11.2] - 2026-12-09
 
 ### Score impact

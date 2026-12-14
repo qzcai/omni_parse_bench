@@ -639,6 +639,40 @@ def test_mistral_without_usage_has_no_cost(body):
     assert mistral._cost(body, mistral.Mistral()).usd is None
 
 
+@pytest.mark.parametrize("accepted_body", [b"", b'{"id":"job-1"}', b"not JSON"])
+def test_azure_polls_an_empty_accepted_response(tmp_path, monkeypatch, accepted_body):
+    import httpx
+
+    page = tmp_path / "page.pdf"
+    page.write_bytes(b"%PDF")
+    endpoint = "https://azure.example"
+    operation = f"{endpoint}/contentunderstanding/analyzerResults/job-1?api-version=2025-11-01"
+    calls = []
+
+    def handle(request):
+        calls.append(request)
+        if request.method == "POST":
+            assert request.content == b"%PDF"
+            return httpx.Response(202, content=accepted_body, headers={"Operation-Location": operation})
+        assert str(request.url) == operation
+        return httpx.Response(200, json={"status": "Succeeded", "result": {"contents": [{"markdown": "text"}]}})
+
+    client = httpx.Client(transport=httpx.MockTransport(handle))
+    monkeypatch.setattr(azure.httpx, "Client", lambda **kwargs: client)
+    monkeypatch.setenv("AZURE_CU_KEY", "fixture")
+    config = azure.Azure(endpoint=endpoint)
+    (request,) = config.requests(frozenset({"html"}))
+    if accepted_body == b"not JSON":
+        with pytest.raises(errors.SystemFailed):
+            azure.call(page, request, config=config)
+        assert len(calls) == 1
+    else:
+        result = azure.call(page, request, config=config)
+        assert result.raw["status"] == "Succeeded"
+        assert result.job_id == ("job-1" if accepted_body else None)
+        assert len(calls) == 2
+
+
 def test_azure_costs_its_layout_pages_at_the_list_price():
     config = azure.Azure()
     stated = azure._cost({"usage": {"documentPagesStandard": 2}}, config)
