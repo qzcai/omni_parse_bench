@@ -83,6 +83,16 @@ def test_max_tables_is_a_hit_in_a_form_suite(tmp_path):
     assert hits(tmp_path, t, "synth_exact") == []
 
 
+def test_the_absent_floor_is_two_words_or_eight_characters():
+    from omni_parse_bench.scorers.unit_tests import tests as loader
+    ok = [("two words", 9), ("a b", 3), ("Nothoclaena", 11), ("12345678", 8)]
+    for text_, _ in ok:
+        loader._absent("w", {"content": {"text": text_, "max_diffs": 0}}, {"absent": True})
+    for short in ("alone", "12345", "x"):
+        with pytest.raises(ValueError, match="at least 2 words or 8 characters"):
+            loader._absent("w", {"content": {"text": short, "max_diffs": 0}}, {"absent": True})
+
+
 def test_max_tables_on_a_page_with_a_figure_is_a_hit_of_scope(tmp_path):
     mt = T("a", "max_tables", {"max": {"value": 2}})
     figure = T("f", "layout_kind", {"content": {"text": "x\ufffd", "max_diffs": 0, "place": [[0, 0, 1, 1]]},

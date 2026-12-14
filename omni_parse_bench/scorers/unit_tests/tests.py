@@ -518,9 +518,9 @@ def _verbatim(where: str, args: Mapping[str, Any], settings: Mapping[str, Any]) 
 
 def _absent(where: str, args: Mapping[str, Any], settings: Mapping[str, Any]) -> text_claims.Present:
     """A present test with `{"absent": true}`, checked: its settings are exactly that, its one role a text arg
-    of at least `ABSENT_MIN_CHARS` folded characters (a specific reading; whether the page prints it is the
-    author's check,
-    `text_claims.absent_collisions`), with `max_diffs` at most `ABSENT_MAX_DIFFS_SHARE` of them;
+    of at least `ABSENT_MIN_WORDS` words or `ABSENT_MIN_CHARS` folded characters (a specific reading; whether
+    the page prints it is the author's check, `text_claims.absent_collisions`), with `max_diffs` at most
+    `ABSENT_MAX_DIFFS_SHARE` of them;
     no place, no exact_case."""
     if not (set(settings) == {"absent"} and settings["absent"] is True):
         raise ValueError(f"{where}: present's settings are {{}}, exactly {{\"blank_after\": true}} or "
@@ -532,9 +532,11 @@ def _absent(where: str, args: Mapping[str, Any], settings: Mapping[str, Any]) ->
         raise ValueError(f"{where}: an absent content is a text arg {{text, max_diffs}} (no place, no "
                          f"exact_case, no number or latex), not {c!r:.80}")
     n = len(normalize.fold(c["text"])) if isinstance(c["text"], str) else 0
-    if n < text_claims.ABSENT_MIN_CHARS and not text_claims.is_glyph(c["text"]):
-        raise ValueError(f"{where}: an absent content must have at least {text_claims.ABSENT_MIN_CHARS} "
-                         f"characters after folding (it has {n}), so that it names a specific reading")
+    if not text_claims.absent_floor_ok(c["text"]) and not text_claims.is_glyph(c["text"]):
+        raise ValueError(
+            f"{where}: an absent content must have at least {text_claims.ABSENT_MIN_WORDS} words or "
+            f"{text_claims.ABSENT_MIN_CHARS} characters after folding (it has {n}), so that it names a "
+            f"specific reading")
     share = text_claims.ABSENT_MAX_DIFFS_SHARE
     if isinstance(c["max_diffs"], int) and c["max_diffs"] > (top := int(n * share)):
         raise ValueError(f"{where}: an absent content's max_diffs must be at most {top} (a quarter of its "

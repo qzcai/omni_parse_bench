@@ -102,17 +102,28 @@ class Present(NamedTuple):
     absent: bool = False
 
 
-# Note: the loader refuses an absent text (a present test with `{"absent": true}`) shorter than this, so
-# that a test names a specific reading (a name with its initial, a whole line). It is a floor, not a
-# certificate: an absent test is authored only where the reading is not found in any reading of the page
-# (`absent_collisions`).
-ABSENT_MIN_CHARS = 20
+# Note: the loader refuses an absent text (a present test with `{"absent": true}`) shorter than this floor, so
+# that a test names a specific reading (a name with its initial, a line's tail) and not a stray word: it holds
+# at least ABSENT_MIN_WORDS words, or at least ABSENT_MIN_CHARS folded characters (one long word). It is a
+# floor, not a certificate: an absent test is authored only where the reading is not found in any reading of
+# the page (`absent_collisions`), and the shorter it is the likelier a model prints it by chance.
+ABSENT_MIN_WORDS = 2
+ABSENT_MIN_CHARS = 8
+
+
+def absent_floor_ok(text: object) -> bool:
+    """Whether `text` is long enough for an absent test: ABSENT_MIN_WORDS words or ABSENT_MIN_CHARS folded
+    characters (the folded text, as the scorer reads it)."""
+    if not isinstance(text, str):
+        return False
+    folded = normalize.fold(text)
+    return len(folded.split()) >= ABSENT_MIN_WORDS or len(folded) >= ABSENT_MIN_CHARS
 
 
 def is_glyph(text: object) -> bool:
     """Whether `text` is one symbol glyph and nothing else (a checkbox, a tick: one character of category So
-    or Sm, no letter or digit): an absent test of it needs no 20 characters, since it names the glyph itself
-    (docs/scoring/present-absent.md)."""
+    or Sm, no letter or digit): an absent test of it needs no floor of words or characters, as it names the
+    glyph (docs/scoring/present-absent.md)."""
     s = text.strip() if isinstance(text, str) else ""
     return len(s) == 1 and unicodedata.category(s) in ("So", "Sm")
 

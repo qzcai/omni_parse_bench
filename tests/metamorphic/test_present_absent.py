@@ -20,7 +20,7 @@ from omni_parse_bench.scorers.unit_tests import text_claims
 def strings() -> list[str]:
     """The loaded text strings an absent test may hold: 20 or more characters after fold. With OPB_POOL_SHARD, those of
     this pod's share of the tests (a string held by tests of two shards is checked in both)."""
-    out = {x for t in pool_shard(TESTS) for x in text_strings(t.params) if len(normalize.fold(x)) >= text_claims.ABSENT_MIN_CHARS}
+    out = {x for t in pool_shard(TESTS) for x in text_strings(t.params) if text_claims.absent_floor_ok(x)}
     return sorted(out)
 
 
