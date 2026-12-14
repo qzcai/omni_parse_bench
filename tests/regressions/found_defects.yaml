@@ -1350,3 +1350,53 @@ entries:
   principle: P23
   relation: M7b
   pending: {target: "1.12.1"}
+- id: digit-letter-code-read-as-unit
+  found_by: audit
+  finding: "the fold read a letter run inside a digit-letter code as a unit suffix, so a changed middle letter passed: the gold `9A1B` passed a page that writes `9q1B`; only the final run of a documented unit after a number (`775 nm`) folds, a letter of a code is read as it is"
+  test_type: present
+  args: {content: {text: "9A1B", max_diffs: 0}}
+  output: "<p>9q1B</p>"
+  expect: fail
+  principle: P16
+  relation: M689
+  fixed: "1.12.0"
+- id: raised-run-wider-than-gold
+  found_by: audit
+  finding: "a raised run was free to hold more than the gold's plain run: the gold `Quartile2` passed `Quartile<sup>e2</sup>`; a raised run is met whole, and a raised run that holds a letter or a digit more than the gold is another text"
+  test_type: present
+  args: {content: {text: "Quartile2", max_diffs: 0}}
+  output: "<p>Quartile<sup>e2</sup></p>"
+  expect: fail
+  principle: P23
+  relation: M690
+  fixed: "1.12.0"
+- id: ordinal-in-a-range-case-exact
+  found_by: dataset-run
+  finding: "an ordinal suffix folded by case when alone but not in a range: the gold `10th–100th` failed the page `10TH–100TH` that `10th` passes as `10TH`; a glued unit that is no ordinal (`10nm–20nm`) stays exact"
+  test_type: present
+  args: {content: {text: "10th–100th", max_diffs: 0}}
+  output: "<p>10TH–100TH</p>"
+  expect: pass
+  principle: P16
+  relation: M691
+  fixed: "1.12.0"
+- id: iso-code-after-a-date-case-exact
+  found_by: dataset-run
+  finding: "a word after a date folded by case differently from the same word after a number: the gold `13.02.1999 all` failed the page `13.02.1999 ALL` that `5 all` passes as `5 ALL`"
+  test_type: present
+  args: {content: {text: "13.02.1999 all", max_diffs: 0}}
+  output: "<p>13.02.1999 ALL</p>"
+  expect: pass
+  principle: P16
+  relation: M692
+  fixed: "1.12.0"
+- id: word-after-a-degree-sign-case-exact
+  found_by: dataset-run
+  finding: "a word after a degree sign and a blank was read as a unit and kept exact: the gold `45° Min` failed the page `45° min`; the word is a word, found in either case (glued `45°C` stays exact)"
+  test_type: present
+  args: {content: {text: "45° Min", max_diffs: 0}}
+  output: "<p>45° min</p>"
+  expect: pass
+  principle: P16
+  relation: M693
+  fixed: "1.12.0"
