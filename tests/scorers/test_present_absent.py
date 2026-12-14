@@ -36,8 +36,8 @@ def test_the_loader_takes_a_text_arg():
 
 @pytest.mark.parametrize("content, settings, why", [
     ({"text": H, "max_diffs": 7}, None, "at most 6"),
-    ({"text": "Johnathan Smithers", "max_diffs": 0}, None, "at least 20"),
-    ({"text": "J. Q. Smithers  ....", "max_diffs": 0}, None, "at least 20"),
+    ({"text": "Smither", "max_diffs": 0}, None, "at least 2 words"),
+    ({"text": "Smith  ....", "max_diffs": 0}, None, "at least 2 words"),
     ({"text": H, "max_diffs": 0, "exact_case": True}, None, "exact_case"),
     ({"text": H, "max_diffs": 0, "place": [[0, 0, 1, 1]]}, None, "place"),
     ({"number": "4417123456789113"}, None, "text arg"),

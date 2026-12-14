@@ -67,8 +67,8 @@ def empty_cell_ratio(t: EmptyCellRatio, v) -> Mark:
     at most the ratio, and the first table over it is named. The empty cells of group-heading rows are
     excused against the filled cells outside them: with `excused` the lesser of the two counts,
     the share is `(empty - excused) / (cells - excused)`. The minimum counts all the table's cells. See
-    docs/scoring/empty_cell_ratio.md."""
-    for n, tb in enumerate((x for x in tables.parse(v.html) if not x.hidden), 1):
+    docs/scoring/empty_cell_ratio.md. A table in a `<figure>` is not judged (max_tables.md)."""
+    for n, tb in enumerate((x for x in tables.parse(v.html) if not x.hidden and not x.figured), 1):
         cells = len(tb.text)
         if cells < MIN_CELLS:
             continue
@@ -102,8 +102,8 @@ def _block_in_cell(soup) -> str:
     found: list[str] = []
     for el in soup.find_all(list(BLOCKS) + ["br"]):
         cell = el.find_parent(["td", "th"])
-        if cell is None:
-            continue
+        if cell is None or cell.find_parent("figure") is not None:
+            continue    # (a table in a figure is not judged: max_tables.md)
         if el.name == "br":
             if not _br_run(el):
                 continue

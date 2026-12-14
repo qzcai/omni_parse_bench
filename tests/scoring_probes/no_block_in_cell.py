@@ -10,6 +10,7 @@ TABLES = [
         no_block_in_cell("nb-inline", "I", "inline markup and one line break in a cell", "<table><tr><td>a <b>b</b><sup>1</sup><br>c <code>d</code></td></tr></table>"),
         no_block_in_cell("nb-br-bold-br", "I", "two line breaks with text between them are two lines, no run", "<table><tr><td>a<br><b>x</b><br>b</td></tr></table>"),
         no_block_in_cell("nb-block-outside", "I", "block markup outside every cell", "<p>x</p><div>y</div><table><tr><th>h</th></tr></table>"),
+        no_block_in_cell("nb-figure-table", "I", "a paragraph in a cell of a table inside a figure: the figure's reading, no table of the page (relation M694)", "<figure><table><tr><td><p>x</p></td></tr></table></figure>"),
         no_block_in_cell("nb-blank-page", "I", "no output at all, on a page with a `page_near_empty` test", "", blank=True),
         no_block_in_cell("nb-no-output", "I", "no output at all: nothing written is nothing wrong written", ""),
     ),

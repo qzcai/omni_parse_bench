@@ -285,6 +285,27 @@ def test_a_table_inside_a_figure_never_counts_and_a_bare_one_always_does(n, limi
     assert ok(f"<figure><p>c</p><figure>{one}</figure>{one}</figure>" + one * limit)
 
 
+@relation(HOLDS, domain="a table of 24 cells, 0 to 24 empty or holding a paragraph, bare or in a figure (also beside a bare one) x ratio list")
+@given(st.integers(0, 24), RATIO, st.booleans())
+def test_a_table_in_a_figure_is_judged_by_neither_empty_cell_ratio_nor_no_block_in_cell(empty, ratio, block):
+    """A table inside a `<figure>` passes `empty_cell_ratio` and `no_block_in_cell` whatever it holds, the same table
+    bare gets the verdict it gets alone, and a figure's table never hides a bare one beside it. [M694]
+    Why it matters for a score: a chart a system reads as a table inside its own figure is its reading of the
+    figure, not a table of the page; one law for the three table guards, as for `max_tables`."""
+    cell = "<td><p>x</p></td>" if block else "<td>x</td>"
+    rows = "".join("<tr>" + ("<td></td>" if i < empty else cell) + "</tr>" for i in range(24))
+    bare = f"<table>{rows}</table>"
+    er = table_shape.EmptyCellRatio(ratio)
+    nb = table_shape.NoBlockInCell()
+    ok_er = lambda h: table_shape.empty_cell_ratio(er, views.html(h))[0]  # noqa: E731
+    ok_nb = lambda h: table_shape.no_block_in_cell(nb, views.html(h))[0]  # noqa: E731
+    fig = f"<figure>{bare}</figure>"
+    assert ok_er(fig) and ok_nb(fig)
+    assert ok_er(fig + "<p>t</p>") and ok_nb(f"<figure><p>c</p>{bare}</figure>")
+    assert ok_er(bare) is ok_er(bare + fig) and ok_nb(bare) is ok_nb(bare + fig)
+    assert ok_er(fig + bare) is ok_er(bare) and ok_nb(fig + bare) is ok_nb(bare)
+
+
 @relation(HOLDS, domain="a table of 20 cells, 0 to 20 empty, x a limit from the ratio list")
 @given(st.integers(0, 20), RATIO)
 def test_empty_cell_ratio_passes_exactly_while_the_empty_share_is_within_it(empty, ratio):

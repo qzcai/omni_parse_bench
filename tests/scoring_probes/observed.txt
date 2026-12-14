@@ -1377,6 +1377,7 @@ fm-neg-code-prose	pass
 fm-neg-code-no-marks	fail	the output has no marks at all, so it cannot show that a mark is absent
 ## max-tables-ignored
 mt-two-tables	pass
+mt-figure-table	pass
 mt-no-table	pass
 mt-blank-page	pass
 mt-no-output	pass
@@ -1386,6 +1387,7 @@ mt-div-grid	pass
 mt-too-many-tables	fail	3 tables, more than 2
 mt-nested-table	fail	2 tables, more than 1
 ## empty-cell-ratio-ignored
+ec-figure-table	pass
 ec-few-cells	pass
 ec-at-ratio	pass
 ec-small-tables	pass
@@ -1406,6 +1408,7 @@ ec-year-rows	fail	table 1: 1500 of 2000 cells are empty (75%), more than 50%
 nb-inline	pass
 nb-br-bold-br	pass
 nb-block-outside	pass
+nb-figure-table	pass
 nb-blank-page	pass
 nb-no-output	pass
 ## no-block-in-cell-blind

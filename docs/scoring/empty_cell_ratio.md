@@ -14,7 +14,7 @@ This test asks whether each table of 20 or more cells is not mostly empty cells.
 
 **Asks:** the output's tables are not grids of mostly empty cells. It is a test of the whole output, not of one
 cell (`table_cell` reads a cell and its neighbors). It catches a parser failure that no test of text can see: a
-table padded with hundreds of empty cells. The published dataset holds no tests of this type yet.
+table padded with hundreds of empty cells. The published dataset holds no tests of this type yet. A table inside a `<figure>` is skipped, as in [`max_tables`](max_tables.md) (the one law for the three table guards).
 
 Family: tables. Reads: `html`. Tests in the dataset: <!-- count:type.empty_cell_ratio -->608<!-- /count -->.
 
@@ -60,6 +60,7 @@ What the test ignores:
 <!-- cases:empty-cell-ratio-ignored -->
 | | difference | gold | output | verdict | case |
 |---|---|---|---|---|---|
+| I | an empty table inside a figure is the figure's reading, no table of the page (relation M694) | `max_empty_cell_ratio` 0.0 | a figure holding a table of 24 empty cells | pass | `ec-figure-table` (M694) |
 | I | fewer than 20 cells in all: too few to judge, however empty | `max_empty_cell_ratio` 0.0 | a table of 3 rows of 6 empty cells (18) | pass | `ec-few-cells` |
 | I | exactly the ratio: it is a most | `max_empty_cell_ratio` 0.5 | a table of 4 rows of 5 cells, 10 empty | pass | `ec-at-ratio` |
 | I | two tables of 10 cells, one empty: each is under 20 cells, so none is judged | `max_empty_cell_ratio` 0.5 | two tables of 10 cells, one full and one empty | pass | `ec-small-tables` |

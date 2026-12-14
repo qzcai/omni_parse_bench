@@ -239,6 +239,11 @@
  "M693": [
   "text-degree-blank-word"
  ],
+ "M694": [
+  "mt-figure-table",
+  "nb-figure-table",
+  "ec-figure-table"
+ ],
  "M704": [
   "lm-br-before-unmarked-item",
   "lm-br-in-li",

@@ -31,6 +31,8 @@ YEAR_ROWS = rows_table([[str(1900 + i), "", "", ""] for i in range(500)])
 TABLES = [
     table(
         "empty-cell-ratio-ignored",
+        empty_cell_ratio("ec-figure-table", "I", "an empty table inside a figure is the figure's reading, no table of the page (relation M694)", "<p>Results</p><figure>" + grid(4, 6)[len("<p>Results</p>"):] + "</figure>", 0.0,
+                         show="a figure holding a table of 24 empty cells"),
         empty_cell_ratio("ec-few-cells", "I", "fewer than 20 cells in all: too few to judge, however empty", grid(3, 6), 0.0,
                          show="a table of 3 rows of 6 empty cells (18)"),
         empty_cell_ratio("ec-at-ratio", "I", "exactly the ratio: it is a most", grid(4, 5, filled=10), 0.5,

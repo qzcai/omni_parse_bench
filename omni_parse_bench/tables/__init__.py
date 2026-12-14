@@ -53,6 +53,7 @@ class Table(NamedTuple):
     figures: frozenset[Cell] = frozenset()   # cells holding an image or other figure, whatever its alt text
     column_headed: bool = False   # the first row is a row of column headings (a blank corner cell allowed)
     hidden: bool = False   # the table sits in an element the page does not draw (`<template>`)
+    figured: bool = False   # the table sits in a `<figure>`: the system's reading of the figure, no table of the page
     follower: int | None = None   # the index (in `parse`'s result) of the table written right after this one
     parent: tuple[int, Cell] | None = None   # the table around this one (its index) and the cell holding it
 
@@ -151,7 +152,7 @@ def _parse(html: str) -> tuple[Table, ...]:
         _READS_CTX.reset(tok)
     where = {id(tag): i for i, tag in enumerate(tags)}
     return tuple(t._replace(follower=where.get(id(_next_table(tag))), column_headed=_column_headed(tag),
-                            hidden=_hidden(tag), parent=_parent(tag, out, where, spot))
+                            hidden=_hidden(tag), figured=tag.find_parent("figure") is not None, parent=_parent(tag, out, where, spot))
                  for t, tag in zip(out, tags, strict=True))
 
 

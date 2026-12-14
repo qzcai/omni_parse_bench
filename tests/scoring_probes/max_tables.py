@@ -8,6 +8,7 @@ TABLES = [
     table(
         "max-tables-ignored",
         max_tables("mt-two-tables", "I", "two tables, when two are allowed", ONE.format("a") + ONE.format("b"), 2),
+        max_tables("mt-figure-table", "I", "a table inside a figure is not counted (relation M802)", "<p>x</p><figure>" + ONE.format("a") + "</figure>", 0),
         max_tables("mt-no-table", "I", "no table at all, when none is allowed", "<p>Plain text only.</p>", 0),
         max_tables("mt-blank-page", "I", "no output at all, on a page with a `page_near_empty` test", "", 0, blank=True),
         max_tables("mt-no-output", "I", "no output at all: nothing written is nothing wrong written", "", 0),

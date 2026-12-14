@@ -14,7 +14,7 @@ This test asks whether no table cell holds block markup.
 
 **Asks:** no table cell holds block markup. It is a test of the whole output, not of one cell (`table_cell` reads a
 cell and its neighbors). It catches a parser that puts paragraphs, lists or whole tables inside cells. The
-published dataset holds no tests of this type yet.
+published dataset holds no tests of this type yet. A table inside a `<figure>` is skipped, as in [`max_tables`](max_tables.md) (the one law for the three table guards).
 
 Family: tables. Reads: `html`. Tests in the dataset: <!-- count:type.no_block_in_cell -->858<!-- /count -->.
 
@@ -50,6 +50,7 @@ What the test ignores:
 | I | inline markup and one line break in a cell | `no_block_in_cell` | `<table><tr><td>a <b>b</b><sup>1</sup><br>c <code>d</code></td></tr></table>` | pass | `nb-inline` |
 | I | two line breaks with text between them are two lines, no run | `no_block_in_cell` | `<table><tr><td>a<br><b>x</b><br>b</td></tr></table>` | pass | `nb-br-bold-br` |
 | I | block markup outside every cell | `no_block_in_cell` | `<p>x</p><div>y</div><table><tr><th>h</th></tr></table>` | pass | `nb-block-outside` |
+| I | a paragraph in a cell of a table inside a figure: the figure's reading, no table of the page (relation M694) | `no_block_in_cell` | `<figure><table><tr><td><p>x</p></td></tr></table></figure>` | pass | `nb-figure-table` (M694) |
 | I | no output at all, on a page with a `page_near_empty` test | `no_block_in_cell`, on a page with a `page_near_empty` test | `""` | pass | `nb-blank-page` |
 | I | no output at all: nothing written is nothing wrong written | `no_block_in_cell` | `""` | pass | `nb-no-output` |
 <!-- /cases -->
