@@ -541,3 +541,77 @@ def test_order_containment_is_by_whole_words_cancer_is_not_inside_cancers(tmp_pa
     cjk = T("d", "order", {"before": {"text": "肝癌", "max_diffs": 0}, "after": {"text": "原发性肝癌病例共有", "max_diffs": 0}})
     assert hits(tmp_path, [other_word, start_of_word]) == []
     assert {h.test_id for h in hits(tmp_path, [same_word, cjk])} == {"c", "d"}
+
+
+def tg(i, kind, args, tags, settings=None, output="html"):
+    t = T(i, kind, args, settings, output)
+    t["tags"] = tags
+    return t
+
+
+def strict_rules(tmp_path, tests, suite="olmo_arxiv_math"):
+    f = tmp_path / "p1.json"
+    f.write_text(json.dumps({"tests": tests}), encoding="utf-8")
+    found = lint.lint([SimpleNamespace(page_id="p1", suite=suite)], gold.read(f), strict=True)
+    return sorted({h.rule for h in found if h.rule.startswith("tag-")})
+
+
+FULL = ["Latn", "eng", "c21", "US"]
+
+
+def test_a_fully_tagged_page_has_no_tag_hit(tmp_path):
+    ts = [tg("a", "present", text("Acme corporation"), FULL),
+          tg("b", "present", text("Beta works"), FULL)]
+    assert strict_rules(tmp_path, ts) == []
+
+
+def test_a_test_with_letters_lacking_the_script_or_language_its_page_carries_is_a_hit(tmp_path):
+    ts = [tg("a", "present", text("Acme corporation"), FULL),
+          tg("b", "present", text("Beta works"), ["c21", "US"])]
+    assert strict_rules(tmp_path, ts) == ["tag-script-language"]
+
+
+def test_a_page_with_no_script_or_language_anywhere_is_not_a_script_language_hit(tmp_path):
+    ts = [tg("a", "present", text("Acme corporation"), ["c21", "US"])]
+    assert strict_rules(tmp_path, ts) == []
+
+
+def test_a_test_without_letters_needs_no_script_or_language(tmp_path):
+    ts = [tg("a", "present", text("Acme corporation"), FULL),
+          tg("b", "present", {"content": {"number": "05003"}}, ["c21", "US"])]
+    assert strict_rules(tmp_path, ts) == []
+
+
+def test_a_layout_kind_or_table_cell_without_its_role_tag_is_a_hit(tmp_path):
+    place = [[0, 0, 1, 1]]
+    kind = {"content": {"text": "x", "max_diffs": 0, "place": place}}
+    cell = {"cell": {"text": "1", "max_diffs": 0}, "headings": [{"text": "A", "max_diffs": 0}]}
+    assert strict_rules(tmp_path, [tg("a", "layout_kind", kind, FULL, {"kind": "equation"}, "blocks")]) == ["tag-role"]
+    assert strict_rules(tmp_path, [tg("a", "layout_kind", kind, [*FULL, "math"], {"kind": "equation"}, "blocks")]) == []
+    assert strict_rules(tmp_path, [tg("a", "table_cell", cell, FULL)]) == ["tag-role"]
+
+
+def test_two_eras_or_two_regions_on_one_test_are_a_hit(tmp_path):
+    assert strict_rules(tmp_path, [tg("a", "present", text("Acme corporation"), [*FULL, "c20"])]) == ["tag-single"]
+    assert strict_rules(tmp_path, [tg("a", "present", text("Acme corporation"), [*FULL, "GB"])]) == ["tag-single"]
+
+
+def test_two_languages_or_scripts_on_one_test_are_not_a_hit(tmp_path):
+    assert strict_rules(tmp_path, [tg("a", "present", text("Acme corporation"), [*FULL, "Grek", "lat"])]) == []
+
+
+def test_a_page_without_an_era_or_a_region_is_a_hit_unless_its_suite_is_exempt(tmp_path):
+    ts = [tg("a", "present", text("Acme corporation"), ["Latn", "eng"])]
+    assert strict_rules(tmp_path, ts, "gov_regulatory") == ["tag-page-era", "tag-page-region"]
+    assert strict_rules(tmp_path, ts, "synth_exact") == []
+    assert strict_rules(tmp_path, [tg("a", "present", text("Acme corporation"), ["Latn", "eng", "c21"])], "gov_regulatory") == ["tag-page-region"]
+
+
+def test_the_exempt_suites_each_give_a_reason():
+    for key in ("century", "geo"):
+        assert all(r.strip() for r in lint.TAG_EXEMPT_SUITES[key].values())
+
+
+def test_the_tag_rules_are_not_in_the_per_test_lint(tmp_path):
+    ts = [tg("a", "present", text("Acme corporation"), [])]
+    assert hits(tmp_path, ts, "gov_regulatory") == []
