@@ -8,6 +8,7 @@ import types
 from typing import ClassVar
 
 import pytest
+from bs4 import BeautifulSoup
 
 pytest.importorskip("httpx")
 pytest.importorskip("openai")
@@ -15,6 +16,7 @@ pytest.importorskip("openai")
 from omni_bench_core import adapter as core  # noqa: E402
 
 from omni_parse_bench import harness  # noqa: E402
+from omni_parse_bench.reading import markdown  # noqa: E402
 from omni_parse_bench.harness import contract, errors  # noqa: E402
 from omni_parse_bench.harness.providers import (  # noqa: E402
     azure,
@@ -449,6 +451,31 @@ def test_a_llamaparse_item_nested_in_another_gives_its_own_box():
                       {"type": "text", "md": "After", "bbox": [{"x": 10, "y": 80, "w": 30, "h": 5}]}]}
     assert [(b["label"], b["text"], b["bbox"][1]) for b in llamaparse.layout_blocks(page)] == [
         ("text", "Mix well", 0.6), ("text", "After", 0.8)]
+
+
+def llamaparse_page(items: list[dict], markdown: str) -> dict:
+    return {"markdown": {"pages": [{"page_number": 1, "markdown": markdown}]},
+            "items": {"pages": [{"page_number": 1, "page_width": 100, "page_height": 100, "items": items}]}}
+
+
+def test_a_llamaparse_table_it_boxed_as_a_chart_is_html_in_a_figure_and_the_rest_is_unchanged():
+    chart = "<table><tr><td>2019</td><td>5</td></tr></table>"
+    real = "<table><tr><td>Name</td><td>Qty</td></tr></table>"
+    md = f"Intro\n\n{chart}\n\n{real}\n\n![icon](a.jpg)"
+    box = lambda label: [{"x": 1, "y": 1, "w": 5, "h": 5, "label": label}]  # noqa: E731
+    raw = llamaparse_page([{"type": "text", "md": "Intro", "bbox": box("text")},
+                           {"type": "table", "md": "| x |", "html": chart, "bbox": box("chart")},
+                           {"type": "table", "md": "| y |", "html": real, "bbox": box("table")},
+                           {"type": "image", "md": "![icon](a.jpg)", "bbox": []}], md)
+    request = contract.Request(frozenset({"html"}), {})
+    html = llamaparse.parse(raw, request)[0]["html"]
+    soup = BeautifulSoup(html, "html.parser")
+    figures = soup.find_all("figure")
+    assert [len(f.find_all("table")) for f in figures] == [1, 0] and "2019" in figures[0].text
+    assert len(soup.find_all("table")) == 2 and real in html
+    plain = llamaparse_page([{"type": "text", "md": "Intro", "bbox": box("text")},
+                             {"type": "table", "md": "| y |", "html": real, "bbox": box("table")}], md)
+    assert llamaparse.parse(plain, request)[0]["html"] == markdown.to_html(md)
 
 
 def test_a_llamaparse_page_that_failed_is_an_error_not_an_empty_page():

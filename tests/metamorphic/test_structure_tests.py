@@ -265,6 +265,34 @@ def test_max_tables_passes_exactly_up_to_its_limit(n, limit, nested):
     assert not table_shape.max_tables(t, views.html(page + one * (limit - n + 1) if n <= limit else page + one))[0]
 
 
+@relation(HOLDS, domain="a page of n bare tables x a limit of 0 to 6 x k extra tables, bare or inside a figure")
+@given(st.integers(0, 6), st.integers(0, 6), st.integers(1, 4))
+def test_a_table_inside_a_figure_never_counts_and_a_bare_one_always_does(n, limit, k):
+    """Wrapping an extra table in `<figure>` never lowers the verdict of `max_tables`: a page that passes with the
+    table bare passes with it wrapped, and one that fails bare passes wrapped exactly when the bare tables
+    alone are within the limit; unwrapping can only fail, and a figure's table hides no bare one. [M802]
+    Why it matters for a score: a chart a system reads as a table inside its own figure is the system's
+    reading of the figure, not a table of the page."""
+    one = "<table><tr><td>a</td></tr></table>"
+    bare = "<p>x</p>" + one * n
+    t = table_shape.MaxTables(limit)
+    ok = lambda html: table_shape.max_tables(t, views.html(html))[0]  # noqa: E731
+    wrapped = bare + "<figure>" + one * k + "</figure>"
+    assert ok(wrapped) is (n <= limit)
+    assert ok(wrapped) >= ok(bare + one * k)
+    assert ok(bare) is (n <= limit)
+
+
+def test_max_tables_skips_a_table_in_a_figure_but_not_a_bare_one_beside_it():
+    one = "<table><tr><td>a</td></tr></table>"
+    t = table_shape.MaxTables(1)
+    ok = lambda html: table_shape.max_tables(t, views.html(html))[0]  # noqa: E731
+    assert not ok(one * 2)
+    assert ok(one + f"<figure>{one}</figure>")
+    assert not ok(one * 2 + f"<figure>{one}</figure>")
+    assert ok(f"<figure><p>c</p><figure>{one}</figure>{one}</figure>" + one)
+
+
 @relation(HOLDS, domain="a table of 20 cells, 0 to 20 empty, x a limit from the ratio list")
 @given(st.integers(0, 20), RATIO)
 def test_empty_cell_ratio_passes_exactly_while_the_empty_share_is_within_it(empty, ratio):
