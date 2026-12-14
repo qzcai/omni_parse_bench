@@ -19,7 +19,7 @@ from typing import Any, NamedTuple
 
 import regex
 
-from omni_parse_bench import data
+from omni_parse_bench import data, vocab
 from omni_parse_bench.reading import normalize
 from omni_parse_bench.reading.leaders import DASHES
 from omni_parse_bench.scorers.unit_tests import tests as _tests
@@ -688,6 +688,79 @@ def _absent_unique(tests: Sequence[_tests.Test]) -> list[Hit]:
             and text_claims.absent_collisions(["\n".join(lines[t.page_id])], t.params.content)]
 
 
+_SCRIPT_TAG = re.compile(r"[A-Z][a-z]{3}")        # ISO 15924
+_LANG_TAG = re.compile(r"[a-z]{3}")               # ISO 639-3 (a role or yes/no tag is not one)
+_ERA_TAG = re.compile(r"c\d\d")
+_REGION_TAG = re.compile(r"[A-Z]{2}")             # ISO 3166-1 alpha-2
+_NOT_LANG = frozenset(vocab.ROLES) | frozenset(vocab.YES_NO)
+_KIND_ROLE = {"equation": "math", "page_furniture": "header_footer", "footnote": "footnote", "table": "table",
+              "caption": "caption", "heading": "heading", "figure": "figure"}
+
+# What a page may lack, by Hunter's decision (the era and region of a page its source does not date or place):
+# the suite (or page) and the reason. A page of any other suite carries both, and a gap is a gap to fill.
+_SYNTHETIC = ("synth_copies", "synth_exact", "retypeset", "rotation_skew")
+_BORN_DIGITAL = ("olmo_arxiv_math", "olmo_long_tiny_text", "olmo_multi_column", "olmo_table_tests",
+                 "multiling_finepdfs")
+TAG_EXEMPT_SUITES: dict[str, dict[str, str]] = {
+    "century": {
+        **dict.fromkeys(_SYNTHETIC, "synthetic page: no source date"),
+        "blank_pages": "blank or near-blank scans: no printed date",
+        "math_old_print": "classic works: the date of the work is not a fact of the scan",
+    },
+    "geo": {
+        **dict.fromkeys(_SYNTHETIC, "synthetic page: no source country"),
+        "blank_pages": "blank or near-blank scans: no printed country",
+        "math_old_print": "classic works: the country of the work is not a fact of the scan",
+        **dict.fromkeys(_BORN_DIGITAL, "born-digital arXiv, OLMo or FinePDFs page: no source country"),
+    },
+}
+# Pages exempt one by one: the 13 filled immigration forms whose issuing country the form does not state.
+TAG_EXEMPT_PAGES: dict[str, dict[str, str]] = {
+    "geo": dict.fromkeys(
+        ("forms_filled-fv2_0362bbf571-p1", "forms_filled-fv2_0362bbf571-p2", "forms_filled-fv2_12b32af096-p3",
+         "forms_filled-fv2_2af6a209b2-p1", "forms_filled-fv2_5ef537ffb6-p2", "forms_filled-fv2_9400fb2148-p8",
+         "forms_filled-fv2_c301437faa-p1", "forms_filled-fv2_c301437faa-p4", "forms_filled-fv2_d3e0d19a00-p1",
+         "forms_filled-fv2_d3e0d19a00-p3", "forms_filled-fv2_d9ee300ca1-p1", "forms_filled-fv2_deb98b08fb-p1",
+         "forms_filled-fv2_deb98b08fb-p3"),
+        "immigration form: the issuing country is ambiguous"),
+}
+
+
+def _tag_coverage(tests: Sequence[_tests.Test], suite_of: Mapping[str, str]) -> list[Hit]:
+    """`tag-coverage`: tags state what a page is, and a page states it completely (tags never grade).
+    (a) `tag-script` / `tag-language`: a test that prints letters has a script tag (the Unicode script of its
+    letters) and a language tag; (b) `tag-role`: a layout_kind of a
+    kind with a role tag (`_KIND_ROLE`), and a table_cell, carries that tag; (c) `tag-single`: one era and one
+    region per test; (d) `tag-page-era` / `tag-page-region`: every page of a suite not in `TAG_EXEMPT_SUITES`, and not
+    in `TAG_EXEMPT_PAGES`, carries an era and a region on some test."""
+    by_page: dict[str, list[_tests.Test]] = collections.defaultdict(list)
+    for t in tests:
+        by_page[t.page_id].append(t)
+
+    def of(t: _tests.Test, rx: re.Pattern[str], lang: bool = False) -> list[str]:
+        return [x for x in t.tags if rx.fullmatch(x) and not (lang and x in _NOT_LANG)]
+
+    out = []
+    for page, ts in by_page.items():
+        suite = suite_of[page]
+        for t in ts:
+            if any(c.isalpha() for s in _page_texts(t.args) for c in s):
+                if not of(t, _SCRIPT_TAG):
+                    out.append(Hit("tag-script", t.id, "prints letters but has no script tag"))
+                if not of(t, _LANG_TAG, True):
+                    out.append(Hit("tag-language", t.id, "prints letters but has no language tag"))
+            role = _KIND_ROLE.get(t.settings.get("kind")) if t.test_type == "layout_kind" else "table" if t.test_type == "table_cell" else None
+            if role and role not in t.tags:
+                out.append(Hit("tag-role", t.id, f"a {t.settings.get('kind', t.test_type)} test without the {role} tag"))
+            for rx, what in ((_ERA_TAG, "era"), (_REGION_TAG, "region")):
+                if len(of(t, rx)) > 1:
+                    out.append(Hit("tag-single", t.id, f"more than one {what} tag: {of(t, rx)}"))
+        for rx, what, key in ((_ERA_TAG, "era", "century"), (_REGION_TAG, "region", "geo")):
+            if suite not in TAG_EXEMPT_SUITES[key] and page not in TAG_EXEMPT_PAGES.get(key, ()) and not any(of(t, rx) for t in ts):
+                out.append(Hit(f"tag-page-{what}", ts[0].id, f"no test of the page carries an {what} tag, and suite {suite} is not exempt"))
+    return out
+
+
 def exemptions(root: Path) -> dict[str, dict[str, str]]:
     """The gold's `lint_exempt.json` (`{rule: {test id: source}}`), or none."""
     f = Path(root) / EXEMPT_FILE
@@ -712,6 +785,8 @@ def lint(pages: Sequence[data.Page], tests: Iterable[_tests.Test],
         for rule in (_absent_floor, _absent_unique, _absent_in_present, _order_cycle, _repeat_counts,
                      _format_both_ways, _layout_kind_overlap):
             hits += rule(tests)
+    if strict:
+        hits += _tag_coverage(tests, suite_of)
     if strict:      # a judgement of the page's labels, for the release gate: a person rules the hits
         hits += _blank_field_labels(tests)
     return [h for h in hits if h.test_id not in (exempt or {}).get(h.rule, ())]
