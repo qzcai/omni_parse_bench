@@ -139,8 +139,20 @@ def wrap_figures(md: str, page_items: list[dict]) -> str:
         if merged and a < merged[-1][1]: merged[-1][1] = max(merged[-1][1], b)
         else: merged.append([a, b])
     for a, b in reversed(merged):
-        md = f"{md[:a]}<figure>\n\n{md[a:b]}\n\n</figure>{md[b:]}"
+        before, after = md[:a], md[b:]
+        figure = f"<figure>\n\n{md[a:b]}\n\n</figure>"
+        md = f"{before}{_gap(before, end=True)}{figure}{_gap(after, end=False)}{after}"
     return md
+
+
+def _gap(side: str, *, end: bool) -> str:
+    """The newlines that make a blank line between a figure and the text beside it.
+    Note: CommonMark ends an HTML block only at a blank line, so text glued to `</figure>` would stay
+    unparsed."""
+    if not side: return ""
+    edge = side[-2:] if end else side[:2]
+    one = edge.endswith("\n") if end else edge.startswith("\n")
+    return "" if edge == "\n\n" else "\n" if one else "\n\n"
 
 
 def items(xs: list[dict] | None) -> list[dict]:

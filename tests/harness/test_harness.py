@@ -791,3 +791,14 @@ def test_reducto_records_dollars_only_at_a_set_rate():
     priced = reducto._cost(job, reducto.Reducto(usd_per_credit=0.01))
     assert (priced.credits, priced.usd) == (2.0, 0.02)
     assert reducto._cost({}, reducto.Reducto(usd_per_credit=0.01)).usd is None
+
+
+def test_text_glued_to_a_llamaparse_figure_item_keeps_its_markdown():
+    """A figure item in the middle of a paragraph (a drop-cap image) ends an HTML block only at a blank line,
+    so the text after it must stay markdown: its italics are still `<em>`."""
+    md = "Title\n\n![drop cap](a.jpg) Magnum est, atque\n*projecta vilius alga,* indigesta"
+    raw = llamaparse_page([{"type": "image", "md": "![drop cap](a.jpg)", "bbox": []}], md)
+    html = llamaparse.parse(raw, contract.Request(frozenset({"html"}), {}))[0]["html"]
+    soup = BeautifulSoup(html, "html.parser")
+    assert len(soup.find_all("figure")) == 1 and soup.find("em") is not None
+    assert soup.find("em").text.strip() == "projecta vilius alga," and "*projecta" not in html
