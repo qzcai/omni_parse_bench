@@ -281,16 +281,8 @@ def test_a_table_inside_a_figure_never_counts_and_a_bare_one_always_does(n, limi
     assert ok(wrapped) is (n <= limit)
     assert ok(wrapped) >= ok(bare + one * k)
     assert ok(bare) is (n <= limit)
-
-
-def test_max_tables_skips_a_table_in_a_figure_but_not_a_bare_one_beside_it():
-    one = "<table><tr><td>a</td></tr></table>"
-    t = table_shape.MaxTables(1)
-    ok = lambda html: table_shape.max_tables(t, views.html(html))[0]  # noqa: E731
-    assert not ok(one * 2)
-    assert ok(one + f"<figure>{one}</figure>")
-    assert not ok(one * 2 + f"<figure>{one}</figure>")
-    assert ok(f"<figure><p>c</p><figure>{one}</figure>{one}</figure>" + one)
+    # a figure inside a figure hides its tables, and not a bare one beside it
+    assert ok(f"<figure><p>c</p><figure>{one}</figure>{one}</figure>" + one * limit)
 
 
 @relation(HOLDS, domain="a table of 20 cells, 0 to 20 empty, x a limit from the ratio list")

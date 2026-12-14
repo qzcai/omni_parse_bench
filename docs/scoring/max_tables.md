@@ -16,7 +16,7 @@ This test asks whether the output draws no more tables than the page has.
 (`table_cell` reads a cell and its neighbors). A table inside a figure is the system's reading of the figure and does not count. It catches a parser that writes a table where the page has none, or
 splits one table into many. The published dataset holds no tests of this type yet.
 
-Family: tables. Reads: `html`. Tests in the dataset: <!-- count:type.max_tables -->665<!-- /count -->.
+Family: tables. Reads: `html`. Tests in the dataset: <!-- count:type.max_tables -->661<!-- /count -->.
 
 ## Gold example
 
