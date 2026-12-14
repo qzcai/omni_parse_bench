@@ -221,6 +221,10 @@
   "text-raised-longer-glyph",
   "text-raised-longer-sup"
  ],
+ "M689": [
+  "text-code-end-letter",
+  "text-code-middle-letter"
+ ],
  "M704": [
   "lm-br-before-unmarked-item",
   "lm-br-in-li",

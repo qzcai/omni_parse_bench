@@ -182,7 +182,7 @@ fraction slash U+2044 (`1⁄2`) is the same fraction as `1/2`.
 
 ## Units are exact, letter by letter (rule `quantity_spec`)
 
-A unit is a run of exact cells, one per letter, and a word written after a number across one plain space that names
+A unit fold reads the FINAL letters of a token only: a letter run in the middle of a code (`9A1B`) is read letter by letter, and `9A1B` is not found in `9q1B` (cases `text-code-middle-letter`, `text-code-end-letter`; relation M689). A unit is a run of exact cells, one per letter, and a word written after a number across one plain space that names
 a unit (an exact member of U; at Words a unique case-fold of one, for a spelling that is no member) is also read as
 that unit (`quantity.identity`). A reserved form (`quantity.RESERVED`, set P: `V`, `in`, `at`, `m`...) stays a word
 too: its cells equal the letters of the same word and the unit's. So `12 V` is not `12 W` at any budget, `mV` is

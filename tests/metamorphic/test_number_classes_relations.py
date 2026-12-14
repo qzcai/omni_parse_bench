@@ -267,3 +267,42 @@ def test_a_cell_gold_with_plain_footnote_marks_is_met_by_a_raised_run_of_the_sam
                        ("e^x", "e^qx"), ("e^2 ab", "e^q2 ab"), ("x²", "x^2x")):
         assert not present(gold, para(page)), (gold, page)
         assert not present(f"cat {gold}", para(f"cut {page}"), 1), (gold, page)
+
+
+CODE_SHAPES = ["DL", "LD", "DLD", "LDL", "DLDL", "LDLD", "DLDLD", "LDLDL", "DLDLDL"]
+CODE_RUNS = [("A", "B", "C"), ("AB", "CD", "EF"), ("ABC", "DEF", "GHI")]
+CODE_DIGITS = ("9", "12", "305")
+
+
+def _code_words(shape: str, letters: tuple[str, ...]) -> str:
+    """A code of the shape (`D` a digit group, `L` a letter run), its runs taken in turn from `letters`."""
+    runs, digits = iter(letters * 2), iter(CODE_DIGITS * 3)
+    return "".join(next(digits) if ch == "D" else next(runs) for ch in shape)
+
+
+@relation(HOLDS, domain="9 digit-letter shapes (letter runs at the start, middle and end, digit- and letter-initial) x 3 run lengths (1 to 3 "
+                        "letters) x every letter of the code changed to another letter, in `present`, both directions, budget 0", pool=None)
+def test_a_changed_letter_of_a_digit_letter_code_is_never_free():
+    """A code (`9A1B`, `A1B2`, `305ABC12DEF`) is read letter by letter: a letter of it changed to another letter fails at
+    budget 0, wherever its run sits (the start, a middle run, the end), and so does a middle run written in the other case; the
+    code against itself passes. Only the final run of a documented unit after a number folds (`775 nm` is `775 NM`).
+    [M689]
+    Why it matters for a score: letters glued after a number are exact (chain.md, "Units are exact, letter by letter"); a unit
+    fold that took its tail from the end of the token let a middle run of a code take the final run's letters (`9A1B` was found in
+    `9q1B`)."""
+    for shape in CODE_SHAPES:
+        for letters in CODE_RUNS:
+            code = _code_words(shape, letters)
+            assert present(code, para(code)), code
+            for i, ch in enumerate(code):
+                if not ch.isalpha():
+                    continue
+                for other in ("q", "z", "Q", "X"):
+                    if other.lower() == ch.lower():
+                        continue
+                    changed = code[:i] + other + code[i + 1:]
+                    assert not present(code, para(changed)), (code, changed)
+                    assert not present(changed, para(code)), (changed, code)
+                    assert not present(f"Dept. {code}, 34", para(f"Dept. {changed}, 34")), (code, changed)
+    # the documented unit folds stay: the final letters of a unit after a number
+    assert present("775 nm", para("775 NM")) and not present("10nm", para("10NM"))

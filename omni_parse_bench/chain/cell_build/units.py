@@ -412,9 +412,15 @@ def _fold_unit_case(out: list[Cell], tokens: list[Token]) -> None:
             # H2: the letters of a word whose code goes on after a hyphen and digits (`5DAC-5618`) are no
             # unit's letters, as in `5DAC5618`
             tail = None
-        if tail is not None and len(tail.group()) == y - x and t.text[:1].isalpha():
-            # a code (`SI2C`, `AB4F8`, `H2a`) has no unit's letters to fold: its letters keep the case fold of
-            # a word's
+        # (the run is the token's final letters, the unit's: a middle run of a code (`9A1B`) is not)
+        e = y
+        while e < len(out) and out[e].tok == out[x].tok and out[e].kind != "y":
+            e += 1
+        final = not (e < len(out) and out[e].tok == out[x].tok)
+        code = t.text[:1].isalpha() or not final
+        if tail is not None and len(tail.group()) == y - x and code:
+            # a code (`SI2C`, `AB4F8`, `H2a`; a middle run of `9A1B`) has no unit's letters to fold: they keep
+            # the case fold of a word's
             pass
         elif tail is not None and len(tail.group()) == y - x:
             ident = quantity.identity(tail.group(), fold=True)
