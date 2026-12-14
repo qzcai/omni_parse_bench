@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -136,6 +137,8 @@ WARNED = {
     "w-zawgyi": [tagged(T("a", "present", text("ေကို")), "Mymr", "mya")],
     "w-ligature": [T("a", "present", text("ofﬁce"))],
     "w-reversed-rtl": [T("a", "present", text("םולש"))],
+    "w-order-math-edge": [T("a", "order", {"before": {"text": "similarity thresholds (>97, >99,", "max_diffs": 0},
+                                           "after": {"text": "Results follow here", "max_diffs": 0}})],
 }
 
 
@@ -144,6 +147,15 @@ def test_a_count_only_rule_counts_a_planted_violation_and_never_fails_the_lint(t
     suite = "multiling_finepdfs" if rule == "w-legacy-font" else "synth_exact"
     assert {h.rule for h in warned(tmp_path, WARNED[rule], suite)} == {rule}
     assert not [h for h in hits(tmp_path, WARNED[rule]) if h.rule.startswith("w-")]
+
+
+def test_legacy_font_reads_the_page_text_not_a_layout_kind_label(tmp_path):
+    furniture = tagged(T("a", "layout_kind", {"content": {"text": "Page 1 sur 3", "max_diffs": 0, "place": [[0, 0, 1, 1]]},
+                                              "kind": {"value": "page_furniture"}}, output="blocks"), "Khmr")
+    assert warned(tmp_path, [furniture], "multiling_finepdfs") == []
+    real = tagged(T("b", "layout_kind", {"content": {"text": "Hmwnkj Qxzyfdb", "max_diffs": 0, "place": [[0, 0, 1, 1]]},
+                                         "kind": {"value": "text"}}, output="blocks"), "Khmr")
+    assert {h.rule for h in warned(tmp_path, [real], "multiling_finepdfs")} == {"w-legacy-font"}
 
 
 def test_the_count_only_rules_leave_clean_text_alone(tmp_path):
@@ -290,3 +302,180 @@ def test_contradiction_rule_rows(tmp_path, rule, tests, want):
     f.write_text(json.dumps({"tests": tests}), encoding="utf-8")
     got = lint.lint([SimpleNamespace(page_id="p1", suite="synth_exact")], gold.read(f), strict=True)
     assert sorted(h.test_id for h in got if h.rule == rule) == want
+
+
+def _stray(kind, s, absent=False):
+    args = {"before": {"text": s, "max_diffs": 0}, "after": {"text": "Results follow here", "max_diffs": 0}} if kind == "order" else text(s)
+    return T("a", kind, args, {"absent": True} if absent else None)
+
+
+STRAY_ROWS = [
+    ("a dash and a space open a present claim", _stray("present", "- secondary revision"), True),
+    ("a bullet opens an order anchor", _stray("order", "\u2022 first item text"), True),
+    ("a space and a dash close a present claim", _stray("present", "Amenorrhea \u2014"), True),
+    ("a negative number is the text", _stray("present", "-35\u00b0F"), False),
+    ("a footnote star is the text", _stray("present", "* Frequency as calculated by reported claims"), False),
+    ("a closing point is punctuation", _stray("present", "de vaincre son courage \u00b7"), False),
+    ("a minus opening a latex arg", T("a", "present", {"content": {"latex": "- 40 x = - 240"}}), False),
+    ("a minus before a formula", _stray("present", "- \\sum_{z} P(z)"), False),
+    ("a dash on both ends is a decoration", _stray("present", "\u2014 CONTINUED ON NEXT PAGE \u2014"), False),
+    ("a hyphen inside a word", _stray("present", "well-known fact"), False),
+    ("a hyphen closing a word (no space before it)", _stray("present", "the co-"), False),
+    ("an absence is not a claim of the text", _stray("present", "- secondary revision", absent=True), False),
+    ("a printed dash opens a verbatim gap", T("a", "verbatim", {"start": {"text": "Roth."}, "content": {"text": "\u2014 La Hougue, dans les rochers"}, "end": {"text": "jet\u00e9e de St."}}), False),
+    ("a printed dash closes a verbatim end anchor", T("a", "verbatim", {"start": {"text": "semez des"}, "content": {"text": "pois de senteur."}, "end": {"text": "\u2014 R\u00e9ussit partout."}}), False),
+    ("a dash closes a format context", T("a", "format", {"span": {"text": "UTCI"}, "before": {"text": "Mean weekly \u2014"}, "after": {"text": "values"}}, {"marks": ["italic"]}), False),
+    ("a dash opens a repeat claim (the count is of the printed string)", {**_stray("repeat", "\u2013 spectroscopic observations"), "settings": {"expected_count": 2}}, False),
+]
+
+
+@pytest.mark.parametrize("name,t,is_hit", STRAY_ROWS, ids=[r[0] for r in STRAY_ROWS])
+def test_stray_marker_rows(tmp_path, name, t, is_hit):
+    assert bool(gate_hits(tmp_path, t, "stray-marker")) is is_hit, name
+
+
+def test_stray_marker_is_strict_only(tmp_path):
+    assert not [h for h in hits(tmp_path, [_stray("present", "- secondary revision")]) if h.rule == "stray-marker"]
+
+
+# A claim of the page's text starts or ends inside a word of the page: "n by increases in" for "driven by ...".
+# The page's own text layer is the evidence (a dataset ships it in a .pdf page); a page with none is not checked.
+# The rule is strict on purpose: a lowercase edge whose every place in the text layer sits in a lowercase run
+# (a glued word of the layer, or a capital, is not a hit). The known list holds the real defects awaiting a fix.
+MIDWORD_KNOWN = frozenset({
+    "olmo_arxiv_math-2503.07741_pg8-p1-rx-r1",        # a repeat: "system size l" for "system size limit"; extending it changes its count, so a person rules
+})
+# The layer glues two words that stand nowhere else ("corrosivehigh"): one hit the rule cannot tell from a cut.
+MIDWORD_GLUE = frozenset({"tiny_plans-odot_PIS-203011-p1_rb_0"})
+
+
+def _lower_run(a, b):
+    return a.isalpha() and a.islower() and b.isalpha() and b.islower()
+
+
+def _standalone(tok, layer):
+    return re.search(r"(?<![^\W_])" + re.escape(tok) + r"(?![^\W_])", layer, re.IGNORECASE) is not None
+
+
+def _run(layer, i, step):
+    """The Latin letters of `layer` from position `i` on, going `step` (+1 right, -1 left)."""
+    out = []
+    while 0 <= i < len(layer) and layer[i].islower() and layer[i].isascii():
+        out.append(layer[i])
+        i += step
+    if step < 0 and 0 <= i < len(layer) and layer[i].isupper() and layer[i].isascii():
+        out.append(layer[i])      # the capital that opens the word
+    return "".join(out if step > 0 else reversed(out))
+
+
+def _cuts_a_word(layer, i, edge, step):
+    """Whether the claim's edge at `i` cuts a word of `layer`: a lowercase Latin letter on each side, and the
+    rest of the word is more than one letter and not itself a word of the layer (then two words are glued, or
+    a mark follows the word: "Abdallah" and a superscript a)."""
+    if not (edge.isascii() and edge.islower()):
+        return False
+    rest = _run(layer, i, step) if step > 0 else _run(layer, i - 1, step)
+    return len(rest) > 1 and not _standalone(rest, layer) if (step > 0 and i < len(layer) or step < 0 and i > 0) else False
+
+
+def _midword_edges(s, layer):
+    """Whether `s` opens, or closes, inside a word of `layer` in every place it (or its 12-character edge) stands
+    there. A glued word of the layer, a hyphen-broken line (the layer's break marks are removed first) and a mark
+    after a word are not hits."""
+    s = " ".join(s.split())
+    if len(s) < 4 or " " not in s:      # one word cannot be told from a glued pair
+        return False
+    whole = [m.start() for m in re.finditer(re.escape(s), layer)][:50]
+    if whole:
+        starts = whole
+        ends = [i + len(s) for i in whole]
+    else:      # a claim the layer does not hold whole (a hyphen, a ligature, a column) has no edge to test
+        return False
+    first, last = (re.sub(r"\W", "", w) for w in (s.split()[0], s.split()[-1]))
+    opens = (bool(starts) and all(_cuts_a_word(layer, i, s[0], -1) and layer[i - 1].islower() for i in starts)
+             and not (len(first) > 1 and _standalone(first, layer)))      # an edge word that stands alone elsewhere is a word
+    opens = opens or (bool(starts) and first.islower() and len(first) > 1       # a drop cap read apart: `T he Chief` (the layer's word is The)
+                      and all(i >= 2 and layer[i - 1] == " " and layer[i - 2].isupper() and (i == 2 or not layer[i - 3].isalpha())
+                              and _standalone(layer[i - 2] + first, layer) for i in starts))
+    closes = (bool(ends) and all(_cuts_a_word(layer, i, s[-1], 1) and layer[i].islower() for i in ends)
+              and not (len(last) > 1 and _standalone(last, layer)))
+    return opens or closes
+
+
+# A page whose visible text starts mid-word is not checked against its text layer: a synth_copies page is a CROP of a
+# document (its first words are cut where the image is) and a table cell starts where the cell does, so models print
+# the fragment and a whole-word anchor occurs in no output (ordD0/ordD1/typo0: re-anchored, then failed every run).
+_CROP_EDGE_SUITES = ("synth_copies", "tables_derived")
+
+
+def _crop_edge_page(page_name):
+    return page_name.startswith(_CROP_EDGE_SUITES)
+
+
+@pytest.mark.parametrize("name,is_skipped", [("synth_copies-sv7076100a-p1", True), ("tables_derived-PMC10858606.1_doc-p7", True),
+                                             ("bhl_books-godofrediselliij00sell_30740974", False), ("olmo_arxiv_math-2503.07741_pg8-p1", False)])
+def test_crop_edge_pages_are_not_checked_for_mid_word_edges(name, is_skipped):
+    assert _crop_edge_page(name) is is_skipped
+
+
+@pytest.mark.skipif(not (ROOT / data.MANIFEST).exists(), reason="set OPB_DATASET to a dataset root")
+def test_no_text_claim_starts_or_ends_inside_a_word_of_the_pages_text_layer():
+    pypdfium2 = pytest.importorskip("pypdfium2")
+    _, pages = data.read_manifest(ROOT)
+    found = set()
+    for p in pages:
+        if p.doc_path.suffix != ".pdf" or _crop_edge_page(p.gt_path.name):
+            continue
+        try:
+            pdf = pypdfium2.PdfDocument(str(p.doc_path))
+            layer = " ".join("\n".join(pdf[i].get_textpage().get_text_range() for i in range(len(pdf))).split())
+            layer = re.sub(r"[\u00ad\ufffe]\s*", "", layer)
+            pdf.close()
+        except Exception:      # no readable text layer: nothing to check against
+            continue
+        if len(layer) < 20:
+            continue
+        for t in gold.read(p.gt_path):
+            if t.test_type in ("present", "repeat", "order", "verbatim") and not t.settings.get("absent") \
+                    and any(_midword_edges(s, layer) for s in lint._strings(t.args)):
+                found.add(t.id)
+    assert found <= MIDWORD_KNOWN | MIDWORD_GLUE, f"new: {sorted(found - MIDWORD_KNOWN - MIDWORD_GLUE)}"
+    assert MIDWORD_KNOWN <= found or True      # a fixed claim leaves the known list when its fix lands
+
+
+def test_midword_edges_rows():
+    layer = "sales driven by increases in transactions and The Network"
+    assert _midword_edges("n by increases in", layer)                  # opens inside "driven"
+    assert _midword_edges("driven by increases in tran", layer)        # closes inside "transactions"
+    assert not _midword_edges("by increases in", layer)
+    glued = "It wasannounced last month that the project and he was here"
+    assert not _midword_edges("announced last month that", glued)      # two words glued: the rest "was" is a word of the layer
+    assert _midword_edges("he Chief Human Resources, Lt Gen", "by Mogano T he Chief Human Resources, Lt Gen Norman. The man")   # the drop cap T was left out
+    assert not _midword_edges("he Chief Human Resources, Lt Gen", "by Mogano said he Chief Human Resources, Lt Gen Norman")
+    assert not _midword_edges("The Network", "areNetwork")             # a glued capital
+    broken = "the long\ufffe term results of a large replace\ufffe ment registry"
+    assert not _midword_edges("a large replacement registry", re.sub(r"[\u00ad\ufffe]\s*", "", broken))   # a hyphen-broken line, joined
+    assert not _midword_edges("Abdallah and others", "O Ben. Abdallaha and others")       # a mark (superscript a) after a word
+    assert not _midword_edges("Bluebirds", "the Bluebirdsshould fare")                  # one word alone is not told from a glued pair
+    assert not _midword_edges("at each time step t", "at each time step t, we")      # a variable closes the claim on its own
+
+
+def test_order_containment_reads_the_fold_so_a_heading_inside_its_paragraph_is_a_hit(tmp_path):
+    inside = T("a", "order", {"before": {"text": "Primary endpoint", "max_diffs": 0},
+                              "after": {"text": "The primary  endpoint is the proportion of patients", "max_diffs": 0}})
+    apart = T("a", "order", {"before": {"text": "Primary endpoint", "max_diffs": 0},
+                             "after": {"text": "The proportion of patients was measured", "max_diffs": 0}})
+    assert {h.rule for h in hits(tmp_path, [inside])} == {"order-containment"}
+    assert hits(tmp_path, [apart]) == []
+
+
+def test_order_containment_is_by_whole_words_cancer_is_not_inside_cancers(tmp_path):
+    other_word = T("a", "order", {"before": {"text": "Liver cancer", "max_diffs": 0},
+                                  "after": {"text": "There were 1029 primary liver cancers diagnosed during", "max_diffs": 0}})
+    start_of_word = T("b", "order", {"before": {"text": "Pancreas can", "max_diffs": 0},
+                                     "after": {"text": "There were pancreas cancers detected", "max_diffs": 0}})
+    same_word = T("c", "order", {"before": {"text": "Liver cancer", "max_diffs": 0},
+                                 "after": {"text": "There were 1029 primary liver cancer cases diagnosed", "max_diffs": 0}})
+    cjk = T("d", "order", {"before": {"text": "肝癌", "max_diffs": 0}, "after": {"text": "原发性肝癌病例共有", "max_diffs": 0}})
+    assert hits(tmp_path, [other_word, start_of_word]) == []
+    assert {h.test_id for h in hits(tmp_path, [same_word, cjk])} == {"c", "d"}

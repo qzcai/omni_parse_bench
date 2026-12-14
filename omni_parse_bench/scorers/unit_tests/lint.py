@@ -20,6 +20,8 @@ from typing import Any, NamedTuple
 import regex
 
 from omni_parse_bench import data
+from omni_parse_bench.reading import normalize
+from omni_parse_bench.reading.leaders import DASHES
 from omni_parse_bench.scorers.unit_tests import tests as _tests
 
 EXEMPT_FILE = "lint_exempt.json"
@@ -29,6 +31,19 @@ class Hit(NamedTuple):
     rule: str
     test_id: str
     why: str
+
+
+def _page_texts(v: Any) -> Iterable[str]:
+    """Only the page text of a test's args: the `text` fields (a `kind` or `marks` value is a label, not printed text)."""
+    if isinstance(v, dict):
+        for k, x in v.items():
+            if k == "text" and isinstance(x, str):
+                yield x
+            elif k != "place":
+                yield from _page_texts(x)
+    elif isinstance(v, (list, tuple)):
+        for x in v:
+            yield from _page_texts(x)
 
 
 def _strings(v: Any) -> Iterable[str]:
@@ -113,13 +128,33 @@ def r_heading_count(t: _tests.Test, suite: str) -> list[Hit]:
     return []
 
 
+_SPACED_SCRIPTS = ("LATIN", "GREEK", "CYRILLIC")
+
+
+def _spaced_letter(ch: str) -> bool:
+    return ch.isalpha() and unicodedata.name(ch, "").startswith(_SPACED_SCRIPTS)
+
+
+def _inside(a: str, b: str) -> bool:
+    """`a` is in `b` as whole words: a hit that is a longer word's start or end (`cancer` in `cancers`) is a different
+    word, not a copy. In a script that does not part its words (CJK, Thai, ...) any substring counts."""
+    i = b.find(a)
+    while i >= 0 and a:
+        j = i + len(a)
+        if not ((i > 0 and _spaced_letter(a[0]) and _spaced_letter(b[i - 1]))
+                or (j < len(b) and _spaced_letter(a[-1]) and _spaced_letter(b[j]))):
+            return True
+        i = b.find(a, i + 1)
+    return False
+
+
 def r_order_containment(t: _tests.Test, suite: str) -> list[Hit]:
     """`order-containment`: the two spans of an order test are not one inside the other (order.md: such a
-    test passes on unrelated copies)."""
+    test passes on unrelated copies). Whole words: `cancer` in `cancers` is another word."""
     if t.test_type != "order":
         return []
-    a, b = t.args["before"]["text"], t.args["after"]["text"]
-    if a in b or b in a:
+    a, b = (normalize.fold(t.args[r]["text"]) for r in ("before", "after"))      # the fold the scorer reads: case and spacing do not part them
+    if _inside(a, b) or _inside(b, a):
         return [Hit("order-containment", t.id, "before and after: one is inside the other")]
     return []
 
@@ -277,11 +312,44 @@ def r_budget_rule(t: _tests.Test, suite: str) -> list[Hit]:
 
 
 Rule = Callable[[_tests.Test, str], list[Hit]]
+# A list item's marker is not part of its text: a claim that opens with a dash or bullet and a space, or closes
+# with a space and a dash, took the marker from the page's list or a wrapped line. (A sign glued to a number, "-35",
+# and a footnote star are the text itself.)
+# Only a present or order claim is checked: trimming its marker keeps a substring of the old claim, so nothing that
+# passed fails. A verbatim gap, a format context and a repeat count compare the text around the marker, which the
+# page may print: a marker at the edge of those is not a hit (trimming one took a printed dash out of 9 verbatim gaps).
+_STRAY_TYPES = frozenset({"present", "order"})
+_STRAY_MARK = re.escape(DASHES) + "\u2022\u00b7\u25aa\u25cf\u25e6\u2023"      # the reader's dashes and the bullets
+_STRAY_MARK_SET = frozenset(DASHES + "\u2022\u00b7\u25aa\u25cf\u25e6\u2023")      # a minus before a formula, or a dash on both ends ("\u2014 CONTINUED \u2014"), is not a list marker
+_STRAY_RE = re.compile(rf"^[{_STRAY_MARK}]\s+\S|\S\s+[{re.escape(DASHES)}]$")      # a closing bullet or point is the page's punctuation (a medieval hand ends a line with one)
+
+
+def _text_args(v: Any) -> Iterable[str]:
+    """The `text` of a test's text args (not a `latex` or a number)."""
+    if isinstance(v, dict):
+        if isinstance(v.get("text"), str):
+            yield v["text"]
+        else:
+            for x in v.values():
+                yield from _text_args(x)
+    elif isinstance(v, (list, tuple)):
+        for x in v:
+            yield from _text_args(x)
+
+
+def r_stray_marker(t: _tests.Test, suite: str) -> list[Hit]:
+    """`stray-marker`: a text claim does not open or close with a list marker (a dash or bullet set off by a space)."""
+    if t.test_type not in _STRAY_TYPES or t.settings.get("absent"):
+        return []
+    return [Hit("stray-marker", t.id, repr(s[:40])) for s in _text_args(t.args) if _STRAY_RE.search(s.strip())
+            and "\\" not in s and not (s.strip()[0] in _STRAY_MARK_SET and s.strip()[-1] in _STRAY_MARK_SET)]
+
+
 PER_TEST: tuple[Rule, ...] = (r_ignorable, r_forbidden, r_repeat_zero, r_no_excess_source, r_heading_count,
                               r_order_containment, r_latex_exact, r_unclosed_list, r_digit_sub, r_layout_source)
 # The gate of a release also refuses the older form the loader still reads (`unit_tests.check` does not, so a
 # fixture or a user's gold in it still loads).
-STRICT: tuple[Rule, ...] = (*PER_TEST, r_legacy_form, r_exact_case, r_budget_rule)
+STRICT: tuple[Rule, ...] = (*PER_TEST, r_legacy_form, r_exact_case, r_budget_rule, r_stray_marker)
 
 
 # ---------------------------------------------------------------------------------------- count-only rules
@@ -329,7 +397,7 @@ def w_legacy_font(t: _tests.Test, suite: str) -> list[Hit]:
     if not _scripts(t) & _LEGACY_SCRIPTS or not suite.startswith("multiling_"):    # elsewhere a script tag marks a Latin text on a page of that language
         return []
     out = []
-    for s in _strings(t.args):
+    for s in _page_texts(t.args):    # not a `kind` label such as "page_furniture"
         letters = [c for c in s if c.isalpha()]
         if len(letters) >= 8 and sum(1 for c in letters if _LATIN_LETTER.match(c)) * 2 > len(letters):
             out.append(Hit("w-legacy-font", t.id, repr(s[:40])))
@@ -357,8 +425,24 @@ def w_reversed_rtl(t: _tests.Test, suite: str) -> list[Hit]:
     return out
 
 
+_MATH_OP = re.compile(r"[=<>\u2264\u2265\u00b1\u00d7\u2212+/^\u221a\u2211\u222b\u2208\u2248\u2260\u221e]")
+
+
+def w_order_math_edge(t: _tests.Test, suite: str) -> list[Hit]:
+    """`w-order-math-edge`: an order anchor that opens or closes inside a bracket around an operator
+    (`(>97, >99,`): its edge cuts a formula or a range."""
+    if t.test_type != "order":
+        return []
+    out = []
+    for k in ("before", "after"):
+        s = t.args[k]["text"]
+        if (s.count("(") != s.count(")") or s.count("[") != s.count("]")) and _MATH_OP.search(s):
+            out.append(Hit("w-order-math-edge", t.id, repr(s[:40])))
+    return out
+
+
 WARN: tuple[Rule, ...] = (w_presentation_forms, w_private_or_control, w_indic_vowel_first, w_legacy_font, w_zawgyi,
-                          w_ligature, w_reversed_rtl)
+                          w_ligature, w_reversed_rtl, w_order_math_edge)
 
 
 def warn(pages: Sequence[data.Page], tests: Iterable[_tests.Test]) -> list[Hit]:
