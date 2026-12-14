@@ -626,12 +626,14 @@ entries:
   principle: P16
   relation: M15b
   fixed: "1.12.0"
-# Cost entries: `cost: {seconds, mb, sizes, ratio}`: linear cost (doubling the size takes at most `ratio` = 2.8x the time) and a worst
-# case at the caps of at most 20 s and 0.44 GB; a child past `seconds` is killed, so a strict xfail costs at most `seconds` per size.
+# Cost entries: `cost: {seconds, to_reference, mb, sizes, ratio}`: linear cost (doubling the size takes at most `ratio` = 2.8x the
+# CPU time) and a worst case at the caps of at most `to_reference` times the CPU time of a fixed reference run in the same
+# process (a machine, or a load, that is slower is slower for both) and 0.44 GB; a child that has not finished after 6 times
+# `seconds` of wall time is killed (a hang).
 - id: cost-caret-math-99000
   found_by: dataset-run
   finding: "html '<p>hello world sample $x' + '^2'*99000 + '$</p>' passes degenerate.check but compare.score gave no verdict in 120 s; expected linear time (2x size at most 2.8x time), at most 20 s at the caps, or an explicit guard fail"
-  cost: {seconds: 20, mb: 450, sizes: [49500, 99000], ratio: 2.8}
+  cost: {seconds: 20, to_reference: 6.0, mb: 450, sizes: [49500, 99000], ratio: 2.8}
   test_type: present
   args: {content: {text: "hello world sample", max_diffs: 0}}
   output: "<p>hello world sample $x{repN:^2}$</p>"
@@ -642,7 +644,7 @@ entries:
 - id: cost-braced-nested-carets-49k
   found_by: dataset-run
   finding: "49,000 braced nested carets in one math span took 38.3 s and 825 MB; expected linear (2x size at most 2.8x time), at most 20 s and 0.44 GB at the caps"
-  cost: {seconds: 20, mb: 450, sizes: [24500, 49000], ratio: 2.8}
+  cost: {seconds: 20, to_reference: 5.0, mb: 450, sizes: [24500, 49000], ratio: 2.8}
   test_type: present
   args: {content: {text: "hello world sample", max_diffs: 0}}
   output: "<p>hello world sample $x{repN:^{2}{closeN}$</p>"
@@ -653,7 +655,7 @@ entries:
 - id: cost-nested-table-150
   found_by: review
   finding: "a table nested 150 deep took 17.6 s at the runner (60 deep: 1.7 s; below the 200-depth guard cap); expected linear (2x size at most 2.8x time), at most 20 s and 0.44 GB at the caps"
-  cost: {seconds: 20, mb: 450}
+  cost: {seconds: 20, to_reference: 5.0, mb: 450}
   test_type: table_cell
   args: {cell: {text: "x", max_diffs: 0}, headings: [{text: "Name", max_diffs: 0}]}
   output: "{nest:150}"
@@ -664,7 +666,7 @@ entries:
 - id: cost-glued-word-split-quadratic
   found_by: dataset-run
   finding: "gold 'a b' against 'ab ' repeated 22,000 times took 183 s (the glued-word split is quadratic); expected linear (2x size at most 2.8x time), at most 20 s at the caps"
-  cost: {seconds: 20, mb: 450, sizes: [11000, 22000], ratio: 2.8}
+  cost: {seconds: 20, to_reference: 5.0, mb: 450, sizes: [11000, 22000], ratio: 2.8}
   test_type: present
   args: {content: {text: "a b", max_diffs: 0}}
   output: "<p>{repN:ab }</p>"

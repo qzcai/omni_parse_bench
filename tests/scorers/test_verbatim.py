@@ -251,20 +251,32 @@ def test_a_region_runs_across_a_table_and_past_its_end():
     assert verdict(f"<p>Table 2</p>{split}<p>The costs fell.</p>", "Table 2", "The costs fell", "Rent 100 Fuel 70")[0]
 
 
-LONG_PAGE_CPU = 5.0   # CPU seconds for the two verdicts below
+# The cost of grading a long page is bounded as a ratio to the cost of grading a page a quarter as long, the two timed in
+# turn in one process (tests/support/timing.py): the CPU time of a run depends on the machine and on what runs beside it
+# (a loaded pod took 4 times as long as an idle one), the ratio of two works sampled alike does not. A linear grader
+# costs a little over 4 times as much on 4 times the words, a quadratic one about 16 times. Measured ratio (least of
+# five rounds, ten times, on a 4-CPU pod at a load of 50): 4.5 to 5.2; a later change may spend 1.5 times the larger. The
+# bound fails a grader that does twice the work on the long page (measured 9.4 to 9.9) and four times (18.5 to 20.3).
+LONG_PAGE_WORDS, SHORT_PAGE_WORDS = 3000, 750
+LONG_PAGE_RATIO = 5.2 * 1.5
+
+
+def _grade_page(words):
+    body = " ".join(f"word{i}" for i in range(words))
+
+    def grade():
+        assert verdict(f"<p>{body}</p>", None, None, body)[0]
+        assert not verdict(f"<p>{body} word1</p>", None, None, body)[0]
+    return grade
 
 
 def test_a_long_page_is_graded_quickly(monkeypatch):
     # grading speed is the bound: OPB_EXPLAIN re-runs the search once per rule and is only for review
     monkeypatch.delenv("OPB_EXPLAIN", raising=False)
-    from support.timing import least_cpu
-    body = " ".join(f"word{i}" for i in range(3000))
-
-    def grade():
-        assert verdict(f"<p>{body}</p>", None, None, body)[0]
-        assert not verdict(f"<p>{body} word1</p>", None, None, body)[0]
-    # the bound is CPU time (a loaded machine is no stall), the least of three runs with the collector off
-    assert least_cpu(grade, repeat=3, far=LONG_PAGE_CPU) < LONG_PAGE_CPU  # far under a quadratic scan
+    from support.timing import interleaved_least_cpu
+    short, long = interleaved_least_cpu(_grade_page(SHORT_PAGE_WORDS), _grade_page(LONG_PAGE_WORDS), rounds=9,
+                                        done=lambda a, b: b < LONG_PAGE_RATIO * a)
+    assert long < LONG_PAGE_RATIO * short, f"{long:.2f} s against {short:.2f} s on a page a quarter as long: {long / short:.1f} times"
 
 
 def test_an_anchor_is_counted_as_the_scorer_finds_it():

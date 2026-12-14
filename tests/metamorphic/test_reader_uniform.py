@@ -7,7 +7,7 @@ import re
 from hypothesis import assume, given, settings
 from hypothesis import strategies as st
 
-from support.timing import least_cpu
+from support.timing import interleaved_least_cpu, least_cpu
 from metamorphic.common import HOLDS, escaped, every_real_test, more_evidence, of, relation
 from omni_parse_bench.reading import views
 from omni_parse_bench.scorers.unit_tests import headings as _headings
@@ -1071,29 +1071,28 @@ def test_the_cost_of_caret_constructs_grows_in_proportion_to_the_page():
     """Grading a page of `n` and one of `2n` of the same caret construct: the second costs at most 2.8 times the
     first (a path that rescans the line for each caret, each brace or each math span costs 4). [M621]
     Why it matters for a score: grading time depends on the page's size alone (law `bounded_pages`)."""
-    def took(n, **how):
+    def works(n):
         page = views.html("<p>" + unit * n + "</p>")
-        return least_cpu(lambda: text_claims.found(text_claims.Text("a b", 0), page), **how)
+        return lambda: text_claims.found(text_claims.Text("a b", 0), page)
 
     for unit in CARET_CONSTRUCTS:
-        small = took(500, enough=0.1, repeat=5)    # (below 0.1 s the limit is the floor)
-        limit = 2.8 * max(small, 0.1)
-        # (up to nine runs, the sampling ends at the first one under the limit: a loaded machine adds time to a run,
-        # never takes it away, so the least run is the one nearest the cost; a path that rescans costs over the limit in all)
-        large = took(1000, enough=limit, far=10 * limit, repeat=9)
-        assert large < limit, (unit, small, large)
+        # the page of n and the page of 2n are timed in turn, so that a load that comes and goes lands on both (below 0.1 s
+        # the limit is the floor); the sampling ends at the first round with the larger under the limit
+        small, large = interleaved_least_cpu(works(500), works(1000), rounds=9,
+                                             done=lambda s_, l_: l_ < 2.8 * max(s_, 0.1))
+        assert large < 2.8 * max(small, 0.1), (unit, small, large)
     # the read of math spans across the markup of a line: n spans over n segments, not n spans times n segments
     from omni_parse_bench.math import mathread
 
-    def across(n, **how):
+    def across(n):
         segs = [("ab", frozenset({"b"})) if i % 2 else ("cd", frozenset()) for i in range(2 * n)]
         plain = "".join(t for t, _ in segs)
         found = [(4 * i, 4 * i + 3) for i in range(n)]
-        return least_cpu(lambda: mathread.across(segs, plain, found), **how)
+        return lambda: mathread.across(segs, plain, found)
 
-    small = across(5000, enough=0.01, repeat=5)   # (below 0.01 s the limit is the floor)
-    limit = 2.8 * max(small, 0.01)
-    assert across(10000, enough=limit, far=10 * limit, repeat=9) < limit, "mathread.across"
+    small, large = interleaved_least_cpu(across(5000), across(10000), rounds=9,
+                                         done=lambda s_, l_: l_ < 2.8 * max(s_, 0.01))   # (below 0.01 s the floor)
+    assert large < 2.8 * max(small, 0.01), ("mathread.across", small, large)
 
 
 @relation(HOLDS, domain="digits 1-9 x numerator/denominator pairs written as `a/b`, `<sup>a</sup>/<sub>b</sub>` and glyphs; "
