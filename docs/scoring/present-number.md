@@ -238,7 +238,7 @@ Every class of number the gold uses (a survey of the dataset) has one named rule
 | `num-mixed-fraction` | A mixed fraction (`1½`) agrees with `1 ½` and `1 1/2`; `11/2` and `3/2` are other numbers. | `1½ / 1 1/2` |
 | `num-cjk-numerals` | CJK numerals are read as spelled: `二〇二四年` is not `2024年`, and `一` is not `壹`. | `二〇二四年 / 二〇二四年` |
 | `num-cjk-magnitude` | A CJK magnitude (`万`, `億`) is read as spelled: `億` is not `亿` and not the plain number. | `1.5万 / 1.5万` |
-| `num-ordinal` | An ordinal suffix may be raised (`1st` is `1<sup>st</sup>`, `1ST`); a spaced `1 st`, `1º` for `1.º` and `1°` are other texts. | `1st / 1<sup>st</sup>` |
+| `num-ordinal` | An ordinal suffix may be raised (`1st` is `1<sup>st</sup>`, `1ST`), and folds in a range as alone (`10th–100th` is `10TH–100TH`; relation M691; a glued unit such as `10nm` stays exact); a spaced `1 st`, `1º` for `1.º` and `1°` are other texts. | `1st / 1<sup>st</sup>` |
 | `num-ordinal-dot` | A German ordinal dot (`1. Mai`) is a full stop followed by a word; `1.Mai` agrees, `1 Mai` does not. | `1. Mai / 1.Mai` |
 | `num-range` | A range joiner is a dash (`–`, `-`, `—`, `−`) or a tilde (`~`, `～`); the wave dash `〜` is kept (R4: it is no tilde); a dash is not a tilde and `to` is a word. | `5–10 / 5-10` |
 | `num-approx` | An approximation sign `~` agrees with `∼`; `≈` is another sign, `ca.` is a word. | `~5 / ∼5` |

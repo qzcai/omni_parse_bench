@@ -339,3 +339,52 @@ def test_a_plain_gold_run_meets_a_raised_run_only_whole_and_plain_marks_meet_par
         for marks in ("*", "**", "†††"):
             assert _cell(number_text + marks, f"{number_text} <sup>{marks}</sup>"), marks
             assert _cell(number_text + marks[:1], f"{number_text} <sup>{marks}</sup>"), marks
+
+
+ORDINAL_FORMS = ["{a}", "{a} to {b}", "{a}–{b}", "{a}-{b}", "{a} – {b}", "the {a}–{b} day", "{a}, {b}", "{a}/{b}"]
+ORDINAL_PAIRS = [("1st", "2nd"), ("2nd", "3rd"), ("3rd", "4th"), ("10th", "100th"), ("21st", "22nd"), ("5th", "1st")]
+
+
+@relation(HOLDS, domain="8 forms (alone, `to`, en dash, hyphen, spaced dash, in a sentence, a comma, a slash) x 6 ordinal pairs (st, nd, rd, "
+                        "th) x the page in upper, lower and swapped case, in `present`", pool=None)
+def test_an_ordinal_suffix_folds_in_a_range_and_a_glued_unit_stays_exact():
+    """A gold with ordinals (`10th`, `10th–100th`, `the 3rd-4th day`) is found, at budget 0, in the page written in
+    upper, lower or swapped case; a glued unit that is no ordinal stays exact (`10nm–20nm` is not `10NM–20NM`). [M691]
+    Why it matters for a score: an ordinal suffix is a word's letters whatever the case (present-number.md, `num-ordinal`);
+    `10th–100th` read the second suffix as the unit `TH`, exact, and failed on `10TH–100TH`."""
+    for form in ORDINAL_FORMS:
+        for a, b in ORDINAL_PAIRS:
+            gold = form.format(a=a, b=b)
+            for change in (str.upper, str.lower, str.swapcase):
+                assert present(gold, para(change(gold))), (gold, change.__name__)
+    for gold in ("10nm", "10nm–20nm", "10nm-20nm", "5kg–10kg"):
+        assert not present(gold, para(gold.upper())), gold
+
+
+DATE_FORMS = ["{d}.{m}.{y}", "{d}/{m}/{y}", "{y}-{m}-{d}"]
+
+
+@relation(HOLDS, domain="3 date forms x 4 words (ISO 4217 codes `all`, `usd`, `try`, and a word) x gold lower/upper, page in the other case, "
+                        "after a number as after a date, in `present`", pool=None)
+def test_a_code_after_a_date_folds_as_after_a_number():
+    """`13.02.1999 all` is found in `13.02.1999 ALL` as `5 all` is in `5 ALL`: what follows a date folds as what follows
+    a number does. [M692]
+    Why it matters for a score: the date path read the code as an exact unit, so a page in capitals lost the line."""
+    for form in DATE_FORMS:
+        date = form.format(d="13", m="02", y="1999")
+        for word in ("all", "usd", "try", "more"):
+            for gold_w, page_w in ((word, word.upper()), (word.upper(), word)):
+                after_number = present(f"5 {gold_w}", para(f"5 {page_w}"))
+                after_date = present(f"{date} {gold_w}", para(f"{date} {page_w}"))
+                assert after_date == after_number, (date, gold_w, page_w)
+                assert after_date, (date, gold_w, page_w)
+
+
+@relation(HOLDS, domain="6 words (min, max, north, C, F, Fahrenheit) x gold and page in either case, after `45° `, in `present`", pool=None)
+def test_a_word_after_a_degree_sign_and_a_blank_is_a_word():
+    """A word after `45\u00b0 ` is a word, found in either case (`45\u00b0 Min` is `45\u00b0 min`); glued `45\u00b0C` stays exact. [M693]
+    Why it matters for a score: a blank is granted between a number and its unit alone (chain.md), so `min` was read as a unit."""
+    for word in ("min", "max", "north", "C", "F", "Fahrenheit"):
+        for a, b in ((word, word.upper()), (word.upper(), word), (word.capitalize(), word.lower())):
+            assert present(f"45° {a}", para(f"45° {b}")), (a, b)
+    assert not present("45°C", para("45°c"))

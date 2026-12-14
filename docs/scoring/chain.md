@@ -102,7 +102,7 @@ A page is read more than once (the math spans read as text, as math, as written)
 
 ## Runs of spaces in a gold
 
-A run of ASCII spaces in a gold is one blank, as a run of white space on a page is: `x 20  °C y` is `x 20 °C y`, and a unit after a number is read as it is with one space (relations M462, M463).
+A run of ASCII spaces in a gold is one blank, as a run of white space on a page is: `x 20  °C y` is `x 20 °C y`, and a unit after a number is read as it is with one space (relations M462, M463). A word after a date (`13.02.1999 all`) is a word as after a number, and after a degree sign and a blank (`45° min`) too: the blank is granted between a number and its unit alone (relations M692, M693).
 
 ## Underscores and leaders
 

@@ -229,6 +229,16 @@
   "text-raised-equal-plain-gold",
   "text-raised-extra-letter"
  ],
+ "M691": [
+  "text-ordinal-range-caps",
+  "text-unit-range-caps"
+ ],
+ "M692": [
+  "text-code-after-date-caps"
+ ],
+ "M693": [
+  "text-degree-blank-word"
+ ],
  "M704": [
   "lm-br-before-unmarked-item",
   "lm-br-in-li",

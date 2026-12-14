@@ -183,7 +183,8 @@ def chain_end(u: str, e: int, first: str, *, bound_spaced: bool = False) -> int:
             if nxt is not None:
                 e, cur = nxt
                 continue
-        elif e + 1 < n and u[e] == " " and e > 0:
+        elif e + 1 < n and u[e] == " " and e > 0 and cur != "\u00b0":
+            # (a blank is granted between a number and its unit alone: a word after `45\u00b0 ` is a word)
             nxt = unit_at(u, e + 1)
             if nxt is not None and (exponent_at(u, nxt[0]) is not None or nxt[1] not in RESERVED):
                 e, cur = nxt

@@ -399,6 +399,16 @@ class _Reading(list):
                 built = {}
             built[frozenset({"overlay"})] = _Reading(overlay)
             built[frozenset({"overlay"})].text = overlay.text
+        # an ordinal in capitals (`10TH`) is a number and its suffix, as `10th` is: one more reading with the
+        # suffix in lower case (`5TH-1ST` is no unit `TH` with an exponent)
+        lowered = _ORDINAL_CAPS.sub(lambda m: m[1] + m[2].lower(), html)
+        if lowered != html:
+            read = _read_output(lowered, rules)
+            reading = _Reading(read)
+            reading.text = read.text
+            if built is None:
+                built = {}
+            built[frozenset({"ordinal"})] = reading
         self._alts_val = built
         _case_readings(self)
         _mark_free_reading(self)
@@ -2220,6 +2230,9 @@ def _mark_free_reading(tokens: _Reading) -> None:
         if tokens.alts is None:
             tokens.alts = {}
         tokens.alts[key | {"nomark"}] = alt
+
+
+_ORDINAL_CAPS = re.compile(r"(?<![A-Za-z0-9])(\d+)(ST|ND|RD|TH)(?![A-Za-z])")    # `10TH`
 
 
 def _case_readings(tokens: _Reading) -> None:

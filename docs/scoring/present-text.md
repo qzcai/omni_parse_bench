@@ -131,6 +131,10 @@ What the test ignores:
 | I | ...and a hyphen after a raised run glued to a prose word is punctuation too | `d'Avaray-who` | `<p>d'Avaray⁵-who</p>` | pass | `text-raised-mark-before-hyphen` (M687) |
 | P | a plain gold run of digits or letters meets a raised run whole: a raised run that holds more is another run (`Quartile2` is not in `Quartile<sup>e2</sup>`) | `Quartile2` | `<p>Quartile<sup>e2</sup></p>` | fail | `text-raised-extra-letter` (M690) |
 | I | ...and the same run raised is the run | `Quartile2` | `<p>Quartile<sup>2</sup></p>` | pass | `text-raised-equal-plain-gold` (M690) |
+| I | an ordinal suffix folds in a range as alone: `10th-100th` is `10TH-100TH` | `10th–100th` | `<p>10TH–100TH</p>` | pass | `text-ordinal-range-caps` (M691) |
+| P | ...and a glued unit that is no ordinal stays exact: `10nm-20nm` is not `10NM-20NM` | `10nm–20nm` | `<p>10NM–20NM</p>` | fail | `text-unit-range-caps` (M691) |
+| I | an ISO code after a date folds as after a number: `13.02.1999 ALL` is `13.02.1999 all` | `13.02.1999 ALL` | `<p>13.02.1999 all</p>` | pass | `text-code-after-date-caps` (M692) |
+| I | a word after a degree sign and a blank is a word: `45° Min` is `45° min` | `45° Min` | `<p>45° min</p>` | pass | `text-degree-blank-word` (M693) |
 | P | the letters of a digit-letter code are read one by one: a middle run changed is another code (`9A1B` is not `9q1B`) | `9A1B` | `<p>9q1B</p>` | fail | `text-code-middle-letter` (M689) |
 | P | ...and the last run changed too | `9A1B` | `<p>9A1q</p>` | fail | `text-code-end-letter` (M689) |
 | I | a raised digit glyph glued to a word and a hyphen is a footnote mark (free), as `x²-y` is; the `<sup>` letter run `e^q-x` is text | `e^-x` | `<p>e^7-x</p>` | pass | `text-raised-glyph-before-hyphen` (M685, M687) |
@@ -916,7 +920,7 @@ Each reason is the text a failed test records, with `{x}` for text from the page
 <!-- why:text -->
 | reason | rule | cases |
 |---|---|---|
-| `[chain] {x} not found within {n} edits at {point}` | [How it reads](#how-it-reads); [Numbers are exact](#numbers-are-exact); [The digit edge](#the-digit-edge) | `text-wave-dash-kept`, `text-wave-dash-kept-reverse`, `text-arabic-yeh-final`, `text-gershayim-kept`, `text-sup-changed-digit` (+187 more) |
+| `[chain] {x} not found within {n} edits at {point}` | [How it reads](#how-it-reads); [Numbers are exact](#numbers-are-exact); [The digit edge](#the-digit-edge) | `text-wave-dash-kept`, `text-wave-dash-kept-reverse`, `text-arabic-yeh-final`, `text-gershayim-kept`, `text-sup-changed-digit` (+188 more) |
 | `{x} is followed by {x} to the end of the page` | [Blank fields](#blank-fields-blank_after) | `blank-value-after-label-line`, `blank-checkbox-checked`, `invent-amount`, `invent-hint-word`, `invent-comb-digit` (+7 more) |
 | `{x} is followed by {x} before the next field` | [Blank fields](#blank-fields-blank_after) | `blank-value-far`, `invent-repeated-one-filled`, `invent-repeated-cell-paragraph`, `invent-value`, `invent-na` (+1 more) |
 | `{x} cell's value cell ({side}) holds {x}` | [Blank fields](#blank-fields-blank_after) | `invent-repeated-row`, `invent-table-right-column-below`, `invent-table-two-right`, `invent-table-below-blank-right`, `invent-table-two-down` (+8 more) |

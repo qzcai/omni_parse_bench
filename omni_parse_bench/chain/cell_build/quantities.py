@@ -526,6 +526,9 @@ _CURRENCY_SPACED_SIGN = regex.compile(
 )
 
 
+_DATE = regex.compile(r"\d{1,4}([./-])\d{1,2}\1\d{1,4}")
+
+
 def lowercase_code_after(tokens: list[Token], i: int) -> tuple[Token, tuple[int, ...]] | None:
     """Signed v1.5k: at Words the letters of an ISO 4217 code fold with the rest, so a bare number followed by
     a lowercase code (`30 usd`) is the quantity `30 USD`: the merged token and the indices it takes over."""
@@ -535,6 +538,8 @@ def lowercase_code_after(tokens: list[Token], i: int) -> tuple[Token, tuple[int,
         return None
     if any(c.isalpha() or unicodedata.category(c) == "Sc" for c in t.canon):
         return None
+    if _DATE.fullmatch(t.canon):
+        return None  # a date is no number a code joins: `13.02.1999 all` is a date and a word, as `ALL` is
     j = i + 1
     gap = ""
     if j < len(tokens) and tokens[j].cls == SPACE and tokens[j].text in (" ", "\u00a0"):
