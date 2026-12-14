@@ -641,10 +641,25 @@ def _max_tables_scope(tests: Sequence[_tests.Test], suite_of: Mapping[str, str])
     """`max-tables-scope`: no max_tables test on a page that has a figure (a figure_text test or a layout_kind
     figure), or in a form suite, where a table count is not the page's (max_tables.md)."""
     figure = {t.page_id for t in tests if t.test_type == "figure_text"
-              or (t.test_type == "layout_kind" and t.settings.get("kind") == "figure")}
+              or (t.test_type == "layout_kind" and t.params.kind == "figure")}
     return [Hit("max-tables-scope", t.id, "max_tables on a page with a figure or in a form suite")
             for t in tests if t.test_type == "max_tables"
             and (t.page_id in figure or suite_of[t.page_id] in _FORM_SUITES)]
+
+
+def _max_tables_value(tests: Sequence[_tests.Test]) -> list[Hit]:
+    """`max-tables-positive`: a max_tables test allows at least one table (`max` >= 1): a page that must hold
+    none is claimed by a layout_absent test of kind table, not by a count of 0."""
+    return [Hit("max-tables-positive", t.id, f"max_tables is {t.params.max_tables}, below 1")
+            for t in tests if t.test_type == "max_tables" and t.params.max_tables < 1]
+
+
+def _max_tables_vs_absent(tests: Sequence[_tests.Test]) -> list[Hit]:
+    """`max-tables-vs-absent`: a page does not both count its tables and forbid them: no max_tables test on a page
+    whose layout_absent test lists `table`. The hit names the max_tables test."""
+    absent = {t.page_id: t.id for t in tests if t.test_type == "layout_absent" and "table" in t.params.kinds}
+    return [Hit("max-tables-vs-absent", t.id, f"max_tables on a page where {absent[t.page_id]} lists table as absent")
+            for t in tests if t.test_type == "max_tables" and t.page_id in absent]
 
 
 def exemptions(root: Path) -> dict[str, dict[str, str]]:
@@ -664,6 +679,8 @@ def lint(pages: Sequence[data.Page], tests: Iterable[_tests.Test],
     hits += _duplicates(tests)
     hits += _duplicate_layout(tests)
     hits += _max_tables_scope(tests, suite_of)
+    hits += _max_tables_value(tests)
+    hits += _max_tables_vs_absent(tests)
     if strict:
         hits += _absent_contradiction(tests)
         for rule in (_absent_in_present, _order_cycle, _repeat_counts, _format_both_ways, _layout_kind_overlap):

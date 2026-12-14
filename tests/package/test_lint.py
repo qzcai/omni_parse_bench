@@ -83,6 +83,31 @@ def test_max_tables_is_a_hit_in_a_form_suite(tmp_path):
     assert hits(tmp_path, t, "synth_exact") == []
 
 
+def test_max_tables_on_a_page_with_a_figure_is_a_hit_of_scope(tmp_path):
+    mt = T("a", "max_tables", {"max": {"value": 2}})
+    figure = T("f", "layout_kind", {"content": {"text": "x\ufffd", "max_diffs": 0, "place": [[0, 0, 1, 1]]},
+                                    "kind": {"value": "figure"}}, output="blocks")
+    assert {h.rule for h in hits(tmp_path, [mt, figure])} == {"max-tables-scope"}
+    heading = T("f", "layout_kind", {"content": {"text": "x\ufffd", "max_diffs": 0, "place": [[0, 0, 1, 1]]},
+                                     "kind": {"value": "heading"}}, output="blocks")
+    assert hits(tmp_path, [mt, heading]) == []
+
+
+def test_a_max_tables_below_one_is_a_hit(tmp_path):
+    assert {h.rule for h in hits(tmp_path, [T("a", "max_tables", {"max": {"value": 0}})])} == {"max-tables-positive"}
+    assert hits(tmp_path, [T("a", "max_tables", {"max": {"value": 1}})]) == []
+
+
+def test_max_tables_on_a_page_that_forbids_tables_is_a_hit(tmp_path):
+    mt = T("a", "max_tables", {"max": {"value": 1}})
+    absent = T("b", "layout_absent", {"kinds": {"value": ["table", "figure"]}}, output="blocks")
+    other = T("c", "layout_absent", {"kinds": {"value": ["figure"]}}, output="blocks")
+    got = hits(tmp_path, [mt, absent])
+    assert {(h.rule, h.test_id) for h in got} == {("max-tables-vs-absent", "a")}
+    assert hits(tmp_path, [mt, other]) == []
+    assert hits(tmp_path, [absent]) == []
+
+
 def test_an_exempt_claim_is_not_a_hit(tmp_path):
     f = tmp_path / "p1.json"
     f.write_text(json.dumps({"tests": BROKEN["repeat-zero"]}), encoding="utf-8")
