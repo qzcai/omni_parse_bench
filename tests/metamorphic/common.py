@@ -248,7 +248,8 @@ def unit_case_is_exact(x: str) -> bool:
     def key(u: str) -> str:
         return unicodedata.normalize("NFKC", u).lower()
 
-    for m in re.finditer(r"([^\W\d_²³¹⁰⁴-⁹⁻]+)([²³¹⁻⁰⁴-⁹^]|<sup>)?", x):
+    # (a signed exponent written in ASCII, `kg-1`, `min-1`, is a raised one for the chain: `kg-1` is not `KG-1`)
+    for m in re.finditer(r"([^\W\d_²³¹⁰⁴-⁹⁻]+)([²³¹⁻⁰⁴-⁹^]|<sup>|(?<=[A-Za-z])[-\u2212]\d)?", x):
         before = x[: m.start(1)].rstrip(" \u00a0")
         # a vulgar fraction (`24½ m`) is a number (chain.md, "Units are exact, letter by letter")
         number_end = before[-1:].isdigit() or unicodedata.category(before[-1:] or " ") == "No"
