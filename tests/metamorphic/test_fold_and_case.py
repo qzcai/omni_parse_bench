@@ -24,7 +24,10 @@ from omni_parse_bench.scorers.unit_tests import repeat
 from omni_parse_bench.scorers.unit_tests import text_claims
 LINE_END_HYPHEN = re.compile(r"[^\W\d_]-\s")    # a letter, a hyphen, a space: what fold may join
 LINE_END_HYPHEN_ANY = re.compile(r"[^\W\d_][-\u2010\u2011]\s")    # the same, with the Unicode hyphens
-STRING_END_HYPHEN = re.compile(r"[^\W\d_][-\u2010\u2011]\s*$")  # a string that ends on one: the next block continues it
+# a string that ends on a letter and a hyphen or a dash (U+2010 to U+2015): the next block continues it, kept before a
+# capital and joined before a lowercase letter (chain.md, "a dash at a line end (kept, written as `-`, joined by the
+# second fold)"); a minus sign U+2212 and `--` are no such dash
+STRING_END_HYPHEN = re.compile(r"[^\W\d_][-\u2010-\u2015]\s*$")
 ALPHABET = string.ascii_letters + string.digits + "éüñàçöå"
 WORD = st.text(ALPHABET, min_size=1, max_size=6)
 PROSE = st.lists(st.one_of(WORD, st.sampled_from(["AT&T", "R&D", "Q&A", "&", "a&b"]),
