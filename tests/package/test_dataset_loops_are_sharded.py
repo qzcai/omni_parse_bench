@@ -1,7 +1,7 @@
 # ruff: noqa: E501
 """Every loop over the dataset's tests splits by the pool shard.
 
-With OPB_DATASET set the suite runs over the whole dataset (141,799 tests), and the 32-pod gate finishes only if every
+With OPB_DATASET set the suite runs over the whole dataset (140,986 tests), and the 32-pod gate finishes only if every
 pod checks its own share: a loop over `TESTS` (or over a pool built from it) is written `for t in pool_shard(TESTS)`
 (tests/support/shard.py). This scan reads the source of every file under tests/ and fails on a function whose body has
 a `for` loop or a comprehension over such a pool that no `pool_shard(...)` surrounds. It runs without the dataset."""
@@ -42,7 +42,7 @@ WHOLE_POOL = {
         "a regex scan of the loaded strings to pick the first 150 seams (and the first 150 Latin words), then scored: "
         "the scorer sees at most 300 strings on every pod; the scan is well under a second",
     ("package/test_properties.py", "test_the_real_tests_with_an_edit_budget_are_the_ones_the_certificate_counts", "TESTS"):
-        "pins whole-pool counts (37,615 present, 24,408 cells), which a shard cannot reach; isinstance and attribute "
+        "pins whole-pool counts (37,612 present, 24,349 cells), which a shard cannot reach; isinstance and attribute "
         "reads only, no scorer call: well under a second",
 }
 
