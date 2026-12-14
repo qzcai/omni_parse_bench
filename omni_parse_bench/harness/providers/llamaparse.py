@@ -31,6 +31,9 @@ BOX_LABELS = {
     "checkbox-selected": "form", "checkbox-unselected": "form",
     "table": "table", "image": "figure", "chart": "figure", "seal": "figure",
 }
+# An item of these types, or one boxed only by these labels, is a figure whatever its markdown reads as.
+FIGURE_TYPES = frozenset({"image", "chart"})
+FIGURE_BOXES = frozenset({"chart", "image", "seal"})
 TERMINAL = frozenset({"COMPLETED", "FAILED", "CANCELLED"})
 
 
@@ -39,7 +42,7 @@ class LlamaParse(Parser):
     """LlamaParse, one call for html and blocks, at `agentic_plus`, its most accurate tier.
 
     - `html`: the page's `header`, markdown and `footer` joined, since its markdown leaves out what it typed
-      as header and footer;
+      as header and footer, with figure items in `<figure>`;
     - `blocks`: every item's boxes at every level of the item tree, each labeled by `BOX_LABELS`, or by its
       item's type in `ITEM_LABELS`; and
     - cost: stated in LlamaParse credits (`job.usage.credits`), and in dollars at `usd_per_credit`.
@@ -108,6 +111,48 @@ def layout_blocks(page: dict) -> list[dict]:
             corners = (box["x"], box["y"], box["x"] + box["w"], box["y"] + box["h"])
             out.append(layout.block(kind, corners, frame, plain))
     return out
+
+
+def is_figure(item: dict) -> bool:
+    """Whether LlamaParse itself tagged the item a figure: by its type, or by every one of its boxes."""
+    labels = {b.get("label") for b in item.get("bbox") or []}
+    return item.get("type") in FIGURE_TYPES or bool(labels) and labels <= FIGURE_BOXES
+
+
+def wrap_figures(md: str, page_items: list[dict]) -> str:
+    """The page markdown with the text of each figure item inside `<figure>`, so a chart it read as a table
+    is a figure's table. Everything else stays byte for byte; an item whose text is not in the markdown
+    is left."""
+    spans, at = [], 0
+    for item in items(page_items):
+        if not is_figure(item): continue
+        own = item.get("html") if item.get("type") == "table" else None
+        text = own or item.get("md") or item.get("value") or ""
+        if not text.strip(): continue
+        i = md.find(text, at)
+        if i < 0: i = md.find(text)
+        if i < 0: continue
+        spans.append((i, i + len(text)))
+        at = i + len(text)
+    merged: list[list[int]] = []
+    for a, b in sorted(set(spans)):
+        if merged and a < merged[-1][1]: merged[-1][1] = max(merged[-1][1], b)
+        else: merged.append([a, b])
+    for a, b in reversed(merged):
+        before, after = md[:a], md[b:]
+        figure = f"<figure>\n\n{md[a:b]}\n\n</figure>"
+        md = f"{before}{_gap(before, end=True)}{figure}{_gap(after, end=False)}{after}"
+    return md
+
+
+def _gap(side: str, *, end: bool) -> str:
+    """The newlines that make a blank line between a figure and the text beside it.
+    Note: CommonMark ends an HTML block only at a blank line, so text glued to `</figure>` would stay
+    unparsed."""
+    if not side: return ""
+    edge = side[-2:] if end else side[:2]
+    one = edge.endswith("\n") if end else edge.startswith("\n")
+    return "" if edge == "\n\n" else "\n" if one else "\n\n"
 
 
 def items(xs: list[dict] | None) -> list[dict]:
@@ -232,8 +277,9 @@ def parse(raw: dict, request: contract.Request, config: LlamaParse | None = None
         # Note: a job completes although a page of it failed; that page carries success false and its error.
         if pages[0].get("success") is False:
             raise errors.SystemFailed(f"the page failed: {str(pages[0].get('error'))}", status=200)
-        md = "\n\n".join(x for x in (pages[0].get("header"), pages[0].get("markdown"), pages[0].get("footer"))
-                          if x)
+        body = pages[0].get("markdown")
+        if body and items: body = wrap_figures(body, items[0].get("items"))
+        md = "\n\n".join(x for x in (pages[0].get("header"), body, pages[0].get("footer")) if x)
     outputs, errs = {}, {}
     for o in request.outputs:
         if o == "html": outputs[o] = markdown.to_html(md)

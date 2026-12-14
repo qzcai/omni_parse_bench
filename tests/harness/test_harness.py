@@ -8,6 +8,7 @@ import types
 from typing import ClassVar
 
 import pytest
+from bs4 import BeautifulSoup
 
 pytest.importorskip("httpx")
 pytest.importorskip("openai")
@@ -15,6 +16,7 @@ pytest.importorskip("openai")
 from omni_bench_core import adapter as core  # noqa: E402
 
 from omni_parse_bench import harness  # noqa: E402
+from omni_parse_bench.reading import markdown  # noqa: E402
 from omni_parse_bench.harness import contract, errors  # noqa: E402
 from omni_parse_bench.harness.providers import (  # noqa: E402
     azure,
@@ -451,6 +453,31 @@ def test_a_llamaparse_item_nested_in_another_gives_its_own_box():
         ("text", "Mix well", 0.6), ("text", "After", 0.8)]
 
 
+def llamaparse_page(items: list[dict], markdown: str) -> dict:
+    return {"markdown": {"pages": [{"page_number": 1, "markdown": markdown}]},
+            "items": {"pages": [{"page_number": 1, "page_width": 100, "page_height": 100, "items": items}]}}
+
+
+def test_a_llamaparse_table_it_boxed_as_a_chart_is_html_in_a_figure_and_the_rest_is_unchanged():
+    chart = "<table><tr><td>2019</td><td>5</td></tr></table>"
+    real = "<table><tr><td>Name</td><td>Qty</td></tr></table>"
+    md = f"Intro\n\n{chart}\n\n{real}\n\n![icon](a.jpg)"
+    box = lambda label: [{"x": 1, "y": 1, "w": 5, "h": 5, "label": label}]  # noqa: E731
+    raw = llamaparse_page([{"type": "text", "md": "Intro", "bbox": box("text")},
+                           {"type": "table", "md": "| x |", "html": chart, "bbox": box("chart")},
+                           {"type": "table", "md": "| y |", "html": real, "bbox": box("table")},
+                           {"type": "image", "md": "![icon](a.jpg)", "bbox": []}], md)
+    request = contract.Request(frozenset({"html"}), {})
+    html = llamaparse.parse(raw, request)[0]["html"]
+    soup = BeautifulSoup(html, "html.parser")
+    figures = soup.find_all("figure")
+    assert [len(f.find_all("table")) for f in figures] == [1, 0] and "2019" in figures[0].text
+    assert len(soup.find_all("table")) == 2 and real in html
+    plain = llamaparse_page([{"type": "text", "md": "Intro", "bbox": box("text")},
+                             {"type": "table", "md": "| y |", "html": real, "bbox": box("table")}], md)
+    assert llamaparse.parse(plain, request)[0]["html"] == markdown.to_html(md)
+
+
 def test_a_llamaparse_page_that_failed_is_an_error_not_an_empty_page():
     raw = {"markdown": {"pages": [{"page_number": 1, "success": False, "error": "timeout"}]}}
     with pytest.raises(errors.SystemFailed, match="timeout"):
@@ -764,3 +791,14 @@ def test_reducto_records_dollars_only_at_a_set_rate():
     priced = reducto._cost(job, reducto.Reducto(usd_per_credit=0.01))
     assert (priced.credits, priced.usd) == (2.0, 0.02)
     assert reducto._cost({}, reducto.Reducto(usd_per_credit=0.01)).usd is None
+
+
+def test_text_glued_to_a_llamaparse_figure_item_keeps_its_markdown():
+    """A figure item in the middle of a paragraph (a drop-cap image) ends an HTML block only at a blank line,
+    so the text after it must stay markdown: its italics are still `<em>`."""
+    md = "Title\n\n![drop cap](a.jpg) Magnum est, atque\n*projecta vilius alga,* indigesta"
+    raw = llamaparse_page([{"type": "image", "md": "![drop cap](a.jpg)", "bbox": []}], md)
+    html = llamaparse.parse(raw, contract.Request(frozenset({"html"}), {}))[0]["html"]
+    soup = BeautifulSoup(html, "html.parser")
+    assert len(soup.find_all("figure")) == 1 and soup.find("em") is not None
+    assert soup.find("em").text.strip() == "projecta vilius alga," and "*projecta" not in html

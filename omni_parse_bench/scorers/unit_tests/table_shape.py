@@ -34,10 +34,10 @@ class NoBlockInCell(NamedTuple):
 
 
 def max_tables(t: MaxTables, v) -> Mark:
-    """The page draws at most `t.max_tables` `<table>` elements, nested ones too. See
-    docs/scoring/max_tables.md."""
+    """The page draws at most `t.max_tables` `<table>` elements, nested ones too; a table inside a `<figure>`
+    is the system's reading of the figure and is not counted. See docs/scoring/max_tables.md."""
     soup = tables._fresh_soup(reader.visible_html(v.html, hidden=True, alt=False))
-    if (n := len(soup.find_all("table"))) > t.max_tables:
+    if (n := sum(1 for x in soup.find_all("table") if x.find_parent("figure") is None)) > t.max_tables:
         return False, f"{n} tables, more than {t.max_tables}"
     return True, ""
 
