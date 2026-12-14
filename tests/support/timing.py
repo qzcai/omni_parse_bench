@@ -35,3 +35,19 @@ def least_cpu(work: Callable[[], object], repeat: int = 3, *, before: Callable[[
         if was:
             gc.enable()
     return best
+
+
+def interleaved_least_cpu(first: Callable[[], object], second: Callable[[], object], *, rounds: int = 9,
+                          done: Callable[[float, float], bool] = lambda a, b: False) -> tuple[float, float]:
+    """(least CPU of `first`, least CPU of `second`) over up to `rounds` rounds that run `first` then `second` once each,
+    the collector off and run once ahead of each. The two are sampled alternately, so a neighbour's load that comes and
+    goes (a loaded host adds time to a run, never takes it away) lands on both alike: the ratio of the least of each is
+    the ratio of two works under the same conditions. Sampling ends at the first round after which `done(a, b)` holds
+    (a ratio already under its bound needs no more samples; one over it in every round is over it)."""
+    a = b = float("inf")
+    for _ in range(rounds):
+        a = min(a, least_cpu(first, repeat=1))
+        b = min(b, least_cpu(second, repeat=1))
+        if done(a, b):
+            break
+    return a, b

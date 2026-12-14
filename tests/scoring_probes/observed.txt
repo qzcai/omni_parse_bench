@@ -93,7 +93,7 @@ text-raised-inserted-head	fail	[chain] 'e^x' not found within 0 edits at Words
 text-raised-inserted-sign	fail	[chain] 'e^-x' not found within 0 edits at Words
 text-raised-mark-before-dash	pass
 text-raised-mark-before-hyphen	pass
-text-raised-inserted-digit	fail	[sup_digits] 'e^-x' not found within 0 edits at Words
+text-raised-glyph-before-hyphen	pass
 text-raised-shorter-caret	fail	[chain] 'x^23' not found within 0 edits at Words
 text-raised-shorter-sup	fail	[chain] 'x²³' not found within 0 edits at Words
 text-raised-word-edge	fail	[chain] 'x²' not found within 0 edits at Words

@@ -390,7 +390,7 @@ def raised_run_inside_text(out: list[Cell], tokens: list[Token], gold: bool) -> 
             raised(t) and t.cls in (WORD, MARK, QTY, SYM) and prev.cls in (WORD, QTY) and prev.end == t.start
             and not raised(prev) and nxt.start == t.end and not raised(nxt)
             and nxt.text[:1] and (nxt.text[:1].isalnum() or nxt.text[:1] in "+\u2212" or (
-                nxt.text[:1] == "-" and len(prev.text) == 1 and prev.text.isalpha()
+                nxt.text[:1] == "-" and len(prev.text) == 1 and prev.text.isalpha() and "sup" in t.markup
             ))
         ):
             out[x] = c._replace(free=False)

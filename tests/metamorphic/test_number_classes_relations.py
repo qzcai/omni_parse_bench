@@ -187,7 +187,10 @@ def _caret_insertions(gold: str) -> list[str]:
     end = caret + 1
     while end < len(gold) and gold[end] not in " ":
         end += 1
-    return [gold[:i] + ch + gold[i:] for ch in "q7" for i in range(caret + 1, end + 1)]
+    # (a raised digit put before the sign, `e^7-x`, is the glyph `e⁷-x`: a footnote mark glued to a word and a hyphen, free,
+    # as `x²-y` is; only a letter, a `<sup>` run, makes the run text there)
+    return [gold[:i] + ch + gold[i:] for ch in "q7" for i in range(caret + 1, end + 1)
+            if not (ch == "7" and i == caret + 1 and gold[i:i + 1] == "-")]
 
 
 @relation(HOLDS, domain="9 golds with a caret exponent (a letter or digit exponent, a signed one, one before a word, a number base, a two-digit "
@@ -231,7 +234,8 @@ def test_a_footnote_mark_glued_to_a_word_before_a_dash_or_hyphen_is_free():
                 page = f"{word}{mark}{join}who"
                 assert passes(text_claims.Present(text_claims.Text(gold, 0)), f"<p>{page}</p>"), (gold, page)
     # the exponent reading stays: a raised run glued between a one-letter base and a sign is text
-    assert not present("e^-x", para("e^q-x")) and not present("e^-x", para("e^7-x"))
+    assert not present("e^-x", para("e^q-x"))
+    assert present("e^-x", para("e^7-x")) and present("x-y", para("x²-y"))     # a glyph digit run is a mark
 
 
 def _cell(gold: str, cell: str, budget: int = 0) -> bool:

@@ -96,7 +96,7 @@ TABLES = [
         text("text-raised-inserted-sign", "P", "a raised run set between a single-letter base and an exponent sign (`-` after a one-letter base, `+`, `−`) with no blank is text, not a footnote mark: `e^q-x` is no `e^-x`", "e^-x", "<p>e^q-x</p>"),
         text("text-raised-mark-before-dash", "I", "a footnote mark glued to a word and a dash is a mark (free): the dash is punctuation, not an exponent sign", "d'Avaray-who", "<p>d'Avaray⁵—who</p>"),
         text("text-raised-mark-before-hyphen", "I", "...and a hyphen after a raised run glued to a prose word is punctuation too", "d'Avaray-who", "<p>d'Avaray⁵-who</p>"),
-        text("text-raised-inserted-digit", "P", "the same for a raised digit glued between a word and a sign", "e^-x", "<p>e^7-x</p>"),
+        text("text-raised-glyph-before-hyphen", "I", "a raised digit glyph glued to a word and a hyphen is a footnote mark (free), as `x²-y` is; the `<sup>` letter run `e^q-x` is text", "e^-x", "<p>e^7-x</p>"),
         text("text-raised-shorter-caret", "P", "the gold's whole run must be the output's: a shorter exponent is another exponent", "x^23", "<p>x²</p>"),
         text("text-raised-shorter-sup", "P", "the same for a gold of glyphs and a shorter `<sup>` run", "x²³", "<p>x<sup>2</sup></p>"),
         text("text-raised-word-edge", "P", "a raised run is a letter at a word edge: `x²` is not in `x²y`, as `cat` is not in `cats`", "x²", "<p>x²y</p>"),

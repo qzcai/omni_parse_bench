@@ -129,7 +129,7 @@ What the test ignores:
 | P | a raised run set between a single-letter base and an exponent sign (`-` after a one-letter base, `+`, `−`) with no blank is text, not a footnote mark: `e^q-x` is no `e^-x` | `e^-x` | `<p>e^q-x</p>` | fail | `text-raised-inserted-sign` (M685, M687) |
 | I | a footnote mark glued to a word and a dash is a mark (free): the dash is punctuation, not an exponent sign | `d'Avaray-who` | `<p>d'Avaray⁵—who</p>` | pass | `text-raised-mark-before-dash` (M687) |
 | I | ...and a hyphen after a raised run glued to a prose word is punctuation too | `d'Avaray-who` | `<p>d'Avaray⁵-who</p>` | pass | `text-raised-mark-before-hyphen` (M687) |
-| P | the same for a raised digit glued between a word and a sign | `e^-x` | `<p>e^7-x</p>` | fail | `text-raised-inserted-digit` (M685, M687) |
+| I | a raised digit glyph glued to a word and a hyphen is a footnote mark (free), as `x²-y` is; the `<sup>` letter run `e^q-x` is text | `e^-x` | `<p>e^7-x</p>` | pass | `text-raised-glyph-before-hyphen` (M685, M687) |
 | P | the gold's whole run must be the output's: a shorter exponent is another exponent | `x^23` | `<p>x²</p>` | fail | `text-raised-shorter-caret` |
 | P | the same for a gold of glyphs and a shorter `<sup>` run | `x²³` | `<p>x<sup>2</sup></p>` | fail | `text-raised-shorter-sup` |
 | P | a raised run is a letter at a word edge: `x²` is not in `x²y`, as `cat` is not in `cats` | `x²` | `<p>x²y</p>` | fail | `text-raised-word-edge` |
@@ -912,7 +912,7 @@ Each reason is the text a failed test records, with `{x}` for text from the page
 <!-- why:text -->
 | reason | rule | cases |
 |---|---|---|
-| `[chain] {x} not found within {n} edits at {point}` | [How it reads](#how-it-reads); [Numbers are exact](#numbers-are-exact); [The digit edge](#the-digit-edge) | `text-wave-dash-kept`, `text-wave-dash-kept-reverse`, `text-arabic-yeh-final`, `text-gershayim-kept`, `text-sup-changed-digit` (+185 more) |
+| `[chain] {x} not found within {n} edits at {point}` | [How it reads](#how-it-reads); [Numbers are exact](#numbers-are-exact); [The digit edge](#the-digit-edge) | `text-wave-dash-kept`, `text-wave-dash-kept-reverse`, `text-arabic-yeh-final`, `text-gershayim-kept`, `text-sup-changed-digit` (+184 more) |
 | `{x} is followed by {x} to the end of the page` | [Blank fields](#blank-fields-blank_after) | `blank-value-after-label-line`, `blank-checkbox-checked`, `invent-amount`, `invent-hint-word`, `invent-comb-digit` (+7 more) |
 | `{x} is followed by {x} before the next field` | [Blank fields](#blank-fields-blank_after) | `blank-value-far`, `invent-repeated-one-filled`, `invent-repeated-cell-paragraph`, `invent-value`, `invent-na` (+1 more) |
 | `{x} cell's value cell ({side}) holds {x}` | [Blank fields](#blank-fields-blank_after) | `invent-repeated-row`, `invent-table-right-column-below`, `invent-table-two-right`, `invent-table-below-blank-right`, `invent-table-two-down` (+8 more) |

@@ -456,7 +456,7 @@ MUTATIONS: list[tuple[str, str, str, str]] = [
      "(c.up or \"sup\" in tokens[c.tok].markup):\n                out[x] = c._replace(tail=True)",
      "(c.up or \"sup\" in tokens[c.tok].markup) and False:\n                out[x] = c._replace(tail=True)"),
     ('M687', 'chain/cell_build/raised.py',
-     "nxt.text[:1] in \"+\\u2212\" or (\n                nxt.text[:1] == \"-\" and len(prev.text) == 1 and prev.text.isalpha()\n            ))",
+     "nxt.text[:1] in \"+\\u2212\" or (\n                nxt.text[:1] == \"-\" and len(prev.text) == 1 and prev.text.isalpha() and \"sup\" in t.markup\n            ))",
      "nxt.text[:1] in \"+-\\u2212\" or (False))"),
     ('M685', 'chain/cell_build/raised.py',
      "        if c.tail or c.kind == \"s\" or c.tok >= len(tokens): continue",
