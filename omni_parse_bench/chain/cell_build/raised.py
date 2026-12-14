@@ -353,7 +353,13 @@ def raised_run_tails(out: list[Cell], tokens: list[Token], gold: bool) -> None:
     `<sup>`, as superscript glyphs or as a caret exponent, is a `tail`, free to insert only with the whole
     run, so a gold's `x²` is not found in `x²³`, `x<sup>23</sup>` or `x^2x`; and the search stops no insertion
     before a tail, so a gold's `e^x` is not found in `e^qx` (the head `q` alone is no free insertion)."""
-    if gold: return
+    if gold:
+        # (the gold's raised cells carry the flag too: the search stops inside an output run only against a raised gold,
+        # so a gold's plain footnote marks `**` are met by part of a raised `***`, present-text.md:148)
+        for x, c in enumerate(out):
+            if c.kind != "s" and c.tok < len(tokens) and (c.up or "sup" in tokens[c.tok].markup):
+                out[x] = c._replace(tail=True)
+        return
     for x in range(1, len(out)):
         c, p = out[x], out[x - 1]
         # a blank is the layout beside the run (`<sup>b</sup>One` reads `b One`), never a character of it
@@ -383,7 +389,9 @@ def raised_run_inside_text(out: list[Cell], tokens: list[Token], gold: bool) -> 
         if (
             raised(t) and t.cls in (WORD, MARK, QTY, SYM) and prev.cls in (WORD, QTY) and prev.end == t.start
             and not raised(prev) and nxt.start == t.end and not raised(nxt)
-            and nxt.text[:1] and (nxt.text[:1].isalnum() or nxt.text[:1] in "+-\u2212")
+            and nxt.text[:1] and (nxt.text[:1].isalnum() or nxt.text[:1] in "+\u2212" or (
+                nxt.text[:1] == "-" and len(prev.text) == 1 and prev.text.isalpha()
+            ))
         ):
             out[x] = c._replace(free=False)
 

@@ -211,6 +211,16 @@
   "text-raised-inserted-head",
   "text-raised-inserted-sign"
  ],
+ "M687": [
+  "text-raised-mark-before-dash",
+  "text-raised-mark-before-hyphen",
+  "text-raised-inserted-sign",
+  "text-raised-inserted-digit"
+ ],
+ "M688": [
+  "text-raised-longer-glyph",
+  "text-raised-longer-sup"
+ ],
  "M704": [
   "lm-br-before-unmarked-item",
   "lm-br-in-li",

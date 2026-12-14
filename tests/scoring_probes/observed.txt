@@ -91,6 +91,8 @@ text-raised-longer-sup-edit	fail	[digit_exact] 'x2' not found within 1 edits at 
 text-raised-letter-caret	fail	[word_edges] 'x²' not found within 0 edits at Words
 text-raised-inserted-head	fail	[chain] 'e^x' not found within 0 edits at Words
 text-raised-inserted-sign	fail	[chain] 'e^-x' not found within 0 edits at Words
+text-raised-mark-before-dash	pass
+text-raised-mark-before-hyphen	pass
 text-raised-inserted-digit	fail	[sup_digits] 'e^-x' not found within 0 edits at Words
 text-raised-shorter-caret	fail	[chain] 'x^23' not found within 0 edits at Words
 text-raised-shorter-sup	fail	[chain] 'x²³' not found within 0 edits at Words

@@ -9,7 +9,7 @@ from hypothesis import strategies as st
 from metamorphic.common import HOLDS, passes, relation
 from metamorphic.gate1 import number, para, present
 from omni_parse_bench.reading import views
-from omni_parse_bench.scorers.unit_tests import numbers, verbatim
+from omni_parse_bench.scorers.unit_tests import numbers, text_claims, verbatim
 
 ROMAN = {chr(0x2160 + i): letters for i, letters in enumerate(
     ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII", "L", "C", "D", "M"])}
@@ -211,3 +211,55 @@ def test_a_letter_or_digit_put_inside_or_right_after_a_caret_exponent_is_an_edit
                 # no free way round it)
                 assert present(f"cat {gold}", para(f"cut {gold}"), 1), gold
                 assert not present(f"cat {claim}", para(f"cut {page_text}"), 1), (claim, page_text)
+
+
+PROSE_WORDS = ["d'Avaray", "Smith", "the comte", "Louis", "Kodak"]
+MARK_FORMS = ["⁵", "<sup>5</sup>", "<sup>a</sup>", "^5", "<sup>†</sup>"]
+
+
+@relation(HOLDS, domain="5 prose words x 3 joins (em dash, en dash, hyphen) x 5 mark forms (a glyph, `<sup>` digit and letter, a caret "
+                        "digit, a `<sup>` dagger), the mark glued to the word, at budget 0, in `present`", pool=None)
+def test_a_footnote_mark_glued_to_a_word_before_a_dash_or_hyphen_is_free():
+    """A gold `Smith-who` is found, at budget 0, in `Smith⁵—who`, `Smith<sup>a</sup>-who` and the like: a raised run between a
+    prose word and a dash or hyphen is a footnote mark, free; only an exponent sign after a one-letter base (`e^-x`) makes
+    the run text. [M687]
+    Why it matters for a score: the footnote-mark law holds before punctuation; a mark before a dash cost an edit once."""
+    for word in PROSE_WORDS:
+        for join in ("—", "–", "-"):
+            gold = f"{word}{join}who"
+            for mark in MARK_FORMS:
+                page = f"{word}{mark}{join}who"
+                assert passes(text_claims.Present(text_claims.Text(gold, 0)), f"<p>{page}</p>"), (gold, page)
+    # the exponent reading stays: a raised run glued between a one-letter base and a sign is text
+    assert not present("e^-x", para("e^q-x")) and not present("e^-x", para("e^7-x"))
+
+
+def _cell(gold: str, cell: str, budget: int = 0) -> bool:
+    from metamorphic.common import runners
+    from omni_parse_bench.scorers.unit_tests.table_cells import TableCell
+    claim = TableCell(cell=gold, relations={"left_heading": "Row"}, max_diffs=budget, headings=("Col",), section=None,
+                      row_groups=(), shapes={})
+    page = f"<table><tr><th></th><th>Col</th></tr><tr><td>Row</td><td>{cell}</td></tr></table>"
+    return runners.TYPES["table_cell"][1](claim, views.html(page))[0]
+
+
+@relation(HOLDS, domain="3 numbers x 5 mark characters (* † ‡ § ¶) x a gold of 1 to 3 plain marks x a raised `<sup>` run of the same "
+                        "mark, as long as the gold's or longer (up to 3), a table cell with a blank before the run", pool=None)
+def test_a_cell_gold_with_plain_footnote_marks_is_met_by_a_raised_run_of_the_same_marks():
+    """A cell gold `178.3**` is found, at budget 0, in `178.3 <sup>***</sup>` and `178.3 <sup>**</sup>`: plain marks glued to a
+    number are marks (present-text.md), met by a raised run of the same mark that is at least as long, whole; a gold whose own
+    run is raised keeps the whole-run law (`x²` is not found in `x²³`). [M688]
+    Why it matters for a score: the raised-run law (`raised-run-whole`) is for a raised gold; a cell `178.3**` read against
+    `178.3 <sup>***</sup>` is the number and its marks, not a run cut short."""
+    for number_text in ("178.3", "701.4", "9"):
+        for mark in "*†‡§¶":
+            for have in (1, 2, 3):
+                for page_len in range(have, 4):
+                    gold, page = number_text + mark * have, f"{number_text} <sup>{mark * page_len}</sup>"
+                    assert _cell(gold, page), (gold, page)
+                    # (with an edit to spend, on another word: the search that takes edits reads the run the same way)
+                    assert _cell(f"cat {gold}", f"cut {page}", 1), (gold, page)
+    for gold, page in (("x²", "x²³"), ("x^2", "x^23"), ("x2", "x<sup>23</sup>"), ("x²", "x<sup>23</sup>"),
+                       ("e^x", "e^qx"), ("e^2 ab", "e^q2 ab"), ("x²", "x^2x")):
+        assert not present(gold, para(page)), (gold, page)
+        assert not present(f"cat {gold}", para(f"cut {page}"), 1), (gold, page)

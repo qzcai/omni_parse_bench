@@ -93,8 +93,6 @@ text-leader-three-dots-interior unif
 text-raised-hash-mark pykatex
 text-raised-letter-caret pykatex
 text-raised-longer-caret pykatex
-text-raised-longer-glyph pykatex
-text-raised-longer-sup pykatex
 text-raised-shorter-caret pykatex
 text-raised-shorter-sup pykatex
 text-raised-whole-caret pykatex

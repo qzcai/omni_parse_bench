@@ -119,15 +119,17 @@ What the test ignores:
 | I | a signed exponent after two one-letter units joined by a blank, written raised (law: unit exponent) | `g L−1` | `<p>g L<sup>−1</sup></p>` | pass | `text-unit-exponent-raised` (M317) |
 | I | the same exponent written with raised glyphs | `g L−1` | `g L⁻¹` | pass | `text-unit-exponent-glyph` |
 | P | a raised run is one atom: a longer caret exponent is another exponent | `x²` | `<p>x^23</p>` | fail | `text-raised-longer-caret` |
-| P | a longer run of superscript glyphs is another exponent | `x²` | `<p>x²³</p>` | fail | `text-raised-longer-glyph` |
-| P | a longer `<sup>` run is another exponent | `x²` | `<p>x<sup>23</sup></p>` | fail | `text-raised-longer-sup` |
+| P | a longer run of superscript glyphs is another exponent | `x²` | `<p>x²³</p>` | fail | `text-raised-longer-glyph` (M688) |
+| P | a longer `<sup>` run is another exponent | `x²` | `<p>x<sup>23</sup></p>` | fail | `text-raised-longer-sup` (M688) |
 | P | ...and an edit to spend does not make the run's later glyph a free cell (a digit inserted after the matched exponent is an edit to a number) | `x²` (md 1) | `<p>x²³</p>` | fail | `text-raised-longer-glyph-edit` (M593) |
 | P | ...the same for a longer caret exponent | `x^2` (md 1) | `<p>x^23</p>` | fail | `text-raised-longer-caret-edit` (M593) |
 | P | ...and for a longer `<sup>` run | `x2` (md 1) | `<p>x<sup>23</sup></p>` | fail | `text-raised-longer-sup-edit` (M593) |
 | P | a bare caret takes the maximal run of digits and letters: `x^2x` is `x` raised to `2x` | `x²` | `<p>x^2x</p>` | fail | `text-raised-letter-caret` |
 | P | a raised run is inserted whole or not at all: a letter put at the head of a caret exponent is no free edit | `e^x` | `<p>e^qx</p>` | fail | `text-raised-inserted-head` (M685) |
-| P | a raised run set between a word and a sign with no blank is text, not a footnote mark: `e^q-x` is no `e^-x` | `e^-x` | `<p>e^q-x</p>` | fail | `text-raised-inserted-sign` (M685) |
-| P | the same for a raised digit glued between a word and a sign | `e^-x` | `<p>e^7-x</p>` | fail | `text-raised-inserted-digit` (M685) |
+| P | a raised run set between a single-letter base and an exponent sign (`-` after a one-letter base, `+`, `−`) with no blank is text, not a footnote mark: `e^q-x` is no `e^-x` | `e^-x` | `<p>e^q-x</p>` | fail | `text-raised-inserted-sign` (M685, M687) |
+| I | a footnote mark glued to a word and a dash is a mark (free): the dash is punctuation, not an exponent sign | `d'Avaray-who` | `<p>d'Avaray⁵—who</p>` | pass | `text-raised-mark-before-dash` (M687) |
+| I | ...and a hyphen after a raised run glued to a prose word is punctuation too | `d'Avaray-who` | `<p>d'Avaray⁵-who</p>` | pass | `text-raised-mark-before-hyphen` (M687) |
+| P | the same for a raised digit glued between a word and a sign | `e^-x` | `<p>e^7-x</p>` | fail | `text-raised-inserted-digit` (M685, M687) |
 | P | the gold's whole run must be the output's: a shorter exponent is another exponent | `x^23` | `<p>x²</p>` | fail | `text-raised-shorter-caret` |
 | P | the same for a gold of glyphs and a shorter `<sup>` run | `x²³` | `<p>x<sup>2</sup></p>` | fail | `text-raised-shorter-sup` |
 | P | a raised run is a letter at a word edge: `x²` is not in `x²y`, as `cat` is not in `cats` | `x²` | `<p>x²y</p>` | fail | `text-raised-word-edge` |
@@ -910,7 +912,7 @@ Each reason is the text a failed test records, with `{x}` for text from the page
 <!-- why:text -->
 | reason | rule | cases |
 |---|---|---|
-| `[chain] {x} not found within {n} edits at {point}` | [How it reads](#how-it-reads); [Numbers are exact](#numbers-are-exact); [The digit edge](#the-digit-edge) | `text-wave-dash-kept`, `text-wave-dash-kept-reverse`, `text-arabic-yeh-final`, `text-gershayim-kept`, `text-sup-changed-digit` (+182 more) |
+| `[chain] {x} not found within {n} edits at {point}` | [How it reads](#how-it-reads); [Numbers are exact](#numbers-are-exact); [The digit edge](#the-digit-edge) | `text-wave-dash-kept`, `text-wave-dash-kept-reverse`, `text-arabic-yeh-final`, `text-gershayim-kept`, `text-sup-changed-digit` (+185 more) |
 | `{x} is followed by {x} to the end of the page` | [Blank fields](#blank-fields-blank_after) | `blank-value-after-label-line`, `blank-checkbox-checked`, `invent-amount`, `invent-hint-word`, `invent-comb-digit` (+7 more) |
 | `{x} is followed by {x} before the next field` | [Blank fields](#blank-fields-blank_after) | `blank-value-far`, `invent-repeated-one-filled`, `invent-repeated-cell-paragraph`, `invent-value`, `invent-na` (+1 more) |
 | `{x} cell's value cell ({side}) holds {x}` | [Blank fields](#blank-fields-blank_after) | `invent-repeated-row`, `invent-table-right-column-below`, `invent-table-two-right`, `invent-table-below-blank-right`, `invent-table-two-down` (+8 more) |

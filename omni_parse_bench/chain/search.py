@@ -55,7 +55,7 @@ class _Rows:
         if c < d.get(st, INF):
             d[st] = c
 
-    def close(self, row: Row, cap: int = 0) -> None:
+    def close(self, row: Row, cap: int = 0, whole_run: bool = True) -> None:
         """Insertions of the output's cells along the row; at most `cap` free in a row (`FREE_RUN` if 0)."""
         cap = cap or FREE_RUN
         b, n, k, spec_ins = self.b, len(self.b), self.k, self.spec_ins
@@ -94,7 +94,7 @@ class _Rows:
                         break
                     j += 1
                     self.states += 1
-                    if j < n and b[j].tail:
+                    if whole_run and j < n and b[j].tail:
                         continue    # a raised run is inserted whole: no state stops inside it (`Cell.tail`)
                     d = row.setdefault(j, {})
                     held = d.get(st, INF)
@@ -126,7 +126,7 @@ def _search_k0(
             if b[j].start:
                 row[j] = {j: None}
 
-    def close0(r: dict[int, dict[int, None]], cap: int) -> None:
+    def close0(r: dict[int, dict[int, None]], cap: int, whole_run: bool = True) -> None:
         nonlocal states
         written: set[tuple[int, int]] = set()
         for j0 in sorted(r):
@@ -146,7 +146,7 @@ def _search_k0(
                         break
                     j += 1
                     states += 1
-                    if j < n and b[j].tail:
+                    if whole_run and j < n and b[j].tail:
                         continue    # a raised run is inserted whole: no state stops inside it (`Cell.tail`)
                     d = r.get(j)
                     if d is None:
@@ -189,7 +189,7 @@ def _search_k0(
                         new[j + 1] = dict(d)
                     else:
                         nd.update(d)
-        close0(new, FREE_RUN)
+        close0(new, FREE_RUN, g.tail or (i + 1 < m and a[i + 1].tail))
         row = new
         if not row:
             work.add("search_states", states)
@@ -278,7 +278,7 @@ def _search(a: list[Cell], b: list[Cell], k: int, *, whole: bool, osa: bool, rul
                         if c + 1 <= k:
                             relax(new, j + 2, c + 1, st)
         raw.append({j: dict(d) for j, d in new.items()})
-        close(new)
+        close(new, 0, g.tail or (i < m and a[i].tail))
         # the gold ends with a deleted word: no letter of the page may be inserted after it (that is a merge,
         # not a deletion)
         if i == m:

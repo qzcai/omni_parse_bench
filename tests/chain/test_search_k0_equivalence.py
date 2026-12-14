@@ -54,7 +54,7 @@ def _reference_search_k0(a, b, *, whole, rules):
                         sub = cs._sub(g, b[j], rules)
                     if (c0 := c + sub) <= 0:
                         relax(new, j + 1, c0, st)
-        close(new)
+        close(new, 0, g.tail or (i < m and a[i].tail))
         row = new
         if not row:
             work.add("search_states", dp.states)
