@@ -306,3 +306,36 @@ def test_a_changed_letter_of_a_digit_letter_code_is_never_free():
                     assert not present(f"Dept. {code}, 34", para(f"Dept. {changed}, 34")), (code, changed)
     # the documented unit folds stay: the final letters of a unit after a number
     assert present("775 nm", para("775 NM")) and not present("10nm", para("10NM"))
+
+
+RAISED_HOSTS = ["Quartile", "Total", "Nutrient Quartile"]
+RAISED_GOLDS = ["2", "23", "e", "ab", "e2", "x9"]       # a plain run of digits, of letters, of both
+RAISED_EXTRAS = [("7{g}", "a digit before"), ("{g}7", "a digit after"), ("q{g}", "a letter before"), ("{g}q", "a letter after")]
+
+
+def _raised(gold: str, html: str) -> bool:
+    return passes(text_claims.Present(text_claims.Text(gold, 0)), f"<p>{html}</p>")
+
+
+@relation(HOLDS, domain="3 hosts x 6 plain gold runs (digits, letters, both) x {the equal raised run, the run plain, the raised run with a "
+                        "digit or a letter before or after it}, in `present`, budget 0; and the plain marks `*` `**` `†††` against a raised "
+                        "run of marks in a table cell", pool=None)
+def test_a_plain_gold_run_meets_a_raised_run_only_whole_and_plain_marks_meet_part_of_one():
+    """A gold of plain digits or letters (`Quartile2`) is found in the page that writes the same run raised
+    (`Quartile<sup>2</sup>`) or plain, and not in a page whose raised run holds more than it (`Quartile<sup>e2</sup>`, `<sup>72</sup>`,
+    `<sup>2q</sup>`): the raised run is whole. A gold of plain footnote marks (1 to 3 of `† ‡ * § ¶` glued to a number in a
+    cell) meets a raised run of marks that is as long or longer (`178.3**` in `178.3 <sup>***</sup>`). [M690]
+    Why it matters for a score: a raised run is one atom (`raised-run-whole`); only a mark is free to meet part of one, as a
+    footnote mark is free to leave out."""
+    for host in RAISED_HOSTS:
+        for g in RAISED_GOLDS:
+            gold = f"{host}{g}"
+            assert _raised(gold, f"{host}<sup>{g}</sup>"), (gold, "raised equal")
+            assert _raised(gold, gold), (gold, "plain equal")
+            for form, why in RAISED_EXTRAS:
+                page = f"{host}<sup>{form.format(g=g)}</sup>"
+                assert not _raised(gold, page), (gold, page, why)
+    for number_text in ("178.3", "701.4"):
+        for marks in ("*", "**", "†††"):
+            assert _cell(number_text + marks, f"{number_text} <sup>{marks}</sup>"), marks
+            assert _cell(number_text + marks[:1], f"{number_text} <sup>{marks}</sup>"), marks

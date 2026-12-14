@@ -93,6 +93,8 @@ text-raised-inserted-head	fail	[chain] 'e^x' not found within 0 edits at Words
 text-raised-inserted-sign	fail	[chain] 'e^-x' not found within 0 edits at Words
 text-raised-mark-before-dash	pass
 text-raised-mark-before-hyphen	pass
+text-raised-extra-letter	fail	[chain] 'Quartile2' not found within 0 edits at Words
+text-raised-equal-plain-gold	pass
 text-code-middle-letter	fail	[chain] '9A1B' not found within 0 edits at Words
 text-code-end-letter	fail	[chain] '9A1B' not found within 0 edits at Words
 text-raised-glyph-before-hyphen	pass

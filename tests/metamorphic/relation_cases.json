@@ -225,6 +225,10 @@
   "text-code-end-letter",
   "text-code-middle-letter"
  ],
+ "M690": [
+  "text-raised-equal-plain-gold",
+  "text-raised-extra-letter"
+ ],
  "M704": [
   "lm-br-before-unmarked-item",
   "lm-br-in-li",

@@ -111,6 +111,18 @@ def _swappable(c: Cell) -> bool:
     return c.kind == "c" or (c.kind == "y" and not c.glue)
 
 
+_FOOTNOTE_MARKS = frozenset("\u2020\u2021*\u00a7\u00b6")    # † ‡ * § ¶
+
+
+def _whole_run(g: Cell, nxt: Cell | None = None) -> bool:
+    """Whether the output's raised run is one atom beside the gold cell `g` (`nxt` the gold cell after it):
+    it is, except where the gold has plain footnote marks (1 to 3 of `† ‡ * § ¶`, marks under
+    present-text.md): a part of a raised run of marks meets those (`178.3**` is found in
+    `178.3 <sup>***</sup>`). A gold of digits or letters meets a raised run whole or not at all
+    (`Quartile2` is not found in `Quartile<sup>e2</sup>`)."""
+    return g.sym not in _FOOTNOTE_MARKS and (nxt is None or nxt.sym not in _FOOTNOTE_MARKS)
+
+
 def _search_k0(
     a: list[Cell], b: list[Cell], *, whole: bool, rules: frozenset[str],
 ) -> list[tuple[int, int, int]]:
@@ -189,7 +201,7 @@ def _search_k0(
                         new[j + 1] = dict(d)
                     else:
                         nd.update(d)
-        close0(new, FREE_RUN, g.tail or (i + 1 < m and a[i + 1].tail))
+        close0(new, FREE_RUN, _whole_run(g, a[i + 1] if i + 1 < m else None))
         row = new
         if not row:
             work.add("search_states", states)
@@ -278,7 +290,7 @@ def _search(a: list[Cell], b: list[Cell], k: int, *, whole: bool, osa: bool, rul
                         if c + 1 <= k:
                             relax(new, j + 2, c + 1, st)
         raw.append({j: dict(d) for j, d in new.items()})
-        close(new, 0, g.tail or (i < m and a[i].tail))
+        close(new, 0, _whole_run(g, a[i] if i < m else None))
         # the gold ends with a deleted word: no letter of the page may be inserted after it (that is a merge,
         # not a deletion)
         if i == m:
