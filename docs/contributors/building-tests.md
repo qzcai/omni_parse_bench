@@ -323,6 +323,8 @@ derivation is `model_panel`.
 | `max-tables-scope` | put a `max_tables` test on a page with a figure or in a form suite |
 | `max-tables-positive` | give a `max_tables` test a count below 1 (a page with no table is a layout_absent test of kind table) |
 | `max-tables-vs-absent` | put a `max_tables` test on a page whose layout_absent test lists `table` |
+| `absent-floor` | write an `absent` text of fewer than 2 words and 8 folded characters (a single symbol glyph is the exception) |
+| `absent-unique` | write an `absent` text that the page's own gold transcription (the text of its other tests) holds, as the scorer finds it |
 | `repeat-zero` | state an absence as a repeat of count 0 (write a `present` with `absent`; a single symbol glyph needs no floor) |
 | `nxr-source` | take a `no_excess_repeats` test from the text layer of a math suite, a model panel's reading of an old math scan, handwriting or newspapers |
 | `heading-count` | write a `heading_levels` test of fewer than two headings |

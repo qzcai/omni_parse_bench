@@ -23,6 +23,7 @@ from omni_parse_bench import data
 from omni_parse_bench.reading import normalize
 from omni_parse_bench.reading.leaders import DASHES
 from omni_parse_bench.scorers.unit_tests import tests as _tests
+from omni_parse_bench.scorers.unit_tests import text_claims
 
 EXEMPT_FILE = "lint_exempt.json"
 
@@ -662,6 +663,31 @@ def _max_tables_vs_absent(tests: Sequence[_tests.Test]) -> list[Hit]:
             for t in tests if t.test_type == "max_tables" and t.page_id in absent]
 
 
+_TRANSCRIPTION_TYPES = frozenset({"present", "order", "repeat", "verbatim", "no_excess_repeats", "table_cell", "figure_text"})
+
+
+def _absent_floor(tests: Sequence[_tests.Test]) -> list[Hit]:
+    """`absent-floor`: an absent text is long enough to name a reading: 2 words or 8 folded characters, or one
+    symbol glyph (`text_claims.absent_floor_ok`, the loader's floor)."""
+    return [Hit("absent-floor", t.id, f"{t.params.content.text!r} is under {text_claims.ABSENT_MIN_WORDS} words and "
+                                      f"{text_claims.ABSENT_MIN_CHARS} characters")
+            for t in tests if t.test_type == "absent"
+            and not (text_claims.absent_floor_ok(t.params.content.text) or text_claims.is_glyph(t.params.content.text))]
+
+
+def _absent_unique(tests: Sequence[_tests.Test]) -> list[Hit]:
+    """`absent-unique`: an absent text is not on its page. The page's true text is its gold transcription (the
+    text of its other tests, one line per string); an absent test the scorer finds in it (`absent_collisions`,
+    the edit budget included) forbids what the page prints, so a model that reads the page right fails it."""
+    lines: dict[str, list[str]] = collections.defaultdict(list)
+    for t in tests:
+        if t.test_type in _TRANSCRIPTION_TYPES and not t.settings.get("absent"):
+            lines[t.page_id].extend(s for s in _page_texts(t.args) if s.strip())
+    return [Hit("absent-unique", t.id, "the scorer finds its text in the page's own gold transcription")
+            for t in tests if t.test_type == "absent" and lines.get(t.page_id)
+            and text_claims.absent_collisions(["\n".join(lines[t.page_id])], t.params.content)]
+
+
 def exemptions(root: Path) -> dict[str, dict[str, str]]:
     """The gold's `lint_exempt.json` (`{rule: {test id: source}}`), or none."""
     f = Path(root) / EXEMPT_FILE
@@ -683,7 +709,8 @@ def lint(pages: Sequence[data.Page], tests: Iterable[_tests.Test],
     hits += _max_tables_vs_absent(tests)
     if strict:
         hits += _absent_contradiction(tests)
-        for rule in (_absent_in_present, _order_cycle, _repeat_counts, _format_both_ways, _layout_kind_overlap):
+        for rule in (_absent_floor, _absent_unique, _absent_in_present, _order_cycle, _repeat_counts,
+                     _format_both_ways, _layout_kind_overlap):
             hits += rule(tests)
     if strict:      # a judgement of the page's labels, for the release gate: a person rules the hits
         hits += _blank_field_labels(tests)
