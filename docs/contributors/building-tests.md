@@ -161,7 +161,7 @@ Which kinds each type accepts (`scorers/unit_tests/tests.py`):
 - `verbatim`: `text` only (`start` and `end` with `max_diffs` 0, no `place`, no `exact_case`);
 - `no_excess_repeats`: `text` only (`content`, the page's full text, `max_diffs` 0, no `place`, no `exact_case`);
 - `no_invented_text`: `text` only (`content` and the list `extra`, `max_diffs` 0, no `place`, no `exact_case`);
-- `present`: `text`, `number` or `latex`; with `{"absent": true}`, `text` with at least 20 folded characters and
+- `present`: `text`, `number` or `latex`; with `{"absent": true}`, `text` with at least 2 words or 8 folded characters and
   `max_diffs` at most a quarter of them (no `place`, no `exact_case`);
 - `format`: `text` (`span`, `before`, `after`), each with `max_diffs` 0 (the context is found as written, no `place`, no `exact_case`);
 - `order`, `repeat` and `table_cell`: `text`; and
@@ -321,7 +321,11 @@ derivation is `model_panel`.
 | `order-containment` | write an order test whose spans are one inside the other |
 | `latex-exact` | write `$...\cmd...$` in a text claim with `max_diffs` 0 |
 | `max-tables-scope` | put a `max_tables` test on a page with a figure or in a form suite |
-| `repeat-zero` | state an absence as a repeat of count 0 (write a `present` with `absent`; a single symbol glyph needs no 20 characters) |
+| `max-tables-positive` | give a `max_tables` test a count below 1 (a page with no table is a layout_absent test of kind table) |
+| `max-tables-vs-absent` | put a `max_tables` test on a page whose layout_absent test lists `table` |
+| `absent-floor` | write an `absent` text of fewer than 2 words and 8 folded characters (a single symbol glyph is the exception) |
+| `absent-unique` | write an `absent` text that the page's own gold transcription (the text of its other tests) holds, as the scorer finds it |
+| `repeat-zero` | state an absence as a repeat of count 0 (write a `present` with `absent`; a single symbol glyph needs no floor) |
 | `nxr-source` | take a `no_excess_repeats` test from the text layer of a math suite, a model panel's reading of an old math scan, handwriting or newspapers |
 | `heading-count` | write a `heading_levels` test of fewer than two headings |
 | `unclosed-list` | end a text claim in a parenthesis opened on a list of numbers (`(7, 8`) |
@@ -334,7 +338,7 @@ A test says its type, its args (what it claims) and, only for a switch that cuts
 | type | args | notes |
 |---|---|---|
 | `present` | `content` (text, number or latex arg), `equiv` | found in the output |
-| `absent` | `content` (text arg with `max_diffs`) | a reading the page does not print; 20 folded characters, or one symbol glyph; passes an output with nothing in it |
+| `absent` | `content` (text arg with `max_diffs`) | a reading the page does not print; 2 words or 8 folded characters, or one symbol glyph; passes an output with nothing in it |
 | `blank_field` | `label` (text arg), `printed`, `stops` | a form field's label followed by nothing |
 | `order` | `before`, `after` | |
 | `repeat` | `content`, `count` `{"value": N}`, N 1 or more | an absence is an `absent` test |

@@ -83,6 +83,68 @@ def test_max_tables_is_a_hit_in_a_form_suite(tmp_path):
     assert hits(tmp_path, t, "synth_exact") == []
 
 
+def absent_hits(tmp_path, tests, suite="synth_exact"):
+    f = tmp_path / "p1.json"
+    f.write_text(json.dumps({"tests": tests}), encoding="utf-8")
+    return lint.lint([SimpleNamespace(page_id="p1", suite=suite)], gold.read(f), strict=True)
+
+
+def test_an_absent_text_the_page_holds_is_a_hit_of_absent_unique(tmp_path):
+    page = T("a", "present", text("The Bud Bowl was a stop motion animated Super Bowl spoof"))
+    wrong = T("b", "absent", text("stop motion animated Super Bowl"))
+    right = T("c", "absent", text("stop motion animated Super Bowls of Mars"))
+    unique = lambda ts: {(h.rule, h.test_id) for h in absent_hits(tmp_path, ts) if h.rule == "absent-unique"}  # noqa: E731
+    assert unique([page, wrong]) == {("absent-unique", "b")}
+    assert unique([page, right]) == set()
+    assert unique([wrong]) == set()      # no transcription of the page: nothing to compare
+    # a text the page holds with a slip inside the edit budget is found too (the scorer's reading)
+    slipped = T("d", "absent", {"content": {"text": "stop motion animatd Super Bowl", "max_diffs": 2}})
+    assert unique([page, slipped]) == {("absent-unique", "d")}
+
+
+def test_an_absent_text_under_the_floor_is_a_hit_of_absent_floor(tmp_path):
+    def fake(i, text_):     # the loader refuses an under-floor absent text, so the rule is read on a stand-in
+        return SimpleNamespace(test_type="absent", id=i,
+                               params=SimpleNamespace(content=SimpleNamespace(text=text_)))
+    got = lint._absent_floor([fake("a", "alone"), fake("b", "two words"), fake("c", "Nothoclaena"), fake("d", "☐")])
+    assert [h.test_id for h in got] == ["a"]
+
+
+def test_the_absent_floor_is_two_words_or_eight_characters():
+    from omni_parse_bench.scorers.unit_tests import tests as loader
+    ok = [("two words", 9), ("a b", 3), ("Nothoclaena", 11), ("12345678", 8)]
+    for text_, _ in ok:
+        loader._absent("w", {"content": {"text": text_, "max_diffs": 0}}, {"absent": True})
+    for short in ("alone", "12345", "x"):
+        with pytest.raises(ValueError, match="at least 2 words or 8 characters"):
+            loader._absent("w", {"content": {"text": short, "max_diffs": 0}}, {"absent": True})
+
+
+def test_max_tables_on_a_page_with_a_figure_is_a_hit_of_scope(tmp_path):
+    mt = T("a", "max_tables", {"max": {"value": 2}})
+    figure = T("f", "layout_kind", {"content": {"text": "x\ufffd", "max_diffs": 0, "place": [[0, 0, 1, 1]]},
+                                    "kind": {"value": "figure"}}, output="blocks")
+    assert {h.rule for h in hits(tmp_path, [mt, figure])} == {"max-tables-scope"}
+    heading = T("f", "layout_kind", {"content": {"text": "x\ufffd", "max_diffs": 0, "place": [[0, 0, 1, 1]]},
+                                     "kind": {"value": "heading"}}, output="blocks")
+    assert hits(tmp_path, [mt, heading]) == []
+
+
+def test_a_max_tables_below_one_is_a_hit(tmp_path):
+    assert {h.rule for h in hits(tmp_path, [T("a", "max_tables", {"max": {"value": 0}})])} == {"max-tables-positive"}
+    assert hits(tmp_path, [T("a", "max_tables", {"max": {"value": 1}})]) == []
+
+
+def test_max_tables_on_a_page_that_forbids_tables_is_a_hit(tmp_path):
+    mt = T("a", "max_tables", {"max": {"value": 1}})
+    absent = T("b", "layout_absent", {"kinds": {"value": ["table", "figure"]}}, output="blocks")
+    other = T("c", "layout_absent", {"kinds": {"value": ["figure"]}}, output="blocks")
+    got = hits(tmp_path, [mt, absent])
+    assert {(h.rule, h.test_id) for h in got} == {("max-tables-vs-absent", "a")}
+    assert hits(tmp_path, [mt, other]) == []
+    assert hits(tmp_path, [absent]) == []
+
+
 def test_an_exempt_claim_is_not_a_hit(tmp_path):
     f = tmp_path / "p1.json"
     f.write_text(json.dumps({"tests": BROKEN["repeat-zero"]}), encoding="utf-8")

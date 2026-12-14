@@ -858,8 +858,8 @@ def test_a_sign_before_a_number_does_not_change_how_its_unit_reads_in_another_ca
 @given(st.sampled_from(["☐", "☒", "☑", "✓", "✗", "□"]),
        st.sampled_from(["char", "dec", "hex", "cell"]))
 def test_an_absent_claim_of_one_symbol_glyph_fails_where_the_page_writes_it(glyph, how):
-    """A present test with absent of one symbol glyph (no letter, no digit) is accepted without the 20 characters, passes an output that does not write the glyph, and fails one that writes it as the character, as an entity or in a cell; one letter, a digit or two glyphs still fail the loader's floor. [M512]
-    Why it matters for a score: a checkbox is a claim of one character; the floor of 20 is for text that names a reading with letters or digits (present-absent.md)."""
+    """A present test with absent of one symbol glyph (no letter, no digit) is accepted without the floor of words or characters, passes an output that does not write the glyph, and fails one that writes it as the character, as an entity or in a cell; one letter, a digit or two glyphs still fail the loader's floor. [M512]
+    Why it matters for a score: a checkbox is a claim of one character; the floor of words or characters is for text that names a reading with letters or digits (present-absent.md)."""
     test = _tests._absent("w", {"content": {"text": glyph, "max_diffs": 0}}, {"absent": True})
     written = {"char": glyph, "dec": f"&#{ord(glyph)};", "hex": f"&#x{ord(glyph):x};", "cell": glyph}[how]
     page = (f"<table><tr><td>{written}</td></tr></table>" if how == "cell" else f"<p>{written} Pay by cheque</p>")

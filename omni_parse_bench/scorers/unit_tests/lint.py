@@ -23,6 +23,7 @@ from omni_parse_bench import data
 from omni_parse_bench.reading import normalize
 from omni_parse_bench.reading.leaders import DASHES
 from omni_parse_bench.scorers.unit_tests import tests as _tests
+from omni_parse_bench.scorers.unit_tests import text_claims
 
 EXEMPT_FILE = "lint_exempt.json"
 
@@ -641,10 +642,50 @@ def _max_tables_scope(tests: Sequence[_tests.Test], suite_of: Mapping[str, str])
     """`max-tables-scope`: no max_tables test on a page that has a figure (a figure_text test or a layout_kind
     figure), or in a form suite, where a table count is not the page's (max_tables.md)."""
     figure = {t.page_id for t in tests if t.test_type == "figure_text"
-              or (t.test_type == "layout_kind" and t.settings.get("kind") == "figure")}
+              or (t.test_type == "layout_kind" and t.params.kind == "figure")}
     return [Hit("max-tables-scope", t.id, "max_tables on a page with a figure or in a form suite")
             for t in tests if t.test_type == "max_tables"
             and (t.page_id in figure or suite_of[t.page_id] in _FORM_SUITES)]
+
+
+def _max_tables_value(tests: Sequence[_tests.Test]) -> list[Hit]:
+    """`max-tables-positive`: a max_tables test allows at least one table (`max` >= 1): a page that must hold
+    none is claimed by a layout_absent test of kind table, not by a count of 0."""
+    return [Hit("max-tables-positive", t.id, f"max_tables is {t.params.max_tables}, below 1")
+            for t in tests if t.test_type == "max_tables" and t.params.max_tables < 1]
+
+
+def _max_tables_vs_absent(tests: Sequence[_tests.Test]) -> list[Hit]:
+    """`max-tables-vs-absent`: a page does not both count its tables and forbid them: no max_tables test on a page
+    whose layout_absent test lists `table`. The hit names the max_tables test."""
+    absent = {t.page_id: t.id for t in tests if t.test_type == "layout_absent" and "table" in t.params.kinds}
+    return [Hit("max-tables-vs-absent", t.id, f"max_tables on a page where {absent[t.page_id]} lists table as absent")
+            for t in tests if t.test_type == "max_tables" and t.page_id in absent]
+
+
+_TRANSCRIPTION_TYPES = frozenset({"present", "order", "repeat", "verbatim", "no_excess_repeats", "table_cell", "figure_text"})
+
+
+def _absent_floor(tests: Sequence[_tests.Test]) -> list[Hit]:
+    """`absent-floor`: an absent text is long enough to name a reading: 2 words or 8 folded characters, or one
+    symbol glyph (`text_claims.absent_floor_ok`, the loader's floor)."""
+    return [Hit("absent-floor", t.id, f"{t.params.content.text!r} is under {text_claims.ABSENT_MIN_WORDS} words and "
+                                      f"{text_claims.ABSENT_MIN_CHARS} characters")
+            for t in tests if t.test_type == "absent"
+            and not (text_claims.absent_floor_ok(t.params.content.text) or text_claims.is_glyph(t.params.content.text))]
+
+
+def _absent_unique(tests: Sequence[_tests.Test]) -> list[Hit]:
+    """`absent-unique`: an absent text is not on its page. The page's true text is its gold transcription (the
+    text of its other tests, one line per string); an absent test the scorer finds in it (`absent_collisions`,
+    the edit budget included) forbids what the page prints, so a model that reads the page right fails it."""
+    lines: dict[str, list[str]] = collections.defaultdict(list)
+    for t in tests:
+        if t.test_type in _TRANSCRIPTION_TYPES and not t.settings.get("absent"):
+            lines[t.page_id].extend(s for s in _page_texts(t.args) if s.strip())
+    return [Hit("absent-unique", t.id, "the scorer finds its text in the page's own gold transcription")
+            for t in tests if t.test_type == "absent" and lines.get(t.page_id)
+            and text_claims.absent_collisions(["\n".join(lines[t.page_id])], t.params.content)]
 
 
 def exemptions(root: Path) -> dict[str, dict[str, str]]:
@@ -664,9 +705,12 @@ def lint(pages: Sequence[data.Page], tests: Iterable[_tests.Test],
     hits += _duplicates(tests)
     hits += _duplicate_layout(tests)
     hits += _max_tables_scope(tests, suite_of)
+    hits += _max_tables_value(tests)
+    hits += _max_tables_vs_absent(tests)
     if strict:
         hits += _absent_contradiction(tests)
-        for rule in (_absent_in_present, _order_cycle, _repeat_counts, _format_both_ways, _layout_kind_overlap):
+        for rule in (_absent_floor, _absent_unique, _absent_in_present, _order_cycle, _repeat_counts,
+                     _format_both_ways, _layout_kind_overlap):
             hits += rule(tests)
     if strict:      # a judgement of the page's labels, for the release gate: a person rules the hits
         hits += _blank_field_labels(tests)
